@@ -1,6 +1,8 @@
 import { water } from './water.ts'
 import { frameClock } from './frameClock.ts'
 import './style.css'
+import { createMenu } from './menu/menu.ts'
+import { titleCamera } from './menu/backdrop.ts'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
 import type { Point } from './layout.ts'
@@ -28,13 +30,16 @@ const nav = navigation(canvas, camera)
 const updateWorld = createWorld(scene)
 const updateTemple = createTemple(scene)
 const updateGarden = createGarden(scene)
-const actors = cast(scene, camera)
+const gameplay = new T.Group()
+scene.add(gameplay)
+const actors = cast(gameplay, camera)
+const backdrop = titleCamera()
 const composite = water(renderer, scene, camera)
 renderer.shadowMap.needsUpdate = true
 let game = new Game()
 let kind: Kind | undefined
 let selected = -1
-let modal = ''
+let modal = 'menu'
 let info: Kind | undefined
 let speed = 1
 let sound = true
@@ -78,12 +83,22 @@ function attackNote(kind: Kind) {
   tone.stop(start + 0.18)
 }
 
+const menu = createMenu({
+  enter: action,
+  toggleSound: () => {
+    action('sound')
+    return sound
+  },
+})
+menu.show(sound)
+
 const frames = frameClock()
 function resize() {
   frames.reset()
   renderer.setPixelRatio(Math.min(1.5, devicePixelRatio, Math.sqrt(2500000 / (innerWidth * innerHeight))))
   renderer.setSize(innerWidth, innerHeight)
   nav.resize()
+  backdrop.resize(innerWidth, innerHeight)
   composite.resize()
 }
 window.addEventListener('resize', resize)
@@ -121,7 +136,16 @@ function action(id: string) {
     audio = new AudioContext()
   }
   hud.message('')
-  if (id === 'explore') {
+  if (id === 'menu') {
+    modal = 'menu'
+    deselect()
+    redraw()
+    menu.show(sound, game.phase === 'won' || game.phase === 'lost' ? undefined : game.wave)
+    return
+  } else if (id === 'sound') {
+    sound = !sound
+    chime(587)
+  } else if (id === 'explore') {
     modal = 'explore'
     deselect()
   } else if (id === 'back' || (id === 'cancel' && modal === 'explore')) {
@@ -153,9 +177,6 @@ function action(id: string) {
       nav.locateSeed()
     } else if (id === 'in' || id === 'out') {
       nav.zoom(id === 'in' ? 0.74 : 1 / 0.74)
-    } else if (id === 'sound') {
-      sound = !sound
-      chime(587)
     } else if (id === 'speed') {
       speed = speed === 1 ? 2 : 1
     } else if (id === 'cancel') {
@@ -307,13 +328,15 @@ hud.dialog.addEventListener('cancel', (e) => {
   redraw()
 })
 document.addEventListener('keydown', (e) => {
-  if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
+  if (modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
     return
   }
   if (hud.dialog.open) {
-    if (e.code === 'Space' && modal === 'pause') {
+    if (e.key === 'Escape') {
       e.preventDefault()
-      action('resume')
+      if (modal === 'pause' || modal === 'help' || modal === 'scout') {
+        action('resume')
+      }
     }
     return
   }
@@ -322,7 +345,7 @@ document.addEventListener('keydown', (e) => {
     '2': 'anemone',
     '3': 'spore',
     ' ': 'start',
-    Escape: 'cancel',
+    Escape: !modal && !kind && !info && selected < 0 ? 'pause' : 'cancel',
     r: 'reset',
     m: 'fit',
     '+': 'in',
@@ -364,6 +387,16 @@ renderer.setAnimationLoop((ms) => {
   const active = (!modal && game.phase === 'wave') || ms < interactiveUntil
   const dt = frames.tick(ms, hud.dialog.open ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
+    return
+  }
+
+  gameplay.visible = modal !== 'menu'
+  if (modal === 'menu') {
+    time += dt
+    updateWorld(time, backdrop.update(menu.drift ? dt : 0))
+    updateTemple(time)
+    updateGarden(time, 1)
+    composite.render(time, [], backdrop.camera)
     return
   }
 

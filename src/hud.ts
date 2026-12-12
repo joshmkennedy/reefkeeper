@@ -327,7 +327,7 @@ export function initHud(photos: Record<string, string>) {
     el('#tip').textContent = info ? '' : tip
     const explore = modal === 'explore'
     hud.classList.toggle('exploring', explore)
-    const view = explore ? '' : modal || (['lost', 'won', 'reward'].includes(game.phase) ? game.phase : '')
+    const view = explore || modal === 'menu' ? '' : modal || (['lost', 'won', 'reward'].includes(game.phase) ? game.phase : '')
     if (view === modalKey) {
       return
     }
@@ -370,6 +370,9 @@ export function initHud(photos: Record<string, string>) {
         ' Resume</button><button data-action="explore">Explore reef</button><button data-action="restart">Restart run</button>'
     } else {
       body = `<p>${view === 'won' ? 'Your seed survived all five waves with ' + hp + ' health.' : 'The invaders broke through on wave ' + game.wave + '. Try pairing a slowing anemone with a damage dealer near a bend.'}</p><button class="primary" data-action="restart">Play again</button>${view === 'won' ? '<button data-action="explore">Explore reef</button>' : ''}`
+    }
+    if (view !== 'help' && view !== 'scout') {
+      body += '<button data-action="menu">Main menu</button>'
     }
     dialog.innerHTML = `<img src="/shell.svg" width="46" alt=""><div class="eyebrow">Wave ${game.wave} ${view === 'reward' ? 'cleared · +20 pearls' : 'of 5'}</div><h1 id="dialogTitle">${title[view]}</h1>${body}`
     dialog.showModal()
