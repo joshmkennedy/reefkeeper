@@ -1,0 +1,297 @@
+import * as T from 'three'
+import { route, floorDrop, seed, reefs } from './layout.ts'
+
+const clock = { value: 0 }
+const caustics = `
+uniform float elapsed;
+varying vec3 location;
+float caustic(vec2 pos) {
+  vec2 p = pos * 2.65;
+  float t = elapsed * .20;
+  p += .5 * sin(p.yx * 1.24 + t) + .28 * cos(p.yx * 2.3 - t);
+  vec2 a = sin(p + cos(p.yx + t));
+  vec2 b = sin(p.yx * 1.3 - t + sin(1.4*p));
+  float f = abs(a.x*a.y + b.x*b.y*.55);
+  return 1. - smoothstep(0., .25, f);
+}`
+
+function radial() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const ctx = canvas.getContext('2d')!
+  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+  gradient.addColorStop(0, 'white')
+  gradient.addColorStop(0.5, '#ffffff99')
+  gradient.addColorStop(1, '#ffffff00')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, 128, 128)
+  return new T.CanvasTexture(canvas)
+}
+
+const soft = radial()
+const plane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+export function shadow(width: number, depth: number) {
+  const m = new T.Mesh(
+    plane,
+    new T.MeshBasicMaterial({
+      map: soft,
+      color: 0x000b20,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+    }),
+  )
+  m.scale.set(width, 1, depth)
+  return m
+}
+
+// Bake a soft sand channel and the shade around the reef ledges once.
+function seabed() {
+  const surface = document.createElement('canvas')
+  surface.width = surface.height = 2048
+  const ctx = surface.getContext('2d')!
+  ctx.translate(1024, 1024)
+  ctx.scale(20, -20)
+  ctx.fillStyle = '#152232'
+  ctx.fillRect(-52, -52, 104, 104)
+  ctx.beginPath()
+  for (const p of route) {
+    ctx.lineTo(p.x, p.z)
+  }
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (let i = 16; i >= 1; i--) {
+    ctx.strokeStyle = 'rgba(255,160,88,.12)'
+    ctx.lineWidth = 0.8 + i * 0.19
+    ctx.stroke()
+  }
+  for (const p of reefs) {
+    const r = p.radius * 2
+    const shade = ctx.createRadialGradient(p.x, p.z, 0, p.x, p.z, r)
+    shade.addColorStop(0, '#040718')
+    shade.addColorStop(0.46, '#030618bd')
+    shade.addColorStop(1, '#03071a00')
+    ctx.fillStyle = shade
+    ctx.fillRect(p.x - r, p.z - r, 2 * r, 2 * r)
+  }
+  const map = new T.CanvasTexture(surface)
+  const material = new T.MeshStandardMaterial({ roughness: 1 })
+  material.onBeforeCompile = (s) => {
+    s.uniforms.elapsed = clock
+    s.uniforms.channel = { value: map }
+    s.vertexShader =
+      'varying vec3 location;\n' +
+      s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nlocation=position;')
+    s.fragmentShader =
+      caustics +
+      `
+      uniform sampler2D channel;
+      float grain(vec2 p) {
+        vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x + q.y) * q.z);
+      }
+      float reefNoise(vec2 p) {
+        vec2 i=floor(p);
+        vec2 f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(grain(i),grain(i+vec2(1.,0.)),f.x),mix(grain(i+vec2(0.,1.)),grain(i+1.),f.x),f.y);
+      }
+    ` +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec2 p=location.xz;
+      float rockTint=reefNoise(p*.39);
+      float coarse=reefNoise(p*1.4);
+      float fine=reefNoise(p*5.5);
+      float detail=reefNoise(p*22.);
+      float sand=grain(floor(p*106.));
+      vec3 mask=texture2D(channel,.5+(p+vec2(fine-.5,coarse-.5)*.52)/102.4).rgb;
+      float trail=smoothstep(.16,.81,mask.r+.085*(fine-.5)+.05*detail);
+      float r=p.y*17.+3.*sin(p.x*1.35+.48*p.y)+coarse*4.+.7*fine+rockTint*5.;
+      float bed=.57+.38*coarse+.23*fine+.2*detail+.22*sand+.13*sin(r)+.04*cos(2.*r);
+      float web=caustic(p*.62+elapsed*.014)*(.65+.25*sin(p.x*.83+p.y+elapsed*.28));
+      float glint=caustic(p*.43-elapsed*.01);
+      vec3 deep=mix(vec3(.002,.009,.041),vec3(.006,.096,.145),rockTint);
+      vec3 shoal=mix(vec3(.024,.117,.173),vec3(.115,.31,.31),coarse);
+      vec3 base=mix(deep,shoal,trail*.93);
+      float edge=1.-smoothstep(0.,5.,max(abs(p.x)-25.,abs(p.y)-14.));
+      diffuseColor.rgb=mix(vec3(.002,.017,.039),base,edge)*bed*min(1.,mask.b*5.4)
+        * (vec3(.77,.95,1.07)+vec3(.13,1.25,1.6)*(web*.20+glint*.05));
+    `,
+      )
+  }
+  return material
+}
+
+function buildRoute(scene: T.Scene) {
+  const tracks: number[] = []
+  const uvs: number[] = []
+  const indices: number[] = []
+  for (let i = 0; i < route.length; i++) {
+    const a = route[Math.max(0, i - 1)],
+      b = route[Math.min(route.length - 1, i + 1)]
+    const theta = Math.atan2(b.z - a.z, b.x - a.x)
+    const p = route[i]
+    for (const side of [-1, 1]) {
+      tracks.push(p.x - side * Math.sin(theta), 0.046, p.z + side * Math.cos(theta))
+      uvs.push(i * 0.1, side)
+    }
+    if (i > 0) {
+      const n = 2 * i
+      indices.push(n - 2, n - 1, n, n, n - 1, n + 1)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(tracks, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  geometry.setIndex(indices)
+  const current = new T.ShaderMaterial({
+    uniforms: { elapsed: clock },
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    forceSinglePass: true,
+    blending: T.AdditiveBlending,
+    vertexShader:
+      'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `
+      varying vec2 v;
+      uniform float elapsed;
+      void main(){
+        float y=abs(v.y);
+        float arrow=abs(mod(v.x+.85*y+2.,4.)-2.);
+        float chevron=(1.-smoothstep(.032,.064,arrow))*(1.-smoothstep(.16,.29,y));
+        float wave=.58+.10*cos(v.x*.43-elapsed*.92);
+        gl_FragColor=vec4(.28,.91,1.,chevron*wave*.71);
+      }`,
+  })
+  scene.add(new T.Mesh(geometry, current))
+}
+
+function atmosphere(scene: T.Scene) {
+  const positions = new Float32Array(6700 * 3)
+  for (let i = 0; i < positions.length; i += 3) {
+    positions.set([(Math.random() - 0.5) * 64, Math.random() * 8, (Math.random() - 0.5) * 42], i)
+  }
+  const dust = new T.BufferGeometry()
+  dust.setAttribute('position', new T.BufferAttribute(positions, 3))
+  const motes = new T.Points(
+    dust,
+    new T.ShaderMaterial({
+      uniforms: { elapsed: clock },
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `
+      uniform float elapsed;
+      varying float light;
+      void main(){
+        vec3 p = position;
+        p.y = mod(p.y + elapsed * (.05 + .08 * fract(p.x)), 8.);
+        p.x += sin(p.y + elapsed*.37 + p.z)*.35;
+        vec4 mv = modelViewMatrix * vec4(p,1.);
+        light = (.29+.10*sin(p.z+p.x+elapsed*.74)) * sin(p.y*.3927);
+        gl_PointSize = (29. + fract(position.z)*67.) / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+      fragmentShader: `varying float light;
+      void main(){gl_FragColor=vec4(.16,.92,1.4, light*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}`,
+    }),
+  )
+  scene.add(motes)
+  const beams = new T.Group()
+  for (const [x, z, width] of [
+    [-24, -7, 3.4],
+    [-21, -6, 1.25],
+    [-20, -1, 4],
+    [-18.4, -2, 1.45],
+    [-15, -5, 2.5],
+    [-14.1, -3, 0.8],
+    [-12, 5, 3],
+    [-10, 4, 2],
+    [12, -8, 3],
+    [14, -5, 1.4],
+    [17, 1, 3],
+    [20, 3, 1.2],
+    [22, 2, 4],
+    [18, 9, 2],
+    [-10, -5, 2],
+    [-8.9, -5, 1],
+    [-5, -1, 3],
+    [-3.5, -2, 0.8],
+    [2, -3, 3.5],
+    [4, -4, 1],
+    [7, -2, 1.7],
+  ]) {
+    const geo = new T.PlaneGeometry(width, 14)
+    const pos = geo.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) + 7
+      pos.setXYZ(i, pos.getX(i) * (1.4 - y * 0.062) - y * 0.52, y - 0.2, -y * 0.28)
+    }
+    const beam = new T.Mesh(
+      geo,
+      new T.ShaderMaterial({
+        uniforms: { elapsed: clock },
+        transparent: true,
+        depthWrite: false,
+        side: T.DoubleSide,
+        blending: T.AdditiveBlending,
+        forceSinglePass: true,
+        vertexShader:
+          'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: `varying vec2 v; uniform float elapsed;
+      void main(){
+        float x = v.x + sin(elapsed*.21+v.y*.9)*.06;
+        float shafts = .55+.2*sin(x*17.+elapsed*.32)+.15*cos(x*34.-elapsed*.23)+.1*sin(x*60.);
+        float f = smoothstep(0.,.24,v.y)*(1.-smoothstep(.72,1.,v.y))*(1.-smoothstep(.02,.44,abs(x-.5)));
+        gl_FragColor = vec4(.054,.52,.86,f * shafts * .058);
+      }`,
+      }),
+    )
+    beam.position.set(x, 0, z)
+    beams.add(beam)
+  }
+  scene.add(beams)
+}
+
+export function createWorld(scene: T.Scene) {
+  scene.background = new T.Color(0x020c1d)
+  const sun = new T.DirectionalLight(0xb1faff, 2.12)
+  sun.position.set(-21, 39, -15)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 32, bottom: -32, near: 1, far: 95 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.normalBias = 0.038
+  sun.shadow.bias = -0.0004
+  sun.shadow.radius = 3
+  const seedLight = new T.PointLight(0xffbd52, 6, 4)
+  seedLight.position.set(seed.x, 1.6, seed.z)
+  scene.add(new T.HemisphereLight(0xa1eaff, 0x41489c, 1.43), sun, seedLight)
+  const sand = new T.PlaneGeometry(102, 102, 214, 214).rotateX(-Math.PI / 2)
+  const positions = sand.attributes.position
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i),
+      z = positions.getZ(i)
+    const h = Math.sin(x * 2 + z) * Math.cos(z * 1.73)
+    positions.setY(i, 0.014 * h - 0.01 - floorDrop(x, z))
+  }
+  sand.computeVertexNormals()
+  const floor = new T.Mesh(sand, seabed())
+  floor.receiveShadow = true
+  scene.add(floor)
+  buildRoute(scene)
+  atmosphere(scene)
+  const fog = new T.Fog(0x053762)
+  scene.fog = fog
+  return (time: number, distance: number) => {
+    clock.value = time
+    const wide = T.MathUtils.smoothstep(distance, 25, 62)
+    fog.near = distance + 1.5 + wide * 16
+    fog.far = distance + 17 + wide * 22
+  }
+}

@@ -1,0 +1,817 @@
+import * as THREE from 'three'
+import { floorDrop, entry, seed, reefs, route, type Point } from './layout.ts'
+
+const { cos, sin, PI } = Math
+const tau = 2 * PI
+const { Color, Vector3 } = THREE
+type V = THREE.Vector3
+type Ring = number[]
+
+/** One indexed mesh per tile. Each new colony grows about its own root. */
+class Reef {
+  private positions: number[] = []
+  private colors: number[] = []
+  private currents: number[] = []
+  private roots: number[] = []
+  private indices: number[] = []
+
+  root = new Vector3()
+  germination = -1
+
+  vertex(p: V, tint: THREE.Color, sway = 0, glow = 0) {
+    this.positions.push(p.x, p.y, p.z)
+    this.colors.push(tint.r, tint.g, tint.b)
+    this.currents.push(sway, glow)
+    this.roots.push(this.root.x, this.root.y, this.root.z, this.germination)
+
+    return this.positions.length / 3 - 1
+  }
+
+  join(a: Ring, b: Ring, close = true) {
+    for (let i = 0; i < a.length - (close ? 0 : 1); i++) {
+      const j = (i + 1) % a.length
+      this.indices.push(a[i], b[i], a[j], a[j], b[i], b[j])
+    }
+  }
+
+  cap(rim: Ring, center: number) {
+    rim.forEach((v, i) => this.indices.push(v, center, rim[(i + 1) % rim.length]))
+  }
+
+  geometry() {
+    const geo = new THREE.BufferGeometry()
+    geo.setIndex(this.indices)
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
+    geo.setAttribute('current', new THREE.Float32BufferAttribute(this.currents, 2))
+    geo.setAttribute('colony', new THREE.Float32BufferAttribute(this.roots, 4))
+    geo.computeVertexNormals()
+
+    return geo
+  }
+}
+
+function offset(base: V, angle: number, radial: number, rise = 0) {
+  return new Vector3(base.x + cos(angle) * radial, base.y + rise, base.z + sin(angle) * radial)
+}
+
+function ring(sides: number, vertex: (angle: number, index: number) => number) {
+  return Array.from({ length: sides }, (_, i) => vertex((tau * i) / sides, i))
+}
+
+// Coarse samples suffice for a conservative foliage exclusion area.
+const lane = route.filter((_, i) => i % 3 === 0)
+
+function laneDistance({ x, z }: Point) {
+  let best = Infinity
+  for (const p of lane) {
+    best = Math.min(best, (p.x - x) ** 2 + (p.z - z) ** 2)
+  }
+
+  return Math.min(
+    Math.sqrt(best),
+    Math.hypot(x - seed.x, z - seed.z) - 1.1,
+    Math.hypot(x - entry.x, z - entry.z) - 0.7,
+  )
+}
+
+function ground(p: V, y = -0.1) {
+  return p.setY(y - floorDrop(p.x, p.z))
+}
+
+// One translucent mesh, fading from the footprint of each rock and plant.
+class Contacts {
+  private positions: number[] = []
+  private colors: number[] = []
+  private indices: number[] = []
+
+  add(p: V, radius: number) {
+    const center = this.positions.length / 3
+    this.positions.push(p.x, 0.019 - floorDrop(p.x, p.z), p.z)
+    this.colors.push(0.003, 0.015, 0.032, 0.88)
+
+    for (let i = 0; i < 10; i++) {
+      const angle = (tau * i) / 10
+      const x = p.x + radius * (cos(angle) + 0.06)
+      const z = p.z + radius * (0.8 * sin(angle) + 0.1)
+      this.positions.push(x, 0.019 - floorDrop(x, z), z)
+      this.colors.push(0.003, 0.015, 0.032, 0)
+      this.indices.push(center, center + 1 + ((i + 1) % 10), center + 1 + i)
+    }
+  }
+
+  mesh() {
+    const geo = new THREE.BufferGeometry()
+    geo.setIndex(this.indices)
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 4))
+
+    return new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        vertexColors: true,
+        depthWrite: false,
+      }),
+    )
+  }
+}
+
+function populate(contacts: Contacts) {
+  // Keep complete plants in the same batch so a pan can cull most of the
+  // marine life without splitting any branches or stipes at a tile seam.
+  const tiles = new Map<string, Reef>()
+  let reef: Reef
+  function tile(x: number, z: number) {
+    const key = Math.floor(x / 9) + ',' + Math.floor(z / 8)
+    const batch = tiles.get(key) ?? new Reef()
+    tiles.set(key, batch)
+    return batch
+  }
+
+  let state = 37017
+  function random(lo = 0, hi = 1) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return lo + (hi - lo) * (state / 4294967296)
+  }
+
+  // Pockets of cup coral and tiny pale shells follow the lip of each shelf.
+  function crust(p: V, size: number, angle: number) {
+    const amber = sin(p.x * 0.72 + p.z * 0.87) > 0
+    const foot = new Color(amber ? 0x884132 : 0x46665d)
+    const lip = new Color(amber ? 0xffac57 : 0xb4b69b)
+    const pit = new Color(amber ? 0x7b2e1a : 0x303c39)
+    for (let i = 0; i < 6; i++) {
+      const r = size * (0.64 + 0.32 * cos(i * 3.4 + angle))
+      const root = offset(p, angle + i * 2.4, size * 0.94 * Math.sqrt(i), -r * 1.18)
+      const rim = offset(root, angle, r * 0.36, r * 2.24)
+      const lower = ring(6, (a) => reef.vertex(offset(root, a, r), foot))
+      const upper = ring(6, (a) =>
+        reef.vertex(offset(rim, a, 0.81 * r, 0.13 * r * sin(3 * a + angle)), lip, 0, 0.13),
+      )
+      reef.join(lower, upper)
+      reef.cap(upper, reef.vertex(offset(rim, angle, 0, -r * 0.72), pit))
+    }
+  }
+
+  // A fractured limestone shelf. The same radial fissures continue through
+  // successive layers, and fresh algae collect on the sunlit upper edges.
+  function ledge(p: V, radius: number, height: number, foundation = false) {
+    const sides = foundation ? 17 : radius > 0.65 ? 10 : 7
+    const profile = foundation
+      ? [
+          [0, 1.06, 0.13],
+          [0.24, 1.03, 0.38],
+          [0.45, 0.87, 0.22],
+          [0.56, 0.99, 0.55],
+          [0.8, 0.89, 0.45],
+          [0.9, 0.94, 0.87],
+          [1, 0.69, 1],
+          [1.03, 0.36, 0.91],
+        ]
+      : [
+          [0, 0.83, 0.19],
+          [0.58, 1, 0.4],
+          [0.91, 0.88, 0.83],
+          [1, 0.57, 0.91],
+        ]
+    const phase = random(0, tau)
+    const slope = random(0.04, 0.16)
+    const base = new Color(0x24435c).lerp(new Color(0x497883), random())
+    const encrustation = new Color(0x508783).lerp(new Color(0x94a384), random())
+    const radii = Array.from({ length: sides }, () => random(0.84, 1.1))
+    const stretch = foundation ? 1 : random(0.6, 0.94)
+    let previous: Ring = []
+
+    for (const [level, width, light] of profile) {
+      const rim = ring(sides, (a, i) => {
+        const r = radius * width * (radii[i] + random(-0.046, 0.046))
+        const y = height * level * (1 + slope * cos(a) + 0.04 * sin(4 * a))
+        const v = offset(p, a + phase, r, y)
+        v.z = p.z + (v.z - p.z) * stretch
+        if (
+          level === 1 &&
+          radius > 0.5 &&
+          (i + Math.ceil(phase)) % 7 === 0 &&
+          Math.abs(p.x) < 28 &&
+          Math.abs(p.z) < 17
+        ) {
+          crust(v, Math.min(0.104, radius * 0.125), a + phase)
+        }
+        const color = base.clone().lerp(encrustation, level ** 4 * random(0.14, 0.85))
+        return reef.vertex(v, color.multiplyScalar(light * random(0.72, 1.14)), 0, -1)
+      })
+      reef.join(previous, rim)
+      previous = rim
+    }
+    reef.cap(previous, reef.vertex(p.clone().setY(p.y + height), encrustation, 0, -1))
+  }
+
+  // Tiny shell-grit and eroded rubble need only a silhouette and contact shade.
+  function stone(p: V, r: number) {
+    const color = new Color(0x254659).lerp(new Color(0x8aa69a), random() ** 1.6)
+    const h = random(0.32, 0.78) * r
+    const rim = ring(6, (a) => {
+      const edge = offset(p, a, r * random(0.74, 1.12))
+      edge.z = p.z + (edge.z - p.z) * 0.7
+      return reef.vertex(edge, color.clone().multiplyScalar(0.24), 0, -1)
+    })
+    const crown = ring(6, (a) => reef.vertex(offset(p, a, r * random(0.3, 0.52), h), color, 0, -1))
+    reef.join(rim, crown)
+    reef.cap(crown, reef.vertex(p.clone().setY(p.y + 1.15 * h), color, 0, -1))
+  }
+
+  // Broad leaves fold along their veins and twist into the flow at the tip.
+  function leaves(p: V, size: number, count: number) {
+    if (reef.germination < 0 && p.y < 0.08 && size > 0.7) {
+      contacts.add(p, size * 0.42)
+    }
+    const start = new Color(0x092c46)
+    const mid = new Color(0x078772).lerp(new Color(0x008c9b), random())
+    const end = new Color(0x18ffde).lerp(new Color(0x6bf6b5), random())
+    const steps = size > 0.7 ? 8 : 3
+    const section = size > 0.7 ? [-1, 0, 1] : [-1, 1]
+    for (let i = 0; i < count; i++) {
+      const angle = (tau * i) / count + random(-0.3, 0.3)
+      const h = random(0.54, 1) * size
+      const bend = random(0.13, 0.66)
+      const twist = random(-1.7, 1.7)
+      const breadth = random(0.029, 0.076)
+      let last: Ring = []
+      for (let j = 0; j <= steps; j++) {
+        const t = j / steps
+        const w = h * breadth * (0.46 + 0.54 * sin(t * PI)) * (1 - t ** 4)
+        const center = offset(p, angle, h * (bend * t ** 1.6 + 0.062 * sin(7 * t + angle) * t), h * t)
+        const tint =
+          t < 0.56 ? start.clone().lerp(mid, t / 0.56) : mid.clone().lerp(end, ((t - 0.56) / 0.44) ** 1.5)
+        const blade = section.map((k) => {
+          const v = offset(center, angle + PI / 2 + t * twist, k * w)
+          const fold = k === 0 ? 0.34 : 0
+          return reef.vertex(
+            offset(v, angle + t * twist, fold * w),
+            tint.clone().multiplyScalar(0.86 + fold),
+            0.11 * h * t * t,
+            0.39 * t ** 4,
+          )
+        })
+        reef.join(last, blade, false)
+        last = blade
+      }
+    }
+  }
+
+  // A curved branch in the local plane of the sea fan, with a round luminous bud.
+  function branch(
+    p: V,
+    angle: number,
+    length: number,
+    reach: number,
+    width: number,
+    base: THREE.Color,
+    tip: THREE.Color,
+    soft: boolean,
+  ) {
+    const tilt = Math.atan2(reach, length)
+    const steps = soft ? 5 : 3
+    let last: Ring = []
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const spine = offset(p, angle, reach * (t + 0.17 * sin(PI * t)), length * t)
+      const radius = width * (soft ? 0.77 + 0.35 * sin(t * 8) : 1 - 0.5 * t)
+      const tint = base.clone().lerp(tip, t ** 3)
+      const edge = ring(5, (a) => {
+        const v = offset(spine, angle, cos(tilt) * radius * cos(a), -sin(tilt) * radius * cos(a))
+        return reef.vertex(
+          offset(v, angle + PI / 2, radius * sin(a)),
+          tint,
+          soft ? t * t * length * 0.14 : 0,
+          0.22 + (soft ? 1.58 : 1.42) * t ** 3,
+        )
+      })
+      reef.join(last, edge)
+      last = edge
+    }
+
+    const end = offset(p, angle, reach, length + width * 0.5)
+    reef.cap(last, reef.vertex(end, tip, soft ? length * 0.14 : 0, 1.75))
+  }
+
+  function coral(p: V, size: number) {
+    const shade = new Color(0x930c39)
+    const salmon = new Color(0xff1833).lerp(new Color(0xff591f), random())
+    const tip = new Color(salmon.g < 0.118 ? 0xff6a48 : 0xff9824)
+    const angle = random(-0.54, 0.54)
+
+    for (const sign of [-1, 0, 1]) {
+      const reach = size * sign * random(0.29, 0.52)
+      const h = size * random(0.83, 1.03) * (1 - 0.32 * Math.abs(sign))
+      const axis = angle + random(-0.21, 0.21)
+      branch(p, axis, h, reach, 0.055 * size, shade, salmon, false)
+      for (let i = 0; i < 5; i++) {
+        const t = 0.21 + 0.16 * i
+        const start = offset(p, axis, reach * (t + 0.17 * sin(PI * t)), h * t)
+        const direction = axis + random(-0.93, 0.93)
+        const side = i % 2 === 0 ? -1 : 1
+        const run = side * random(0.1, 0.24) * size
+        const rise = random(0.17, 0.32) * size
+        branch(start, direction, rise, run, 0.035 * size, salmon, tip, false)
+        if (i % 2 === 0) {
+          const fork = offset(start, direction, 0.66 * run, 0.5 * rise)
+          branch(fork, direction, 0.67 * rise, -0.33 * run, 0.022 * size, salmon, tip, false)
+        }
+      }
+    }
+  }
+
+  function anemone(p: V, size: number) {
+    const base = new Color(0x4f1ecf)
+    const tip = random() > 0.5 ? new Color(0xff2caf) : new Color(0x28e9f1)
+    for (let i = 0; i < 15; i++) {
+      const radius = Math.sqrt(i / 15)
+      const angle = 2.4 * i
+      const start = offset(p, angle, size * 0.14 * radius)
+      branch(
+        start,
+        angle,
+        (0.92 - 0.4 * radius) * size * random(0.86, 1.23),
+        radius * size * 0.47,
+        size * 0.067,
+        base,
+        tip,
+        true,
+      )
+    }
+  }
+
+  function sponges(p: V, size: number) {
+    const deep = new Color(0x1c0a51)
+    const violet = new Color(0x794095)
+    const lip = new Color(0xea78f4)
+    for (let i = 0; i < 6; i++) {
+      const axis = 2.4 * i
+      const h = size * (1 - 0.09 * i)
+      const r = size * random(0.11, 0.17)
+      const tilt = i === 0 ? 0 : random(0.2, 0.36) * size
+      const start = offset(p, axis, tilt * 0.58)
+      let last: Ring = []
+      for (const [level, width, brightness] of [
+        [0, 0.7, 0],
+        [0.7, 0.92, 0.25],
+        [0.96, 1.12, 0.45],
+        [1, 1, 1],
+        [0.97, 0.72, 0.57],
+        [0.61, 0.6, 0],
+      ]) {
+        const center = offset(start, axis, level * tilt, h * level)
+        const edge = ring(8, (a) => {
+          const tint =
+            brightness < 0.45
+              ? deep.clone().lerp(violet, brightness / 0.45)
+              : violet.clone().lerp(lip, (brightness - 0.45) / 0.55)
+          const v = offset(
+            center,
+            a,
+            r * width * (1 + 0.06 * sin(a * 4)),
+            level * r * (0.09 * sin(a * 3) - 0.16 * cos(a - axis)),
+          )
+          return reef.vertex(v, tint, 0, brightness ** 3 * 1.95)
+        })
+        reef.join(last, edge)
+        last = edge
+      }
+      reef.cap(last, reef.vertex(offset(start, axis, tilt * 0.61, h * 0.58), deep))
+    }
+  }
+
+  // Scalloped table coral in overlapping shelves.
+  function plates(p: V, size: number) {
+    const basal = new Color(0x651b40)
+    const color = new Color(0xb51a46)
+    const rim = new Color(0xff7224)
+    for (let i = 0; i < 4; i++) {
+      const angle = 2.4 * i
+      const spread = i * size * 0.079
+      const lift = (0.6 - i * 0.085) * size
+      const center = offset(p, angle, spread, lift)
+      const r = size * random(0.28, 0.46)
+      branch(p, angle, lift, spread, 0.09 * size, basal, color, false)
+      let last: Ring = []
+      for (const width of [1, 0.92, 0.52]) {
+        const edge = ring(19, (a) => {
+          const v = offset(
+            center,
+            a,
+            r * width * (1 + 0.062 * sin(a * 6) + 0.14 * cos(a * 3)),
+            r * width * (0.24 + 0.16 * sin(a * 4)),
+          )
+          const tint = color.clone().lerp(rim, width ** 9)
+          return reef.vertex(v, tint, 0, width ** 9 * 1.22)
+        })
+        reef.join(last, edge)
+        last = edge
+      }
+      reef.cap(last, reef.vertex(center, color))
+    }
+  }
+
+  function star(p: V, r: number) {
+    const angle = random(0, tau)
+    const edge = ring(10, (a, i) =>
+      reef.vertex(offset(p, angle + a, i % 2 ? 0.37 * r : r), new Color(0xa1351f), 0, 0.28),
+    )
+    const ridge = ring(10, (a, i) =>
+      reef.vertex(offset(p, angle + a, i % 2 ? 0.22 * r : r * 0.84, 0.14 * r), new Color(0xe58548), 0, 0.42),
+    )
+    reef.join(edge, ridge)
+    reef.cap(ridge, reef.vertex(p.clone().setY(p.y + r * 0.32), new Color(0xf5b790), 0, 0.55))
+  }
+
+  // Gorgonian fans spread across the current. Each vein forks into a
+  // finer pair, with the whole fan flexing from one shared holdfast.
+  function fan(p: V, size: number) {
+    const azimuth = random(-0.82, 0.82)
+    const root = new Color(0x810570)
+    const mauve = new Color(0xf33979).lerp(new Color(0xff3960), random(0.05, 0.46))
+    function vein(base: V, angle: number, depth: number) {
+      const length = size * (0.08 + 0.031 * depth) * random(0.84, 1.21)
+      const end = offset(base, azimuth, length * sin(angle), length * cos(angle))
+      end.z += length * random(-0.19, 0.19)
+      const width = size * (0.006 + 0.004 * depth)
+      const section = (center: V, radius: number) => {
+        const f = 1 - depth / 6
+        const tint = root.clone().lerp(mauve, f * f)
+        const sway = (center.y - p.y) ** 2 * 0.053
+        return ring(3, (a) => {
+          const edge = offset(center, azimuth, cos(angle) * radius * cos(a), -sin(angle) * radius * cos(a))
+          return reef.vertex(offset(edge, azimuth + PI / 2, radius * sin(a)), tint, sway, 0.13 + 1.5 * f ** 2)
+        })
+      }
+      reef.join(section(base, width), section(end, width * 0.72))
+      if (depth > 0) {
+        vein(end, angle * 0.87 + random(0.15, 0.51), depth - 1)
+        vein(end, angle * 0.87 - random(0.15, 0.51), depth - 1)
+      }
+    }
+    vein(p, -0.44, 5)
+    vein(p, 0.49, 5)
+  }
+
+  // Long stipes with staggered, rippling blades. Their motion is proportional
+  // to height, keeping all the blade bases attached as the stem sways.
+  function kelp(p: V, height: number) {
+    const angle = random(-0.64, 0.64)
+    const color = new Color(0x078969).lerp(new Color(0x25a17f), random())
+    const end = new Color(0x2ef9bc)
+    const phase = random(0, tau)
+    const stem = (t: number) => offset(p, angle, height * (0.09 * sin(t * 6 + phase) + 0.18) * t, height * t)
+    const bend = (t: number) => 0.093 * t * t * height
+    let last: Ring = []
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12
+      const node = stem(t)
+      const shaft = ring(3, (a) => reef.vertex(offset(node, a, 0.008 * height), color, bend(t)))
+      reef.join(last, shaft)
+      last = shaft
+      if (i < 2) {
+        continue
+      }
+      const length = random(0.14, 0.29) * height * (1.2 - 0.46 * t)
+      const direction = angle + (i % 2 ? 0 : PI) + random(-0.9, 0.9)
+      let edge: Ring = []
+      for (let j = 0; j <= 5; j++) {
+        const u = j / 5
+        const v = offset(node, direction, length * u * 0.77, length * (0.68 * u + 0.13 * sin(u * 5)))
+        const tint = color
+          .clone()
+          .lerp(end, u * u * 0.65)
+          .multiplyScalar(0.47 + 0.64 * t)
+        const blade = [-1, 1].map((k) =>
+          reef.vertex(
+            offset(v, direction + PI / 2, k * length * 0.15 * sin(PI * u), k * length * 0.058 * sin(u * tau)),
+            tint,
+            bend(t) + u * length * 0.12,
+            0.35 * u ** 3,
+          ),
+        )
+        reef.join(edge, blade, false)
+        edge = blade
+      }
+    }
+  }
+
+  // Different patches favor different organisms. Reef ridges nearer the
+  // route have a low profile so they don't conceal passing creatures.
+  const zones = [
+    [coral, fan, plates, sponges, coral],
+    [fan, sponges, anemone, plates, fan],
+    [plates, coral, sponges, anemone, coral],
+  ]
+
+  function allowableHeight(p: V, target: number, spread: number) {
+    for (let h = 0.4; h < target; h += 0.27) {
+      if (laneDistance({ x: p.x, z: p.z - h }) < 1 + spread) {
+        return h
+      }
+    }
+    return target
+  }
+
+  for (const { x, z, radius } of reefs) {
+    reef = tile(x, z)
+    const p = ground(new Vector3(x, 0, z))
+    const biome = zones[x < -8 ? 0 : z > 0 ? 1 : 2]
+    const height = allowableHeight(p, radius * random(0.35, 0.73), 0.68 * radius)
+    const phase = random(0, tau)
+    contacts.add(p, radius * 1.92)
+    ledge(p, radius, height + 0.1, true)
+
+    // Ledges overlap in asymmetric tiers, each supporting its own colony.
+    for (let i = 0; i < 9; i++) {
+      const a = phase + i * 2.4
+      const arm = i === 0 ? 0.16 : random(0.58, 0.92)
+      const shelf = offset(p, a, radius * arm)
+      const r = radius * (i === 0 ? 0.56 : random(0.27, 0.43))
+      const rise = height * (i === 0 ? 1.32 : random(0.42, 1.07))
+      ledge(shelf, r, rise + 0.1)
+      contacts.add(shelf, r * 1.51)
+      const bed = ground(shelf.clone(), rise * 0.86)
+      const target = radius * (i === 0 ? random(0.74, 1.04) : random(0.39, 0.68))
+      const limit = allowableHeight(bed, rise + target * 1.26, target * 0.41)
+      const size = Math.min(target, (limit - rise) / 1.26, Math.max(0.2, laneDistance(bed) - 0.98))
+      if (size < 0.27) {
+        continue
+      }
+      reef.root = bed
+      reef.germination = i === 4 || i === 7 ? random(0.03, 0.78) : -1
+      if (i % 2 === 0) {
+        const species = i === 0 ? Math.floor(random(0, 2)) : i / 2
+        biome[species](bed, size)
+      } else {
+        leaves(bed, size, 6)
+      }
+      reef.germination = -1
+    }
+
+    for (let j = 0; j < 16; j++) {
+      const base = ground(offset(p, phase + j * 2.4, radius * random(0.87, 1.16)), -0.023)
+      const scale = radius * random(0.08, 0.24)
+      stone(base, scale)
+      if (j % 3 === 0) {
+        const h = Math.min(
+          allowableHeight(base, random(0.72, 1.6) * radius, 0.46),
+          Math.max(0.2, laneDistance(base) - 0.9) * 1.6,
+        )
+        if (h > 1.43 && base.z < z && j % 2 === 0) {
+          kelp(base, h)
+        } else {
+          leaves(base, h * 0.76, 5)
+        }
+      }
+    }
+  }
+
+  // The shelf falls into blue water beyond each wall. Dense kelp forests
+  // and taller escarpments alternate with gaps between the coral heads.
+  function wall(x: number, z: number, axis: number, index: number) {
+    reef = tile(x, z)
+    const p = ground(new Vector3(x, 0, z), -1.24)
+    const exposure = 0.5 + 0.5 * sin(x * 0.41 + z * 0.33)
+    const radius = random(2.3, 3.37)
+    const rise = random(1.56, 3.13) + exposure * 1.84
+    contacts.add(p, radius * 1.86)
+    ledge(p, radius, rise + 1.24, true)
+    const bench = ground(offset(p, axis, radius * 0.69), -0.46)
+    const frontHeight = rise * random(0.37, 0.59)
+    ledge(bench, radius * 0.63, frontHeight + 0.46)
+    const base = ground(bench.clone(), frontHeight * 0.86)
+    if (index % 3 === 0) {
+      const species = x < 0 ? coral : fan
+      species(base, random(1.38, 2.1))
+    } else {
+      leaves(base, random(1.38, 2.52), 7)
+    }
+    const top = ground(p.clone(), rise * 0.86)
+    leaves(top, random(1.45, 2.84), 6)
+    for (let i = 0; i < (exposure > 0.5 ? 4 : 1); i++) {
+      const start = offset(top, random(0, tau), random(0.27, 1.27))
+      kelp(start, random(1.69, 4.12))
+    }
+  }
+
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 20; i++) {
+      wall(-28.4 + i * 3.01, sign * random(18.8, 20), (-sign * PI) / 2, i)
+    }
+    for (let i = 0; i < 11; i++) {
+      wall(sign * random(29.8, 31), -15.6 + i * 3.12, sign > 0 ? PI : 0, i)
+    }
+  }
+
+  // Broken bands of eelgrass and washed-up shell grit along both sides
+  // of the lane give way to lighter patches of open sand.
+  for (let i = 0; i < 1460; i++) {
+    const p = new Vector3(random(-27, 27), 0, random(-16, 16))
+    if (i < 610) {
+      const j = Math.floor(random(0, route.length - 1))
+      const here = route[j]
+      const next = route[j + 1]
+      const normal = Math.atan2(next.z - here.z, next.x - here.x) + PI / 2
+      const distance = random(1.04, 2.66) * (i % 2 ? 1 : -1)
+      p.set(here.x + distance * cos(normal), 0, here.z + distance * sin(normal))
+    }
+    if (laneDistance(p) < 1.07 || reefs.some((r) => Math.hypot(r.x - p.x, r.z - p.z) < r.radius)) {
+      continue
+    }
+    const patch = sin(p.x * 1.85 + p.z) + 0.7 * sin(p.z * 2.33 - p.x)
+    const size = random(0.062, 0.24)
+    if (patch < -0.44) {
+      continue
+    }
+    reef = tile(p.x, p.z)
+    ground(p, -0.019)
+    contacts.add(p, size * 1.98)
+    stone(p, size)
+    if (i % 23 === 0 && laneDistance(p) > 1.48) {
+      star(ground(offset(p, random(0, tau), 0.26), 0.018), random(0.16, 0.29))
+    } else if (patch > 0.24) {
+      leaves(p, random(0.18, 0.45), 5)
+    } else {
+      stone(offset(p, random(0, tau), size * 1.3), size * 0.54)
+    }
+  }
+
+  // Small luminous colonies follow the sheltered side of each ledge.
+  for(const {x,z,radius} of reefs){
+    reef=tile(x,z)
+    const angle=random(0,tau)
+    for(let i=0;i<6;i++){
+      const p=ground(offset(new Vector3(x,0,z),angle+i*.99,radius*random(.96,1.22)),.018)
+      if(laneDistance(p)<1.1){
+        continue
+      }
+      const size=random(.105,.27)
+      for(let j=0;j<7;j++){
+        const a=j*2.4
+        const q=offset(p,a,size*random(.08,.6))
+        branch(q,a,size*random(.4,1.1),size*.25,size*.066,new Color(0x0266cb),new Color(i%4===0?0x6effaa:0x36d4e0),true)
+      }
+    }
+  }
+
+  return Array.from(tiles.values(), (batch) => batch.geometry())
+}
+
+// Seamless mineral deposits, fissures and fine pitting. Generate once,
+// then sample with mipmaps so distant rock faces stay stable while panning.
+function limestone() {
+  const side = 256
+  const pixels = new Uint8Array(side * side * 4)
+  const grid = new Float32Array(side * side)
+  let state = 261
+  for (let i = 0; i < grid.length; i++) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    grid[i] = state / 4294967296
+  }
+
+  function noise(x: number, z: number, period: number) {
+    const u = Math.floor(x / period)
+    const v = Math.floor(z / period)
+    const mask = side / period - 1
+    const s = THREE.MathUtils.smoothstep(x / period - u, 0, 1)
+    const t = THREE.MathUtils.smoothstep(z / period - v, 0, 1)
+    const a = u & mask
+    const b = (u + 1) & mask
+    const c = (v & mask) * side
+    const d = ((v + 1) & mask) * side
+    return (grid[a + c] * (1 - s) + grid[b + c] * s) * (1 - t) + (grid[a + d] * (1 - s) + grid[b + d] * s) * t
+  }
+
+  for (let z = 0; z < side; z++) {
+    for (let x = 0; x < side; x++) {
+      const i = z * side + x
+      const grain = grid[i]
+      const pores = noise(x, z, 2)
+      const mottling =
+        0.48 * noise(x, z, 32) + 0.26 * noise(x, z, 16) + 0.16 * noise(x, z, 8) + 0.1 * noise(x, z, 4)
+      const seam = Math.abs(mottling + 0.07 * pores - 0.54)
+      pixels[4 * i] = 255 * mottling
+      pixels[4 * i + 1] = 255 * THREE.MathUtils.smoothstep(seam, 0.01, 0.095)
+      pixels[4 * i + 2] = 255 * (0.7 * pores + 0.3 * grain)
+      pixels[4 * i + 3] = 255
+    }
+  }
+
+  const map = new THREE.DataTexture(pixels, side, side)
+  map.wrapS = map.wrapT = THREE.RepeatWrapping
+  map.generateMipmaps = true
+  map.minFilter = THREE.LinearMipmapLinearFilter
+  map.magFilter = THREE.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+
+export function createGarden(scene: THREE.Scene) {
+  const time = { value: 0 }
+  const growth = { value: 0 }
+  const minerals = limestone()
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.reefTime = time
+    shader.uniforms.reefGrowth = growth
+    shader.uniforms.minerals = { value: minerals }
+    shader.vertexShader =
+      `
+      uniform float reefTime;
+      uniform float reefGrowth;
+      attribute vec2 current;
+      attribute vec4 colony;
+      varying float glow;
+      varying vec3 reefPosition;
+    ` +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      float age = smoothstep(colony.w, colony.w + 0.20, reefGrowth);
+      vec3 transformed = mix(colony.xyz, position, age);
+      float flow = reefTime * 1.09 + position.x * 0.67 + position.z * .85;
+      transformed.xz += age * current.x * vec2(sin(flow) + .22 * sin(2.1 * flow), .54 * cos(flow * .73));
+      reefPosition = position;
+      glow = current.y * (0.97 + 0.16 * sin(flow));
+    `,
+      )
+    shader.fragmentShader =
+      `
+      varying float glow;
+      varying vec3 reefPosition;
+      uniform sampler2D minerals;
+      uniform float reefTime;
+    ` +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+      #include <color_fragment>
+      vec3 p = reefPosition;
+      vec2 uvRock = (p.xz + p.y * vec2(.44, .85)) * .34;
+      vec3 coarse = texture2D(minerals, uvRock).rgb;
+      vec3 fine = texture2D(minerals, (p.xy - p.z * vec2(.83, .42)) * .83).rgb;
+      float stone = step(glow, -.5);
+      float relief = .46 * coarse.r + .23 * coarse.g + .18 * fine.g + .13 * coarse.b;
+      float band = sin(p.y * 36. + 13. * coarse.r + 3. * fine.r);
+      float turf = smoothstep(.51, .74, coarse.r + .12 * fine.g);
+      vec3 patina = mix(vec3(.37, .58, 1.09), vec3(.48,.95,.94), turf);
+      vec3 shelf = patina * (.26 + 1.22 * relief + .15 * band + .43 * (coarse.b - .5));
+      vec3 tissue = vec3(.71 + .39 * coarse.r + .23 * fine.g);
+      float sun = sin(dot(p.xz, vec2(2.2, 1.5)) + 8. * coarse.r + .24 * reefTime);
+      diffuseColor.rgb *= mix(tissue, shelf, stone) * (.95 + .10 * pow(.5 + .5 * sun, 3.));
+    `,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `
+      #include <normal_fragment_maps>
+      // Perturb the view-space normal with the relief gradient on the stone.
+      vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
+      vec3 tx = cross(dy, normal), ty = cross(normal, dx);
+      float det = dot(dx, tx);
+      vec3 slope = tx * dFdx(relief) + ty * dFdy(relief);
+      normal = normalize(normal - stone * .052 * sign(det) * slope / max(abs(det), .000001));
+    `,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `totalEmissiveRadiance += max(0., glow) * diffuseColor.rgb;
+          float speckles=smoothstep(.72,.81,fine.b)*smoothstep(.54,.69,coarse.g);
+          totalEmissiveRadiance += stone * speckles * vec3(.01,1.8,1.65) * (.68+.12*sin(p.y*3.+p.x+reefTime*.85));`,
+        )
+  }
+
+  // The sun's static shadow map is baked on startup. Exclude future growth.
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
+  depth.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'attribute vec4 colony;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        'vec3 transformed = colony.w < 0. ? position : colony.xyz;',
+      )
+  }
+  const contacts = new Contacts()
+  for (const geometry of populate(contacts)) {
+    const garden = new THREE.Mesh(geometry, material)
+    garden.name = 'Living reef'
+    garden.receiveShadow = true
+    garden.castShadow = true
+    garden.customDepthMaterial = depth
+    geometry.computeBoundingSphere()
+    geometry.boundingSphere!.radius += 0.65
+    scene.add(garden)
+  }
+  scene.add(contacts.mesh())
+
+  return (timeSeconds: number, progress: number) => {
+    const dt = Math.max(0, timeSeconds - time.value)
+    time.value = timeSeconds
+    growth.value = THREE.MathUtils.damp(growth.value, progress, 2.3, dt)
+  }
+}

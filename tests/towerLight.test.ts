@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Tower } from '../src/game.ts'
+import { towerLight } from '../src/towerLight.ts'
+import { bounds } from '../src/layout.ts'
+
+const coral: Tower = { id: 1, kind: 'coral', level: 1, target: 'first', x: -4, z: 3 }
+
+function sample(light: ReturnType<typeof towerLight>, x: number, z: number) {
+  const { data, width, height } = light.texture.image
+  assert.ok(data)
+  const col = Math.floor(((x / bounds.x + 1) * width) / 2)
+  const row = Math.floor(((z / bounds.z + 1) * height) / 2)
+  const index = 4 * (row * width + col)
+  return [data[index], data[index + 1], data[index + 2]]
+}
+
+test('tower light grows gently, falls off locally and then stays steady', () => {
+  const light = towerLight()
+  light.update([coral], 0)
+  assert.deepEqual(sample(light, -4, 3), [0, 0, 0])
+  light.update([coral], 0.3)
+  const rising = sample(light, -4, 3)[0]
+  light.update([coral], 1)
+  const [r, g, b] = sample(light, -4, 3)
+  assert.ok(r > rising && rising > 0)
+  assert.ok(r > g && g > b)
+  const nearby = sample(light, -2, 3)[0]
+  assert.ok(nearby > 0 && nearby < r)
+  assert.deepEqual(sample(light, -4, -3), [0, 0, 0])
+
+  const version = light.texture.version
+  light.update([coral], 12)
+  assert.equal(light.texture.version, version)
+})
+
+test('nearby towers blend their colors, and selling or restarting clears their light', () => {
+  const light = towerLight()
+  const anemone: Tower = { ...coral, id: 2, x: -2, kind: 'anemone' }
+  light.update([coral, anemone], 0)
+  light.update([coral, anemone], 1)
+  const blended = sample(light, -3, 3)
+  light.update([anemone], 2)
+  const purple = sample(light, -3, 3)
+  assert.ok(blended[0] > purple[0] && purple[2] > purple[0])
+
+  const spore: Tower = { ...coral, kind: 'spore' }
+  light.update([spore], 3)
+  light.update([spore], 4)
+  const [r, g, b] = sample(light, -4, 3)
+  assert.ok(g > r && g > b)
+  light.update([], 5)
+  assert.deepEqual(sample(light, -4, 3), [0, 0, 0])
+})

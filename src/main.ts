@@ -1,0 +1,391 @@
+import { water } from './water.ts'
+import './style.css'
+import * as T from 'three'
+import { navigation } from './navigation.ts'
+import type { Point } from './layout.ts'
+import { createWorld } from './world.ts'
+import { createTemple } from './temple.ts'
+import { createGarden } from './garden.ts'
+import { cast, portraits, project } from './actors.ts'
+import { Game, species, type Target, type Kind } from './game.ts'
+import { initHud, kinds } from './hud.ts'
+
+const canvas = document.querySelector('canvas')!
+if (!canvas.getContext('webgl2', { antialias: true, alpha: true })) {
+  document.body.textContent =
+    'Reefkeeper needs WebGL 2. Enable graphics acceleration or try another browser.'
+  throw Error('WebGL 2 unavailable')
+}
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = T.PCFShadowMap
+renderer.shadowMap.autoUpdate = false
+const scene = new T.Scene()
+const camera = new T.PerspectiveCamera(35, 1, 0.1, 170)
+const hud = initHud(portraits(renderer))
+const nav = navigation(canvas, camera)
+const updateWorld = createWorld(scene)
+const updateTemple = createTemple(scene)
+const updateGarden = createGarden(scene)
+const actors = cast(scene, camera)
+const composite = water(renderer, scene, camera)
+renderer.shadowMap.needsUpdate = true
+let game = new Game()
+let kind: Kind | undefined
+let selected = -1
+let modal = ''
+let info: Kind | undefined
+let speed = 1
+let sound = true
+let audio: AudioContext | undefined
+
+function chime(...notes: number[]) {
+  if (!sound || !audio) {
+    return
+  }
+  const ctx = audio
+  notes.forEach((note, i) => {
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain()
+    const start = ctx.currentTime + i * 0.085
+    osc.frequency.value = note
+    gain.gain.setValueAtTime(0.0001, start)
+    gain.gain.exponentialRampToValueAtTime(0.05, start + 0.012)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.5)
+    osc.connect(gain).connect(ctx.destination)
+    osc.start(start)
+    osc.stop(start + 0.51)
+  })
+}
+function attackNote(kind: Kind) {
+  if (!sound || !audio) {
+    return
+  }
+
+  const ctx = audio
+  const start = ctx.currentTime
+  const tone = ctx.createOscillator()
+  const gain = ctx.createGain()
+  const hz = { coral: 740, anemone: 392, spore: 262 }[kind]
+  tone.frequency.setValueAtTime(hz, start)
+  tone.frequency.exponentialRampToValueAtTime(hz * 1.65, start + 0.075)
+  gain.gain.setValueAtTime(0.0001, start)
+  gain.gain.exponentialRampToValueAtTime(0.014, start + 0.012)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.17)
+  tone.connect(gain).connect(ctx.destination)
+  tone.start()
+  tone.stop(start + 0.18)
+}
+
+function resize() {
+  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio, Math.sqrt(2500000 / (innerWidth * innerHeight))))
+  renderer.setSize(innerWidth, innerHeight)
+  nav.resize()
+  composite.resize()
+}
+window.addEventListener('resize', resize)
+resize()
+
+let cursor: { x: number; y: number } | undefined
+let drag: { id: number; x: number; y: number; kind: Kind; moving: boolean } | undefined
+let click: { x: number; y: number; id: number } | undefined
+
+function deselect() {
+  kind = undefined
+  info = undefined
+  selected = -1
+  cursor = undefined
+  drag = undefined
+  hud.placement(0, 0, '', false)
+}
+function redraw() {
+  hud.draw(game, selected, kind, speed, sound, modal, info)
+}
+function plant(p: Point, k: Kind) {
+  const reason = game.placementError(p, k)
+  if (reason) {
+    hud.message(reason)
+  } else if (game.plant(p, k)) {
+    chime(440, 659, 880)
+    hud.message('')
+    deselect()
+  }
+  redraw()
+}
+
+function action(id: string) {
+  if (sound && !audio && window.AudioContext) {
+    audio = new AudioContext()
+  }
+  hud.message('')
+  if (id === 'explore') {
+    modal = 'explore'
+    deselect()
+  } else if (id === 'back' || (id === 'cancel' && modal === 'explore')) {
+    modal = game.phase === 'won' ? '' : 'pause'
+  } else if (id === 'resume') {
+    modal = ''
+  } else if (id === 'restart') {
+    modal = ''
+    game = new Game()
+    speed = 1
+    deselect()
+    nav.reset()
+  } else if (modal) {
+    return
+  } else if (id.startsWith('gift-')) {
+    if (game.choose(Number(id.slice(5)))) {
+      chime(523, 659, 784)
+    }
+  } else if (game.phase === 'build' || game.phase === 'wave') {
+    if (id === 'pause' || (id === 'start' && game.phase === 'wave')) {
+      modal = 'pause'
+      deselect()
+    } else if (id === 'help') {
+      modal = 'help'
+      deselect()
+    } else if (id === 'reset' || id === 'fit') {
+      nav.reset(id === 'fit')
+    } else if (id === 'seed') {
+      nav.locateSeed()
+    } else if (id === 'in' || id === 'out') {
+      nav.zoom(id === 'in' ? 0.74 : 1 / 0.74)
+    } else if (id === 'sound') {
+      sound = !sound
+      chime(587)
+    } else if (id === 'speed') {
+      speed = speed === 1 ? 2 : 1
+    } else if (id === 'cancel') {
+      deselect()
+    } else if (id === 'start') {
+      if (!game.towers.length) {
+        hud.message('Plant a defense before starting the wave')
+      } else {
+        deselect()
+        game.start()
+        chime(294, 440, 587)
+      }
+    } else if (kinds.includes(id as Kind)) {
+      const k = id as Kind
+      if (game.pearls < species[k].cost) {
+        hud.message('You need ' + species[k].cost + ' pearls')
+      } else {
+        const active = kind === k
+        deselect()
+        kind = active ? undefined : k
+        chime(523)
+      }
+    } else if (id.startsWith('info-')) {
+      const k = id.slice(5) as Kind
+      const open = info === k
+      deselect()
+      info = open ? undefined : k
+    } else if (id.startsWith('target-')) {
+      game.setTarget(selected, id.slice(7) as Target)
+    } else if (id === 'upgrade' && game.upgrade(selected)) {
+      chime(523, 659, 784, 1046)
+    } else if (id === 'sell' && game.sell(selected)) {
+      deselect()
+      chime(660, 440)
+    }
+  }
+  redraw()
+}
+
+document.addEventListener('click', (e) => {
+  const button = (e.target as Element).closest('button')
+  // Pointer cards are handled by the drag gesture. Enter / assistive clicks have detail zero.
+  if (button?.dataset.action && (!button.classList.contains('card') || e.detail === 0)) {
+    action(button.dataset.action)
+  }
+})
+for (const card of document.querySelectorAll<HTMLButtonElement>('.card')) {
+  card.addEventListener('pointerdown', (e) => {
+    if (card.disabled || e.button !== 0 || drag) {
+      return
+    }
+    if (sound && !audio && window.AudioContext) {
+      audio = new AudioContext()
+    }
+    card.setPointerCapture(e.pointerId)
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, kind: card.dataset.action as Kind, moving: false }
+  })
+  card.addEventListener('pointermove', (e) => {
+    if (!drag || drag.id !== e.pointerId) {
+      return
+    }
+    if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) {
+      drag.moving = true
+      kind = drag.kind
+      selected = -1
+      info = undefined
+      hud.message('')
+      redraw()
+    }
+    if (drag.moving) {
+      cursor =
+        document.elementFromPoint(e.clientX, e.clientY) === canvas
+          ? { x: e.clientX, y: e.clientY }
+          : undefined
+    }
+  })
+  card.addEventListener('pointerup', (e) => {
+    if (!drag || drag.id !== e.pointerId) {
+      return
+    }
+    const gesture = drag
+    drag = undefined
+    if (!gesture.moving) {
+      action(gesture.kind)
+    } else {
+      deselect()
+      if (document.elementFromPoint(e.clientX, e.clientY) === canvas) {
+        plant(nav.unproject(e.clientX, e.clientY), gesture.kind)
+      }
+      redraw()
+    }
+  })
+  card.addEventListener('lostpointercapture', (e) => {
+    if (drag?.id === e.pointerId) {
+      deselect()
+    }
+  })
+}
+canvas.addEventListener('pointerdown', (e) => {
+  click = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined
+})
+canvas.addEventListener('pointermove', (e) => {
+  if (click && Math.hypot(e.clientX - click.x, e.clientY - click.y) > 5) {
+    click = undefined
+  }
+  cursor = e.buttons === 0 ? { x: e.clientX, y: e.clientY } : undefined
+})
+canvas.addEventListener('pointerleave', () => {
+  cursor = undefined
+})
+canvas.addEventListener('pointerup', (e) => {
+  if (
+    !click ||
+    click.id !== e.pointerId ||
+    modal ||
+    Math.hypot(e.clientX - click.x, e.clientY - click.y) > 5
+  ) {
+    return
+  }
+  click = undefined
+  if (kind) {
+    plant(nav.unproject(e.clientX, e.clientY), kind)
+    return
+  }
+  const p = nav.unproject(e.clientX, e.clientY)
+  // Use both the base and vertical silhouette, particularly at low camera angles.
+  let closest = Infinity
+  let id = -1
+  for (const tower of game.towers) {
+    const base = project(tower, 0, camera),
+      top = project(tower, 1.7, camera)
+    const error = Math.hypot(e.clientX - base.x, e.clientY - T.MathUtils.clamp(e.clientY, top.y, base.y))
+    const ground = Math.hypot(p.x - tower.x, p.z - tower.z)
+    if ((error < Math.max(15, (base.y - top.y) * 0.62) || ground < 1) && error < closest) {
+      id = tower.id
+      closest = error
+    }
+  }
+  info = undefined
+  selected = selected === id ? -1 : id
+  if (selected >= 0) {
+    chime(392)
+  }
+  redraw()
+})
+hud.dialog.addEventListener('cancel', (e) => {
+  e.preventDefault()
+  modal = ''
+})
+document.addEventListener('keydown', (e) => {
+  if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
+    return
+  }
+  if (hud.dialog.open) {
+    if (e.code === 'Space' && modal === 'pause') {
+      e.preventDefault()
+      action('resume')
+    }
+    return
+  }
+  const key: Record<string, string> = {
+    '1': 'coral',
+    '2': 'anemone',
+    '3': 'spore',
+    ' ': 'start',
+    Escape: 'cancel',
+    r: 'reset',
+    m: 'fit',
+    '+': 'in',
+    '=': 'in',
+    '-': 'out',
+  }
+  if (key[e.key]) {
+    e.preventDefault()
+    action(key[e.key])
+  }
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.phase === 'wave' && !modal) {
+    modal = 'pause'
+  }
+})
+let prev = performance.now(),
+  time = 0,
+  lastNote = 0
+renderer.setAnimationLoop((ms) => {
+  const dt = T.MathUtils.clamp((ms - prev) / 1000, 0, 0.1)
+  prev = ms
+  if (!modal || modal === 'explore') {
+    time += dt
+  }
+  if (!modal) {
+    const phase = game.phase
+    const health = game.health
+    const previousShot = game.shots.at(-1)
+    game.update(dt * speed)
+    const fired = game.shots.at(-1)
+    if (fired && fired !== previousShot && time - lastNote > 0.15) {
+      attackNote(fired.kind)
+      lastNote = time
+    }
+    if (game.health < health) {
+      chime(196, 147)
+    }
+    if (phase !== game.phase) {
+      deselect()
+      if (game.phase === 'lost') {
+        chime(330, 294, 220, 147)
+      } else {
+        chime(523, 659, 784, 1047)
+      }
+    }
+  }
+  if (drag?.moving && cursor) {
+    const edge = (v: number, limit: number) =>
+      T.MathUtils.clamp((v - limit + 40) / 40, 0, 1) - T.MathUtils.clamp((40 - v) / 40, 0, 1)
+    nav.move(edge(cursor.x, innerWidth) * dt * 11, edge(cursor.y, innerHeight) * dt * 11)
+  }
+  const distance = nav.update(dt, game)
+  updateWorld(time, distance)
+  updateTemple(time)
+  updateGarden(
+    time,
+    game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.towers.length * 0.06),
+  )
+  const point = kind && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
+  const covers = actors(game, time, selected, kind, point)
+  if (point && cursor && kind) {
+    const error = game.placementError(point, kind)
+    hud.placement(cursor.x, cursor.y, error ?? (covers ? '' : 'Route out of range'), !!error)
+  } else {
+    hud.placement(0, 0, '', false)
+  }
+  redraw()
+  composite.render(time, game.towers)
+})

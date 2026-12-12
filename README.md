@@ -2,6 +2,32 @@
 
 A beautiful 3D underwater tower defense game, playable in a web browser. The project is an opportunity to explore GPT 6.3 Astra's game-building capabilities while making something worth playing.
 
+## Play locally
+
+Explore a large flooded temple with free placement, three living defenses, three enemy types and five waves. It runs in a WebGL 2 browser. Use Node.js 24 and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Drag a defense card onto the seabed, or select the card and then click to plant. Read its info button for damage, attack interval, range and special effects. Orange dots show how much of the route a defense can reach. Start the wave when ready. Select a planted organism to upgrade or sell it, or change which enemy a coral or spore pod targets. Each surviving wave before the last offers a choice of three blessings. Refreshing starts a fresh run.
+
+- **Mouse or touch** — Drag to pan, right-drag to orbit, and scroll or pinch to zoom. Click or drag on the minimap to travel. Click seed health to find the seed.
+- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use 1–3 for defenses, Space to start or pause, and Esc to cancel.
+- **Explore** — Pause and choose Explore reef to look around without the combat controls. This option is also available after a win.
+- **Checks** — Run `npm test` for the simulation and `npm run build` for type checking and a production bundle. Use `npm run preview` to serve that bundle locally.
+
+## Research and build notes
+
+- [First playable, milestones and browser checks](docs/first-playable.md)
+- [Game design and balance](docs/game-design.md)
+- [Lighting study and performance targets](docs/lighting.md)
+- [Engine comparison and asset workflow](docs/technology.md)
+- [GPT-6.3 Astra game examples and source review](docs/examples.md)
+
+The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The current build uses fixed waves and blessing offers to test strategy. Random drafts and deck construction remain open.
+
 ## Confirmed direction
 
 - Browser play is essential.
@@ -53,7 +79,7 @@ Investigate how people are producing impressive 3D web games with GPT 6.3 Astra:
 
 Recommend a web rendering/game stack, an asset pipeline, a practical art direction, and a staged implementation plan. Explore Blender alongside procedural geometry and suitable existing assets; obey AGENTS.md for every workflow.
 
-Research and planning outputs should be saved under docs/ with linked sources and explicit open decisions. No game implementation has started.
+Research and planning outputs should be saved under docs/ with linked sources and explicit open decisions.
 
 ### Lighting research priority
 
