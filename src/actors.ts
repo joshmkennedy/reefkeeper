@@ -10,7 +10,7 @@ import {
   type Shot,
   type Enemy,
 } from './game.ts'
-import { seed, route, type Point } from './layout.ts'
+import { level, type Point } from './layout.ts'
 import { shadow } from './world.ts'
 
 const views = {
@@ -175,8 +175,9 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   range.add(fill, rim)
   scene.add(range)
 
-  // Sample the lane separately so players can compare coverage around bends.
-  const covered = new T.BufferAttribute(new Float32Array(route.length * 3), 3)
+  // Sample each lane once so shared approaches don't stack their range markers.
+  const samples = level.lanes.flatMap((lane) => lane.filter((_, i) => i % 4 === 0))
+  const covered = new T.BufferAttribute(new Float32Array(samples.length * 3), 3)
   const markers = new T.Points(
     new T.BufferGeometry().setAttribute('position', covered),
     new T.PointsMaterial({
@@ -200,7 +201,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     const tower = game.towers.find((t) => t.id === selected)
     const preview = tower?.kind ?? kind
     const location = tower ?? point
-    const exposed = !!location && onRoute(location)
+    const exposed = !!location && onRoute(location, game.map)
     range.visible = footprint.visible = !!location && !!preview
     for (const ghost of previews.values()) {
       ghost.root.visible = false
@@ -217,8 +218,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       footprint.position.copy(range.position)
       if (!invalid) {
         const radius = range.scale.x
-        for (let i = 0; i < route.length; i += 4) {
-          const p = route[i]
+        for (const p of samples) {
           if ((p.x - location.x) ** 2 + (p.z - location.z) ** 2 <= radius ** 2) {
             covered.setXYZ(count++, p.x, 0.12, p.z)
           }
@@ -278,7 +278,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       if (!game.enemies.some((e) => e.id === id)) {
         if (
           game.phase === 'wave' &&
-          Math.hypot(actor.root.position.x - seed.x, actor.root.position.z - seed.z) > 1
+          Math.hypot(actor.root.position.x - game.map.seed.x, actor.root.position.z - game.map.seed.z) > 1
         ) {
           bursts.emit(actor.root.position, time)
         }

@@ -1,7 +1,14 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { entry, seed, reefs, route, type Point } from './layout.ts'
-import { cameraBounds, overheadTilt, overviewPose } from './cameraBounds.ts'
+import { level, seed, reefs, type Point } from './layout.ts'
+import {
+  cameraBounds,
+  chartFrame,
+  framedOverview,
+  openingPose,
+  overheadTilt,
+  overviewPose,
+} from './cameraBounds.ts'
 import type { Game } from './game.ts'
 
 export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera) {
@@ -20,29 +27,31 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   const ray = new T.Raycaster()
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const map = document.querySelector<HTMLCanvasElement>('#map')!
-  const drawChart = chart(map)
+  const pins = document.querySelectorAll<HTMLElement>('.gate-pin')
+  const { drawChart, pointAt, halfX, halfZ, gateRadius } = chart(map)
   function unproject(x: number, y: number): Point {
     ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera)
     const v = ray.ray.intersectPlane(floor, new T.Vector3())!
     return { x: v.x, z: v.z }
   }
-  let overview = false
+  let overview: ReturnType<typeof framedOverview> | undefined
   function center(p: Point) {
     const tilt = controls.getPolarAngle()
     const yaw = controls.getAzimuthalAngle()
     const limits = cameraBounds(camera.aspect, camera.fov, tilt, yaw)
     const distance = controls.getDistance()
-    // Only the explicit whole-reef view may letterbox. Keep it centered.
-    if (overview) {
-      const pose = overviewPose(camera.aspect, camera.fov)
-      overview =
-        Math.abs(tilt - overheadTilt) < 1e-5 &&
-        Math.abs(yaw - pose.yaw) < 1e-5 &&
-        distance >= pose.distance - 1e-5
+    // Only the explicit whole-reef view may letterbox.
+    if (
+      overview &&
+      (Math.abs(tilt - overheadTilt) > 1e-5 ||
+        Math.abs(yaw - overview.yaw) > 1e-5 ||
+        distance < overview.distance - 1e-5)
+    ) {
+      overview = undefined
     }
     controls.maxDistance = overview ? distance : Math.max(controls.minDistance, limits.maxDistance)
     const d = Math.min(distance, controls.maxDistance)
-    const target = overview ? { x: 0, z: 0 } : limits.constrain(p, d)
+    const target = overview?.target ?? limits.constrain(p, d)
     camera.position.sub(controls.target).setLength(d)
     controls.target.set(target.x, 0, target.z)
     camera.position.add(controls.target)
@@ -69,18 +78,38 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     center(controls.target)
   }
   function reset(all = false) {
-    overview = all
     if (all) {
-      const pose = overviewPose(camera.aspect, camera.fov)
-      frame({ x: 0, z: 0 }, pose.distance, overheadTilt, pose.yaw)
+      // Measure only on fit and resize. On phones the chart sits above the deck.
+      const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+      const top = Math.min(0.3, (rect('.wave').bottom + 6) / innerHeight)
+      let edge = rect('#deck').top
+      if (camera.aspect < 1 && rect('#chart').top > innerHeight * 0.4) {
+        edge = Math.min(edge, rect('.gates, #map').top, rect('#transport').top)
+      }
+      const bottom = Math.min(0.47, (innerHeight - edge + 6) / innerHeight)
+      overview = framedOverview(camera.aspect, camera.fov, top, bottom)
+      camera.far = overview.distance + 160
+      camera.updateProjectionMatrix()
+      frame(overview.target, overview.distance, overheadTilt, overview.yaw)
     } else {
-      frame({ x: -12.7, z: 0.35 }, T.MathUtils.clamp(37 / camera.aspect, 23.5, 36), 0.72)
+      overview = undefined
+      const { target, distance, tilt } = openingPose(camera.aspect)
+      frame(target, distance, tilt)
+    }
+  }
+  function locate(p: Point) {
+    overview = undefined
+    // The gates and seed can sit near the rim, outside a wide oblique view.
+    frame(p, Math.min(controls.getDistance(), 17, 22 / camera.aspect), 0.56)
+  }
+  function locateEntry(index: number) {
+    const gate = level.entries[index]
+    if (gate) {
+      locate(gate)
     }
   }
   function locateSeed() {
-    overview = false
-    // The seed sits near the rim, so a wide oblique view can clip it even at the pan limit.
-    frame(seed, Math.min(controls.getDistance(), 17, 22 / camera.aspect), 0.56)
+    locate(seed)
   }
   function resize() {
     camera.aspect = innerWidth / innerHeight
@@ -94,10 +123,27 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   }
   function seek(e: PointerEvent) {
     const r = map.getBoundingClientRect()
-    center({
-      x: ((e.clientX - r.left) / r.width - 0.5) * 56,
-      z: ((e.clientY - r.top) / r.height - 0.5) * 34,
-    })
+    const p = pointAt(
+      (e.clientX - r.left - map.clientLeft) / map.clientWidth,
+      (e.clientY - r.top - map.clientTop) / map.clientHeight,
+    )
+    if (e.type === 'pointerdown') {
+      if (Math.abs(p.x) > halfX || Math.abs(p.z) > halfZ) {
+        return
+      }
+      const gate = level.entries.findIndex((g) => Math.hypot(g.x - p.x, g.z - p.z) <= gateRadius)
+      if (gate >= 0) {
+        locateEntry(gate)
+        return
+      }
+    }
+    if (overview) {
+      overview = undefined
+      const { distance, tilt } = openingPose(camera.aspect)
+      frame(p, distance, tilt)
+    } else {
+      center(p)
+    }
   }
   map.addEventListener('pointerdown', (e) => {
     map.setPointerCapture(e.pointerId)
@@ -143,8 +189,21 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     center(controls.target)
     const now = performance.now()
     const view = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    const moved = !lastCamera.equals(view)
+    if (moved) {
+      // Looking straight down hides the portals behind their stone arches.
+      pins.forEach((pin, index) => {
+        pin.hidden = !overview
+        if (overview) {
+          const gate = level.entries[index]
+          const point = new T.Vector3(gate.x, 0, gate.z).applyMatrix4(view)
+          pin.style.left = `${(1 + point.x) * 50}%`
+          pin.style.top = `${(1 - point.y) * 50}%`
+        }
+      })
+    }
     if (
-      !lastCamera.equals(view) ||
+      moved ||
       game.towers.length !== lastCount ||
       now - lastDraw > (game.enemies.length ? 50 : 400)
     ) {
@@ -157,7 +216,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     }
     return controls.getDistance()
   }
-  return { update, reset, resize, zoom, locateSeed, move, unproject }
+  return { update, reset, resize, zoom, locateSeed, locateEntry, move, unproject }
 }
 
 function chart(canvas: HTMLCanvasElement) {
@@ -166,14 +225,24 @@ function chart(canvas: HTMLCanvasElement) {
   base.width = canvas.width = 560
   base.height = canvas.height = 340
   const bg = base.getContext('2d')!
-  bg.translate(280, 170)
-  bg.scale(10, 10)
-  const gradient = bg.createLinearGradient(0, -17, 0, 17)
+  const frame = chartFrame(canvas.width, canvas.height)
+  const { halfX, halfZ, scale } = frame
+  const unit = 10 / scale
+  const numbered = level.entries.length > 1
+  const gateRadius = (numbered ? 2.3 : 1.16) * unit
+  bg.fillStyle = '#04131c'
+  bg.fillRect(0, 0, base.width, base.height)
+  bg.translate(base.width / 2, base.height / 2)
+  bg.scale(scale, scale)
+  bg.beginPath()
+  bg.rect(-halfX, -halfZ, 2 * halfX, 2 * halfZ)
+  bg.clip()
+  const gradient = bg.createLinearGradient(0, -halfZ, 0, halfZ)
   gradient.addColorStop(0, '#092335')
   gradient.addColorStop(0.6, '#164651')
   gradient.addColorStop(1, '#092531')
   bg.fillStyle = gradient
-  bg.fillRect(-28, -17, 56, 34)
+  bg.fillRect(-halfX, -halfZ, 2 * halfX, 2 * halfZ)
 
   function line(c: CanvasRenderingContext2D, pts: Point[]) {
     c.beginPath()
@@ -205,41 +274,61 @@ function chart(canvas: HTMLCanvasElement) {
     }
   }
   bg.strokeStyle = '#c0eaff29'
-  bg.lineWidth = 0.075
-  for (let i = -28; i <= 28; i += 7) {
+  bg.lineWidth = 0.075 * unit
+  const span = Math.max(halfX, halfZ)
+  for (let i = -Math.floor(span / 7) * 7; i <= span; i += 7) {
     bg.beginPath()
-    bg.moveTo(i, -17)
-    bg.lineTo(i, 17)
-    bg.moveTo(-28, i)
-    bg.lineTo(28, i)
+    bg.moveTo(i, -halfZ)
+    bg.lineTo(i, halfZ)
+    bg.moveTo(-halfX, i)
+    bg.lineTo(halfX, i)
     bg.stroke()
   }
-  line(bg, route)
-  bg.lineWidth = 0.55
+  bg.lineWidth = 0.55 * unit
   bg.strokeStyle = '#82d5d5'
-  bg.stroke()
-  dot(bg, entry, 1.16, '#032337')
-  dot(bg, entry, 0.8, '#93f4ff')
-  dot(bg, seed, 1.55, '#ff892154')
-  dot(bg, seed, 0.98, '#ffae4e')
-  dot(bg, seed, 0.48, '#fff8c9')
-  ctx.translate(280, 170)
-  ctx.scale(10, 10)
-  return (game: Game, corners: Point[]) => {
-    ctx.drawImage(base, -28, -17, 56, 34)
+  bg.lineCap = 'round'
+  for (const lane of level.lanes) {
+    line(bg, lane)
+    bg.stroke()
+  }
+  dot(bg, seed, 1.55 * unit, '#ff892154')
+  dot(bg, seed, 0.98 * unit, '#ffae4e')
+  dot(bg, seed, 0.48 * unit, '#fff8c9')
+
+  ctx.font = `bold ${3.1 * unit}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  function drawChart(game: Game, corners: Point[]) {
+    ctx.drawImage(base, 0, 0)
+    ctx.save()
+    ctx.translate(canvas.width / 2, canvas.height / 2)
+    ctx.scale(scale, scale)
+    ctx.beginPath()
+    ctx.rect(-halfX, -halfZ, 2 * halfX, 2 * halfZ)
+    ctx.clip()
     line(ctx, corners)
     ctx.closePath()
     ctx.fillStyle = 'rgba(160,233,251,.13)'
     ctx.fill()
-    ctx.lineWidth = 0.29
+    ctx.lineWidth = 0.29 * unit
     ctx.strokeStyle = '#e0f4f6'
     ctx.stroke()
     for (const t of game.towers) {
-      dot(ctx, t, 0.95, '#011118')
-      dot(ctx, t, 0.68, '#8cffbe')
+      dot(ctx, t, 0.95 * unit, '#011118')
+      dot(ctx, t, 0.68 * unit, '#8cffbe')
     }
     for (const e of game.enemies) {
-      dot(ctx, e, 0.57, '#ff613f')
+      dot(ctx, e, 0.57 * unit, '#ff613f')
     }
+    level.entries.forEach((gate, index) => {
+      dot(ctx, gate, gateRadius, '#032337')
+      dot(ctx, gate, gateRadius - 0.36 * unit, '#93f4ff')
+      if (numbered) {
+        ctx.fillStyle = '#032337'
+        ctx.fillText(String(index + 1), gate.x, gate.z + 0.15 * unit)
+      }
+    })
+    ctx.restore()
   }
+  return { drawChart, gateRadius, ...frame }
 }

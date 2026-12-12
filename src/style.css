@@ -1182,3 +1182,68 @@ dialog button {
     max-height: calc(100dvh - 185px);
   }
 }
+
+.roster .traffic {
+  color: #95eee7;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.gate-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid #032337;
+  background: #93f4ff;
+  color: #032337;
+  width: 21px;
+  height: 21px;
+  font: 500 12px/17px var(--mono);
+  text-align: center;
+  box-shadow: 0 0 8px #50e5ff70;
+}
+.gate-pin:empty {
+  width: 12px;
+  height: 12px;
+}
+.gates {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 5px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-left: 10px;
+  color: #b5d6dd;
+  background: var(--dark);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  text-transform: uppercase;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.07em;
+}
+.gates .tool {
+  flex: 1;
+  height: 32px;
+  width: auto;
+  color: #8ae6fa;
+  font-size: 14px;
+}
+.gates button:first-child {
+  margin-left: 6px;
+  border-left: 1px solid var(--line);
+}
+@media (min-width: 641px) and (max-width: 840px) and (min-height: 521px) {
+  #chart:has(.gates) {
+    top: 120px;
+  }
+}
+@media (max-width: 640px) {
+  .brand {
+    white-space: nowrap;
+  }
+  #hud:has(#intel:not([hidden])) .gates {
+    visibility: hidden;
+  }
+}

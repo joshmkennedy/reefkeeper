@@ -1,4 +1,4 @@
-import { route, terrainError, type Point } from './layout.ts'
+import { level, terrainError, type Level, type Point } from './layout.ts'
 
 export type Kind = 'coral' | 'anemone' | 'spore'
 export type EnemyKind = 'dart' | 'crab' | 'jelly' | 'puffer' | 'eel' | 'manta'
@@ -25,6 +25,7 @@ export type Enemy = Point & {
   slow: number
   surge: number
   boosted: boolean
+  routeIndex: number
   distance: number
 }
 export type Shot = {
@@ -97,6 +98,7 @@ const stunTime = 1.6
 // Large swimmers bring up the rear and count toward the pack size.
 // Gaps between packs leave room to watch the new arrivals and adjust defenses.
 type Pack = [kind: EnemyKind, count: number, gap: number, large?: number]
+type Spawn = { at: number; kind: EnemyKind; variant: Variant; routeIndex: number }
 const waves: Pack[][] = [
   [
     ['dart', 5, 0.9],
@@ -147,9 +149,8 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.z - b.z)
 }
 
-// The route is resampled at ten evenly spaced points per world unit.
+// Each route is resampled at ten evenly spaced points per world unit.
 const segment = 0.1
-const routeLength = (route.length - 1) * segment
 const step = 1 / 60
 export const contactRadius = 0.9
 
@@ -164,11 +165,13 @@ function touchesTower(tower: Point, start: Point, end: Point) {
   return (x - t * dx) ** 2 + (z - t * dz) ** 2 <= contactRadius ** 2
 }
 
-export function onRoute(point: Point) {
-  return route.some((p, i) => i > 0 && touchesTower(point, route[i - 1], p))
+export function onRoute(point: Point, map: Level = level) {
+  return map.lanes.some((lane) => lane.some((p, i) => i > 0 && touchesTower(point, lane[i - 1], p)))
 }
 
 export class Game {
+  readonly map: Level
+  private readonly routeLengths: number[]
   phase: Phase = 'build'
   wave = 1
   maxHealth = 10
@@ -183,10 +186,15 @@ export class Game {
   private reach = 0
   private haste = 1
   private fireAt = new Map<number, number>()
-  private queue: { at: number; kind: EnemyKind; variant: Variant }[] = []
+  private queue: Spawn[] = []
   private elapsed = 0
   private remainder = 0
   private nextId = 1
+
+  constructor(map: Level = level) {
+    this.map = map
+    this.routeLengths = map.routes.map((route) => (route.length - 1) * segment)
+  }
 
   get preview() {
     const counts = new Map<EnemyKind, { kind: EnemyKind; count: number; large: number }>()
@@ -197,6 +205,15 @@ export class Game {
       counts.set(kind, pack)
     }
     return [...counts.values()]
+  }
+
+  // Share the exact route assignment between the wave guide and combat.
+  get routeCounts() {
+    const counts = this.map.routes.map(() => 0)
+    for (const spawn of this.planWave()) {
+      counts[spawn.routeIndex]++
+    }
+    return counts
   }
 
   enemyStats(kind: EnemyKind, variant: Variant) {
@@ -253,7 +270,7 @@ export class Game {
       return 'Choose a spot on the reef.'
     }
 
-    const blocked = terrainError(point)
+    const blocked = terrainError(point, this.map)
     if (blocked) {
       return blocked
     }
@@ -334,6 +351,20 @@ export class Game {
     return true
   }
 
+  private planWave() {
+    const spawns: Spawn[] = []
+    let at = 0
+    for (const [kind, count, gap, large = 0] of waves[this.wave - 1]) {
+      for (let i = 0; i < count; i++) {
+        const routeIndex = spawns.length % this.map.routes.length
+        spawns.push({ at, kind, routeIndex, variant: i >= count - large ? 'large' : 'standard' })
+        at += gap
+      }
+      at += 1.25
+    }
+    return spawns
+  }
+
   start() {
     if (this.phase !== 'build') {
       return false
@@ -343,14 +374,7 @@ export class Game {
     this.elapsed = 0
     this.remainder = 0
     this.fireAt.clear()
-    let at = 0
-    for (const [kind, count, gap, large = 0] of waves[this.wave - 1]) {
-      for (let i = 0; i < count; i++) {
-        this.queue.push({ at, kind, variant: i >= count - large ? 'large' : 'standard' })
-        at += gap
-      }
-      at += 1.25
-    }
+    this.queue = this.planWave()
     return true
   }
 
@@ -405,10 +429,11 @@ export class Game {
   private tick() {
     this.elapsed += step
     while (this.queue.length && this.queue[0].at <= this.elapsed) {
-      const { kind, variant } = this.queue.shift()!
+      const { kind, variant, routeIndex } = this.queue.shift()!
       const { hp, speed } = this.enemyStats(kind, variant)
       this.enemies.push({
-        ...route[0],
+        ...this.map.routes[routeIndex][0],
+        routeIndex,
         kind,
         variant,
         speed,
@@ -439,8 +464,9 @@ export class Game {
       }
     }
 
-    this.enemies = this.enemies.filter((e) => e.distance < routeLength)
-    this.enemies.sort((a, b) => b.distance - a.distance)
+    this.enemies = this.enemies.filter((e) => this.distanceToSeed(e) > 0)
+    // A swimmer on a shorter fork can be closer to the seed despite spawning later.
+    this.enemies.sort((a, b) => this.distanceToSeed(a) - this.distanceToSeed(b))
     this.shots = this.shots.filter((shot) => {
       shot.age += step
       if (shot.age < shot.duration) {
@@ -477,6 +503,10 @@ export class Game {
     }
   }
 
+  private distanceToSeed(enemy: Enemy) {
+    return this.routeLengths[enemy.routeIndex] - enemy.distance
+  }
+
   private move(enemy: Enemy) {
     const stats = swimmers[enemy.kind]
     let speed = enemy.speed
@@ -489,11 +519,12 @@ export class Game {
     }
     enemy.distance += step * speed * (enemy.slow > 0 ? 0.48 : 1)
     enemy.slow = Math.max(0, enemy.slow - step)
-    if (enemy.distance >= routeLength) {
+    if (this.distanceToSeed(enemy) <= 0) {
       this.health -= stats.harm
       return
     }
 
+    const route = this.map.routes[enemy.routeIndex]
     const progress = enemy.distance / segment
     const index = Math.floor(progress)
     const a = route[index]

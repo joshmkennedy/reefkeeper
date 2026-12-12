@@ -2,10 +2,11 @@ import { water } from './water.ts'
 import { frameClock } from './frameClock.ts'
 import './style.css'
 import { createMenu } from './menu/menu.ts'
+import { enabled, remember } from './menu/preferences.ts'
 import { titleCamera } from './menu/backdrop.ts'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
-import type { Point } from './layout.ts'
+import { level, levels, type Level, type Point } from './layout.ts'
 import { createWorld } from './world.ts'
 import { createTemple } from './temple.ts'
 import { createGarden } from './garden.ts'
@@ -42,7 +43,7 @@ let selected = -1
 let modal = 'menu'
 let info: Kind | undefined
 let speed = 1
-let sound = true
+let sound = enabled('sound')
 let audio: AudioContext | undefined
 
 function chime(...notes: number[]) {
@@ -83,14 +84,34 @@ function attackNote(kind: Kind) {
   tone.stop(start + 0.18)
 }
 
+// A reef owns its WebGL resources for the lifetime of this page. Changing
+// maps starts a fresh scene, while Resume keeps the existing simulation.
+function launch(map: Level) {
+  if (map === level) {
+    action('restart')
+    return
+  }
+
+  const url = new URL(location.href)
+  url.searchParams.set('level', map.id)
+  url.hash = 'play'
+  location.replace(url)
+}
+
 const menu = createMenu({
   enter: action,
+  launch,
   toggleSound: () => {
     action('sound')
     return sound
   },
 })
-menu.show(sound)
+if (location.hash === '#play') {
+  modal = ''
+  history.replaceState(null, '', location.pathname + location.search)
+} else {
+  menu.show(sound)
+}
 
 const frames = frameClock()
 function resize() {
@@ -136,7 +157,13 @@ function action(id: string) {
     audio = new AudioContext()
   }
   hud.message('')
-  if (id === 'menu') {
+  if (id === 'next' && game.phase === 'won') {
+    const next = levels[levels.indexOf(level) + 1]
+    if (next) {
+      launch(next)
+    }
+    return
+  } else if (id === 'menu') {
     modal = 'menu'
     deselect()
     redraw()
@@ -144,6 +171,7 @@ function action(id: string) {
     return
   } else if (id === 'sound') {
     sound = !sound
+    remember('sound', sound)
     chime(587)
   } else if (id === 'explore') {
     modal = 'explore'
@@ -175,6 +203,8 @@ function action(id: string) {
       nav.reset(id === 'fit')
     } else if (id === 'seed') {
       nav.locateSeed()
+    } else if (id.startsWith('gate-')) {
+      nav.locateEntry(Number(id.slice(5)))
     } else if (id === 'in' || id === 'out') {
       nav.zoom(id === 'in' ? 0.74 : 1 / 0.74)
     } else if (id === 'speed') {

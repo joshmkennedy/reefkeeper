@@ -2,6 +2,20 @@
 
 The [brief](../README.md) calls for beautiful underwater tower defense in a browser. Players can plant defenses freely across a large 3D arena, including on the route itself. The enemy mix, prices, rewards, and difficulty below are choices for the first playable. See the [simulation](../src/game.ts) and [map](../src/layout.ts) for the rules.
 
+## Five reefs to playtest
+
+All five reefs are available from **Choose level**. They share the same starting budget, waves, combat rules and blessings so players can compare placements across layouts.
+
+| Reef | Layout | What to try |
+| --- | --- | --- |
+| Sunken Temple | One channel through the original ruins | Compare a cluster at the entrance with defenses at several bends. |
+| Kelp Chasm | A long series of switchbacks | Look for a ledge that covers two passes of the same current. |
+| Ember Atoll | One entrance, two branches around the caldera and a common exit | Compare defending before the fork with covering both arms. |
+| Mirror Shoals | Two gates feeding a shared channel | Compare early hits at each entrance with waiting at the junction. |
+| Crown Trench | Three routes that meet only at the seed | See how much time you have to catch a leak from each direction. |
+
+Swimmers take turns using the available routes, starting with the first route each wave. **Counters** shows how many swimmers will use each gate or fork. Press **M** to see the whole reef and **R** to return to the opening view.
+
 ## Where to plant
 
 Trace the winding route from the gate to the seed. A defense inside a bend can hit the same swimmer on both sides of the curve. A defense near the seed can catch a leak. Plant directly on the lane to cover a long straight at the risk of losing the defense.
@@ -20,7 +34,7 @@ Start with **60 pearls** and **10 seed health**. Try an Arc Coral near the first
 | Tide Anemone | 20 | 4 | 5.2 | 1.45 s | Pulses hit the entire area and reduce speed by 52%. Overlapping pulses refresh the slow. |
 | Spore Pod | 35 | 23 | 8.1 | 1.4 s | A spore lands after 0.35 seconds, hitting all enemies within 3.8 units of the target’s original position. |
 
-Each coral and pod has its own priority. **First** aims at the swimmer furthest along the route. **Strong** aims at the swimmer with the most health remaining, favoring the leader on ties. **Last** aims at the rear of the group. Only swimmers in reach compete for the initial hit. The anemone already pulses across the entire group.
+Each coral and pod has its own priority. **First** aims at the swimmer with the shortest distance left to swim to the seed, even across routes of different lengths. **Strong** aims at the swimmer with the most health remaining, favoring the leader on ties. **Last** aims at the swimmer with the longest distance left. Only swimmers in reach compete for the initial hit. The anemone already pulses across the entire group.
 
 Try assigning one coral to Strong when crabs arrive. Leave a second coral on First to intercept darts passing the crabs. Targeting changes are free, including during combat.
 

@@ -1,5 +1,16 @@
 import * as T from 'three'
-import { route, floorDrop, seed, reefs } from './layout.ts'
+import { bounds, floorDrop, level, seed, reefs } from './layout.ts'
+
+// Keep the channels easy to read against each reef's mineral deposits.
+const waters = {
+  temple: { fog: 0x053762, basin: [1, 1, 1], sand: [1, 1, 1] },
+  kelp: { fog: 0x064a4e, basin: [0.83, 1.18, 0.8], sand: [1.1, 1.14, 0.79] },
+  ember: { fog: 0x18345a, basin: [1.3, 0.73, 0.89], sand: [2.35, 1.04, 0.81] },
+  mirror: { fog: 0x06527a, basin: [0.98, 1.18, 1.28], sand: [1.62, 1.29, 1.14] },
+  crown: { fog: 0x16265a, basin: [1.32, 0.7, 1.08], sand: [1.55, 0.81, 1.22] },
+}
+const water = waters[level.id]
+const sandSize = new T.Vector2(bounds.x + 6, bounds.z + 6).multiplyScalar(2)
 
 const clock = { value: 0 }
 const caustics = `
@@ -48,15 +59,20 @@ export function shadow(width: number, depth: number) {
 // Bake a soft sand channel and the shade around the reef ledges once.
 function seabed() {
   const surface = document.createElement('canvas')
-  surface.width = surface.height = 2048
+  surface.width = sandSize.x * 20
+  surface.height = sandSize.y * 20
   const ctx = surface.getContext('2d')!
-  ctx.translate(1024, 1024)
+  ctx.translate(surface.width / 2, surface.height / 2)
   ctx.scale(20, -20)
   ctx.fillStyle = '#152232'
-  ctx.fillRect(-52, -52, 104, 104)
+  ctx.fillRect(-sandSize.x / 2, -sandSize.y / 2, sandSize.x, sandSize.y)
+  // A single stroke per width avoids bright seams where currents rejoin.
   ctx.beginPath()
-  for (const p of route) {
-    ctx.lineTo(p.x, p.z)
+  for (const lane of level.lanes) {
+    ctx.moveTo(lane[0].x, lane[0].z)
+    for (const p of lane) {
+      ctx.lineTo(p.x, p.z)
+    }
   }
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
@@ -79,6 +95,10 @@ function seabed() {
   material.onBeforeCompile = (s) => {
     s.uniforms.elapsed = clock
     s.uniforms.channel = { value: map }
+    s.uniforms.span = { value: sandSize }
+    s.uniforms.rim = { value: new T.Vector2(bounds.x - 2, bounds.z - 2) }
+    s.uniforms.basinTint = { value: new T.Vector3().fromArray(water.basin) }
+    s.uniforms.sandTint = { value: new T.Vector3().fromArray(water.sand) }
     s.vertexShader =
       'varying vec3 location;\n' +
       s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nlocation=position;')
@@ -86,6 +106,8 @@ function seabed() {
       caustics +
       `
       uniform sampler2D channel;
+      uniform vec2 span, rim;
+      uniform vec3 basinTint, sandTint;
       float grain(vec2 p) {
         vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
         q += dot(q, q.yzx + 33.33);
@@ -108,7 +130,7 @@ function seabed() {
       float fine=reefNoise(p*5.5);
       float detail=reefNoise(p*22.);
       float sand=grain(floor(p*106.));
-      vec3 mask=texture2D(channel,.5+(p+vec2(fine-.5,coarse-.5)*.52)/102.4).rgb;
+      vec3 mask=texture2D(channel,.5+(p+vec2(fine-.5,coarse-.5)*.52)/span).rgb;
       float trail=smoothstep(.16,.81,mask.r+.085*(fine-.5)+.05*detail);
       float r=p.y*17.+3.*sin(p.x*1.35+.48*p.y)+coarse*4.+.7*fine+rockTint*5.;
       float bed=.57+.38*coarse+.23*fine+.2*detail+.22*sand+.13*sin(r)+.04*cos(2.*r);
@@ -120,8 +142,8 @@ function seabed() {
       float ripple=smoothstep(.34,1.,crest)*(.5+.5*sin(p.x*.67+p.y*.52+elapsed*.31));
       vec3 deep=mix(vec3(.002,.009,.041),vec3(.006,.096,.145),rockTint);
       vec3 shoal=mix(vec3(.024,.117,.173),vec3(.115,.31,.31),coarse);
-      vec3 base=mix(deep,shoal,trail*.93);
-      float edge=1.-smoothstep(0.,5.,max(abs(p.x)-25.,abs(p.y)-14.));
+      vec3 base=mix(deep*basinTint,shoal*sandTint,trail*.93);
+      float edge=1.-smoothstep(0.,5.,max(abs(p.x)-rim.x,abs(p.y)-rim.y));
       diffuseColor.rgb=mix(vec3(.002,.017,.039),base,edge)*bed*min(1.,mask.b*5.4)
         * (vec3(.77,.95,1.07)+vec3(.13,1.25,1.6)*(web*.20+glint*.05+ripple*.078));
     `,
@@ -134,18 +156,23 @@ function buildRoute(scene: T.Scene) {
   const tracks: number[] = []
   const uvs: number[] = []
   const indices: number[] = []
-  for (let i = 0; i < route.length; i++) {
-    const a = route[Math.max(0, i - 1)],
-      b = route[Math.min(route.length - 1, i + 1)]
-    const theta = Math.atan2(b.z - a.z, b.x - a.x)
-    const p = route[i]
-    for (const side of [-1, 1]) {
-      tracks.push(p.x - side * Math.sin(theta), 0.046, p.z + side * Math.cos(theta))
-      uvs.push(i * 0.1, side)
-    }
-    if (i > 0) {
-      const n = 2 * i
-      indices.push(n - 2, n - 1, n, n, n - 1, n + 1)
+  for (const lane of level.lanes) {
+    // Center arrow repetitions between junctions, keeping the fork itself clear.
+    const intervals = Math.max(1, Math.round((lane.length - 1) / 40))
+    for (let i = 0; i < lane.length; i++) {
+      const a = lane[Math.max(0, i - 1)]
+      const b = lane[Math.min(lane.length - 1, i + 1)]
+      const theta = Math.atan2(b.z - a.z, b.x - a.x)
+      const p = lane[i]
+      const n = tracks.length / 3
+      const along = level.lanes.length === 1 ? i * 0.1 : 2 + (i * intervals * 4) / (lane.length - 1)
+      for (const side of [-1, 1]) {
+        tracks.push(p.x - side * Math.sin(theta), 0.046, p.z + side * Math.cos(theta))
+        uvs.push(along, side)
+      }
+      if (i > 0) {
+        indices.push(n - 2, n - 1, n, n, n - 1, n + 1)
+      }
     }
   }
   const geometry = new T.BufferGeometry()
@@ -182,9 +209,12 @@ function buildRoute(scene: T.Scene) {
 }
 
 function atmosphere(scene: T.Scene) {
-  const positions = new Float32Array(6700 * 3)
+  const width = 2 * (bounds.x + 5)
+  const depth = 2 * (bounds.z + 5)
+  const count = Math.round((6700 * width * depth) / (64 * 42))
+  const positions = new Float32Array(count * 3)
   for (let i = 0; i < positions.length; i += 3) {
-    positions.set([(Math.random() - 0.5) * 64, Math.random() * 8, (Math.random() - 0.5) * 42], i)
+    positions.set([(Math.random() - 0.5) * width, Math.random() * 8, (Math.random() - 0.5) * depth], i)
   }
   const dust = new T.BufferGeometry()
   dust.setAttribute('position', new T.BufferAttribute(positions, 3))
@@ -276,7 +306,7 @@ function atmosphere(scene: T.Scene) {
       }`,
       }),
     )
-    beam.position.set(x, 0, z)
+    beam.position.set((x * bounds.x) / 27, 0, (z * bounds.z) / 16)
     beams.add(beam)
   }
   scene.add(beams)
@@ -285,10 +315,20 @@ function atmosphere(scene: T.Scene) {
 export function createWorld(scene: T.Scene) {
   scene.background = new T.Color(0x020c1d)
   const sun = new T.DirectionalLight(0xb1faff, 2.12)
-  sun.position.set(-21, 39, -15)
+  const radius = Math.hypot(bounds.x, bounds.z)
+  sun.position.set(-21, 39, -15).setLength(Math.max(47, radius + 8))
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 32, bottom: -32, near: 1, far: 95 })
+  const width = Math.max(34, radius + 2)
+  const height = Math.max(32, radius)
+  Object.assign(sun.shadow.camera, {
+    left: -width,
+    right: width,
+    top: height,
+    bottom: -height,
+    near: 1,
+    far: 2 * sun.position.length() + 2,
+  })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.038
   sun.shadow.bias = -0.0004
@@ -296,7 +336,9 @@ export function createWorld(scene: T.Scene) {
   const seedLight = new T.PointLight(0xffbd52, 6, 4)
   seedLight.position.set(seed.x, 1.6, seed.z)
   scene.add(new T.HemisphereLight(0xa1eaff, 0x41489c, 1.43), sun, seedLight)
-  const sand = new T.PlaneGeometry(102, 102, 214, 214).rotateX(-Math.PI / 2)
+  const sand = new T.PlaneGeometry(sandSize.x, sandSize.y, sandSize.x * 2, sandSize.y * 2).rotateX(
+    -Math.PI / 2,
+  )
   const positions = sand.attributes.position
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i),
@@ -310,7 +352,7 @@ export function createWorld(scene: T.Scene) {
   scene.add(floor)
   buildRoute(scene)
   atmosphere(scene)
-  const fog = new T.Fog(0x053762)
+  const fog = new T.Fog(water.fog)
   scene.fog = fog
   return (time: number, distance: number) => {
     clock.value = time

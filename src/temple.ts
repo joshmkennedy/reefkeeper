@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-import { entry, seed, floorDrop } from './layout.ts'
+import { bounds, floorDrop, landmark, level, seed } from './layout.ts'
 
 const tau = Math.PI * 2
 const stone = 0x74928c
@@ -176,7 +176,8 @@ function limestone() {
       const s = x - a,
         t = y - b
       const left = samples[a + n * b] * (1 - t) + samples[a + n * ((b + 1) % n)] * t
-      const right = samples[((a + 1) % n) + n * b] * (1 - t) + samples[((a + 1) % n) + n * ((b + 1) % n)] * t
+      const right =
+        samples[((a + 1) % n) + n * b] * (1 - t) + samples[((a + 1) % n) + n * ((b + 1) % n)] * t
       field[i] += ((1 - s) * left + s * right - 0.5) * (4 / n) ** 0.61
     }
   }
@@ -335,68 +336,194 @@ export function createTemple(scene: THREE.Scene) {
     colony(plinth, -0.49, 0.47, 0.51, 0.85)
   }
 
-  for (const [x, z, h, tilt] of [
-    [-26, -17.3, 6.1, 0.02],
-    [-20, -17.3, 6, -0.01],
-    [-14, -17.3, 2.64, -0.16],
-    [-8, -17.3, 4.62, 0.09],
-    [-2, -17.3, 1.68, -0.28],
-    [5, -17.3, 5.22, 0.02],
-    [11, -17.3, 5.2, 0.01],
-    [17, -17.3, 3.9, -0.22],
-    [23, -17.3, 6.4, 0.09],
-    [-28, -10, 4, 0.12],
-    [-28, 0.4, 3.6, -0.08],
-    [-28, 6, 1.72, 0.37],
-    [28, 7, 3.57, -0.23],
-    [28, -7, 5.8, 0.17],
-    [-21, 17, 1.53, -0.28],
-    [-8, 17, 2.33, 0.15],
-    [14, 17, 1.96, 0.21],
-    [20, 17, 2.67, -0.1],
-    [-13.3, -9.38, 4.7, -0.1],
-    [11.3, -10.44, 4.08, 0.19],
-  ]) {
-    column(x, z, h, tilt)
-  }
-  arch(base(-23, -17.3, 0), 6.05, 2.68, 15)
-  arch(base(-17, -17.3, 0, Math.PI), 6, 2.68, 3)
-  arch(base(8, -17.3, 0), 5.21, 2.68, 15)
-  arch(base(14, -17.3, 0, Math.PI), 5.21, 2.68, 4)
-  for (const [x, z, turn] of [
-    [-15, 18.2, 0.6],
-    [4, 20, 2.83],
-    [28, -3, 1.33],
-    [-30, 11, 1.98],
-    [-7, -20, 0.04],
-  ]) {
-    const fallen = base(x, z, 1.6, turn)
-    fallen.rotation.order = 'YXZ'
-    fallen.rotation.x = 1.54
-    fallen.position.y += 0.2
-    arch(fallen, 0, 2.04, 6)
+  function perimeter() {
+    // Preserve the span of each surviving arch as the plaza gets wider.
+    const back = -bounds.z - 0.9
+    for (const side of [-1, 1]) {
+      const x = side * (bounds.x - 9)
+      const height = 4.3 + random() * 1.6
+      column(x - 3, back, height, 0)
+      column(x + 3, back, height, 0)
+      arch(base(x, back, 0), height, 2.68, 15)
+      arch(base(x - side * 6, back, 0, side < 0 ? Math.PI : 0), height, 2.68, 4)
+
+      for (let z = -bounds.z + 5; z < bounds.z; z += 9) {
+        column(side * (bounds.x + 1), z, 2 + random() * 3, random() * 0.48 - 0.24)
+      }
+      for (let x = 5; x < bounds.x; x += 11) {
+        column(side * x, bounds.z + 1, 1.3 + random(), random() * 0.7 - 0.35)
+      }
+    }
   }
 
-  const entrance = base(entry.x, entry.z, 2.24, 0.94)
-  arch(entrance, 1.29, 1.42, 15, true)
-  for (const side of [-1, 1]) {
-    const foot = new THREE.Group()
-    foot.position.x = side * 1.68
-    entrance.add(foot)
-    drum(foot, 0.13, 0.74, 0.49, inset, 0.65, 8)
-    drum(foot, 0.72, 0.49, 0.83, stone, 0.43, 8)
-    drum(foot, 1.06, 0.5, 0.12, inset)
-    drum(foot, 1.22, 0.58, 0.22, edge, 0.59, 8)
-    colony(foot, 0.13, 0.31, 0.44, 0.96)
-    colony(foot, -0.3, 1.24, 0.39, 0.61)
+  // One recognizable silhouette in the interior helps orient a player
+  // panning between gates. The garden reserves this shelf for the ruins.
+  function monument(x: number, z: number) {
+    const root = base(x, z, 0, -0.28)
+    drum(root, 0.45, 1.68, 0.82, inset, 1.44, 10)
+    drum(root, 0.91, 1.55, 0.16, edge, 1.57, 10)
+    const accent = new THREE.Color(level.accent).getHex()
+
+    if (level.id === 'kelp') {
+      // A half-buried, overgrown tide wheel.
+      const wheel = new THREE.Group()
+      wheel.position.y = 2.08
+      wheel.rotation.x = -0.41
+      root.add(wheel)
+      add(wheel, new THREE.TorusGeometry(1.28, 0.18, 7, 32), stone)
+      add(wheel, new THREE.TorusGeometry(1.1, 0.035, 5, 32), accent, luminous)
+      for (let i = 0; i < 8; i++) {
+        const a = (i * tau) / 8
+        const spoke = add(wheel, new THREE.BoxGeometry(0.14, 1.22, 0.23), inset)
+        spoke.position.set(-0.61 * Math.sin(a), 0.61 * Math.cos(a), 0)
+        spoke.rotation.z = a
+        colony(wheel, -1.28 * Math.sin(a), 1.28 * Math.cos(a), 0.11, 0.68)
+      }
+      add(wheel, new THREE.IcosahedronGeometry(0.33, 1), calcite)
+    } else if (level.id === 'ember') {
+      // A chimney of hexagonal basalt with incandescent cracks.
+      for (let i = 0; i <= 6; i++) {
+        const vent = new THREE.Group()
+        const a = (i * tau) / 6
+        const h = i === 0 ? 2.62 : 0.6 + 1.38 * random()
+        if (i > 0) {
+          vent.position.set(Math.cos(a), 0, Math.sin(a))
+        }
+        root.add(vent)
+        drum(vent, 0.91 + h / 2, 0.57, h, 0x443c51, 0.45, 6)
+        add(vent, new THREE.CylinderGeometry(0.45, 0.43, 0.11, 6), accent, luminous).position.y = h + 0.96
+        drum(vent, h + 1.12, 0.47, 0.24, 0x583e48, 0.39, 6)
+        add(vent, new THREE.CircleGeometry(0.26, 6), 0xffbc59, luminous).rotateX(-Math.PI / 2).position.y =
+          h + 1.3
+      }
+    } else if (level.id === 'mirror') {
+      // Two scalloped fans shelter an opalescent pearl.
+      for (const side of [-1, 1]) {
+        const fan = new THREE.Group()
+        fan.position.set(0.39 * side, 1, 0)
+        fan.rotation.set(-0.46, -side * 0.64, 0)
+        root.add(fan)
+        for (let i = 0; i <= 8; i++) {
+          const rib = add(fan, new THREE.OctahedronGeometry(1), i % 2 ? edge : calcite)
+          const a = (i - 2) * 0.23 * side
+          const length = 1.22 - 0.03 * (i - 4) ** 2
+          rib.position.set(length * Math.sin(a), length * Math.cos(a), 0)
+          rib.scale.set(0.38, length, 0.25)
+          rib.rotation.z = -a
+        }
+      }
+      add(root, new THREE.IcosahedronGeometry(0.58, 2), accent, luminous).position.set(0, 1.49, 0.55)
+    } else if (level.id === 'crown') {
+      // A ring of gilded spires, tallest on the northern side.
+      drum(root, 1.25, 1.14, 0.72, stone, 1.43, 10)
+      drum(root, 1.58, 1.49, 0.18, calcite, 1.49, 10)
+      for (let i = 0; i < 10; i++) {
+        const spire = new THREE.Group()
+        const a = (i * tau) / 10
+        const h = (i % 2 ? 1.21 : 1.81) - 0.61 * Math.cos(a)
+        spire.position.set(1.18 * Math.sin(a), 1.61, 1.18 * Math.cos(a))
+        spire.rotation.set(0.22, a, 0, 'YXZ')
+        root.add(spire)
+        drum(spire, h / 2, 0.34, h, calcite, 0.09, 5)
+        const gem = add(spire, new THREE.OctahedronGeometry(0.16), accent, luminous)
+        gem.position.y = h
+        gem.scale.y = 1.6
+      }
+    }
+  }
+
+  if (level.id === 'temple') {
+    for (const [x, z, h, tilt] of [
+      [-26, -17.3, 6.1, 0.02],
+      [-20, -17.3, 6, -0.01],
+      [-14, -17.3, 2.64, -0.16],
+      [-8, -17.3, 4.62, 0.09],
+      [-2, -17.3, 1.68, -0.28],
+      [5, -17.3, 5.22, 0.02],
+      [11, -17.3, 5.2, 0.01],
+      [17, -17.3, 3.9, -0.22],
+      [23, -17.3, 6.4, 0.09],
+      [-28, -10, 4, 0.12],
+      [-28, 0.4, 3.6, -0.08],
+      [-28, 6, 1.72, 0.37],
+      [28, 7, 3.57, -0.23],
+      [28, -7, 5.8, 0.17],
+      [-21, 17, 1.53, -0.28],
+      [-8, 17, 2.33, 0.15],
+      [14, 17, 1.96, 0.21],
+      [20, 17, 2.67, -0.1],
+      [-13.3, -9.38, 4.7, -0.1],
+      [11.3, -10.44, 4.08, 0.19],
+    ]) {
+      column(x, z, h, tilt)
+    }
+    arch(base(-23, -17.3, 0), 6.05, 2.68, 15)
+    arch(base(-17, -17.3, 0, Math.PI), 6, 2.68, 3)
+    arch(base(8, -17.3, 0), 5.21, 2.68, 15)
+    arch(base(14, -17.3, 0, Math.PI), 5.21, 2.68, 4)
+    for (const [x, z, turn] of [
+      [-15, 18.2, 0.6],
+      [4, 20, 2.83],
+      [28, -3, 1.33],
+      [-30, 11, 1.98],
+      [-7, -20, 0.04],
+    ]) {
+      const fallen = base(x, z, 1.6, turn)
+      fallen.rotation.order = 'YXZ'
+      fallen.rotation.x = 1.54
+      fallen.position.y += 0.2
+      arch(fallen, 0, 2.04, 6)
+    }
+  } else {
+    perimeter()
+  }
+  if (landmark) {
+    monument(landmark.x, landmark.z)
   }
 
   const gate = vortex()
-  gate.position.copy(entrance.position)
-  gate.position.y = 1.29
-  gate.rotation.y = entrance.rotation.y
-  gate.translateZ(0.28)
-  scene.add(gate)
+  for (const entry of level.entries) {
+    const path = level.routes.find(([p]) => p.x === entry.x && p.z === entry.z)!
+    const exit = path[12]
+    // Follow the current but keep side entrances visible from the gate camera.
+    const dx = exit.x - entry.x
+    const dz = exit.z - entry.z
+    const facing = (dz < 0 ? -1 : 1) * Math.max(Math.abs(dz), 0.9 * Math.abs(dx))
+    const turn = level.id === 'temple' ? 0.94 : Math.atan2(dx, facing)
+    const entrance = base(entry.x, entry.z, 2.24, turn)
+    arch(entrance, 1.29, 1.42, 15, true)
+    for (const side of [-1, 1]) {
+      const foot = new THREE.Group()
+      foot.position.x = side * 1.68
+      entrance.add(foot)
+      drum(foot, 0.13, 0.74, 0.49, inset, 0.65, 8)
+      drum(foot, 0.72, 0.49, 0.83, stone, 0.43, 8)
+      drum(foot, 1.06, 0.5, 0.12, inset)
+      drum(foot, 1.22, 0.58, 0.22, edge, 0.59, 8)
+      colony(foot, 0.13, 0.31, 0.44, 0.96)
+      colony(foot, -0.3, 1.24, 0.39, 0.61)
+    }
+    // A low turquoise threshold remains legible in the overhead view.
+    if (level.id !== 'temple') {
+      for (let i = 0; i < 9; i++) {
+        const angle = ((i + 0.5) * Math.PI) / 9
+        const step = add(entrance, wedge(1.12, 1.47, 0.29, 0.06), inset)
+        step.rotation.set(Math.PI / 2, 0, angle)
+        step.position.y = 0.04
+        const inlay = add(entrance, wedge(1.21, 1.29, 0.25, 0.04), 0x4adbdf, luminous)
+        inlay.rotation.copy(step.rotation)
+        inlay.position.y = 0.11
+      }
+    }
+
+    // Clones share geometry and the same animated material.
+    const portal = gate.clone()
+    portal.position.copy(entrance.position)
+    portal.position.y = 1.29
+    portal.rotation.y = turn
+    portal.translateZ(0.28)
+    scene.add(portal)
+  }
 
   const shrine = base(seed.x, seed.z, 1.95)
   drum(shrine, 0.08, 1.72, 0.3, inset, 1.62)
@@ -433,7 +560,9 @@ export function createTemple(scene: THREE.Scene) {
     }
     add(shrine, tendril, i % 3 === 0 ? calcite : stone)
     if (i % 2 === 0) {
-      add(shrine, new THREE.IcosahedronGeometry(0.047, 1), 0xffd493, luminous).position.copy(path.getPoint(1))
+      add(shrine, new THREE.IcosahedronGeometry(0.047, 1), 0xffd493, luminous).position.copy(
+        path.getPoint(1),
+      )
     }
   }
 

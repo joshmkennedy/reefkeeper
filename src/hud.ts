@@ -8,6 +8,7 @@ import {
   type Game,
   type Kind,
 } from './game.ts'
+import { level, levels } from './layout.ts'
 
 const icons = {
   pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
@@ -104,7 +105,14 @@ function waveDetails(game: Game, photos: Record<string, string>) {
   const boost = game.preview.some(({ kind }) => kind === 'puffer' || kind === 'manta')
     ? `<p class="boost"><strong>» Speed boost</strong> Swimmers with blue chevrons take ${areaPercent} more damage from Spore Pods and Tide Anemones. This replaces other area damage bonuses and resistance.</p>`
     : ''
-  return `<div class="roster" tabindex="0" aria-label="Enemy stats and counters">${boost}<table class="scout">
+  const counts = game.routeCounts
+  const traffic =
+    counts.length < 2
+      ? ''
+      : game.map.entries.length === 1
+        ? `<p class="traffic">Fork on the minimap &nbsp; Upper · ${counts[0]} &nbsp; / &nbsp; Lower · ${counts[1]}</p>`
+        : `<p class="traffic">${counts.map((count, i) => `Gate ${i + 1} · ${count}`).join(' &nbsp; / &nbsp; ')}</p>`
+  return `<div class="roster" tabindex="0" aria-label="Enemy stats and counters">${traffic}${boost}<table class="scout">
     <thead><tr><th>Enemy</th><th>Count</th><th>HP</th><th>Speed</th><th>Hit</th></tr></thead>
     ${rows}</table>
     <p>Speed is in units per second. Hit is damage to a defense per crossing. Large swimmers have pale markings.</p></div>
@@ -129,10 +137,11 @@ function metrics(game: Game, k: Kind, level: number) {
 export function initHud(photos: Record<string, string>) {
   const hud = document.querySelector('#hud')!
   hud.innerHTML = `
+  ${level.entries.map((_, i) => `<span class="gate-pin" aria-hidden="true" hidden>${level.entries.length > 1 ? i + 1 : ''}</span>`).join('')}
   <div id="bars"></div>
   <header>
     <div class="identity">
-      <div class="brand"><img src="/shell.svg" alt="">Reefkeeper</div>
+      <div class="brand"><img src="/shell.svg" alt="">${level.name}</div>
       <div class="stats">
       <button data-action="seed" title="Locate seed" aria-label="Locate seed">${icon('seed')}<span id="health"></span><i id="hpTrack"></i></button>
       <div title="Pearls">${pearl}<span id="pearls"></span></div></div>
@@ -147,6 +156,7 @@ export function initHud(photos: Record<string, string>) {
     </div>
   </header>
   <div id="chart">
+    ${level.entries.length > 1 ? `<div class="gates">Gates ${level.entries.map((_, i) => button('gate-' + i, 'Locate gate ' + (i + 1), String(i + 1))).join('')}</div>` : ''}
     <canvas id="map" aria-label="Reef minimap. Click or drag to move the camera."></canvas>
     <div class="mapTools">
       ${button('in', 'Zoom in', icon('in'))}
@@ -327,7 +337,10 @@ export function initHud(photos: Record<string, string>) {
     el('#tip').textContent = info ? '' : tip
     const explore = modal === 'explore'
     hud.classList.toggle('exploring', explore)
-    const view = explore || modal === 'menu' ? '' : modal || (['lost', 'won', 'reward'].includes(game.phase) ? game.phase : '')
+    const view =
+      explore || modal === 'menu'
+        ? ''
+        : modal || (['lost', 'won', 'reward'].includes(game.phase) ? game.phase : '')
     if (view === modalKey) {
       return
     }
@@ -358,10 +371,10 @@ export function initHud(photos: Record<string, string>) {
     } else if (view === 'scout') {
       body = waveDetails(game, photos)
     } else if (view === 'help') {
-      body = `<p>Protect the seed for five waves. Enemies travel from the blue arch to the seed. Each one that gets through costs health.</p>
+      body = `<p>Protect the seed for five waves. ${level.description} Each enemy that reaches the seed costs health.</p>
       <p>Open Counters under the wave number to see which defense works best against each swimmer. An orange planting ring marks the route. Each swimmer crossing a defense damages it once. Defenses that survive recover between waves.</p>
       <p>Drag a card onto open seabed, or select a defense and click to plant it. Orange dots mark the stretch of the route it can reach. The info button shows attack stats. Select a planted defense to change its target, upgrade it or sell it. Use pearls from defeated enemies to plant or upgrade. Selling refunds the full cost between waves and 70% during combat.</p>
-      <p>Drag or use WASD to pan, right-drag to orbit, and scroll or pinch to zoom. Click the minimap to travel. Use 1–3 to pick a defense, Space to start or pause, and Esc to cancel.</p>
+      <p>Drag or use WASD to pan, right-drag to orbit, and scroll or pinch to zoom. Click the minimap to travel or press M for an overview. Use 1–3 to pick a defense, Space to start or pause, and Esc to cancel.</p>
       <button class="primary" data-action="resume">Got it</button>`
     } else if (view === 'pause') {
       body =
@@ -370,6 +383,10 @@ export function initHud(photos: Record<string, string>) {
         ' Resume</button><button data-action="explore">Explore reef</button><button data-action="restart">Restart run</button>'
     } else {
       body = `<p>${view === 'won' ? 'Your seed survived all five waves with ' + hp + ' health.' : 'The invaders broke through on wave ' + game.wave + '. Try pairing a slowing anemone with a damage dealer near a bend.'}</p><button class="primary" data-action="restart">Play again</button>${view === 'won' ? '<button data-action="explore">Explore reef</button>' : ''}`
+      const next = levels[levels.indexOf(level) + 1]
+      if (view === 'won' && next) {
+        body += `<button data-action="next">Next level · ${next.name}</button>`
+      }
     }
     if (view !== 'help' && view !== 'scout') {
       body += '<button data-action="menu">Main menu</button>'

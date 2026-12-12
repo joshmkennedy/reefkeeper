@@ -176,7 +176,7 @@ body:has(#title-menu[open]) #hud {
   margin-right: 5px;
 }
 
-#title-menu [aria-pressed] {
+#title-menu .title-panel [aria-pressed]:not([data-level]) {
   justify-content: space-between;
   min-height: 56px;
   padding: 0;
@@ -184,13 +184,13 @@ body:has(#title-menu[open]) #hud {
   border-radius: 0;
 }
 
-#title-menu [aria-pressed]::after {
+#title-menu .title-panel [aria-pressed]:not([data-level])::after {
   content: 'Off';
   color: #aac0c7;
   font: 500 15px var(--mono);
 }
 
-#title-menu [aria-pressed="true"]::after {
+#title-menu .title-panel [aria-pressed="true"]:not([data-level])::after {
   content: 'On';
   color: var(--gold);
 }
