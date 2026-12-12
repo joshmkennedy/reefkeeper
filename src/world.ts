@@ -114,12 +114,16 @@ function seabed() {
       float bed=.57+.38*coarse+.23*fine+.2*detail+.22*sand+.13*sin(r)+.04*cos(2.*r);
       float web=caustic(p*.62+elapsed*.014)*(.65+.25*sin(p.x*.83+p.y+elapsed*.28));
       float glint=caustic(p*.43-elapsed*.01);
+      // Broad, soft bands of refracted light move across the sand.
+      float tide=p.y*2.45+p.x*.71-elapsed*.68+1.5*rockTint;
+      float crest=sin(tide+.8*sin(p.x*1.35+elapsed*.32)+coarse*.9);
+      float ripple=smoothstep(.34,1.,crest)*(.5+.5*sin(p.x*.67+p.y*.52+elapsed*.31));
       vec3 deep=mix(vec3(.002,.009,.041),vec3(.006,.096,.145),rockTint);
       vec3 shoal=mix(vec3(.024,.117,.173),vec3(.115,.31,.31),coarse);
       vec3 base=mix(deep,shoal,trail*.93);
       float edge=1.-smoothstep(0.,5.,max(abs(p.x)-25.,abs(p.y)-14.));
       diffuseColor.rgb=mix(vec3(.002,.017,.039),base,edge)*bed*min(1.,mask.b*5.4)
-        * (vec3(.77,.95,1.07)+vec3(.13,1.25,1.6)*(web*.20+glint*.05));
+        * (vec3(.77,.95,1.07)+vec3(.13,1.25,1.6)*(web*.20+glint*.05+ripple*.078));
     `,
       )
   }
@@ -165,7 +169,13 @@ function buildRoute(scene: T.Scene) {
         float arrow=abs(mod(v.x+.85*y+2.,4.)-2.);
         float chevron=(1.-smoothstep(.032,.064,arrow))*(1.-smoothstep(.16,.29,y));
         float wave=.58+.10*cos(v.x*.43-elapsed*.92);
-        gl_FragColor=vec4(.28,.91,1.,chevron*wave*.71);
+        // Short streaks flow with the lane, fading out before the next bend.
+        float drift=v.x-elapsed*1.12;
+        float side=v.y-.24*sin(drift*1.58)-.12*sin(v.x*2.17-elapsed*.83);
+        float width=max(.075,fwidth(side));
+        float flow=(1.-smoothstep(0.,width,abs(side)))*(.075/width);
+        float streak=smoothstep(.18,.97,sin(drift*.93+.4*sin(v.x*1.4)));
+        gl_FragColor=vec4(.28,.91,1.,chevron*wave*.71+.062*flow*streak);
       }`,
   })
   scene.add(new T.Mesh(geometry, current))
@@ -190,20 +200,29 @@ function atmosphere(scene: T.Scene) {
       varying float light;
       void main(){
         vec3 p = position;
-        p.y = mod(p.y + elapsed * (.05 + .08 * fract(p.x)), 8.);
-        p.x += sin(p.y + elapsed*.37 + p.z)*.35;
+        float grain = fract(position.z);
+        float phase = position.x*.52 + position.z*.31;
+        p.y = mod(p.y + elapsed * (.075 + .15 * fract(position.x)), 8.);
+        // Suspended grains drift with the surge at different depths.
+        p.x += .8*sin(elapsed*.32+phase)+.27*sin(p.y+elapsed*.54+p.z);
+        p.z += .39*cos(elapsed*.39+p.y*.62+phase);
         vec4 mv = modelViewMatrix * vec4(p,1.);
         // A mote drifting through the camera used to grow to hundreds of pixels
         // before clipping out of view. Fade it well before the near plane.
         float depth = max(.1, -mv.z);
-        float size = (29. + fract(position.z)*67.) / depth;
-        gl_PointSize = clamp(size, 2., 8.);
-        float visibility = smoothstep(2., 7., depth) * smoothstep(.45, 2.5, size);
-        light = (.23+.08*sin(p.z+p.x+elapsed*.74)) * sin(p.y*.3927) * visibility;
+        float size = (46. + grain*83.) / depth;
+        gl_PointSize = clamp(size, 3., 9.);
+        float visibility = smoothstep(2., 7., depth) * smoothstep(.45, 2.7, size);
+        float shimmer = .24+.075*sin(phase+p.y+elapsed*.79);
+        light = shimmer * sin(p.y*.3927) * visibility;
         gl_Position = projectionMatrix * mv;
       }`,
       fragmentShader: `varying float light;
-      void main(){gl_FragColor=vec4(.16,.92,1.4, light*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}`,
+      void main(){
+        float radius=length(gl_PointCoord-.5);
+        float softness=1.-smoothstep(.02,.5,radius);
+        gl_FragColor=vec4(.38,.91,1.,light*softness);
+      }`,
     }),
   )
   scene.add(motes)
