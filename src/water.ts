@@ -124,10 +124,12 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
       layer.setSize(dim.x, dim.y)
     }
   }
-  function render(time: number, towers: readonly Tower[]) {
+  function render(time: number, towers: readonly Tower[], view = camera) {
     lights.update(towers, time)
     renderer.setRenderTarget(frame)
-    renderer.render(scene, camera)
+    renderer.render(scene, view)
+    compose.uniforms.projectionInverse.value = view.projectionMatrixInverse
+    compose.uniforms.cameraWorld.value = view.matrixWorld
     quad.material = down
     let source = frame
     for (const layer of levels) {

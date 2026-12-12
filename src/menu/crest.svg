@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 94" fill="none">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffd58b"/>
+      <stop offset=".55" stop-color="#ff923e"/>
+      <stop offset="1" stop-color="#eb5423"/>
+    </linearGradient>
+    <linearGradient id="fade" gradientUnits="userSpaceOnUse" x2="111">
+      <stop stop-color="#ffa352" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffa352" stop-opacity=".85"/>
+    </linearGradient>
+    <g id="side">
+      <path d="M0 53h111" stroke="url(#fade)"/>
+      <path d="M112 53l5-2.5 5 2.5-5 2.5zM131 51l2 2-2 2-2-2z" fill="#ffac57"/>
+      <path d="M175 9a39 39 0 0 0-33 36m0 15a39 39 0 0 0 28 26" stroke="#ffa050" stroke-width=".85" opacity=".65"/>
+      <path d="M148 29a45 45 0 0 1 13-13" stroke="#ffc77c" opacity=".8"/>
+      <circle cx="166" cy="27" r="1.65" fill="#ffb653"/>
+      <circle cx="155" cy="35" r="1" fill="#ffd597"/>
+      <path fill="url(#gold)" d="M180 86c-1-14-21-13-27-27-2-5-2-9-6-14 7 3 7 10 12 14 4 3 10 4 14 6-4-6-6-10-13-12-4-2-5-4-6-7 5 5 9 4 13 6-2-7-9-8-9-18 3 5 6 7 9 9 0-4-2-8 1-13-1 13 3 21 9 25 1-13-8-19-4-34 0 8 3 14 7 18z"/>
+    </g>
+  </defs>
+  <use href="#side"/>
+  <use href="#side" transform="translate(360 0) scale(-1 1)"/>
+  <path d="M180 0q1 8 5 9-4 1-5 9-1-8-5-9 4-1 5-9" fill="#ffce77"/>
+  <path d="M180 22c-6 8-4 11 0 15 4-4 6-7 0-15" fill="#ffae4e"/>
+  <path d="M180 85l-4-24 4-23 4 23z" fill="url(#gold)"/>
+</svg>

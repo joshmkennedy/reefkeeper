@@ -113,7 +113,7 @@ function swimmer(kind: EnemyKind) {
   return { ...actor, bar, shade }
 }
 
-export function cast(scene: T.Scene, camera: T.Camera) {
+export function cast(scene: T.Object3D, camera: T.Camera) {
   const bursts = pearlBursts(scene)
   const plants = new Map<number, Living & { key: string; born: number }>()
   const enemies = new Map<number, ReturnType<typeof swimmer>>()
@@ -275,7 +275,7 @@ export function cast(scene: T.Scene, camera: T.Camera) {
 }
 
 // A bounded set of glints reuses one draw call even on a chain kill.
-function pearlBursts(scene: T.Scene) {
+function pearlBursts(scene: T.Object3D) {
   const capacity = 24
   const count = 9
   const origins: { x: number; z: number; start: number }[] = []

@@ -11,10 +11,12 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Drag a defense card onto the seabed, or select the card and then click to plant. Read its info button for damage, attack interval, range and special effects. Orange dots show how much of the route a defense can reach. Start the wave when ready. Select a planted organism to upgrade or sell it, or change which enemy a coral or spore pod targets. Each surviving wave before the last offers a choice of three blessings. Refreshing starts a fresh run.
+Open the local URL printed by Vite and choose **Play**. Tap a menu option or use the arrow keys and Enter. Settings controls sound effects and title camera motion. To leave a run, pause and choose **Main menu**. **Resume** keeps your progress in the current tab, including any pending blessing. Refreshing clears the run.
+
+Drag a defense card onto the seabed, or select the card and then click to plant. Read its info button for damage, attack interval, range and special effects. Orange dots show how much of the route a defense can reach. Start the wave when ready. Select a planted organism to upgrade or sell it, or change which enemy a coral or spore pod targets. Each surviving wave before the last offers a choice of three blessings.
 
 - **Mouse or touch** — Drag to pan, right-drag to orbit, and scroll or pinch to zoom. Click or drag on the minimap to travel. Click seed health to find the seed.
-- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use 1–3 for defenses, Space to start or pause, and Esc to cancel.
+- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use 1–3 for defenses, Space to start or pause, and Esc to cancel a selection or pause when nothing is selected.
 - **Explore** — Pause and choose Explore reef to look around without the combat controls. This option is also available after a win.
 - **Checks** — Run `npm test` for the simulation and `npm run build` for type checking and a production bundle. Use `npm run preview` to serve that bundle locally.
 
