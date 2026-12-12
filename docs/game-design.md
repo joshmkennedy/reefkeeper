@@ -22,7 +22,7 @@ Trace the winding route from the gate to the seed. A defense inside a bend can h
 
 An orange ring marks a planting spot within 0.9 units of the route. Swimmers pass over each exposed defense and damage it once, even when slowed. Darts and eels deal 10 damage, jellies deal 12, puffers deal 14, mantas deal 16 and crabs deal 20. A defense starts with 100 HP. Each upgrade adds 35 to its current and maximum HP. At zero HP it disappears without a refund. Surviving defenses recover fully when you choose a blessing.
 
-Leave at least 1.35 world units between the centers of two organisms. The gate, seed, rock outcrops and water beyond the arena edge are unavailable. Planting elsewhere is legal even when the defense cannot reach the route. Check the range before spending.
+Leave at least 1.35 world units between the centers of two organisms. You can plant on grass, shells and small stones. Aim the center of the defense at the seabed between solid rock ledges. The gates, seed and water beyond the arena edge are also unavailable. A blocked drop shows the reason at the pointer and costs no pearls. Planting elsewhere is legal even when the defense cannot reach the route. Check the range before spending.
 
 Start with **60 pearls** and **10 seed health**. Try an Arc Coral near the first uphill turn toward the center and a Tide Anemone on the next bend. Add a Spore Pod beside the anemone after the first clear so its blast catches swimmers while they are slowed.
 

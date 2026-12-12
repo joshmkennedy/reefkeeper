@@ -187,6 +187,7 @@ export function onRoute(point: Point, map: Level = level) {
 
 export class Game {
   readonly map: Level
+  private readonly onRock?: (point: Point) => boolean
   private readonly routeLengths: number[]
   phase: Phase = 'build'
   wave = 1
@@ -210,8 +211,9 @@ export class Game {
   private remainder = 0
   private nextId = 1
 
-  constructor(map: Level = level) {
+  constructor(map: Level = level, onRock?: (point: Point) => boolean) {
     this.map = map
+    this.onRock = onRock
     this.routeLengths = map.routes.map((route) => (route.length - 1) * segment)
   }
 
@@ -287,7 +289,7 @@ export class Game {
       return 'Choose a spot on the reef.'
     }
 
-    const blocked = terrainError(point, this.map)
+    const blocked = terrainError(point, this.map, this.onRock)
     if (blocked) {
       return blocked
     }

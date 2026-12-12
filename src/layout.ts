@@ -566,7 +566,7 @@ export const landmark =
     ? undefined
     : reefs.reduce((largest, reef) => (reef.radius > largest.radius ? reef : largest))
 
-export function terrainError(p: Point, map: Level = level) {
+export function terrainError(p: Point, map: Level = level, onRock?: (point: Point) => boolean) {
   if (
     !Number.isFinite(p.x) ||
     !Number.isFinite(p.z) ||
@@ -579,7 +579,9 @@ export function terrainError(p: Point, map: Level = level) {
   if (nearGate || Math.hypot(p.x - map.seed.x, p.z - map.seed.z) < 2) {
     return 'Keep the gate and seed clear'
   }
-  if (map.reefs.some((r) => Math.hypot(p.x - r.x, p.z - r.z) < r.radius + 0.33)) {
+  // The browser supplies the irregular ledge outlines. Simulations without
+  // a garden use the unpadded map radii.
+  if (onRock ? onRock(p) : map.reefs.some((r) => (p.x - r.x) ** 2 + (p.z - r.z) ** 2 < r.radius ** 2)) {
     return 'Move off the rocks'
   }
   return null

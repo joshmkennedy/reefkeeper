@@ -1,6 +1,7 @@
 import * as THREE from 'three'
+import { rockFootprints } from './rockFootprints.ts'
 import { gardenClearance } from './gardenClearance.ts'
-import { bounds, floorDrop, landmark, level, reefs } from './layout.ts'
+import { bounds, floorDrop, landmark, level, reefs, type Point } from './layout.ts'
 import { seeded32 } from './random.ts'
 
 const { cos, sin, PI } = Math
@@ -104,7 +105,7 @@ class Contacts {
   }
 }
 
-function populate(contacts: Contacts) {
+function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) {
   // Even the largest colony needs at most its size plus a unit of open water.
   const maxColonySize = 3.3
   const laneDistance = gardenClearance(level, maxColonySize + 1)
@@ -181,11 +182,13 @@ function populate(contacts: Contacts) {
     let previous: Ring = []
 
     for (const [level, width, light] of profile) {
+      const outline: Point[] | undefined = level === profile[1][0] ? [] : undefined
       const rim = ring(sides, (a, i) => {
         const r = radius * width * (radii[i] + random(-0.046, 0.046))
         const y = height * level * (1 + slope * cos(a) + 0.04 * sin(4 * a))
         const v = offset(p, a + phase, r, y)
         v.z = p.z + (v.z - p.z) * stretch
+        outline?.push({ x: v.x, z: v.z })
         if (
           level === 1 &&
           radius > 0.5 &&
@@ -198,6 +201,9 @@ function populate(contacts: Contacts) {
         const color = base.clone().lerp(encrustation, level ** 4 * random(0.14, 0.85))
         return reef.vertex(v, color.multiplyScalar(light * random(0.72, 1.14)), 0, -1)
       })
+      if (outline) {
+        rocks.add(outline)
+      }
       reef.join(previous, rim)
       previous = rim
     }
@@ -1083,7 +1089,8 @@ export function createGarden(scene: THREE.Scene) {
       )
   }
   const contacts = new Contacts()
-  for (const geometry of populate(contacts)) {
+  const rocks = rockFootprints()
+  for (const geometry of populate(contacts, rocks)) {
     const garden = new THREE.Mesh(geometry, material)
     garden.name = 'Living reef'
     garden.receiveShadow = true
@@ -1095,9 +1102,10 @@ export function createGarden(scene: THREE.Scene) {
   }
   scene.add(contacts.mesh())
 
-  return (timeSeconds: number, progress: number) => {
+  function update(timeSeconds: number, progress: number) {
     const dt = Math.max(0, timeSeconds - time.value)
     time.value = timeSeconds
     growth.value = THREE.MathUtils.damp(growth.value, progress, 2.3, dt)
   }
+  return { update, onRock: rocks.contains }
 }

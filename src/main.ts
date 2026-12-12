@@ -32,14 +32,14 @@ const hud = initHud(portraits(renderer))
 const nav = navigation(canvas, camera)
 const updateWorld = createWorld(scene)
 const updateTemple = createTemple(scene)
-const updateGarden = createGarden(scene)
+const garden = createGarden(scene)
 const gameplay = new T.Group()
 scene.add(gameplay)
 const actors = cast(gameplay, camera)
 const backdrop = titleCamera()
 const composite = water(renderer, scene, camera)
 renderer.shadowMap.needsUpdate = true
-let game = new Game()
+let game = new Game(level, garden.onRock)
 let kind: Kind | undefined
 let selected = -1
 let modal = 'menu'
@@ -177,16 +177,17 @@ function deselect() {
   selected = -1
   cursor = undefined
   drag = undefined
-  hud.placement(0, 0, '', false)
+  hud.hidePreview()
 }
 function redraw() {
   hud.draw(game, selected, kind, speed, sound, modal, info)
 }
-function plant(p: Point, k: Kind) {
-  const reason = game.placementError(p, k)
+function plant(p: Point | undefined, k: Kind, event: PointerEvent) {
+  const reason = p ? game.placementError(p, k) : 'Choose a spot on the reef.'
   if (reason) {
-    hud.message(reason)
-  } else if (game.plant(p, k)) {
+    cursor = undefined
+    hud.rejectPlacement(event.clientX, event.clientY, reason)
+  } else if (p && game.plant(p, k)) {
     chime(440, 659, 880)
     hud.message('')
     deselect()
@@ -226,7 +227,7 @@ function action(id: string) {
     modal = ''
   } else if (id === 'restart') {
     modal = ''
-    game = new Game()
+    game = new Game(level, garden.onRock)
     speed = 1
     deselect()
     nav.reset()
@@ -334,17 +335,16 @@ for (const card of document.querySelectorAll<HTMLButtonElement>('.card')) {
     }
     const gesture = drag
     drag = undefined
-    if (!gesture.moving) {
+    // Some quick flicks deliver the release before the first move event.
+    if (!gesture.moving && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) <= 5) {
       action(gesture.kind)
     } else {
       deselect()
       if (document.elementFromPoint(e.clientX, e.clientY) === canvas) {
-        const point = nav.unproject(e.clientX, e.clientY)
-        if (point) {
-          plant(point, gesture.kind)
-        }
+        plant(nav.unproject(e.clientX, e.clientY), gesture.kind, e)
+      } else {
+        redraw()
       }
-      redraw()
     }
   })
   card.addEventListener('lostpointercapture', (e) => {
@@ -377,11 +377,11 @@ canvas.addEventListener('pointerup', (e) => {
   }
   click = undefined
   const p = nav.unproject(e.clientX, e.clientY)
-  if (!p) {
+  if (kind) {
+    plant(p, kind, e)
     return
   }
-  if (kind) {
-    plant(p, kind)
+  if (!p) {
     return
   }
   // Use both the base and vertical silhouette, particularly at low camera angles.
@@ -487,7 +487,7 @@ renderer.setAnimationLoop((ms) => {
     time += dt
     updateWorld(time, backdrop.update(menu.drift ? dt : 0))
     updateTemple(time)
-    updateGarden(time, 1)
+    garden.update(time, 1)
     composite.render(time, null, backdrop.camera)
     return
   }
@@ -533,14 +533,13 @@ renderer.setAnimationLoop((ms) => {
   const distance = nav.update(dt, game)
   updateWorld(time, distance)
   updateTemple(time)
-  updateGarden(
+  garden.update(
     time,
     game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.towers.length * 0.06),
   )
   const point = kind && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
-  const { covers, exposed } = actors(game, time, selected, kind, point)
+  const { covers, exposed, error } = actors(game, time, selected, kind, point)
   if (point && cursor && kind) {
-    const error = game.placementError(point, kind)
     const warning = exposed
       ? 'On route · Enemies will damage this defense'
       : covers
@@ -548,7 +547,7 @@ renderer.setAnimationLoop((ms) => {
         : 'Route out of range'
     hud.placement(cursor.x, cursor.y, error ?? warning, !!error)
   } else {
-    hud.placement(0, 0, '', false)
+    hud.hidePreview()
   }
   redraw()
   composite.render(time, game.towers)

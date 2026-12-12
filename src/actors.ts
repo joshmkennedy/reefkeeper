@@ -279,8 +279,9 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       ghost.root.visible = false
     }
     markers.visible = false
+    const error = location && kind ? game.placementError(location, kind) : null
     if (location && preview) {
-      const invalid = !!kind && game.placementError(location, kind)
+      const invalid = !!error
       const moved = location.x !== lastX || location.z !== lastZ
       if (moved) {
         lastX = location.x
@@ -414,7 +415,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         shots.delete(id)
       }
     }
-    return { covers: markers.visible, exposed: range.visible && exposed }
+    return { covers: markers.visible, exposed: range.visible && exposed, error }
   }
 }
 

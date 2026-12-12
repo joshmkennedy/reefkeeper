@@ -226,7 +226,7 @@ export function initHud(photos: Record<string, string>, map = level) {
    <div id="inspect" hidden></div>
   </section>
   <div id="transport">${button('speed', 'Toggle game speed', '1×')}<button class="primary" data-action="start"></button></div>
-  <div id="drop" hidden></div>
+  <div id="drop" role="status" hidden></div>
   <button id="back" data-action="back">Back to game</button>
   <div id="damage"></div>
   <dialog aria-labelledby="dialogTitle"></dialog>`
@@ -272,8 +272,19 @@ export function initHud(photos: Record<string, string>, map = level) {
   let warningSince = 0
   let dropX = 0
   let dropY = 0
+  let rejectionTimer = 0
+
+  function clearRejection() {
+    if (rejectionTimer) {
+      window.clearTimeout(rejectionTimer)
+      rejectionTimer = 0
+      drop.hidden = true
+      pendingWarning = ''
+    }
+  }
 
   function message(text: string) {
+    clearRejection()
     window.clearTimeout(timer)
     if (tip.textContent !== text) {
       tip.textContent = text
@@ -285,23 +296,14 @@ export function initHud(photos: Record<string, string>, map = level) {
     }
   }
 
-  function placement(x: number, y: number, warning: string, invalid: boolean) {
-    // Keep the range ring responsive while crossing small obstacles.
-    if (pendingWarning !== warning) {
-      pendingWarning = warning
-      warningSince = performance.now()
-      drop.hidden = true
-    }
-    if (!warning || performance.now() - warningSince < 220) {
-      return
-    }
+  function showPlacement(x: number, y: number, warning: string, invalid: boolean) {
     if (drop.hidden) {
       drop.textContent = warning
       drop.classList.toggle('error', invalid)
       drop.hidden = false
     }
-    const left = Math.max(102, Math.min(innerWidth - 102, x))
-    const top = y < 120 ? y + 42 : y - 92
+    const left = Math.max(110, Math.min(innerWidth - 110, x))
+    const top = y < 120 ? y + 38 : y - 76
     if (dropX !== left) {
       dropX = left
       drop.style.left = left + 'px'
@@ -309,6 +311,36 @@ export function initHud(photos: Record<string, string>, map = level) {
     if (dropY !== top) {
       dropY = top
       drop.style.top = top + 'px'
+    }
+  }
+
+  function rejectPlacement(x: number, y: number, reason: string) {
+    // A fast drop can end before the first preview frame. Keep the reason
+    // anchored to the attempted spot even after the drag has ended.
+    clearRejection()
+    drop.hidden = true
+    showPlacement(x, y, reason, true)
+    rejectionTimer = window.setTimeout(clearRejection, 2300)
+  }
+
+  function hidePreview() {
+    if (pendingWarning && !rejectionTimer) {
+      pendingWarning = ''
+      drop.hidden = true
+    }
+  }
+
+  function placement(x: number, y: number, warning: string, invalid: boolean) {
+    clearRejection()
+    if (pendingWarning !== warning) {
+      pendingWarning = warning
+      warningSince = performance.now()
+      drop.hidden = true
+    }
+    // Route and range hints wait for the pointer to settle. Blocked spots
+    // need an immediate explanation, including on short landscape screens.
+    if (warning && (invalid || performance.now() - warningSince >= 220)) {
+      showPlacement(x, y, warning, invalid)
     }
   }
 
@@ -485,5 +517,5 @@ export function initHud(photos: Record<string, string>, map = level) {
     dialog.innerHTML = `<img src="/shell.svg" width="46" alt=""><div class="eyebrow">Wave ${game.wave} ${view === 'reward' ? 'cleared · +20 pearls' : 'of ' + waveCount}</div><h1 id="dialogTitle">${title[view]}</h1>${body}`
     dialog.showModal()
   }
-  return { draw, message, placement, dialog }
+  return { draw, message, placement, hidePreview, rejectPlacement, dialog }
 }
