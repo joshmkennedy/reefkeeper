@@ -12,6 +12,7 @@ const coral: Tower = {
   hp: 100,
   maxHp: 100,
   disabledUntil: 0,
+  exposed: false,
   x: -4,
   z: 3,
 }
@@ -42,6 +43,25 @@ test('tower light grows gently, falls off locally and then stays steady', () => 
   const version = light.texture.version
   light.update([coral], 12)
   assert.equal(light.texture.version, version)
+})
+
+test('the menu hides tower light without resetting its fade or re-uploading it on resume', () => {
+  const light = towerLight()
+  light.update([coral], 0)
+  light.update([coral], 1)
+  const before = sample(light, coral.x, coral.z)
+  const version = light.texture.version
+
+  assert.equal(light.update(null, 2), null)
+  assert.equal(light.update([coral], 5), light.texture)
+  assert.equal(light.texture.version, version)
+  assert.deepEqual(sample(light, coral.x, coral.z), before)
+
+  light.update(null, 6)
+  light.update([], 7)
+  assert.deepEqual(sample(light, coral.x, coral.z), [0, 0, 0])
+  light.update([coral], 8)
+  assert.deepEqual(sample(light, coral.x, coral.z), [0, 0, 0])
 })
 
 test('nearby towers blend their colors, and selling or restarting clears their light', () => {

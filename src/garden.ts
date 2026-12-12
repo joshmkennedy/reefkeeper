@@ -1,9 +1,12 @@
 import * as THREE from 'three'
-import { bounds, floorDrop, landmark, level, seed, reefs, type Point } from './layout.ts'
+import { gardenClearance } from './gardenClearance.ts'
+import { bounds, floorDrop, landmark, level, reefs } from './layout.ts'
+import { seeded32 } from './random.ts'
 
 const { cos, sin, PI } = Math
 const tau = 2 * PI
 const { Color, Vector3 } = THREE
+const temple = level.id === 'temple'
 type V = THREE.Vector3
 type Ring = number[]
 
@@ -59,25 +62,6 @@ function ring(sides: number, vertex: (angle: number, index: number) => number) {
   return Array.from({ length: sides }, (_, i) => vertex((tau * i) / sides, i))
 }
 
-// Coarse samples suffice for a conservative foliage exclusion area.
-const temple = level.id === 'temple'
-const lane = level.lanes.flatMap((points) => points.filter((_, i) => i % 3 === 0))
-
-function laneDistance({ x, z }: Point) {
-  let best = Infinity
-  for (const p of lane) {
-    best = Math.min(best, (p.x - x) ** 2 + (p.z - z) ** 2)
-  }
-
-  const gateRadius = temple ? 0.7 : 1.4
-  let clearance = Math.min(Math.sqrt(best), Math.hypot(x - seed.x, z - seed.z) - 1.1)
-  for (const gate of level.entries) {
-    clearance = Math.min(clearance, Math.hypot(x - gate.x, z - gate.z) - gateRadius)
-  }
-  // Leave room for the tips of the broader species to sway.
-  return temple ? clearance : clearance - 0.2
-}
-
 function ground(p: V, y = -0.1) {
   return p.setY(y - floorDrop(p.x, p.z))
 }
@@ -121,6 +105,9 @@ class Contacts {
 }
 
 function populate(contacts: Contacts) {
+  // Even the largest colony needs at most its size plus a unit of open water.
+  const maxColonySize = 3.3
+  const laneDistance = gardenClearance(level, maxColonySize + 1)
   const palette = {
     temple: { stone: 0x24435c, algae: 0x508783, root: 0x0266cb, body: 0x36d4e0, tip: 0x6effaa },
     kelp: { stone: 0x163f4b, algae: 0x70ab59, root: 0x105442, body: 0x45ba68, tip: 0xc8f474 },
@@ -140,10 +127,9 @@ function populate(contacts: Contacts) {
     return batch
   }
 
-  let state = 37017
+  const next = seeded32(37017)
   function random(lo = 0, hi = 1) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    return lo + (hi - lo) * (state / 4294967296)
+    return lo + (hi - lo) * next()
   }
 
   // Pockets of cup coral and tiny pale shells follow the lip of each shelf.
@@ -514,6 +500,79 @@ function populate(contacts: Contacts) {
   const body = new Color(palette.body)
   const tip = new Color(palette.tip)
 
+  // Colonies of stalked ascidians lean away from the centre. Each translucent
+  // bell has a luminous folded lip and a recessed siphon.
+  function bells(p: V, size: number) {
+    const phase = random(0, tau)
+    const tint = new Color(random() < 0.5 ? 0xff6484 : 0x168bf5).lerp(body, 0.39)
+    const rim = new Color(0xffd989).lerp(tip, 0.31)
+    const count = Math.floor(random(4, 8))
+    for (let i = 0; i < count; i++) {
+      const angle = phase + i * 2.4
+      const h = size * (i === 0 ? 1.15 : random(0.44, 0.94))
+      const lean = size * (i === 0 ? 0.08 : random(0.24, 0.44))
+      const width = size * random(0.064, 0.122)
+      let previous: Ring = []
+      for (const [t, radius, light] of [
+        [0, 0.38, 0],
+        [0.42, 0.28, 0.09],
+        [0.68, 0.68, 0.16],
+        [0.85, 1, 0.37],
+        [0.97, 0.64, 0.55],
+        [1, 0.83, 1],
+        [0.91, 0.47, 0.14],
+      ]) {
+        const center = offset(p, angle, lean * (0.1 + 0.9 * t ** 0.72), h * t)
+        const color = root.clone().lerp(tint, t).lerp(rim, light ** 4)
+        const edge = ring(7, (a) => {
+          const v = offset(center, a, width * radius, width * light * 0.18 * cos(a * 3 + angle))
+          return reef.vertex(v, color, h * t * t * 0.044, light * 1.17)
+        })
+        reef.join(previous, edge)
+        previous = edge
+      }
+      reef.cap(previous, reef.vertex(offset(p, angle, lean, h * 0.84), root, h * 0.034))
+    }
+  }
+
+  // Tiered, scalloped plates grow out from one crooked stem. Alternate the
+  // projecting side so they read as a staircase even when seen from above.
+  function pagoda(p: V, size: number) {
+    const phase = random(0, tau)
+    const tissue = new Color(0xb12a56).lerp(body, 0.46)
+    const lip = new Color(0xff9861).lerp(tip, 0.62)
+    branch(p, phase, size, size * 0.23, size * 0.091, root, tissue, false)
+    for (let i = 0; i < 5; i++) {
+      const t = 0.2 + i * 0.2
+      const a = phase + i * 2.4
+      const base = offset(p, phase, size * 0.23 * (t + 0.17 * sin(PI * t)), t * size)
+      const r = size * (0.38 - i * 0.038)
+      const center = offset(base, a, r * 0.58)
+      let last: Ring = []
+      for (const [width, lift, glow] of [
+        [0.12, -0.29, 0],
+        [1, 0, 1],
+        [0.82, -0.006, 0.23],
+        [0.24, -0.15, 0.08],
+      ]) {
+        const color = tissue.clone().lerp(lip, glow ** 2)
+        const edge = ring(15, (u) => {
+          const fold = sin(u * 4 + a)
+          const v = offset(
+            center,
+            u,
+            width * r * (1 + 0.11 * fold),
+            r * (lift + width * (0.29 * cos(u - a) + 0.11 * fold)),
+          )
+          return reef.vertex(v, color, 0, glow * 1.26)
+        })
+        reef.join(last, edge)
+        last = edge
+      }
+      reef.cap(last, reef.vertex(offset(center, a, 0, -0.14 * r), tissue))
+    }
+  }
+
   // Giant kelp has a rippled margin either side of a pale midrib.
   function ribbons(p: V, size: number) {
     const phase = random(0, tau)
@@ -627,17 +686,12 @@ function populate(contacts: Contacts) {
 
   // Different patches favor different organisms. Reef ridges nearer the
   // route have a low profile so they don't conceal passing creatures.
-  const zones = [
-    [coral, fan, plates, sponges, coral],
-    [fan, sponges, anemone, plates, fan],
-    [plates, coral, sponges, anemone, coral],
-  ]
   const species = {
-    temple: undefined,
-    kelp: [ribbons, kelp, ribbons, anemone],
-    ember: [rose, coral, plates, rose],
-    mirror: [clam, clam, fan, anemone],
-    crown: [seaPens, sponges, seaPens, fan],
+    temple: [coral, fan, pagoda, bells, sponges, plates, anemone],
+    kelp: [ribbons, kelp, ribbons, bells, fan, anemone, pagoda],
+    ember: [rose, coral, pagoda, rose, bells, plates, fan],
+    mirror: [clam, bells, pagoda, fan, clam, rose, seaPens, anemone],
+    crown: [seaPens, sponges, pagoda, seaPens, bells, fan, coral],
   }[level.id]
 
   function allowableHeight(p: V, target: number, spread: number) {
@@ -653,9 +707,12 @@ function populate(contacts: Contacts) {
     const { x, z, radius } = outcrop
     reef = tile(x, z)
     const p = ground(new Vector3(x, 0, z))
-    const biome = species ?? zones[x < -8 ? 0 : z > 0 ? 1 : 2]
+    const composition = Math.floor(random(0, species.length))
+    const ridge = 0.5 + 0.5 * sin(x * 0.41 + z * 0.38)
     const height =
-      outcrop === landmark ? 0.6 : allowableHeight(p, radius * random(0.35, 0.73), 0.68 * radius)
+      outcrop === landmark
+        ? 0.6
+        : allowableHeight(p, radius * (random(0.32, 0.61) + ridge * 0.58), 0.68 * radius)
     const phase = random(0, tau)
     contacts.add(p, radius * 1.92)
     ledge(p, radius, height + 0.1, true)
@@ -671,11 +728,11 @@ function populate(contacts: Contacts) {
       if (!temple && laneDistance(shelf) < r * 1.2 + 1) {
         continue
       }
-      const rise = height * (i === 0 ? 1.32 : random(0.42, 1.07))
+      const rise = height * (i === 0 ? 1.25 : random(0.39, 1.18))
       ledge(shelf, r, rise + 0.1)
       contacts.add(shelf, r * 1.51)
       const bed = ground(shelf.clone(), rise * 0.86)
-      const target = radius * (i === 0 ? random(0.74, 1.04) : random(0.39, 0.68))
+      const target = Math.min(maxColonySize, radius * (i === 0 ? random(0.89, 1.47) : random(0.45, 0.85)))
       const limit = allowableHeight(bed, rise + target * 1.26, target * 0.41)
       const size = Math.min(target, (limit - rise) / 1.26, Math.max(0.2, laneDistance(bed) - 0.98))
       if (size < 0.27) {
@@ -683,9 +740,15 @@ function populate(contacts: Contacts) {
       }
       reef.root = bed
       reef.germination = i === 4 || i === 7 ? random(0.03, 0.78) : -1
-      if (i % 2 === 0) {
-        const index = i === 0 ? Math.floor(random(0, 2)) : i / 2
-        biome[index](bed, size)
+      if (i % 2 === 0 || i === 3) {
+        const index = (composition + i) % species.length
+        species[index](bed, size)
+        if (i === 0 && size > 1.35) {
+          const companion = offset(bed, phase, r * 0.66, -r * 0.09)
+          if (laneDistance(companion) > size * 0.5 + 1) {
+            species[(composition + 1) % species.length](companion, size * 0.55)
+          }
+        }
       } else {
         leaves(bed, size, 6)
       }
@@ -729,7 +792,7 @@ function populate(contacts: Contacts) {
     ledge(bench, radius * 0.63, frontHeight + 0.46)
     const base = ground(bench.clone(), frontHeight * 0.86)
     if (index % 3 === 0) {
-      const colony = species?.[0] ?? (x < 0 ? coral : fan)
+      const colony = species[index % species.length]
       colony(base, random(1.38, 2.1))
     } else {
       leaves(base, random(1.38, 2.52), 7)
@@ -816,6 +879,67 @@ function populate(contacts: Contacts) {
     }
   }
 
+  // Short eelgrass grows in broken drifts along the current. Keep the sand
+  // under a defense flat and all the new growth below the base of its crown.
+  const spine = new Color(0x20174c)
+  const spineTip = new Color(0xcc96ff)
+  function urchin(p: V, r: number) {
+    const base = offset(p, 0, 0, r * 0.25)
+    const rim = ring(8, (a) => reef.vertex(offset(base, a, r * 0.55), spine))
+    reef.cap(rim, reef.vertex(offset(base, 0, 0, r * 0.6), spine))
+    for (let i = 0; i < 22; i++) {
+      const a = i * 2.4
+      const h = (i + 1) / 23
+      const width = Math.sqrt(1 - h * h)
+      const root = offset(base, a, r * width * 0.36, r * h * 0.4)
+      const tip = offset(base, a, r * width, r * h)
+      const foot = ring(3, (angle) => reef.vertex(offset(root, angle, r * 0.15), spine))
+      reef.cap(foot, reef.vertex(tip, spineTip, 0, 0.22))
+    }
+  }
+
+  function drift(center: V, direction: number, size: number) {
+    for (let i = -4; i <= 4; i++) {
+      const base = offset(center, direction, i * 0.34 + random(-0.13, 0.13))
+      const p = ground(offset(base, direction + PI / 2, random(-0.28, 0.28) + i * i * 0.034), -0.024)
+      if (
+        Math.abs(p.x) > bounds.x ||
+        Math.abs(p.z) > bounds.z ||
+        laneDistance(p) < 1.44 ||
+        reefs.some((r) => (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < r.radius ** 2)
+      ) {
+        continue
+      }
+      reef = tile(p.x, p.z)
+      const h = size * (1 - Math.abs(i) * 0.12) * random(0.6, 1.05)
+      contacts.add(p, h * 1.45)
+      if (i === 0 && random() < 0.36) {
+        urchin(p, h * 0.56)
+      } else if (i === 1 || i === -2) {
+        stone(p, h * 0.72)
+        crust(offset(p, direction, 0.07, h * 0.29), h * 0.14, direction)
+      } else {
+        leaves(p, h, 5)
+      }
+    }
+  }
+
+  for (const path of level.lanes) {
+    for (let i = 8; i < path.length; i += Math.floor(random(22, 49))) {
+      const p = path[i]
+      const axis = Math.atan2(p.z - path[i - 1].z, p.x - path[i - 1].x)
+      const side = random() < 0.5 ? -1 : 1
+      const bank = offset(new Vector3(p.x, 0, p.z), axis + (side * PI) / 2, random(1.86, 3.2))
+      drift(bank, axis + random(-0.55, 0.55), random(0.63, 0.98))
+    }
+  }
+  for (let i = 0; i < bounds.x * bounds.z * 0.12; i++) {
+    const p = new Vector3(random(-bounds.x, bounds.x), 0, random(-bounds.z, bounds.z))
+    if (laneDistance(p) > 3.4) {
+      drift(p, sin(p.x * 0.32 + p.z * 0.18), random(0.56, 1.06))
+    }
+  }
+
   return Array.from(tiles.values(), (batch) => batch.geometry())
 }
 
@@ -825,10 +949,9 @@ function limestone() {
   const side = 256
   const pixels = new Uint8Array(side * side * 4)
   const grid = new Float32Array(side * side)
-  let state = 261
+  const random = seeded32(261)
   for (let i = 0; i < grid.length; i++) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    grid[i] = state / 4294967296
+    grid[i] = random()
   }
 
   function noise(x: number, z: number, period: number) {

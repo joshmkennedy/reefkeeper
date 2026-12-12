@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Variant } from './game.ts'
 import {
   Surface,
-  instance,
+  scaledFish,
   scales,
   seeded,
   solid,
@@ -25,7 +25,7 @@ function profile(u: number) {
   return { z: 0.018 + 0.53 * u, width: 0.343 * girth, depth: 0.316 * girth }
 }
 
-function trunk(large: boolean) {
+function trunk() {
   const body = new Surface()
   const random = seeded(52891)
   const rings: Ring[] = []
@@ -39,6 +39,7 @@ function trunk(large: boolean) {
   const amber = new THREE.Color(honey)
   const outline = new THREE.Color(0x463630)
   const cream = new THREE.Color(ivory)
+  const adult = new THREE.Color()
   body.sweep(rings, 52, (p, c, angle) => {
     const flank = sin(angle)
     const saddle = 0.5 + 0.5 * cos(18 * p.z + 0.48 * sin(12 * p.x))
@@ -54,13 +55,15 @@ function trunk(large: boolean) {
       c.lerp(amber, 1 - THREE.MathUtils.smoothstep(d, 0.65, 1.03))
     }
 
-    if (large && flank > -0.3) {
+    const brightness = 0.87 + 0.24 * random()
+    if (flank > -0.3) {
       // An ivory horseshoe arcs across the shoulders of the mature fish.
       const distance = Math.abs(p.z - 0.153 + 1.47 * p.x ** 2)
-      c.lerp(outline, 1 - THREE.MathUtils.smoothstep(distance, 0.082, 0.114))
-      c.lerp(cream, 1 - THREE.MathUtils.smoothstep(distance, 0.042, 0.077))
+      adult.copy(c).lerp(outline, 1 - THREE.MathUtils.smoothstep(distance, 0.082, 0.114))
+      adult.lerp(cream, 1 - THREE.MathUtils.smoothstep(distance, 0.042, 0.077))
+      body.mark(adult.multiplyScalar(brightness))
     }
-    c.multiplyScalar(0.87 + 0.24 * random())
+    c.multiplyScalar(brightness)
   })
 
   // Stagger the short, backwards-swept spines and leave the face bare.
@@ -178,22 +181,19 @@ function fin(tail: boolean) {
   return surface.mesh(solid)
 }
 
-function model(large: boolean) {
+function model() {
   const iris = eye()
   const paddle = fin(false)
   const tail = fin(true)
   tail.position.z = -0.445
-  return [trunk(large), tail, iris, iris.clone(), paddle, paddle.clone()]
+  return [trunk(), tail, iris, iris.clone(), paddle, paddle.clone()]
 }
 
 export function createPuffer(variant: Variant): Living {
-  const large = variant === 'large'
-  const size = large ? 1.22 : 1
-  const { root, actor } = instance('puffer-' + variant, () => model(large))
+  const { root, actor, size } = scaledFish('puffer', variant, model)
   const [body, tail, leftEye, rightEye, leftFin, rightFin] = actor.children
   const eyes = [leftEye, rightEye]
   const fins = [leftFin, rightFin]
-  actor.scale.setScalar(size)
 
   let puff = 0
   let previous = 0

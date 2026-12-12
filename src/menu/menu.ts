@@ -1,30 +1,10 @@
 import crest from './crest.svg'
 import './menu.css'
 import { level, levels, type Level } from '../layout.ts'
+import { howToPlay, menuIcon as icon } from '../ui.ts'
 import { levelPicker, selectLevel } from './atlas.ts'
 import { enabled, remember } from './preferences.ts'
 import './atlas.css'
-
-const icons = {
-  play: '<path d="M5 3 20 12 5 21Z" fill="currentColor" stroke="none"/>',
-  guide: '<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
-  settings:
-    '<path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
-  restart: '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',
-  back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
-  levels: '<path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/>',
-}
-
-function icon(name: keyof typeof icons) {
-  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">${icons[name]}</svg>`
-}
-
-const guide = `
-  <h2>How to play</h2>
-  <p>Protect the orange seed for five waves. Follow the currents from the blue gates. Each creature that reaches the seed costs health.</p>
-  <p><b>Plant</b> Drag a defense onto the seabed or select a card (1–3) and tap to plant. Orange dots show the route it covers.</p>
-  <p><b>Defend</b> Start the wave when ready. Spend pearls from defeated creatures on new defenses or select one to upgrade. Choose a blessing after each of the first four waves.</p>
-  <p><b>Navigate</b> Drag or use WASD to pan. Pinch or scroll to zoom. Tap the minimap to travel. Space starts or pauses a wave.</p>`
 
 type MenuActions = {
   enter: (action: 'restart' | 'resume') => void
@@ -111,7 +91,10 @@ export function createMenu(actions: MenuActions) {
   }
 
   dialog.addEventListener('click', (event) => {
-    const button = (event.target as Element).closest('button')
+    if (!(event.target instanceof Element)) {
+      return
+    }
+    const button = event.target.closest('button')
     const id = button?.dataset.menu
     if (!button) {
       return
@@ -134,7 +117,7 @@ export function createMenu(actions: MenuActions) {
     } else if (id === 'back') {
       back()
     } else if (id === 'guide') {
-      open(button, guide)
+      open(button, '<h2>How to play</h2>' + howToPlay())
     } else if (id === 'new' || id === 'launch') {
       if (id === 'new') {
         selected = level

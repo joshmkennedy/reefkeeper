@@ -25,15 +25,29 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   controls.zoomSpeed = 1.35
   controls.rotateSpeed = 0.5
   const ray = new T.Raycaster()
+  const pointer = new T.Vector2()
+  const hit = new T.Vector3()
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const map = document.querySelector<HTMLCanvasElement>('#map')!
   const pins = document.querySelectorAll<HTMLElement>('.gate-pin')
   const { drawChart, pointAt, halfX, halfZ, gateRadius } = chart(map)
-  function unproject(x: number, y: number): Point {
-    ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera)
-    const v = ray.ray.intersectPlane(floor, new T.Vector3())!
-    return { x: v.x, z: v.z }
+
+  function unproject(x: number, y: number, point: Point = { x: 0, z: 0 }): Point | undefined {
+    if (!innerWidth || !innerHeight) {
+      return
+    }
+
+    pointer.set((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight)
+    ray.setFromCamera(pointer, camera)
+    if (!ray.ray.intersectPlane(floor, hit) || !Number.isFinite(hit.x) || !Number.isFinite(hit.z)) {
+      return
+    }
+
+    point.x = hit.x
+    point.z = hit.z
+    return point
   }
+
   let overview: ReturnType<typeof framedOverview> | undefined
   function center(p: Point) {
     const tilt = controls.getPolarAngle()
@@ -79,11 +93,15 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   }
   function reset(all = false) {
     if (all) {
+      if (!innerWidth || !innerHeight) {
+        return
+      }
       // Measure only on fit and resize. On phones the chart sits above the deck.
       const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect()
-      const top = Math.min(0.3, (rect('.wave').bottom + 6) / innerHeight)
-      let edge = rect('#deck').top
-      if (camera.aspect < 1 && rect('#chart').top > innerHeight * 0.4) {
+      const back = rect('#back')
+      const top = back.height ? 0 : Math.min(0.3, (rect('.wave').bottom + 6) / innerHeight)
+      let edge = back.height ? back.top : rect('#deck').top
+      if (!back.height && camera.aspect < 1 && rect('#chart').top > innerHeight * 0.4) {
         edge = Math.min(edge, rect('.gates, #map').top, rect('#transport').top)
       }
       const bottom = Math.min(0.47, (innerHeight - edge + 6) / innerHeight)
@@ -112,6 +130,9 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     locate(seed)
   }
   function resize() {
+    if (!innerWidth || !innerHeight) {
+      return
+    }
     camera.aspect = innerWidth / innerHeight
     camera.far = overviewPose(camera.aspect, camera.fov).distance + 160
     camera.updateProjectionMatrix()
@@ -122,6 +143,9 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     }
   }
   function seek(e: PointerEvent) {
+    if (!map.clientWidth || !map.clientHeight) {
+      return
+    }
     const r = map.getBoundingClientRect()
     const p = pointAt(
       (e.clientX - r.left - map.clientLeft) / map.clientWidth,
@@ -166,29 +190,40 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   reset()
 
   const keys = new Set<string>()
+  const panKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'])
   window.addEventListener('keydown', (e) => {
-    if (!e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]')) {
-      keys.add(e.key.toLowerCase())
+    const key = e.key.toLowerCase()
+    if (!panKeys.has(key) || e.ctrlKey || e.metaKey || e.altKey) {
+      return
+    }
+    if (!document.querySelector('dialog[open]')) {
+      keys.add(key)
     }
   })
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
   window.addEventListener('blur', () => keys.clear())
   const pressed = (key: string, alt: string) => Number(keys.has(key) || keys.has(alt))
+  const panning = () => keys.size > 0 && !document.querySelector('dialog[open]')
+
   const lastCamera = new T.Matrix4()
+  const view = new T.Matrix4()
+  const pinPosition = new T.Vector3()
+  const corners = Array.from({ length: 4 }, () => ({ x: 0, z: 0 }))
   let lastCount = -1
   let lastDraw = 0
   function update(dt: number, game: Game) {
     controls.update()
-    if (!document.querySelector('dialog[open]') && keys.size) {
+    if (panning()) {
       const step = controls.getDistance() * 0.63 * dt
       move(
         (pressed('d', 'arrowright') - pressed('a', 'arrowleft')) * step,
         (pressed('s', 'arrowdown') - pressed('w', 'arrowup')) * step,
       )
+    } else {
+      center(controls.target)
     }
-    center(controls.target)
     const now = performance.now()
-    const view = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     const moved = !lastCamera.equals(view)
     if (moved) {
       // Looking straight down hides the portals behind their stone arches.
@@ -196,7 +231,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
         pin.hidden = !overview
         if (overview) {
           const gate = level.entries[index]
-          const point = new T.Vector3(gate.x, 0, gate.z).applyMatrix4(view)
+          const point = pinPosition.set(gate.x, 0, gate.z).applyMatrix4(view)
           pin.style.left = `${(1 + point.x) * 50}%`
           pin.style.top = `${(1 - point.y) * 50}%`
         }
@@ -209,14 +244,19 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     ) {
       const w = innerWidth,
         h = innerHeight
-      drawChart(game, [unproject(0, 0), unproject(w, 0), unproject(w, h), unproject(0, h)])
+      const valid =
+        unproject(0, 0, corners[0]) &&
+        unproject(w, 0, corners[1]) &&
+        unproject(w, h, corners[2]) &&
+        unproject(0, h, corners[3])
+      drawChart(game, valid ? corners : undefined)
       lastCamera.copy(view)
       lastCount = game.towers.length
       lastDraw = now
     }
     return controls.getDistance()
   }
-  return { update, reset, resize, zoom, locateSeed, locateEntry, move, unproject }
+  return { update, reset, resize, zoom, locateSeed, locateEntry, move, unproject, panning }
 }
 
 function chart(canvas: HTMLCanvasElement) {
@@ -298,7 +338,7 @@ function chart(canvas: HTMLCanvasElement) {
   ctx.font = `bold ${3.1 * unit}px sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  function drawChart(game: Game, corners: Point[]) {
+  function drawChart(game: Game, corners?: Point[]) {
     ctx.drawImage(base, 0, 0)
     ctx.save()
     ctx.translate(canvas.width / 2, canvas.height / 2)
@@ -306,13 +346,15 @@ function chart(canvas: HTMLCanvasElement) {
     ctx.beginPath()
     ctx.rect(-halfX, -halfZ, 2 * halfX, 2 * halfZ)
     ctx.clip()
-    line(ctx, corners)
-    ctx.closePath()
-    ctx.fillStyle = 'rgba(160,233,251,.13)'
-    ctx.fill()
-    ctx.lineWidth = 0.29 * unit
-    ctx.strokeStyle = '#e0f4f6'
-    ctx.stroke()
+    if (corners) {
+      line(ctx, corners)
+      ctx.closePath()
+      ctx.fillStyle = 'rgba(160,233,251,.13)'
+      ctx.fill()
+      ctx.lineWidth = 0.29 * unit
+      ctx.strokeStyle = '#e0f4f6'
+      ctx.stroke()
+    }
     for (const t of game.towers) {
       dot(ctx, t, 0.95 * unit, '#011118')
       dot(ctx, t, 0.68 * unit, '#8cffbe')

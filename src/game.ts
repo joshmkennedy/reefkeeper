@@ -12,6 +12,7 @@ export type Tower = Point & {
   hp: number
   maxHp: number
   disabledUntil: number
+  exposed: boolean
 }
 export type Enemy = Point & {
   id: number
@@ -32,6 +33,7 @@ export type Shot = {
   id: number
   kind: Kind
   from: Point
+  fromTower: boolean
   to: Point
   age: number
   duration: number
@@ -40,9 +42,9 @@ export type Reward = { name: string; description: string }
 type Phase = 'build' | 'wave' | 'reward' | 'won' | 'lost'
 
 export const species = {
-  coral: { name: 'Arc Coral', cost: 30, description: 'Chain lightning hits up to three enemies.' },
-  anemone: { name: 'Tide Anemone', cost: 20, description: 'Slows all in range by 52%. Low damage.' },
-  spore: { name: 'Spore Pod', cost: 35, description: 'Explosive spores hit groups.' },
+  coral: { name: 'Arc Coral', cost: 30 },
+  anemone: { name: 'Tide Anemone', cost: 20 },
+  spore: { name: 'Spore Pod', cost: 35 },
 }
 
 const attacks = {
@@ -60,7 +62,11 @@ const swimmers = {
   manta: { harm: 2, impact: 16, standard: { speed: 3.4, hp: 65 }, large: { speed: 2.7, hp: 87 } },
 }
 
-export const mantaReach = 4.5
+export const slowFraction = 0.52
+export const sporeRadius = 3.8
+export const stunTime = 1.6
+export const mantaBonus = 0.3
+export const mantaRadius = 4.5
 export const surgeDuration = 1.2
 export const counterBonus = 0.2
 export const areaModifier = 0.4
@@ -93,7 +99,6 @@ function damageFactor(enemy: Enemy, kind: Kind) {
 }
 
 const inflateTime = 0.55
-const stunTime = 1.6
 
 // Large swimmers bring up the rear and count toward the pack size.
 // Gaps between packs leave room to watch the new arrivals and adjust defenses.
@@ -131,6 +136,9 @@ const waves: Pack[][] = [
   ],
 ]
 
+export const waveCount = waves.length
+const waveSizes = waves.map((wave) => wave.reduce((total, [, count]) => total + count, 0))
+
 const gifts = {
   power: { name: 'Deep Current', description: 'All attacks deal 20% more damage.' },
   reach: { name: 'Long Fronds', description: 'Every organism gains 1.3 range.' },
@@ -145,8 +153,8 @@ const offers = [
   [gifts.power, gifts.haste, gifts.restore],
 ]
 
-function distance(a: Point, b: Point) {
-  return Math.hypot(a.x - b.x, a.z - b.z)
+function distanceSquared(a: Point, b: Point) {
+  return (a.x - b.x) ** 2 + (a.z - b.z) ** 2
 }
 
 // Each route is resampled at ten evenly spaced points per world unit.
@@ -155,18 +163,26 @@ const step = 1 / 60
 export const contactRadius = 0.9
 
 // Match the placement warning to the same footprint used during combat.
-function touchesTower(tower: Point, start: Point, end: Point) {
-  const dx = end.x - start.x
-  const dz = end.z - start.z
-  const x = tower.x - start.x
-  const z = tower.z - start.z
+function touchesTower(tower: Point, startX: number, startZ: number, end: Point) {
+  const dx = end.x - startX
+  const dz = end.z - startZ
+  const x = tower.x - startX
+  const z = tower.z - startZ
   const lengthSquared = dx * dx + dz * dz
   const t = lengthSquared ? Math.max(0, Math.min(1, (x * dx + z * dz) / lengthSquared)) : 0
   return (x - t * dx) ** 2 + (z - t * dz) ** 2 <= contactRadius ** 2
 }
 
 export function onRoute(point: Point, map: Level = level) {
-  return map.lanes.some((lane) => lane.some((p, i) => i > 0 && touchesTower(point, lane[i - 1], p)))
+  for (const lane of map.lanes) {
+    for (let i = 1; i < lane.length; i++) {
+      const start = lane[i - 1]
+      if (touchesTower(point, start.x, start.z, lane[i])) {
+        return true
+      }
+    }
+  }
+  return false
 }
 
 export class Game {
@@ -181,7 +197,10 @@ export class Game {
   enemies: Enemy[] = []
   rewards: Reward[] = []
   shots: (Shot & { blast: number })[] = []
+  readonly kills: Point[] = []
 
+  private readonly mantas: Enemy[] = []
+  private readonly inRange: Enemy[] = []
   private power = 1
   private reach = 0
   private haste = 1
@@ -207,13 +226,11 @@ export class Game {
     return [...counts.values()]
   }
 
-  // Share the exact route assignment between the wave guide and combat.
+  // Round-robin spawns give the first few routes any leftover swimmers.
   get routeCounts() {
-    const counts = this.map.routes.map(() => 0)
-    for (const spawn of this.planWave()) {
-      counts[spawn.routeIndex]++
-    }
-    return counts
+    const total = waveSizes[this.wave - 1]
+    const n = this.map.routes.length
+    return this.map.routes.map((_, i) => Math.floor(total / n) + (i < total % n ? 1 : 0))
   }
 
   enemyStats(kind: EnemyKind, variant: Variant) {
@@ -231,7 +248,7 @@ export class Game {
 
   get remaining() {
     if (this.phase === 'build') {
-      return this.preview.reduce((sum, pack) => sum + pack.count, 0)
+      return waveSizes[this.wave - 1]
     }
     return this.queue.length + this.enemies.length
   }
@@ -275,7 +292,7 @@ export class Game {
       return blocked
     }
 
-    if (this.towers.some((tower) => distance(tower, point) < 1.35)) {
+    if (this.towers.some((tower) => distanceSquared(tower, point) < 1.35 ** 2)) {
       return 'Too close to another organism.'
     }
 
@@ -307,6 +324,7 @@ export class Game {
       hp: 100,
       maxHp: 100,
       disabledUntil: 0,
+      exposed: onRoute(point, this.map),
     })
     return true
   }
@@ -414,6 +432,8 @@ export class Game {
   }
 
   update(dtSeconds: number) {
+    // One render frame can cover multiple fixed steps, including the final kill.
+    this.kills.length = 0
     if (this.phase !== 'wave' || !Number.isFinite(dtSeconds) || dtSeconds <= 0) {
       return
     }
@@ -449,40 +469,28 @@ export class Game {
       })
     }
 
-    // Take a single snapshot of the current so movement order cannot change the boost.
-    const mantas = this.enemies.filter((enemy) => enemy.kind === 'manta')
+    this.updateBoosts()
+    // Stop moving on defeat, but still remove all swimmers that reached the seed.
+    let retained = 0
     for (const enemy of this.enemies) {
-      enemy.boosted = enemy.kind !== 'manta' && mantas.some((manta) => distance(manta, enemy) <= mantaReach)
-    }
-    for (const enemy of this.enemies) {
-      this.move(enemy)
-      if (this.health <= 0) {
-        this.health = 0
-        this.phase = 'lost'
-        this.shots = []
-        return
+      if (this.health > 0) {
+        this.move(enemy)
+      }
+      if (this.distanceToSeed(enemy) > 0) {
+        this.enemies[retained++] = enemy
       }
     }
+    this.enemies.length = retained
+    if (this.health <= 0) {
+      this.health = 0
+      this.phase = 'lost'
+      this.shots.length = 0
+      return
+    }
 
-    this.enemies = this.enemies.filter((e) => this.distanceToSeed(e) > 0)
     // A swimmer on a shorter fork can be closer to the seed despite spawning later.
-    this.enemies.sort((a, b) => this.distanceToSeed(a) - this.distanceToSeed(b))
-    this.shots = this.shots.filter((shot) => {
-      shot.age += step
-      if (shot.age < shot.duration) {
-        return true
-      }
-
-      // A spore lands where the target was when it fired, even if it has died.
-      if (shot.kind === 'spore') {
-        for (const enemy of this.enemies) {
-          if (enemy.hp > 0 && distance(shot.to, enemy) <= 3.8) {
-            this.hit(enemy, shot.kind, shot.blast)
-          }
-        }
-      }
-      return false
-    })
+    this.enemies.sort(this.closestToSeed)
+    this.updateShots()
 
     for (const tower of this.towers) {
       if (!this.disabled(tower) && this.elapsed >= (this.fireAt.get(tower.id) ?? 0)) {
@@ -490,10 +498,16 @@ export class Game {
       }
     }
 
-    this.enemies = this.enemies.filter((e) => e.hp > 0)
+    let alive = 0
+    for (const enemy of this.enemies) {
+      if (enemy.hp > 0) {
+        this.enemies[alive++] = enemy
+      }
+    }
+    this.enemies.length = alive
     if (this.remaining === 0) {
-      this.shots = []
-      if (this.wave === waves.length) {
+      this.shots.length = 0
+      if (this.wave === waveCount) {
         this.phase = 'won'
       } else {
         this.phase = 'reward'
@@ -507,6 +521,51 @@ export class Game {
     return this.routeLengths[enemy.routeIndex] - enemy.distance
   }
 
+  private readonly closestToSeed = (a: Enemy, b: Enemy) => this.distanceToSeed(a) - this.distanceToSeed(b)
+
+  private updateBoosts() {
+    // Snapshot the current before movement so the boost is independent of enemy order.
+    this.mantas.length = 0
+    for (const enemy of this.enemies) {
+      if (enemy.kind === 'manta') {
+        this.mantas.push(enemy)
+      }
+    }
+    for (const enemy of this.enemies) {
+      enemy.boosted = false
+      if (enemy.kind === 'manta') {
+        continue
+      }
+      for (const manta of this.mantas) {
+        if (distanceSquared(manta, enemy) <= mantaRadius ** 2) {
+          enemy.boosted = true
+          break
+        }
+      }
+    }
+  }
+
+  private updateShots() {
+    let active = 0
+    for (const shot of this.shots) {
+      shot.age += step
+      if (shot.age < shot.duration) {
+        this.shots[active++] = shot
+        continue
+      }
+
+      // A spore lands where the target was when it fired, even if it has died.
+      if (shot.kind === 'spore') {
+        for (const enemy of this.enemies) {
+          if (enemy.hp > 0 && distanceSquared(shot.to, enemy) <= sporeRadius ** 2) {
+            this.hit(enemy, shot.kind, shot.blast)
+          }
+        }
+      }
+    }
+    this.shots.length = active
+  }
+
   private move(enemy: Enemy) {
     const stats = swimmers[enemy.kind]
     let speed = enemy.speed
@@ -515,9 +574,9 @@ export class Game {
       enemy.surge = Math.max(0, enemy.surge - step)
     }
     if (enemy.boosted) {
-      speed *= 1.3
+      speed *= 1 + mantaBonus
     }
-    enemy.distance += step * speed * (enemy.slow > 0 ? 0.48 : 1)
+    enemy.distance += step * speed * (enemy.slow > 0 ? 1 - slowFraction : 1)
     enemy.slow = Math.max(0, enemy.slow - step)
     if (this.distanceToSeed(enemy) <= 0) {
       this.health -= stats.harm
@@ -526,10 +585,12 @@ export class Game {
 
     const route = this.map.routes[enemy.routeIndex]
     const progress = enemy.distance / segment
-    const index = Math.floor(progress)
+    // Division can round up to the final point just before the swimmer exits.
+    const index = Math.min(route.length - 2, Math.floor(progress))
     const a = route[index]
     const b = route[index + 1]
-    const previous = { x: enemy.x, z: enemy.z }
+    const previousX = enemy.x
+    const previousZ = enemy.z
     enemy.x = a.x + (b.x - a.x) * (progress - index)
     enemy.z = a.z + (b.z - a.z) * (progress - index)
     enemy.heading = Math.atan2(b.x - a.x, b.z - a.z)
@@ -537,7 +598,7 @@ export class Game {
     // Swimming over a plant is one impact, even when a slow keeps the enemy above it.
     for (let i = this.towers.length - 1; i >= 0; i--) {
       const tower = this.towers[i]
-      if (!enemy.crossed.has(tower.id) && touchesTower(tower, previous, enemy)) {
+      if (!enemy.crossed.has(tower.id) && touchesTower(tower, previousX, previousZ, enemy)) {
         enemy.crossed.add(tower.id)
         tower.hp = Math.max(0, tower.hp - stats.impact)
         if (enemy.kind === 'eel') {
@@ -559,13 +620,20 @@ export class Game {
     enemy.hp -= damage
     if (enemy.hp <= 0) {
       this.pearls++
+      this.kills.push({ x: enemy.x, z: enemy.z })
     }
   }
 
   private fire(tower: Tower) {
     const { kind, level } = tower
-    const { range, damage, cooldown } = this.stats(kind, level)
-    const inRange = this.enemies.filter((e) => e.hp > 0 && distance(tower, e) <= range)
+    const rangeSquared = this.range(kind, level) ** 2
+    const inRange = this.inRange
+    inRange.length = 0
+    for (const enemy of this.enemies) {
+      if (enemy.hp > 0 && distanceSquared(tower, enemy) <= rangeSquared) {
+        inRange.push(enemy)
+      }
+    }
     if (!inRange.length) {
       return
     }
@@ -578,6 +646,7 @@ export class Game {
       target = inRange.reduce((best, enemy) => (enemy.hp > best.hp ? enemy : best))
     }
 
+    const { damage, cooldown } = this.stats(kind, level)
     this.fireAt.set(tower.id, this.elapsed + cooldown)
 
     const trace = (from: Point, to: Point, blast = 0) => {
@@ -587,26 +656,35 @@ export class Game {
         id: this.nextId++,
         duration: attacks[kind].duration,
         age: 0,
+        fromTower: from === tower,
         from: { x: from.x, z: from.z },
         to: { x: to.x, z: to.z },
       })
     }
 
     if (kind === 'coral') {
-      const chain = [target]
       trace(tower, target)
       this.hit(target, kind, damage)
-      while (chain.length < 3) {
-        const previous = chain[chain.length - 1]
-        const next = this.enemies.find(
-          (e) => e.hp > 0 && !chain.includes(e) && distance(previous, e) <= 5.2,
-        )
+      let previous = target
+      for (let hop = 1; hop <= 2; hop++) {
+        let next: Enemy | undefined
+        for (const enemy of this.enemies) {
+          if (
+            enemy.hp > 0 &&
+            enemy !== target &&
+            enemy !== previous &&
+            distanceSquared(previous, enemy) <= 5.2 ** 2
+          ) {
+            next = enemy
+            break
+          }
+        }
         if (!next) {
           break
         }
         trace(previous, next)
-        this.hit(next, kind, damage * 0.7 ** chain.length)
-        chain.push(next)
+        this.hit(next, kind, damage * 0.7 ** hop)
+        previous = next
       }
     } else if (kind === 'anemone') {
       for (const enemy of inRange) {

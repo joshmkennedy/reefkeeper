@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 import { bounds, floorDrop, landmark, level, seed } from './layout.ts'
+import { seeded } from './random.ts'
+import { radialTexture } from './textures.ts'
 
 const tau = Math.PI * 2
 const stone = 0x74928c
@@ -10,18 +12,13 @@ const inset = 0x385759
 const algae = 0x456d55
 const calcite = 0xb9af8a
 
-function softLight() {
-  const n = 64
-  const data = new Uint8Array(n * n * 4)
-  for (let i = 0; i < n * n; i++) {
-    const d = Math.hypot((i % n) - 31.5, Math.floor(i / n) - 31.5) / 32
-    data.set([255, 255, 255, 255 * Math.max(0, 1 - d) ** 2], 4 * i)
+function mergeAndRelease(shapes: THREE.BufferGeometry[]) {
+  const geometry = mergeGeometries(shapes)
+  for (const shape of shapes) {
+    shape.dispose()
   }
-
-  const texture = new THREE.DataTexture(data, n, n)
-  texture.magFilter = THREE.LinearFilter
-  texture.needsUpdate = true
-  return texture
+  shapes.length = 0
+  return geometry
 }
 
 // Bake transforms and tints for the whole colonnade into one draw per finish.
@@ -43,20 +40,24 @@ function masonry(root: THREE.Group) {
   }
 
   function finish() {
+    const v = new THREE.Vector3()
     root.updateMatrixWorld(true)
     root.traverse((mesh) => {
       if (!(mesh instanceof THREE.Mesh)) {
         return
       }
 
-      const geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+      let geo = mesh.geometry
+      if (geo.index) {
+        geo = mesh.geometry.toNonIndexed()
+        mesh.geometry.dispose()
+      }
       geo.applyMatrix4(mesh.matrixWorld)
       const positions = geo.getAttribute('position')
       const normals = geo.getAttribute('normal')
       const tint = new THREE.Color(mesh.userData.tint)
       const colors = new Float32Array(positions.count * 3)
       const uvs = new Float32Array(positions.count * 2)
-      const v = new THREE.Vector3()
       for (let i = 0; i < positions.count; i++) {
         const { x, y, z } = v.fromBufferAttribute(positions, i)
         if (mesh.material === rock) {
@@ -89,7 +90,7 @@ function masonry(root: THREE.Group) {
     root.clear()
 
     for (const [material, shapes] of batches) {
-      const geometry = mergeGeometries(shapes)
+      const geometry = mergeAndRelease(shapes)
       const mesh = new THREE.Mesh(geometry, material)
       mesh.castShadow = material !== luminous
       mesh.receiveShadow = material === rock
@@ -163,8 +164,7 @@ function limestone() {
   const relief = new Uint8Array(size * size)
   const color = new Uint8Array(size * size * 4)
   const field = new Float32Array(size * size)
-  let state = 193347
-  const random = () => (state = (state * 16807) % 2147483647) / 2147483647
+  const random = seeded(193347)
 
   for (let n = 4; n <= size; n *= 2) {
     const samples = Float32Array.from({ length: n * n }, random)
@@ -222,10 +222,9 @@ function limestone() {
 export function createTemple(scene: THREE.Scene) {
   const ruins = new THREE.Group()
   const { add, finish, luminous } = masonry(ruins)
-  const gradient = softLight()
+  const gradient = radialTexture(64, (d) => (1 - d) ** 2)
   const shadows: THREE.BufferGeometry[] = []
-  let state = 5995
-  const random = () => (state = (state * 16807) % 2147483647) / 2147483647
+  const random = seeded(5995)
 
   function base(x: number, z: number, radius: number, turn = 0) {
     const group = new THREE.Group()
@@ -483,13 +482,13 @@ export function createTemple(scene: THREE.Scene) {
 
   const gate = vortex()
   for (const entry of level.entries) {
-    const path = level.routes.find(([p]) => p.x === entry.x && p.z === entry.z)!
-    const exit = path[12]
+    const path = level.routes.find(([p]) => p?.x === entry.x && p.z === entry.z)
+    const exit = path?.[12] ?? path?.at(-1) ?? entry
     // Follow the current but keep side entrances visible from the gate camera.
     const dx = exit.x - entry.x
     const dz = exit.z - entry.z
-    const facing = (dz < 0 ? -1 : 1) * Math.max(Math.abs(dz), 0.9 * Math.abs(dx))
-    const turn = level.id === 'temple' ? 0.94 : Math.atan2(dx, facing)
+    const facing = Math.max(Math.abs(dz), 0.9 * Math.abs(dx))
+    const turn = level.id === 'temple' ? 0.94 : Math.atan2(dz < 0 ? -dx : dx, facing)
     const entrance = base(entry.x, entry.z, 2.24, turn)
     arch(entrance, 1.29, 1.42, 15, true)
     for (const side of [-1, 1]) {
@@ -519,7 +518,7 @@ export function createTemple(scene: THREE.Scene) {
     // Clones share geometry and the same animated material.
     const portal = gate.clone()
     portal.position.copy(entrance.position)
-    portal.position.y = 1.29
+    portal.position.y += 1.29
     portal.rotation.y = turn
     portal.translateZ(0.28)
     scene.add(portal)
@@ -541,6 +540,8 @@ export function createTemple(scene: THREE.Scene) {
   }
 
   // Mineralized roots converge around the glowing embryo.
+  const vertex = new THREE.Vector3()
+  const center = new THREE.Vector3()
   for (let i = 0; i < 21; i++) {
     const a = (i * tau) / 21
     const height = 1.36 + random() * 0.86
@@ -552,11 +553,14 @@ export function createTemple(scene: THREE.Scene) {
     ])
     const tendril = new THREE.TubeGeometry(path, 12, 0.057 + random() * 0.056, 6)
     const p = tendril.getAttribute('position')
-    for (let j = 0; j < p.count; j++) {
-      const t = Math.floor(j / 7) / 12
-      const v = new THREE.Vector3().fromBufferAttribute(p, j)
-      v.lerp(path.getPointAt(t), t * t * 0.93)
-      p.setXYZ(j, v.x, v.y, v.z)
+    // TubeGeometry stores a closed ring of seven vertices per path sample.
+    for (let ring = 0; ring <= 12; ring++) {
+      const t = ring / 12
+      path.getPointAt(t, center)
+      for (let j = ring * 7; j < (ring + 1) * 7; j++) {
+        vertex.fromBufferAttribute(p, j).lerp(center, t * t * 0.93)
+        p.setXYZ(j, vertex.x, vertex.y, vertex.z)
+      }
     }
     add(shrine, tendril, i % 3 === 0 ? calcite : stone)
     if (i % 2 === 0) {
@@ -570,7 +574,7 @@ export function createTemple(scene: THREE.Scene) {
   scene.add(ruins)
   scene.add(
     new THREE.Mesh(
-      mergeGeometries(shadows),
+      mergeAndRelease(shadows),
       new THREE.MeshBasicMaterial({
         color: 0x001623,
         map: gradient,

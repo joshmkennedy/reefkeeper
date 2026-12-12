@@ -2,7 +2,7 @@ import { Color, Float32BufferAttribute, MathUtils } from 'three'
 import type { Variant } from './game.ts'
 import {
   Surface,
-  instance,
+  scaledFish,
   scales,
   seeded,
   tau,
@@ -40,7 +40,7 @@ function undulate(x: number, _y: number, z: number, phase: number): Point {
   return [amplitude * sin(angle), 0.034 * t * sin(angle + 1.6), x * slope]
 }
 
-function eel(variant: Variant) {
+function eel() {
   const skin = new Surface()
   const random = seeded(817)
   const flank: Ring[] = []
@@ -48,6 +48,7 @@ function eel(variant: Variant) {
   const pearl = new Color(0xf3f0c7)
   const belly = new Color(0x85b9a3)
   const back = new Color(0x0a2937)
+  const adult = new Color()
 
   // Sample the rounded tip of the snout more closely than the trunk.
   for (let i = 72; i >= 0; i--) {
@@ -70,15 +71,16 @@ function eel(variant: Variant) {
     color.lerp(back, MathUtils.smoothstep(latitude, 0.04, 0.87))
     color.lerp(belly, MathUtils.smoothstep(-latitude, 0.28, 0.93))
 
+    const speck = sin(19 * angle + row * 2) * cos(67 * t - angle * 8)
+    const brightness = 0.87 + 0.24 * random() + 0.12 * speck
     // Irregular, swept ivory bars appear only on the larger adults.
-    if (variant === 'large' && t > 0.105 && t < 0.89) {
+    if (t > 0.105 && t < 0.89) {
       const bar = Math.abs(sin(PI * (7.1 * t + 0.29 * latitude + 0.055 * sin(11 * angle + t * 14))))
       const shade = 1 - MathUtils.smoothstep(bar, 0.18, 0.52)
-      color.lerp(pearl, shade * MathUtils.smoothstep(latitude, -0.59, 0.3))
+      adult.copy(color).lerp(pearl, shade * MathUtils.smoothstep(latitude, -0.59, 0.3))
+      skin.mark(adult.multiplyScalar(brightness))
     }
-
-    const speck = sin(19 * angle + row * 2) * cos(67 * t - angle * 8)
-    color.multiplyScalar(0.87 + 0.24 * random() + 0.12 * speck)
+    color.multiplyScalar(brightness)
   })
 
   skin.sweep(fin, 10, (_point, color, angle, row) => {
@@ -148,9 +150,7 @@ function eel(variant: Variant) {
 }
 
 export function createEel(variant: Variant): Living {
-  const { root, actor } = instance('eel-' + variant, () => eel(variant))
-  const size = variant === 'large' ? 1.22 : 1
-  actor.scale.setScalar(size)
+  const { root, actor, size } = scaledFish('eel', variant, eel)
 
   const animate = (elapsedSeconds: number) => {
     const t = elapsedSeconds + root.id * 0.32

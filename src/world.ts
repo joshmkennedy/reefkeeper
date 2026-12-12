@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { noiseGLSL, radialTexture } from './textures.ts'
 import { bounds, floorDrop, level, seed, reefs } from './layout.ts'
 
 // Keep the channels easy to read against each reef's mineral deposits.
@@ -26,37 +27,23 @@ float caustic(vec2 pos) {
   return 1. - smoothstep(0., .25, f);
 }`
 
-function radial() {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 128
-  const ctx = canvas.getContext('2d')!
-  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  gradient.addColorStop(0, 'white')
-  gradient.addColorStop(0.5, '#ffffff99')
-  gradient.addColorStop(1, '#ffffff00')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, 128, 128)
-  return new T.CanvasTexture(canvas)
-}
-
-const soft = radial()
 const plane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+const shadowMaterial = new T.MeshBasicMaterial({
+  map: radialTexture(128, (d) => Math.min(1 - 0.8 * d, 1.2 * (1 - d))),
+  color: 0x000b20,
+  transparent: true,
+  opacity: 0.8,
+  depthWrite: false,
+})
+
 export function shadow(width: number, depth: number) {
-  const m = new T.Mesh(
-    plane,
-    new T.MeshBasicMaterial({
-      map: soft,
-      color: 0x000b20,
-      transparent: true,
-      opacity: 0.8,
-      depthWrite: false,
-    }),
-  )
+  const m = new T.Mesh(plane, shadowMaterial)
   m.scale.set(width, 1, depth)
   return m
 }
 
-// Bake a soft sand channel and the shade around the reef ledges once.
+// Pack channel coverage, drifting sediment and ledge shade into RGB.
+// The shelf skirts flow into one another without extra scene geometry.
 function seabed() {
   const surface = document.createElement('canvas')
   surface.width = sandSize.x * 20
@@ -64,7 +51,7 @@ function seabed() {
   const ctx = surface.getContext('2d')!
   ctx.translate(surface.width / 2, surface.height / 2)
   ctx.scale(20, -20)
-  ctx.fillStyle = '#152232'
+  ctx.fillStyle = '#150032'
   ctx.fillRect(-sandSize.x / 2, -sandSize.y / 2, sandSize.x, sandSize.y)
   // A single stroke per width avoids bright seams where currents rejoin.
   ctx.beginPath()
@@ -77,19 +64,42 @@ function seabed() {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   for (let i = 16; i >= 1; i--) {
-    ctx.strokeStyle = 'rgba(255,160,88,.12)'
+    ctx.strokeStyle = 'rgba(255,0,88,.12)'
     ctx.lineWidth = 0.8 + i * 0.19
     ctx.stroke()
   }
   for (const p of reefs) {
     const r = p.radius * 2
     const shade = ctx.createRadialGradient(p.x, p.z, 0, p.x, p.z, r)
-    shade.addColorStop(0, '#040718')
-    shade.addColorStop(0.46, '#030618bd')
-    shade.addColorStop(1, '#03071a00')
+    shade.addColorStop(0, '#040018')
+    shade.addColorStop(0.46, '#030018bd')
+    shade.addColorStop(1, '#03001a00')
     ctx.fillStyle = shade
     ctx.fillRect(p.x - r, p.z - r, 2 * r, 2 * r)
   }
+
+  // The green channel is additive. Each shelf has a compact mineral apron
+  // and a longer, thinner down-current drift of pale, windrowed sand.
+  ctx.globalCompositeOperation = 'lighter'
+  function bank(x: number, z: number, width: number, depth: number, angle: number, strength: number) {
+    ctx.save()
+    ctx.translate(x, z)
+    ctx.rotate(angle)
+    ctx.scale(width, depth)
+    const bank = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+    bank.addColorStop(0, `rgba(0,255,0,${strength})`)
+    bank.addColorStop(1, 'rgba(0,255,0,0)')
+    ctx.fillStyle = bank
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
+  }
+  for (const { x, z, radius } of reefs) {
+    const angle = 0.37 + 0.66 * Math.sin(x * 0.32 + z * 0.26)
+    const length = radius * (level.id === 'mirror' ? 2.8 : 2.15)
+    bank(x, z, 2.7 * radius, 2.1 * radius, angle, 0.96)
+    bank(x + length * Math.cos(angle), z + length * Math.sin(angle), length * 1.6, radius, angle, 0.45)
+  }
+
   const map = new T.CanvasTexture(surface)
   const material = new T.MeshStandardMaterial({ roughness: 1 })
   material.onBeforeCompile = (s) => {
@@ -108,17 +118,7 @@ function seabed() {
       uniform sampler2D channel;
       uniform vec2 span, rim;
       uniform vec3 basinTint, sandTint;
-      float grain(vec2 p) {
-        vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
-        q += dot(q, q.yzx + 33.33);
-        return fract((q.x + q.y) * q.z);
-      }
-      float reefNoise(vec2 p) {
-        vec2 i=floor(p);
-        vec2 f=fract(p);
-        f=f*f*(3.-2.*f);
-        return mix(mix(grain(i),grain(i+vec2(1.,0.)),f.x),mix(grain(i+vec2(0.,1.)),grain(i+1.),f.x),f.y);
-      }
+      ${noiseGLSL(0.1031, 0.103, 0.0973)}
     ` +
       s.fragmentShader.replace(
         '#include <color_fragment>',
@@ -132,7 +132,10 @@ function seabed() {
       float sand=grain(floor(p*106.));
       vec3 mask=texture2D(channel,.5+(p+vec2(fine-.5,coarse-.5)*.52)/span).rgb;
       float trail=smoothstep(.16,.81,mask.r+.085*(fine-.5)+.05*detail);
-      float r=p.y*17.+3.*sin(p.x*1.35+.48*p.y)+coarse*4.+.7*fine+rockTint*5.;
+      // Break up the bank edges with stable, world-space grain. Ripple
+      // spacing compresses as the sand climbs around the reef.
+      float shelf=mask.g+.28*(rockTint-.5)+.14*(coarse-.5)+.07*(fine-.5);
+      float r=p.y*17.+3.*sin(p.x*1.35+.48*p.y)+coarse*4.+.7*fine+rockTint*5.+mask.g*13.;
       float bed=.57+.38*coarse+.23*fine+.2*detail+.22*sand+.13*sin(r)+.04*cos(2.*r);
       float web=caustic(p*.62+elapsed*.014)*(.65+.25*sin(p.x*.83+p.y+elapsed*.28));
       float glint=caustic(p*.43-elapsed*.01);
@@ -142,7 +145,14 @@ function seabed() {
       float ripple=smoothstep(.34,1.,crest)*(.5+.5*sin(p.x*.67+p.y*.52+elapsed*.31));
       vec3 deep=mix(vec3(.002,.009,.041),vec3(.006,.096,.145),rockTint);
       vec3 shoal=mix(vec3(.024,.117,.173),vec3(.115,.31,.31),coarse);
-      vec3 base=mix(deep*basinTint,shoal*sandTint,trail*.93);
+      float apron=smoothstep(.025,.31,shelf)*(1.-smoothstep(.31,.56,shelf));
+      float grass=smoothstep(.33,.62,shelf+.14*(detail-.5));
+      float seam=1.-smoothstep(.01,.086,abs(shelf-.41));
+      vec3 floorTint=mix(deep*basinTint,shoal*sandTint,.32*apron);
+      vec3 meadow=mix(vec3(.003,.025,.041),vec3(.036,.145,.109),fine*detail+.18*coarse);
+      floorTint=mix(floorTint,meadow*basinTint,grass*.9);
+      floorTint+=vec3(.018,.029,.028)*seam*(.35+fine);
+      vec3 base=mix(floorTint,shoal*sandTint,trail*.93);
       float edge=1.-smoothstep(0.,5.,max(abs(p.x)-rim.x,abs(p.y)-rim.y));
       diffuseColor.rgb=mix(vec3(.002,.017,.039),base,edge)*bed*min(1.,mask.b*5.4)
         * (vec3(.77,.95,1.07)+vec3(.13,1.25,1.6)*(web*.20+glint*.05+ripple*.078));
@@ -211,7 +221,9 @@ function buildRoute(scene: T.Scene) {
 function atmosphere(scene: T.Scene) {
   const width = 2 * (bounds.x + 5)
   const depth = 2 * (bounds.z + 5)
-  const count = Math.round((6700 * width * depth) / (64 * 42))
+  // Grow the cloud more slowly than reef area as distant motes fade from view.
+  const areaScale = (width * depth) / (64 * 42)
+  const count = Math.round(6700 * areaScale ** 0.7)
   const positions = new Float32Array(count * 3)
   for (let i = 0; i < positions.length; i += 3) {
     positions.set([(Math.random() - 0.5) * width, Math.random() * 8, (Math.random() - 0.5) * depth], i)
@@ -256,7 +268,11 @@ function atmosphere(scene: T.Scene) {
     }),
   )
   scene.add(motes)
-  const beams = new T.Group()
+
+  // Bake all the shafts into a single mesh. Their additive blend is order independent.
+  const vertices: number[] = []
+  const uvs: number[] = []
+  const indices: number[] = []
   for (const [x, z, width] of [
     [-24, -7, 3.4],
     [-21, -6, 1.25],
@@ -280,36 +296,40 @@ function atmosphere(scene: T.Scene) {
     [4, -4, 1],
     [7, -2, 1.7],
   ]) {
-    const geo = new T.PlaneGeometry(width, 14)
-    const pos = geo.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i) + 7
-      pos.setXYZ(i, pos.getX(i) * (1.4 - y * 0.062) - y * 0.52, y - 0.2, -y * 0.28)
+    const first = vertices.length / 3
+    for (const v of [1, 0]) {
+      const y = v * 14
+      for (const u of [0, 1]) {
+        const spread = (u - 0.5) * width * (1.4 - y * 0.062)
+        vertices.push((x * bounds.x) / 27 + spread - y * 0.52, y - 0.2, (z * bounds.z) / 16 - y * 0.28)
+        uvs.push(u, v)
+      }
     }
-    const beam = new T.Mesh(
-      geo,
-      new T.ShaderMaterial({
-        uniforms: { elapsed: clock },
-        transparent: true,
-        depthWrite: false,
-        side: T.DoubleSide,
-        blending: T.AdditiveBlending,
-        forceSinglePass: true,
-        vertexShader:
-          'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: `varying vec2 v; uniform float elapsed;
+    indices.push(first, first + 2, first + 1, first + 2, first + 3, first + 1)
+  }
+
+  const beams = new T.BufferGeometry()
+  beams.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  beams.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  beams.setIndex(indices)
+  const shafts = new T.ShaderMaterial({
+    uniforms: { elapsed: clock },
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    blending: T.AdditiveBlending,
+    forceSinglePass: true,
+    vertexShader:
+      'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 v; uniform float elapsed;
       void main(){
         float x = v.x + sin(elapsed*.21+v.y*.9)*.06;
         float shafts = .55+.2*sin(x*17.+elapsed*.32)+.15*cos(x*34.-elapsed*.23)+.1*sin(x*60.);
         float f = smoothstep(0.,.24,v.y)*(1.-smoothstep(.72,1.,v.y))*(1.-smoothstep(.02,.44,abs(x-.5)));
         gl_FragColor = vec4(.054,.52,.86,f * shafts * .058);
       }`,
-      }),
-    )
-    beam.position.set((x * bounds.x) / 27, 0, (z * bounds.z) / 16)
-    beams.add(beam)
-  }
-  scene.add(beams)
+  })
+  scene.add(new T.Mesh(beams, shafts))
 }
 
 export function createWorld(scene: T.Scene) {
@@ -336,9 +356,7 @@ export function createWorld(scene: T.Scene) {
   const seedLight = new T.PointLight(0xffbd52, 6, 4)
   seedLight.position.set(seed.x, 1.6, seed.z)
   scene.add(new T.HemisphereLight(0xa1eaff, 0x41489c, 1.43), sun, seedLight)
-  const sand = new T.PlaneGeometry(sandSize.x, sandSize.y, sandSize.x * 2, sandSize.y * 2).rotateX(
-    -Math.PI / 2,
-  )
+  const sand = new T.PlaneGeometry(sandSize.x, sandSize.y, sandSize.x, sandSize.y).rotateX(-Math.PI / 2)
   const positions = sand.attributes.position
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i),

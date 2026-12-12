@@ -578,6 +578,15 @@ dd {
   font: 500 14px var(--mono);
   margin: 5px 0 0;
 }
+#graphics-notice {
+  margin: auto;
+  max-width: 90vw;
+  padding: 20px;
+  background: var(--dark);
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
 .hp {
   position: absolute;
   top: 0;
@@ -590,6 +599,7 @@ dd {
 }
 .hp i {
   display: block;
+  transform-origin: left;
   height: 2px;
   background: #f18761;
 }
@@ -613,7 +623,7 @@ dd {
 .hp.tower i {
   height: 4px;
   background: #7fe4c5;
-  transition: width 160ms ease-out;
+  transition: transform 160ms ease-out;
 }
 .hp.tower.critical i {
   background: #ff974c;

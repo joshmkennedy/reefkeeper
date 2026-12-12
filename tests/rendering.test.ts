@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import * as T from 'three'
+import { radialTexture } from '../src/textures.ts'
+import { water } from '../src/water.ts'
+import { shadow } from '../src/world.ts'
+
+test('contact shadows share geometry and a falloff map but retain independent footprints', () => {
+  const enemy = shadow(1.52, 1.52)
+  const tower = shadow(2.7, 2.3)
+
+  assert.equal(enemy.geometry, tower.geometry)
+  assert.equal(enemy.material, tower.material)
+  assert.deepEqual(enemy.scale.toArray(), [1.52, 1, 1.52])
+  assert.deepEqual(tower.scale.toArray(), [2.7, 1, 2.3])
+})
+
+test('radial falloff is symmetric about the center texel with transparent corners', () => {
+  const { data } = radialTexture(5, (d) => (1 - d) ** 2).image
+  assert.ok(data)
+  const alpha = (x: number, y: number) => data[(5 * y + x) * 4 + 3]
+
+  assert.equal(alpha(0, 0), 0)
+  assert.equal(alpha(2, 2), 255)
+  assert.equal(alpha(2, 1), alpha(3, 2))
+  assert.ok(alpha(2, 1) > alpha(2, 0))
+})
+
+test('water handles a missing sample list and a collapsed viewport while retaining supported MSAA', () => {
+  for (const [counts, samples] of [
+    [null, 0],
+    [new Int32Array(), 0],
+    [new Int32Array([4, 2]), 2],
+  ] as const) {
+    const targets: T.WebGLRenderTarget[] = []
+    const renderer = {
+      extensions: { has: () => true },
+      getContext: () => ({ getInternalformatParameter: () => counts }),
+      getDrawingBufferSize: (size: T.Vector2) => size.set(0, 0),
+      setRenderTarget(target: T.WebGLRenderTarget | null) {
+        if (target) {
+          targets.push(target)
+        }
+      },
+      render() {},
+    } as unknown as T.WebGLRenderer
+
+    const pass = water(renderer, new T.Scene(), new T.PerspectiveCamera())
+    pass.resize()
+    pass.render(0, null)
+
+    assert.equal(targets[0].samples, samples)
+    assert.ok(targets.every((target) => target.width > 0 && target.height > 0))
+  }
+})

@@ -15,12 +15,14 @@ import { Game, species, type Target, type Kind } from './game.ts'
 import { initHud, kinds } from './hud.ts'
 
 const canvas = document.querySelector('canvas')!
-if (!canvas.getContext('webgl2', { antialias: true, alpha: true })) {
+// The water pass resolves multisampling before the full-screen composite.
+const context = canvas.getContext('webgl2', { antialias: false, alpha: true })
+if (!context) {
   document.body.textContent =
     'Reefkeeper needs WebGL 2. Enable graphics acceleration or try another browser.'
   throw Error('WebGL 2 unavailable')
 }
-const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
+const renderer = new T.WebGLRenderer({ canvas, context, alpha: true })
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 renderer.shadowMap.autoUpdate = false
@@ -45,6 +47,18 @@ let info: Kind | undefined
 let speed = 1
 let sound = enabled('sound')
 let audio: AudioContext | undefined
+
+function ensureAudio() {
+  if (!sound || !window.AudioContext) {
+    return
+  }
+  audio ??= new AudioContext()
+  if (audio.state === 'suspended') {
+    void audio.resume().catch(() => {
+      // A later gesture can retry if the browser still blocks playback.
+    })
+  }
+}
 
 function chime(...notes: number[]) {
   if (!sound || !audio) {
@@ -116,12 +130,40 @@ if (location.hash === '#play') {
 const frames = frameClock()
 function resize() {
   frames.reset()
+  if (!innerWidth || !innerHeight || contextLost) {
+    return
+  }
   renderer.setPixelRatio(Math.min(1.5, devicePixelRatio, Math.sqrt(2500000 / (innerWidth * innerHeight))))
   renderer.setSize(innerWidth, innerHeight)
   nav.resize()
   backdrop.resize(innerWidth, innerHeight)
   composite.resize()
 }
+let contextLost = false
+const graphicsNotice = document.createElement('div')
+graphicsNotice.id = 'graphics-notice'
+graphicsNotice.popover = 'manual'
+graphicsNotice.setAttribute('role', 'status')
+graphicsNotice.textContent = 'Graphics interrupted. Waiting for the browser to restore the reef…'
+document.body.append(graphicsNotice)
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault()
+  contextLost = true
+  deselect()
+  if (!modal && game.phase === 'wave') {
+    modal = 'pause'
+  }
+  redraw()
+  graphicsNotice.showPopover()
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  // Three restores the context and its internal caches first. Re-bake the
+  // static shadow map and resume on a fresh clock without advancing the wave.
+  contextLost = false
+  renderer.shadowMap.needsUpdate = true
+  resize()
+  graphicsNotice.hidePopover()
+})
 window.addEventListener('resize', resize)
 resize()
 
@@ -153,8 +195,9 @@ function plant(p: Point, k: Kind) {
 }
 
 function action(id: string) {
-  if (sound && !audio && window.AudioContext) {
-    audio = new AudioContext()
+  const wasExploring = modal === 'explore'
+  if (id !== 'sound') {
+    ensureAudio()
   }
   hud.message('')
   if (id === 'next' && game.phase === 'won') {
@@ -171,6 +214,7 @@ function action(id: string) {
     return
   } else if (id === 'sound') {
     sound = !sound
+    ensureAudio()
     remember('sound', sound)
     chime(587)
   } else if (id === 'explore') {
@@ -186,6 +230,10 @@ function action(id: string) {
     speed = 1
     deselect()
     nav.reset()
+  } else if ((!modal || modal === 'explore') && (id === 'reset' || id === 'fit')) {
+    nav.reset(id === 'fit')
+  } else if ((!modal || modal === 'explore') && (id === 'in' || id === 'out')) {
+    nav.zoom(id === 'in' ? 0.74 : 1 / 0.74)
   } else if (modal) {
     return
   } else if (id.startsWith('gift-')) {
@@ -199,14 +247,10 @@ function action(id: string) {
     } else if (id === 'help' || id === 'scout') {
       modal = id
       deselect()
-    } else if (id === 'reset' || id === 'fit') {
-      nav.reset(id === 'fit')
     } else if (id === 'seed') {
       nav.locateSeed()
     } else if (id.startsWith('gate-')) {
       nav.locateEntry(Number(id.slice(5)))
-    } else if (id === 'in' || id === 'out') {
-      nav.zoom(id === 'in' ? 0.74 : 1 / 0.74)
     } else if (id === 'speed') {
       speed = speed === 1 ? 2 : 1
     } else if (id === 'cancel') {
@@ -244,10 +288,13 @@ function action(id: string) {
     }
   }
   redraw()
+  if (wasExploring !== (modal === 'explore')) {
+    nav.resize()
+  }
 }
 
 document.addEventListener('click', (e) => {
-  const button = (e.target as Element).closest('button')
+  const button = e.target instanceof Element ? e.target.closest('button') : null
   // Pointer cards are handled by the drag gesture. Enter / assistive clicks have detail zero.
   if (button?.dataset.action && (!button.classList.contains('card') || e.detail === 0)) {
     action(button.dataset.action)
@@ -258,9 +305,7 @@ for (const card of document.querySelectorAll<HTMLButtonElement>('.card')) {
     if (card.disabled || e.button !== 0 || drag) {
       return
     }
-    if (sound && !audio && window.AudioContext) {
-      audio = new AudioContext()
-    }
+    ensureAudio()
     card.setPointerCapture(e.pointerId)
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, kind: card.dataset.action as Kind, moving: false }
   })
@@ -294,7 +339,10 @@ for (const card of document.querySelectorAll<HTMLButtonElement>('.card')) {
     } else {
       deselect()
       if (document.elementFromPoint(e.clientX, e.clientY) === canvas) {
-        plant(nav.unproject(e.clientX, e.clientY), gesture.kind)
+        const point = nav.unproject(e.clientX, e.clientY)
+        if (point) {
+          plant(point, gesture.kind)
+        }
       }
       redraw()
     }
@@ -302,6 +350,7 @@ for (const card of document.querySelectorAll<HTMLButtonElement>('.card')) {
   card.addEventListener('lostpointercapture', (e) => {
     if (drag?.id === e.pointerId) {
       deselect()
+      redraw()
     }
   })
 }
@@ -327,17 +376,23 @@ canvas.addEventListener('pointerup', (e) => {
     return
   }
   click = undefined
-  if (kind) {
-    plant(nav.unproject(e.clientX, e.clientY), kind)
+  const p = nav.unproject(e.clientX, e.clientY)
+  if (!p) {
     return
   }
-  const p = nav.unproject(e.clientX, e.clientY)
+  if (kind) {
+    plant(p, kind)
+    return
+  }
   // Use both the base and vertical silhouette, particularly at low camera angles.
   let closest = Infinity
   let id = -1
   for (const tower of game.towers) {
     const base = project(tower, 0, camera),
       top = project(tower, 1.7, camera)
+    if (!base || !top) {
+      continue
+    }
     const error = Math.hypot(e.clientX - base.x, e.clientY - T.MathUtils.clamp(e.clientY, top.y, base.y))
     const ground = Math.hypot(p.x - tower.x, p.z - tower.z)
     if ((error < Math.max(15, (base.y - top.y) * 0.62) || ground < 1) && error < closest) {
@@ -382,9 +437,10 @@ document.addEventListener('keydown', (e) => {
     '=': 'in',
     '-': 'out',
   }
-  if (key[e.key]) {
+  const binding = key[e.key.length === 1 ? e.key.toLowerCase() : e.key]
+  if (binding) {
     e.preventDefault()
-    action(key[e.key])
+    action(binding)
   }
 })
 document.addEventListener('visibilitychange', () => {
@@ -398,6 +454,7 @@ document.addEventListener('visibilitychange', () => {
 let time = 0
 let lastNote = 0
 let interactiveUntil = 0
+let finishEffectUntil = 0
 function wakeCamera() {
   interactiveUntil = performance.now() + 300
 }
@@ -410,12 +467,17 @@ window.addEventListener('pointermove', (event) => {
 })
 
 renderer.setAnimationLoop((ms) => {
-  if (document.hidden) {
+  if (document.hidden || contextLost || !innerWidth || !innerHeight) {
     return
   }
 
-  const active = (!modal && game.phase === 'wave') || ms < interactiveUntil
-  const dt = frames.tick(ms, hud.dialog.open ? 'still' : active ? 'active' : 'ambient')
+  const active =
+    (!modal && game.phase === 'wave') ||
+    ms < interactiveUntil ||
+    ((!modal || modal === 'explore') && (nav.panning() || drag?.moving))
+  // Let the last kill finish its short burst behind the reward dialog.
+  const still = hud.dialog.open && (modal !== '' || ms >= finishEffectUntil)
+  const dt = frames.tick(ms, still ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
     return
   }
@@ -426,7 +488,7 @@ renderer.setAnimationLoop((ms) => {
     updateWorld(time, backdrop.update(menu.drift ? dt : 0))
     updateTemple(time)
     updateGarden(time, 1)
-    composite.render(time, [], backdrop.camera)
+    composite.render(time, null, backdrop.camera)
     return
   }
 
@@ -458,6 +520,7 @@ renderer.setAnimationLoop((ms) => {
       if (game.phase === 'lost') {
         chime(330, 294, 220, 147)
       } else {
+        finishEffectUntil = ms + 500
         chime(523, 659, 784, 1047)
       }
     }

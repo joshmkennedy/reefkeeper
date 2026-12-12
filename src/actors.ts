@@ -1,9 +1,11 @@
 import * as T from 'three'
 import { createEnemy, createTower, type Living } from './creatures.ts'
+import { variantScale } from './marine.ts'
 import {
   contactRadius,
   onRoute,
   speedBoosted,
+  sporeRadius,
   surgeDuration,
   type Game,
   type Kind,
@@ -28,9 +30,15 @@ export function portraits(renderer: T.WebGLRenderer) {
   key.position.set(-3, 5, 2)
   stage.add(new T.HemisphereLight(0xe5faff, 0x766797, 1.8), key)
   const cam = new T.OrthographicCamera(-1.08, 1.08, 1.08, -1.08, 0.1, 20)
-  renderer.setSize(192, 192, false)
+  // Render all portraits before the single GPU readback. Downsampling the
+  // sheet smooths silhouettes without multisampling the gameplay canvas.
+  const cell = 256
+  const columns = 4
+  const side = cell * columns
+  const names: string[] = []
+  renderer.setSize(side, side, false)
   renderer.setClearColor(0, 0)
-  const photos: Record<string, string> = {}
+  renderer.setScissorTest(true)
   for (const kind of [
     'coral',
     'anemone',
@@ -49,7 +57,7 @@ export function portraits(renderer: T.WebGLRenderer) {
         continue
       }
       const { root } = plant ? createTower(kind, 1) : createEnemy(kind, variant)
-      const size = variant === 'large' ? 1.22 : 1
+      const size = variantScale(variant)
       const y = view.y * size
       cam.position.set(0, y + (kind === 'manta' ? 5 : 2.1), kind === 'manta' ? 3.5 : 5)
       cam.lookAt(0, y, 0)
@@ -57,24 +65,59 @@ export function portraits(renderer: T.WebGLRenderer) {
       cam.updateProjectionMatrix()
       root.rotation.y = view.yaw
       stage.add(root)
+      const x = (names.length % columns) * cell
+      const bottom = side - (Math.floor(names.length / columns) + 1) * cell
+      renderer.setViewport(x, bottom, cell, cell)
+      renderer.setScissor(x, bottom, cell, cell)
       renderer.render(stage, cam)
-      photos[variant === 'large' ? kind + '-large' : kind] = renderer.domElement.toDataURL()
+      names.push(variant === 'large' ? kind + '-large' : kind)
       stage.remove(root)
     }
   }
+  renderer.setScissorTest(false)
+  renderer.setViewport(0, 0, side, side)
+  const sheet = document.createElement('canvas')
+  const size = 192
+  sheet.width = sheet.height = columns * size
+  sheet
+    .getContext('2d', { willReadFrequently: true })!
+    .drawImage(renderer.domElement, 0, 0, sheet.width, sheet.height)
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = size
+  const ctx = tile.getContext('2d', { willReadFrequently: true })!
+  const photos: Record<string, string> = {}
+  names.forEach((name, index) => {
+    // Most variants are only requested when Counters is opened.
+    Object.defineProperty(photos, name, {
+      configurable: true,
+      get() {
+        ctx.clearRect(0, 0, size, size)
+        ctx.drawImage(sheet, -(index % columns) * size, -Math.floor(index / columns) * size)
+        const src = tile.toDataURL()
+        Object.defineProperty(photos, name, { value: src })
+        return src
+      },
+    })
+  })
   return photos
 }
 
-export function project(p: Point, y: number, camera: T.Camera) {
-  const pos = new T.Vector3(p.x, y, p.z).project(camera)
-  return { x: ((pos.x + 1) * innerWidth) / 2, y: ((1 - pos.y) * innerHeight) / 2 }
+const projected = new T.Vector3()
+export function project(p: Point, y: number, camera: T.Camera, out = { x: 0, y: 0 }) {
+  const pos = projected.set(p.x, y, p.z).project(camera)
+  if (!(pos.z >= -1 && pos.z <= 1)) {
+    return
+  }
+  out.x = ((pos.x + 1) * innerWidth) / 2
+  out.y = ((1 - pos.y) * innerHeight) / 2
+  return out
 }
 
 const hitColors = { coral: 0xffeb98, anemone: 0xff89f2, spore: 0xa5ff66 }
 const sphere = new T.SphereGeometry(1, 10, 8)
 const circle = new T.RingGeometry(0.968, 1, 64).rotateX(-Math.PI / 2)
 
-function tracer(s: Shot, game: Game) {
+function tracer(s: Shot) {
   const root = new T.Group()
   const material = new T.MeshBasicMaterial({
     color: hitColors[s.kind],
@@ -82,11 +125,7 @@ function tracer(s: Shot, game: Game) {
     depthWrite: false,
     blending: T.AdditiveBlending,
   })
-  const start = new T.Vector3(
-    s.from.x,
-    game.towers.some((p) => p.x === s.from.x && p.z === s.from.z) ? 1.49 : 0.68,
-    s.from.z,
-  )
+  const start = new T.Vector3(s.from.x, s.fromTower ? 1.49 : 0.68, s.from.z)
   const end = new T.Vector3(s.to.x, 0.67, s.to.z)
   const pulse = new T.Mesh(circle, material)
   const flash = new T.Mesh(sphere, material)
@@ -122,7 +161,7 @@ function tracer(s: Shot, game: Game) {
         flash.position.lerpVectors(start, end, t)
         flash.position.y += Math.sin(Math.PI * t) * 0.89
         flash.scale.setScalar(0.17)
-        pulse.scale.setScalar(Math.max(0, t - 0.72) * (3.8 / 0.28))
+        pulse.scale.setScalar(Math.max(0, t - 0.72) * (sporeRadius / 0.28))
       } else {
         flash.scale.setScalar(0.28 - t * 0.18)
         pulse.scale.setScalar(0.15 + t * 0.61)
@@ -139,9 +178,34 @@ function tracer(s: Shot, game: Game) {
 function healthBar(className: string) {
   const bar = document.createElement('div')
   bar.className = className
-  bar.innerHTML = '<i></i>'
+  const fill = document.createElement('i')
+  bar.append(fill)
   document.querySelector('#bars')!.append(bar)
-  return bar
+  let previous = 1
+  const screen = { x: 0, y: 0 }
+  function update(p: Point, height: number, camera: T.Camera, fraction: number, tower = false) {
+    const visible =
+      !(tower && fraction === 1) &&
+      !!project(p, height, camera, screen) &&
+      screen.x >= -24 &&
+      screen.x <= innerWidth + 24 &&
+      screen.y >= -20 &&
+      screen.y <= innerHeight + 20
+    if (bar.hidden !== !visible) {
+      bar.hidden = !visible
+    }
+    if (!visible) {
+      return
+    }
+    const x = Math.round(screen.x) - (tower ? 0 : 15)
+    const y = Math.round(screen.y) + (tower ? 10 : -5)
+    bar.style.transform = `translate(${x}px,${y}px)`
+    if (fraction !== previous) {
+      fill.style.transform = `scaleX(${fraction})`
+      previous = fraction
+    }
+  }
+  return { node: bar, update }
 }
 
 function swimmer(enemy: Enemy) {
@@ -155,7 +219,10 @@ function swimmer(enemy: Enemy) {
 
 export function cast(scene: T.Object3D, camera: T.Camera) {
   const bursts = pearlBursts(scene)
-  const plants = new Map<number, Living & { key: string; born: number; bar: HTMLElement }>()
+  const plants = new Map<
+    number,
+    Living & { level: number; born: number; bar: ReturnType<typeof healthBar> }
+  >()
   const enemies = new Map<number, ReturnType<typeof swimmer>>()
   const shots = new Map<number, ReturnType<typeof tracer>>()
   const range = new T.Group()
@@ -197,36 +264,50 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const previews = new Map<Kind, Living>()
   const baseShadow = shadow(2.7, 2.3)
   baseShadow.position.y = 0.04
+  const present = new Set<number>()
+  let lastX = NaN,
+    lastZ = NaN,
+    lastRadius = NaN
+  let exposed = false
+  let count = 0
   return (game: Game, time: number, selected: number, kind?: Kind, point?: Point) => {
     const tower = game.towers.find((t) => t.id === selected)
     const preview = tower?.kind ?? kind
     const location = tower ?? point
-    const exposed = !!location && onRoute(location, game.map)
     range.visible = footprint.visible = !!location && !!preview
     for (const ghost of previews.values()) {
       ghost.root.visible = false
     }
     markers.visible = false
-    let count = 0
     if (location && preview) {
       const invalid = !!kind && game.placementError(location, kind)
+      const moved = location.x !== lastX || location.z !== lastZ
+      if (moved) {
+        lastX = location.x
+        lastZ = location.z
+        exposed = tower?.exposed ?? onRoute(location, game.map)
+      }
       rim.material.color.set(invalid ? 0xff5634 : 0xa3f9ed)
       footprint.material.color.set(exposed && !invalid ? 0xff9e45 : rim.material.color)
       fill.material.color.set(invalid ? 0xff4530 : 0x51dbd2)
       range.scale.setScalar(game.range(preview, tower?.level ?? 1))
       range.position.set(location.x, 0.078, location.z)
       footprint.position.copy(range.position)
-      if (!invalid) {
-        const radius = range.scale.x
+      const radius = invalid ? 0 : range.scale.x
+      if (moved || radius !== lastRadius) {
+        lastRadius = radius
+        count = 0
         for (const p of samples) {
-          if ((p.x - location.x) ** 2 + (p.z - location.z) ** 2 <= radius ** 2) {
+          if (radius && (p.x - location.x) ** 2 + (p.z - location.z) ** 2 <= radius ** 2) {
             covered.setXYZ(count++, p.x, 0.12, p.z)
           }
         }
         markers.geometry.setDrawRange(0, count)
-        covered.needsUpdate = true
-        markers.visible = count > 0
+        if (count) {
+          covered.needsUpdate = true
+        }
       }
+      markers.visible = count > 0
       if (kind) {
         let ghost = previews.get(kind)
         if (!ghost) {
@@ -239,20 +320,18 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         ghost.animate(time)
       }
     }
-    for (const [id, plant] of plants) {
-      const found = game.towers.find((t) => t.id === id)
-      if (!found || found.kind + found.level !== plant.key) {
-        scene.remove(plant.root)
-        plant.bar.remove()
-        plants.delete(id)
-      }
-    }
+    present.clear()
     for (const t of game.towers) {
+      present.add(t.id)
       let actor = plants.get(t.id)
-      if (!actor) {
+      if (actor?.level !== t.level) {
+        if (actor) {
+          scene.remove(actor.root)
+          actor.bar.node.remove()
+        }
         actor = {
           ...createTower(t.kind, t.level),
-          key: t.kind + t.level,
+          level: t.level,
           born: time,
           bar: healthBar('hp tower'),
         }
@@ -264,32 +343,27 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       const f = Math.min(1, (time - actor.born) * 2.8)
       actor.root.scale.setScalar(0.06 + 0.94 * (1 - (1 - f) ** 3) + Math.sin(f * Math.PI) * 0.13)
       actor.animate(time)
-      actor.bar.hidden = t.hp === t.maxHp
-      if (!actor.bar.hidden) {
-        const base = project(t, 0, camera)
-        actor.bar.style.transform = `translate(${Math.round(base.x)}px,${Math.round(base.y + 10)}px)`
-        actor.bar.classList.toggle('critical', t.hp <= t.maxHp * 0.3)
-        actor.bar.classList.toggle('disabled', game.disabled(t))
-        actor.bar.firstElementChild!.setAttribute('style', 'width:' + (100 * t.hp) / t.maxHp + '%')
+      actor.bar.update(t, 0, camera, t.hp / t.maxHp, true)
+      if (t.hp < t.maxHp) {
+        actor.bar.node.classList.toggle('critical', t.hp <= t.maxHp * 0.3)
+        actor.bar.node.classList.toggle('disabled', game.disabled(t))
       }
     }
-
-    for (const [id, actor] of enemies) {
-      if (!game.enemies.some((e) => e.id === id)) {
-        if (
-          game.phase === 'wave' &&
-          Math.hypot(actor.root.position.x - game.map.seed.x, actor.root.position.z - game.map.seed.z) > 1
-        ) {
-          bursts.emit(actor.root.position, time)
-        }
+    for (const [id, actor] of plants) {
+      if (!present.has(id)) {
         scene.remove(actor.root)
-        actor.shade.material.dispose()
-        actor.bar.remove()
-        enemies.delete(id)
+        actor.bar.node.remove()
+        plants.delete(id)
       }
     }
+    for (const location of game.kills) {
+      bursts.emit(location, time)
+    }
+    game.kills.length = 0
     bursts.animate(time)
+    present.clear()
     for (const e of game.enemies) {
+      present.add(e.id)
       let actor = enemies.get(e.id)
       if (!actor) {
         actor = swimmer(e)
@@ -298,8 +372,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       }
       let rise = 0
       for (const tower of game.towers) {
-        const d = Math.hypot(tower.x - e.x, tower.z - e.z)
-        rise = Math.max(rise, 1.8 * (1 - T.MathUtils.smoothstep(d, 0.5, 2.1)))
+        const d2 = (tower.x - e.x) ** 2 + (tower.z - e.z) ** 2
+        if (d2 < 2.1 ** 2) {
+          rise = Math.max(rise, 1.8 * (1 - T.MathUtils.smoothstep(Math.sqrt(d2), 0.5, 2.1)))
+        }
       }
       // Ease back down if the plant below this swimmer was just destroyed.
       rise = Math.max(rise, actor.root.position.y - (time - actor.lastTime) * 6)
@@ -308,31 +384,37 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       actor.shade.position.y = 0.09 - rise
       actor.root.rotation.y = e.heading
       actor.animate(time, e.surge > surgeDuration)
-      const height = views[e.kind].bar * (e.variant === 'large' ? 1.22 : 1)
-      const screen = project(e, rise + height, camera)
-      actor.bar.style.transform =
-        'translate(' + Math.round(screen.x - 15) + 'px,' + Math.round(screen.y - 5) + 'px)'
-      actor.bar.classList.toggle('slow', e.slow > 0)
-      actor.bar.classList.toggle('boosted', speedBoosted(e))
-      actor.bar.firstElementChild!.setAttribute('style', 'width:' + (100 * e.hp) / e.maxHp + '%')
+      const height = views[e.kind].bar * variantScale(e.variant)
+      actor.bar.update(e, rise + height, camera, e.hp / e.maxHp)
+      actor.bar.node.classList.toggle('slow', e.slow > 0)
+      actor.bar.node.classList.toggle('boosted', speedBoosted(e))
     }
-    for (const [id, shot] of shots) {
-      if (!game.shots.some((s) => s.id === id)) {
-        scene.remove(shot.root)
-        shot.dispose()
-        shots.delete(id)
+    for (const [id, actor] of enemies) {
+      if (!present.has(id)) {
+        scene.remove(actor.root)
+        actor.bar.node.remove()
+        enemies.delete(id)
       }
     }
+    present.clear()
     for (const s of game.shots) {
+      present.add(s.id)
       let shot = shots.get(s.id)
       if (!shot) {
-        shot = tracer(s, game)
+        shot = tracer(s)
         shots.set(s.id, shot)
         scene.add(shot.root)
       }
       shot.update(s.age)
     }
-    return { covers: count > 0, exposed }
+    for (const [id, shot] of shots) {
+      if (!present.has(id)) {
+        scene.remove(shot.root)
+        shot.dispose()
+        shots.delete(id)
+      }
+    }
+    return { covers: markers.visible, exposed: range.visible && exposed }
   }
 }
 
@@ -372,7 +454,7 @@ function pearlBursts(scene: T.Object3D) {
     for (const { x, z, start } of origins) {
       const f = (time - start) / 0.44
       for (let j = 0; j < count; j++) {
-        const r = (0.35 + j * 0.045) * Math.sqrt(f)
+        const r = (0.35 + j * 0.045) * Math.sqrt(0.06 + f)
         positions.setXYZ(
           index++,
           x + Math.cos(j * 2.4) * r,

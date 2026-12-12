@@ -4,6 +4,7 @@ import type { Kind as Plant, EnemyKind as Swimmer, Variant } from './game.ts'
 import {
   Surface,
   instance,
+  variantScale,
   wave,
   seeded,
   radial,
@@ -765,7 +766,7 @@ export function createEnemy(kind: Swimmer, variant: Variant = 'standard'): Livin
 
   const { root, actor } = instance(kind, { dart, crab, jelly }[kind])
   const appendage = actor.children[1]
-  const size = variant === 'large' ? 1.22 : 1
+  const size = variantScale(variant)
 
   if (variant === 'large') {
     const body = actor.children[kind === 'jelly' ? 2 : 0] as THREE.Mesh

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { bounds } from './layout.ts'
 import type { Tower } from './game.ts'
+import { noiseGLSL } from './textures.ts'
 import { towerLight } from './towerLight.ts'
 
 // Sample in linear space. Only the brightest pigments feed the bloom pyramid.
@@ -14,8 +15,8 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
     gl.RENDERBUFFER,
     hdr ? gl.RGBA16F : gl.RGBA8,
     gl.SAMPLES,
-  ) as Int32Array
-  const samples = counts.length ? Math.min(2, counts[0]) : 0
+  ) as Int32Array | null
+  const samples = counts?.length ? Math.min(2, counts[0]) : 0
   const frame = new T.WebGLRenderTarget(1, 1, { type, samples, depthTexture: new T.DepthTexture(1, 1) })
   const levels = Array.from(
     { length: 5 },
@@ -70,16 +71,7 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
       uniform mat4 projectionInverse,cameraWorld;
       uniform vec2 extent;
       uniform float clock;
-      float hash(vec2 p){
-        vec3 k=fract(vec3(p.xyx)*.1031);
-        k+=dot(k,k.yzx+33.33);
-        return fract((k.x+k.y)*k.z);
-      }
-      float mist(vec2 p){
-        vec2 i=floor(p),f=fract(p);
-        f=f*f*(3.-2.*f);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-      }
+      ${noiseGLSL(0.1031)}
       void main(){
         vec3 c=texture2D(source,vUv).rgb;
         // Limit isolated bright pixels on moving silhouettes. A continuous
@@ -109,7 +101,7 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
         c=min(c,.68)+.32*(1.-exp(-max(vec3(0.),c-.68)*3.125));
         vec2 delta=abs(world.xz)-extent;
         float outside=length(max(delta,0.))+min(max(delta.x,delta.y),0.);
-        float vapor=.68*mist(world.xz*.24+clock*vec2(.014,.008))+.32*mist(world.xz*.63-clock*.012);
+        float vapor=.68*reefNoise(world.xz*.24+clock*vec2(.014,.008))+.32*reefNoise(world.xz*.63-clock*.012);
         float edge=outside+(vapor-.5)*1.35;
         float fade=1.-smoothstep(-3.8,2.05,edge);
         vec3 fog=vec3(.001,.024,.069)*(.5+vapor);
@@ -126,14 +118,14 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
   const dim = new T.Vector2()
   function resize() {
     renderer.getDrawingBufferSize(dim)
-    frame.setSize(dim.x, dim.y)
+    frame.setSize(Math.max(1, dim.x), Math.max(1, dim.y))
     for (const layer of levels) {
       dim.set(Math.max(1, Math.floor(dim.x / 2)), Math.max(1, Math.floor(dim.y / 2)))
       layer.setSize(dim.x, dim.y)
     }
   }
-  function render(time: number, towers: readonly Tower[], view = camera) {
-    lights.update(towers, time)
+  function render(time: number, towers: readonly Tower[] | null, view = camera) {
+    compose.uniforms.irradiance.value = lights.update(towers, time)
     renderer.setRenderTarget(frame)
     renderer.render(scene, view)
     compose.uniforms.projectionInverse.value = view.projectionMatrixInverse

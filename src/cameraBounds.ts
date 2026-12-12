@@ -10,8 +10,9 @@ export function openingPose(aspect: number, map = level) {
   // Look just beyond the first gate. Limiting the horizontal span keeps gates
   // near a side wall visible above the minimap, even on an ultrawide display.
   const distance = Math.min(24, 29 / aspect)
-  const lead = Math.round(distance * Math.min(1, aspect))
-  return { target: map.routes[0][lead], distance, tilt: 0.56 }
+  const path = map.routes[0]
+  const lead = Math.min(path.length - 1, Math.round(distance * Math.min(1, aspect)))
+  return { target: path[lead], distance, tilt: 0.56 }
 }
 
 // Fit the near corners too, where the perspective view is narrowest.

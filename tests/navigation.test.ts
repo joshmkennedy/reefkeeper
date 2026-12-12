@@ -140,6 +140,12 @@ test('large maps open on the first gate with room to pan in both axes', () => {
   }
 })
 
+test('the opening camera stops at the last sample of a short approach', () => {
+  const map = levels[1]
+  const path = map.routes[0].slice(0, 8)
+  assert.equal(openingPose(1, { ...map, routes: [path] }).target, path.at(-1))
+})
+
 test('the overview clears the wave preview and deck while keeping every new reef in frame', () => {
   for (const map of levels.slice(1)) {
     for (const [width, height, top, bottom] of [

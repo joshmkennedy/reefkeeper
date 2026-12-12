@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Variant } from './game.ts'
-import { Surface, instance, scales, seeded, wave, type Living, type Ring } from './marine.ts'
+import { Surface, scaledFish, scales, seeded, wave, type Living, type Ring } from './marine.ts'
 
 const { abs, cos, sin } = Math
 const { smoothstep } = THREE.MathUtils
@@ -13,12 +13,13 @@ const belly = 0xabcbd3
 
 // One continuous airfoil from tip to tip. The thick, rounded center flattens
 // into swept pectoral fins, with a small notch just behind each eye.
-function disc(body: Surface, large: boolean) {
+function disc(body: Surface) {
   const rings: Ring[] = []
   const random = seeded(572)
   const ink = new THREE.Color(midnight)
   const blue = new THREE.Color(0x247fcb)
-  const accent = new THREE.Color(large ? pearl : turquoise)
+  const cream = new THREE.Color(pearl)
+  const adult = new THREE.Color()
   const cyan = new THREE.Color(turquoise)
   const underside = new THREE.Color(belly)
   const steps = 32
@@ -41,6 +42,9 @@ function disc(body: Surface, large: boolean) {
     p.z = trailing + (leading - trailing) * chord
     p.y = camber + cos(angle) * thickness * (0.46 + chord)
 
+    const rim = Math.max(smoothstep(chord, 0.938, 0.994), 1 - smoothstep(chord, 0.018, 0.084))
+    const edge = Math.max(rim * (0.2 + 0.8 * span), smoothstep(span, 0.842, 1))
+    const brightness = 0.91 + random() * 0.18
     if (cos(angle) < 0) {
       color.copy(underside).lerp(blue, 0.83 * span ** 1.7)
       // Five pairs of gill openings on the underside.
@@ -50,26 +54,27 @@ function disc(body: Surface, large: boolean) {
     } else {
       color.lerp(ink, 0.24 + 0.54 * shoulder).lerp(blue, 0.44 * span)
       const saddle = abs(chord - 0.685 + 0.17 * sin(4.7 * span))
-      const width = large ? 0.165 : 0.094
-      const patch =
+      const patch = (width: number) =>
         (1 - smoothstep(saddle, width * 0.45, width)) *
         smoothstep(span, 0.034, 0.159) *
         (1 - smoothstep(span, 0.22, 0.6))
-      color.lerp(accent, patch * (large ? 1 : 0.79))
+      adult.copy(color).lerp(cream, patch(0.165))
+      color.lerp(cyan, patch(0.094) * 0.79)
 
       const dots = cos(53 * span + 3 * chord) * sin(28 * chord - 7 * span)
       if (span > 0.23 && span < 0.86 && chord > 0.19 && chord < 0.83) {
-        color.lerp(accent, smoothstep(dots, large ? 0.59 : 0.78, 0.966))
+        adult.lerp(cream, smoothstep(dots, 0.59, 0.966))
+        color.lerp(cyan, smoothstep(dots, 0.78, 0.966))
       }
+      body.mark(adult.lerp(cyan, edge).multiplyScalar(brightness))
     }
 
-    const rim = Math.max(smoothstep(chord, 0.938, 0.994), 1 - smoothstep(chord, 0.018, 0.084))
-    color.lerp(cyan, Math.max(rim * (0.2 + 0.8 * span), smoothstep(span, 0.842, 1)))
-    color.multiplyScalar(0.91 + random() * 0.18)
+    color.lerp(cyan, edge).multiplyScalar(brightness)
   })
 }
 
-function head(body: Surface, large: boolean) {
+function head(body: Surface) {
+  const cream = new THREE.Color(pearl)
   // Wide horizontal mouth tucked between the two rolled cephalic lobes.
   body.oval([0, 0.009, 0.529], [0.179, 0.05, 0.036], 0x0a1028, 0.025, 20)
   body.oval([0, -0.033, 0.523], [0.178, 0.023, 0.056], belly, 0.11, 18)
@@ -93,7 +98,8 @@ function head(body: Surface, large: boolean) {
       if (sin(a) < 0) {
         color.setHex(belly)
       } else if (curl > 0.52 || row > 10) {
-        color.setHex(large ? pearl : turquoise)
+        color.setHex(turquoise)
+        body.mark(cream)
       }
     })
   }
@@ -122,10 +128,10 @@ function tail(body: Surface) {
   body.sweep(whip, 8)
 }
 
-function model(large: boolean) {
+function model() {
   const body = new Surface()
-  disc(body, large)
-  head(body, large)
+  disc(body)
+  head(body)
   tail(body)
 
   const ray = body.mesh(scales, (x, _y, z, phase) => {
@@ -181,11 +187,8 @@ function model(large: boolean) {
 }
 
 export function createManta(variant: Variant): Living {
-  const large = variant === 'large'
-  const size = large ? 1.22 : 1
-  const { root, actor } = instance('manta-' + variant, () => model(large))
+  const { root, actor, size } = scaledFish('manta', variant, model)
   const ray = actor.children[0] as THREE.Mesh
-  actor.scale.setScalar(size)
 
   const animate = (elapsedSeconds: number) => {
     const t = elapsedSeconds * 2.92 + root.id * 0.53

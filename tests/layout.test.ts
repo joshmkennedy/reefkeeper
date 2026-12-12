@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { level, levels, terrainError, type Point } from '../src/layout.ts'
+import { entry, level, levels, reefs, route, seed, terrainError, type Point } from '../src/layout.ts'
+
+test('the level picker and game share the same sampled courses and formations', () => {
+  assert.equal(levels[0], level)
+  assert.equal(level.entries[0], entry)
+  assert.equal(level.routes[0], route)
+  assert.equal(level.seed, seed)
+  assert.equal(level.reefs, reefs)
+
+  for (const map of levels) {
+    const preview = { ...map }
+    for (const key of ['entries', 'routes', 'lanes', 'seed', 'reefs'] as const) {
+      assert.equal(preview[key], map[key], `${map.name} ${key}`)
+    }
+  }
+})
 
 test('each expansion reef spans both axes and every gate has a continuous route to the seed', () => {
   assert.equal(level.id, 'temple')

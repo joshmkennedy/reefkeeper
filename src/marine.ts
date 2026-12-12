@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import type { Variant } from './game.ts'
+export { seeded } from './random.ts'
 
 export type Living = {
   root: THREE.Group
@@ -20,8 +22,8 @@ export function offset([x, y, z]: Point, angle: number, radius: number, dy: numb
   return [x + radius * cos(angle), y + dy, z + radius * sin(angle)]
 }
 
-export function seeded(seed: number) {
-  return () => (seed = (seed * 16807) % 2147483647) / 2147483647
+export function variantScale(variant: Variant) {
+  return variant === 'large' ? 1.22 : 1
 }
 
 // Pigment is linear RGB. The fourth channel stores emission independently of shell opacity.
@@ -42,6 +44,15 @@ function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
         '#include <begin_vertex>',
         '#include <begin_vertex>\nskinPosition=position;',
       )
+    if (material.defines?.LARGE_PIGMENT) {
+      shader.vertexShader =
+        'attribute vec3 largePigment;\n' +
+        shader.vertexShader.replace(
+          '#include <color_vertex>',
+          '#include <color_vertex>\nvColor.rgb = largePigment;',
+        )
+    }
+
     shader.fragmentShader =
       'varying vec3 skinPosition;\n' +
       shader.fragmentShader.replace(
@@ -61,6 +72,8 @@ function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
 
 export const solid = skin()
 export const scales = skin(1, 0x535953, 32)
+const largeScales = skin(1, 0x535953, 32)
+largeScales.defines = { ...largeScales.defines, LARGE_PIGMENT: 1 }
 export const membrane = skin(0.52, 0x7f93ac, 82)
 
 // Tube profiles share a transported frame so that flattened fins and ridges follow a bend.
@@ -68,6 +81,12 @@ export class Surface {
   private positions: number[] = []
   private colors: number[] = []
   private indices: number[] = []
+  private markings: number[] = []
+
+  // Call inside a sweep for vertices whose pigment differs in the large variant.
+  mark(color: THREE.Color) {
+    this.markings.push(this.positions.length / 3, color.r, color.g, color.b)
+  }
 
   sweep(rings: Ring[], sides = 8, finish?: Finish, vertical = false) {
     const centers = rings.map(([p]) => new THREE.Vector3(...p))
@@ -124,7 +143,21 @@ export class Surface {
   mesh(material = solid, drift?: (x: number, y: number, z: number, phase: number) => Point) {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 4))
+    const base = new THREE.Float32BufferAttribute(this.colors, 4)
+    geo.setAttribute('color', base)
+
+    if (this.markings.length) {
+      const pigment = new THREE.BufferAttribute(new Float32Array(this.positions.length), 3)
+      for (let i = 0; i < pigment.count; i++) {
+        pigment.copyAt(i, base, i)
+      }
+      const marks = this.markings
+      for (let i = 0; i < marks.length; i += 4) {
+        pigment.setXYZ(marks[i], marks[i + 1], marks[i + 2], marks[i + 3])
+      }
+      geo.setAttribute('largePigment', pigment)
+    }
+
     geo.setIndex(this.indices)
     geo.computeVertexNormals()
 
@@ -160,6 +193,19 @@ export function instance(key: string, build: () => THREE.Object3D[]) {
   root.add(actor)
 
   return { root, actor }
+}
+
+// Three caches morph textures by geometry identity. Select the alternate
+// pigment in the material so both sizes also share the GPU morph texture.
+export function scaledFish(key: string, variant: Variant, build: () => THREE.Mesh[]) {
+  const { root, actor } = instance(key, build)
+  const size = variantScale(variant)
+  actor.scale.setScalar(size)
+  if (variant === 'large') {
+    const body = actor.children[0] as THREE.Mesh
+    body.material = largeScales
+  }
+  return { root, actor, size }
 }
 
 export function wave(mesh: THREE.Object3D, phase: number) {
