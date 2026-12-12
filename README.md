@@ -1,0 +1,62 @@
+# Reefkeeper
+
+A beautiful 3D underwater tower defense game, playable in a web browser. The project is an opportunity to explore GPT 6.3 Astra's game-building capabilities while making something worth playing.
+
+## Confirmed direction
+
+- Browser play is essential.
+- Strong 3D art direction and visual beauty are central goals.
+- Underwater reef tower defense is the chosen concept.
+- Roguelike and deck-building ideas appeal to the player and should inform exploration.
+- Blender may be used to design models and assets, subject to the project's tooling instructions.
+- Begin with research, planning, and exploration before implementation.
+
+## Working concept
+
+You are the keeper of a small luminous organism in the ruins of a flooded temple. Plant living defenses to protect it from waves of strange sea creatures. As you survive, your defenses transform the ruins into a flourishing bioluminescent reef.
+
+Building an effective defense should also make the world more beautiful. A successful run ends with a reef that feels alive, shaped by your choices.
+
+### Proposed game loop
+
+1. Inspect the approaching wave and the routes through the ruins.
+2. Choose organism or ability cards and spend a limited growth resource.
+3. Plant, improve, or combine living defenses.
+4. Watch the wave unfold, using a small number of active abilities if they improve the experience.
+5. Earn a reward and choose how the reef evolves before the next wave.
+6. Survive the final wave or begin another run with different choices.
+
+The card system, randomness, progression, resource economy, and active abilities are proposals to evaluate rather than settled requirements. Explore a focused first version without forcing every genre into it.
+
+### Proposed visual identity
+
+A jewel-like underwater diorama: blue-green depths, weathered temple stone, warm luminous coral, translucent creatures, drifting particles, swaying fronds, and moving patterns of light. Preserve clear enemy silhouettes and attack readability during combat.
+
+An orbiting camera should support both strategic placement and close views of the organisms. The growing reef should provide the main visual payoff, with carefully chosen lighting and motion rather than effects everywhere.
+
+### Candidate organisms
+
+- Electric coral: a branching organism that arcs energy between nearby enemies.
+- Grasping anemone: slows or holds enemies near a route.
+- Spore launcher: sends luminous projectiles into groups.
+- Drifting jellyfish: a possible later support or mobile-defense mechanic.
+
+### Candidate first playable
+
+One handcrafted arena, one protected seed, three defensive organisms, three enemy types, five waves, simple between-wave choices, and a complete win/lose/restart loop. This is a starting scope for planning, not an implementation commitment.
+
+The first visual milestone should demonstrate a compelling camera view, lighting, materials, and living motion. The first gameplay milestone should prove that placement and upgrade choices matter. Both should work smoothly in a real browser.
+
+## Research and planning
+
+Investigate how people are producing impressive 3D web games with GPT 6.3 Astra: concrete examples, source code when available, prompts, asset workflows, iteration methods, and browser verification. Separate evidence from inference and promotional claims.
+
+Recommend a web rendering/game stack, an asset pipeline, a practical art direction, and a staged implementation plan. Explore Blender alongside procedural geometry and suitable existing assets; obey AGENTS.md for every workflow.
+
+Research and planning outputs should be saved under docs/ with linked sources and explicit open decisions. No game implementation has started.
+
+### Lighting research priority
+
+Lighting is a central research priority explicitly requested by the user. Investigate underwater light shafts, caustics, depth fog, bioluminescence, bloom, shadows, color grading, and translucent materials. Explain how they work together while preserving clear combat and placement feedback.
+
+Compare browser-compatible techniques, baked versus dynamic lighting, practical approximations, quality settings, and performance costs. Recommend an early lighting prototype with clear visual and performance criteria before producing the full asset set.
