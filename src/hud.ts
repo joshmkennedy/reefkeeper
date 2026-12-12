@@ -1,4 +1,13 @@
-import { species, type Game, type Kind } from './game.ts'
+import {
+  areaModifier,
+  counterBonus,
+  counters,
+  onRoute,
+  species,
+  type EnemyKind,
+  type Game,
+  type Kind,
+} from './game.ts'
 
 const icons = {
   pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
@@ -28,11 +37,79 @@ const details = {
   coral:
     'Lightning jumps to two more nearby enemies. Each jump deals 30% less damage. Best along crowded bends.',
   anemone:
-    'Slows every enemy in range by 52% for 1 second. Its pulse deals little damage. Pair it with a coral or spore pod to keep enemies in range longer.',
+    'Slows all enemies in range by 52% for 1 second. Pair this low-damage pulse with a coral or pod.',
   spore:
-    'After 0.35 seconds, a spore bursts where the target was. It hits everything within 3.8 units. Slowing enemies helps keep them in the blast.',
+    'Spores burst after 0.35 seconds within 3.8 units of the target’s original position. Slow groups to keep them in the blast.',
 }
-const enemyNames = { dart: 'Darts', crab: 'Crabs', jelly: 'Jellies' }
+const enemyNames = {
+  dart: 'Darts',
+  crab: 'Crabs',
+  jelly: 'Jellies',
+  puffer: 'Puffers',
+  eel: 'Eels',
+  manta: 'Mantas',
+}
+const singular = {
+  dart: 'Dart',
+  crab: 'Crab',
+  jelly: 'Jelly',
+  puffer: 'Puffer',
+  eel: 'Eel',
+  manta: 'Manta',
+}
+const areaPercent = areaModifier * 100 + '%'
+const traits = {
+  dart: 'Plant beside Arc Coral to keep darts in lightning range longer.',
+  crab: 'Set the coral to Strong. Each crab that slips through costs 2 seed health.',
+  jelly: 'Jellies swim in tight groups. One blast can hit the whole pack.',
+  puffer: `Puffers take ${areaPercent} less area damage unless boosted. They swell on the first hit, then dash for 1.2 seconds.`,
+  eel: 'Plant beside the route. Eels stun defenses they cross for 1.6 seconds.',
+  manta: 'Mantas speed up other species within 4.5 units by 30%. Each manta costs 2 seed health.',
+}
+
+function counterEffect(kind: Kind) {
+  return kind === 'anemone' ? `${counterBonus * 100}% longer slow` : `+${counterBonus * 100}% damage`
+}
+
+function towerMatchups(tower: Kind, photos: Record<string, string>) {
+  const targets = (Object.keys(counters) as EnemyKind[])
+    .filter((kind) => counters[kind] === tower)
+    .map((kind) => `<span><img alt="" src="${photos[kind]}">${enemyNames[kind]}</span>`)
+    .join('')
+  return `<div class="matchup"><strong>${counterEffect(tower)}</strong>${targets}</div>`
+}
+
+function waveDetails(game: Game, photos: Record<string, string>) {
+  const rows = game.preview
+    .map(({ kind, count, large }) => {
+      const variants = (['standard', 'large'] as const)
+        .map((variant) => {
+          const number = variant === 'large' ? large : count - large
+          if (!number) {
+            return ''
+          }
+          const { hp, speed, impact } = game.enemyStats(kind, variant)
+          const label = (variant === 'large' ? 'Large ' : '') + singular[kind]
+          const portrait = photos[variant === 'large' ? kind + '-large' : kind]
+          return `<tr><th scope="row"><img alt="" src="${portrait}">${label}</th>
+        <td>${number}</td><td>${hp}</td><td>${speed.toFixed(1)}</td><td>${impact}</td></tr>`
+        })
+        .join('')
+      const tower = counters[kind]
+      return `<tbody>${variants}<tr class="trait"><td colspan="5">
+        <div class="matchup"><span><img alt="" src="${photos[tower]}">${species[tower].name}</span>
+        <strong>${counterEffect(tower)}</strong></div>${traits[kind]}</td></tr></tbody>`
+    })
+    .join('')
+  const boost = game.preview.some(({ kind }) => kind === 'puffer' || kind === 'manta')
+    ? `<p class="boost"><strong>» Speed boost</strong> Swimmers with blue chevrons take ${areaPercent} more damage from Spore Pods and Tide Anemones. This replaces other area damage bonuses and resistance.</p>`
+    : ''
+  return `<div class="roster" tabindex="0" aria-label="Enemy stats and counters">${boost}<table class="scout">
+    <thead><tr><th>Enemy</th><th>Count</th><th>HP</th><th>Speed</th><th>Hit</th></tr></thead>
+    ${rows}</table>
+    <p>Speed is in units per second. Hit is damage to a defense per crossing. Large swimmers have pale markings.</p></div>
+    <button class="primary" data-action="resume">Back to reef</button>`
+}
 const button = (id: string, title: string, body: string) =>
   `<button class="tool" data-action="${id}" aria-label="${title}" title="${title}">${body}</button>`
 
@@ -61,7 +138,7 @@ export function initHud(photos: Record<string, string>) {
       <div title="Pearls">${pearl}<span id="pearls"></span></div></div>
     </div>
     <div class="wave">
-      <div class="count"></div><div id="pips"></div><div id="incoming"></div>
+      <div class="count"></div><div id="pips"></div><button id="incoming" data-action="scout" aria-haspopup="dialog"></button>
     </div>
     <div class="utilities">
       ${button('help', 'How to play', icon('help'))}
@@ -152,6 +229,7 @@ export function initHud(photos: Record<string, string>) {
       game.health,
       game.pearls,
       game.towers,
+      game.towers.some((t) => t.id === selected && game.disabled(t)),
       selected,
       kind,
       speed,
@@ -176,12 +254,24 @@ export function initHud(photos: Record<string, string>) {
     el('#pips').innerHTML = [1, 2, 3, 4, 5]
       .map((n) => `<i class="${n <= game.wave ? 'lit' : ''}"></i>`)
       .join('')
-    el('#incoming').innerHTML =
-      game.phase === 'wave'
+    const incoming = el('#incoming')
+    incoming.classList.toggle('compact', game.preview.length > 3)
+    incoming.innerHTML =
+      (game.phase === 'wave'
         ? game.remaining + ' remaining'
         : game.preview
-            .map((p) => `<span><img alt="" src="${photos[p.kind]}">${p.count} ${enemyNames[p.kind]}</span>`)
-            .join('')
+            .map(
+              (p) =>
+                `<span><img alt="" src="${photos[p.kind]}">${p.count} <b>${enemyNames[p.kind]}</b></span>`,
+            )
+            .join('')) + `<span class="guide">${icon('info')} Counters</span>`
+    incoming.setAttribute(
+      'aria-label',
+      'Wave counters and stats · ' +
+        (game.phase === 'wave'
+          ? game.remaining + ' remaining'
+          : game.preview.map((p) => p.count + ' ' + enemyNames[p.kind]).join(', ')),
+    )
     el('[data-action="speed"]').textContent = speed + '×'
     el('[data-action="sound"]').innerHTML = icon(sound ? 'sound' : 'mute')
     el('[data-action="sound"]').setAttribute('aria-pressed', String(sound))
@@ -216,16 +306,23 @@ export function initHud(photos: Record<string, string>) {
           tower.kind === 'anemone'
             ? '<span class="slow">All in range · 52% slow</span>'
             : `<div class="targets">${['first', 'strong', 'last'].map((t, i) => `<button aria-pressed="${tower.target === t}" data-action="target-${t}" title="${['Nearest to seed', 'Most health', 'Nearest to gate'][i]}">${['First', 'Strong', 'Last'][i]}</button>`).join('')}</div>`
-        inspect.innerHTML = `<div class="summary"><b>${species[tower.kind].name} <small>Lv ${tower.level}</small></b>${targets}</div>${metrics(game, tower.kind, tower.level)}
+        inspect.innerHTML = `<div class="summary"><b>${species[tower.kind].name} <small>Lv ${tower.level}</small></b>
+        <div class="condition"><span></span><em></em></div>${targets}</div>${metrics(game, tower.kind, tower.level)}
         <div class="actions"><button data-action="upgrade" ${tower.level === 3 || game.pearls < cost ? 'disabled' : ''}>${tower.level === 3 ? 'Max level' : 'Upgrade ' + pearl + cost}</button>
         <button data-action="sell">Sell ${pearl}${game.sellValue(tower)}</button></div>
         ${button('cancel', 'Close', icon('cross'))}`
       }
+      el('.condition span').textContent = `${tower.hp} / ${tower.maxHp} HP`
+      el('.condition em').textContent = game.disabled(tower)
+        ? ' · Stunned'
+        : onRoute(tower)
+          ? ' · On route'
+          : ''
     }
     el('#intel').hidden = !info
     if (info) {
       el('#intel').innerHTML =
-        `<b>${species[info].name}</b>${button('cancel', 'Close details', icon('cross'))}<p>${details[info]}</p>${metrics(game, info, 1)}`
+        `<b>${species[info].name}</b>${button('cancel', 'Close details', icon('cross'))}<p>${details[info]}</p>${towerMatchups(info, photos)}${metrics(game, info, 1)}`
     }
     el('#tip').textContent = info ? '' : tip
     const explore = modal === 'explore'
@@ -240,6 +337,7 @@ export function initHud(photos: Record<string, string>) {
       return
     }
     const title: Record<string, string> = {
+      scout: 'Wave counters',
       help: 'How to play',
       pause: 'Game paused',
       reward: 'Choose a blessing',
@@ -257,8 +355,11 @@ export function initHud(photos: Record<string, string>) {
           )
           .join('') +
         '</div>'
+    } else if (view === 'scout') {
+      body = waveDetails(game, photos)
     } else if (view === 'help') {
       body = `<p>Protect the seed for five waves. Enemies travel from the blue arch to the seed. Each one that gets through costs health.</p>
+      <p>Open Counters under the wave number to see which defense works best against each swimmer. An orange planting ring marks the route. Each swimmer crossing a defense damages it once. Defenses that survive recover between waves.</p>
       <p>Drag a card onto open seabed, or select a defense and click to plant it. Orange dots mark the stretch of the route it can reach. The info button shows attack stats. Select a planted defense to change its target, upgrade it or sell it. Use pearls from defeated enemies to plant or upgrade. Selling refunds the full cost between waves and 70% during combat.</p>
       <p>Drag or use WASD to pan, right-drag to orbit, and scroll or pinch to zoom. Click the minimap to travel. Use 1–3 to pick a defense, Space to start or pause, and Esc to cancel.</p>
       <button class="primary" data-action="resume">Got it</button>`

@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Game, speedBoosted, type Enemy, type EnemyKind, type Kind } from '../src/game.ts'
+import { route } from '../src/layout.ts'
+
+// Hold a mixed group together at the gate so each attack hits the same targets.
+function group(tower: Kind, ...kinds: EnemyKind[]) {
+  const game = new Game()
+  game.start()
+  game.update(1 / 60)
+  const seed = game.enemies[0]
+  const swimmers = kinds.map((kind, index) => ({
+    ...seed,
+    kind,
+    id: 100 + index,
+    hp: 100,
+    maxHp: 100,
+    speed: 0,
+    crossed: new Set<number>(),
+  }))
+  game.enemies = [...swimmers]
+  assert.ok(game.plant(route[30], tower))
+  game.update(1 / 60)
+  return { game, swimmers }
+}
+
+function checkDamage(enemy: Enemy, expected: number) {
+  const damage = enemy.maxHp - enemy.hp
+  assert.ok(Math.abs(damage - expected) < 1e-8, `${enemy.kind} took ${damage}, expected ${expected}`)
+}
+
+test('Arc Coral resolves each jump against its own target', () => {
+  const {
+    swimmers: [crab, jelly, puffer],
+  } = group('coral', 'crab', 'jelly', 'puffer')
+  checkDamage(crab, 8 * 1.2)
+  checkDamage(jelly, 8 * 0.7)
+  checkDamage(puffer, 8 * 0.7 ** 2 * 1.2)
+})
+
+test('Tide Anemone holds darts and eels longer without extra direct damage', () => {
+  const {
+    swimmers: [dart, eel, crab, puffer],
+  } = group('anemone', 'dart', 'eel', 'crab', 'puffer')
+  assert.deepEqual([dart.slow, eel.slow, crab.slow, puffer.slow], [1.2, 1.2, 1, 1])
+  checkDamage(eel, 4)
+  checkDamage(dart, 4)
+  checkDamage(puffer, 4 * 0.6)
+  assert.equal(speedBoosted(puffer), false)
+})
+
+test('a blast checks puffer resistance and dash vulnerability separately at impact', () => {
+  const {
+    game,
+    swimmers: [puffer, dashing, jelly, dart],
+  } = group('spore', 'puffer', 'puffer', 'jelly', 'dart')
+  assert.equal(speedBoosted(dashing), false)
+  checkDamage(dashing, 0)
+  // A previously wounded puffer finishes swelling while the pod's shot is in flight.
+  dashing.hp = 99
+  dashing.surge = 1.4
+  game.update(0.4)
+  assert.equal(speedBoosted(dashing), true)
+  checkDamage(dashing, 1 + 23 * 1.4)
+  checkDamage(puffer, 23 * 0.6)
+  checkDamage(jelly, 23 * 1.2)
+  checkDamage(dart, 23)
+})
+
+test('manta speed boosts replace area resistance and species bonuses for pulses and blasts', () => {
+  for (const kind of ['spore', 'anemone'] as const) {
+    const {
+      game,
+      swimmers: [manta, puffer, jelly],
+    } = group(kind, 'manta', 'puffer', 'jelly')
+    game.update(0.4)
+    assert.equal(speedBoosted(manta), false)
+    const base = kind === 'spore' ? 23 : 4
+    checkDamage(manta, kind === 'spore' ? base * 1.2 : base)
+    checkDamage(puffer, base * 1.4)
+    checkDamage(jelly, base * 1.4)
+  }
+})

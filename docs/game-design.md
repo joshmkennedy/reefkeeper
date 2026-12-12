@@ -4,7 +4,9 @@ The [brief](../README.md) calls for beautiful underwater tower defense in a brow
 
 ## Where to plant
 
-Trace the winding route from the gate to the seed. A defense inside a bend can hit the same swimmer on both sides of the curve. A defense near the seed can catch a leak. Plant directly on the lane to cover a long straight. Swimmers pass over the plants and keep following the route.
+Trace the winding route from the gate to the seed. A defense inside a bend can hit the same swimmer on both sides of the curve. A defense near the seed can catch a leak. Plant directly on the lane to cover a long straight at the risk of losing the defense.
+
+An orange ring marks a planting spot within 0.9 units of the route. Swimmers pass over each exposed defense and damage it once, even when slowed. Darts and eels deal 10 damage, jellies deal 12, puffers deal 14, mantas deal 16 and crabs deal 20. A defense starts with 100 HP. Each upgrade adds 35 to its current and maximum HP. At zero HP it disappears without a refund. Surviving defenses recover fully when you choose a blessing.
 
 Leave at least 1.35 world units between the centers of two organisms. The gate, seed, rock outcrops and water beyond the arena edge are unavailable. Planting elsewhere is legal even when the defense cannot reach the route. Check the range before spending.
 
@@ -22,6 +24,18 @@ Each coral and pod has its own priority. **First** aims at the swimmer furthest 
 
 Try assigning one coral to Strong when crabs arrive. Leave a second coral on First to intercept darts passing the crabs. Targeting changes are free, including during combat.
 
+## Enemy counters
+
+The first wave teaches overlapping ranges. A Tide Anemone holds darts in an Arc Coral’s range. The second wave mixes groups of jellies with slow puffers so players can compare blasts with lightning. Both sizes of each species share a weakness.
+
+| Defense | Strong against | Effect |
+| --- | --- | --- |
+| Tide Anemone | Darts and eels | The 52% slow lasts 20% longer, or 1.2 seconds at level one. |
+| Arc Coral | Crabs and puffers | +20% damage. Each jump checks its own target. |
+| Spore Pod | Jellies and mantas | +20% damage to each one caught in the blast. |
+
+Puffers take 40% less damage from blasts and pulses while cruising or inflating. During a dash or a manta boost, blue chevrons mark swimmers taking 40% extra area damage instead. This replaces the usual area bonus or resistance. Each blast checks the swimmer’s state when it lands. Lightning and slow duration are unaffected by speed boosts.
+
 ## Spending and rewards
 
 Each kill earns one pearl immediately. Each of the first four clears pays 20 pearls. Upgrades cost 80% and then 120% of the planting price. The second and third levels deal 1.85 and 3.2 times base damage. Each upgrade adds 0.65 range. Selling between waves returns the full investment, so players can try another location. Selling during combat returns 70%, rounded to the nearest pearl.
@@ -30,15 +44,21 @@ Each of the first four clears offers three blessings. Choose one to continue. Th
 
 ## Five waves
 
-| Wave | Darts | Jellies | Crabs | Decision to test |
-| --- | ---: | ---: | ---: | --- |
-| 1 | 10 | 0 | 0 | Can a fast swimmer stay in range long enough for a second hit? |
-| 2 | 5 | 12 | 0 | Can a tightly packed group be hit all at once? |
-| 3 | 6 | 7 | 4 | Can the reef focus on a slow, high-health crab while darts race past? |
-| 4 | 15 | 9 | 3 | Does the reef need more coverage near the seed? |
-| 5 | 15 | 10 | 8 | Can the build handle two crab groups with faster enemies between and behind them? |
+Large swimmers have pale markings and arrive at the rear of selected packs. They have more health and move more slowly. Both sizes deal the same damage. Select the enemy count under the wave number for the exact counts and stats in that wave. The totals below include both sizes.
 
-Crabs cost two health on arrival. Other swimmers cost one. Survive the last wave with any seed health left to win. A fresh run resets the reef, bonuses, health and spending.
+| Wave | Darts | Jellies | Crabs | Puffers | Eels | Mantas | Decision to test |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 10 | 0 | 0 | 0 | 0 | 0 | Can a fast swimmer stay in range long enough for a second hit? |
+| 2 | 0 | 12 | 0 | 5 | 0 | 0 | Can a slow hold a puffer in range during its dash? |
+| 3 | 0 | 7 | 4 | 0 | 6 | 0 | Is a position on the route worth losing shots to eels? |
+| 4 | 8 | 9 | 0 | 0 | 7 | 3 | Can the reef isolate mantas before they speed up the group? |
+| 5 | 6 | 8 | 4 | 6 | 7 | 2 | Can one build handle all six species? |
+
+- **Puffers** inflate on their first surviving hit. They move at 45% speed for 0.55 seconds, then at 180% speed for 1.2 seconds. A Tide Anemone can slow them during both stages.
+- **Eels** stun a defense for 1.6 seconds when they cross it. The defense resumes firing automatically. A second eel refreshes the stun. Planting beside the route avoids the hit.
+- **Mantas** speed up other species within 4.5 units by 30%. Overlapping boosts count once. Blue chevrons mark a speed boost or dash.
+
+Crabs and mantas cost two seed health on arrival. Other swimmers cost one. Survive the last wave with any seed health left to win. A fresh run resets the reef, bonuses, health and spending.
 
 ## Simulation evidence and open decisions
 

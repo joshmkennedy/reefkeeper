@@ -57,7 +57,7 @@ test('building is reversible, combat sales cost pearls, and sold IDs stay invali
 
 test('unguarded seed falls to the final dart and remains lost', () => {
   const game = new Game()
-  assert.deepEqual(game.preview, [{ kind: 'dart', count: 10 }])
+  assert.deepEqual(game.preview, [{ kind: 'dart', count: 10, large: 2 }])
   assert.equal(game.remaining, 10)
   game.start()
   assert.equal(game.start(), false)
@@ -143,8 +143,8 @@ test('a clear pays once, waits for one choice and only then advances the preview
   assert.equal(game.rewards.length, 0)
   assert.equal(game.remaining, 17)
   assert.deepEqual(game.preview, [
-    { kind: 'jelly', count: 12 },
-    { kind: 'dart', count: 5 },
+    { kind: 'jelly', count: 12, large: 2 },
+    { kind: 'puffer', count: 5, large: 1 },
   ])
 })
 

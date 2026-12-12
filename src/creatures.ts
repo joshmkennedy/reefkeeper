@@ -1,149 +1,28 @@
 import * as THREE from 'three'
-import type { Kind as Plant, EnemyKind as Swimmer } from './game.ts'
+import type { Kind as Plant, EnemyKind as Swimmer, Variant } from './game.ts'
 
-export type Living = {
-  root: THREE.Group
-  animate: (elapsedSeconds: number) => void
-}
+import {
+  Surface,
+  instance,
+  wave,
+  seeded,
+  radial,
+  offset,
+  solid,
+  scales,
+  membrane,
+  tau,
+  type Ring,
+  type Point,
+  type Finish,
+  type Living,
+} from './marine.ts'
+import { createManta } from './manta.ts'
+import { createEel } from './eel.ts'
+import { createPuffer } from './puffer.ts'
+export type { Living } from './marine.ts'
 
-type Point = [x: number, y: number, z: number]
-type Ring = [center: Point, radius: number, color: number, light?: number, depth?: number]
-type Finish = (position: THREE.Vector3, color: THREE.Color, angle: number, row: number) => void
-
-const tau = Math.PI * 2
 const { sin, cos } = Math
-
-function radial(angle: number, radius: number, y: number): Point {
-  return [cos(angle) * radius, y, sin(angle) * radius]
-}
-
-function offset([x, y, z]: Point, angle: number, radius: number, dy: number): Point {
-  return [x + radius * cos(angle), y + dy, z + radius * sin(angle)]
-}
-
-function seeded(seed: number) {
-  return () => (seed = (seed * 16807) % 2147483647) / 2147483647
-}
-
-// Pigment is linear RGB. The fourth channel stores emission independently of shell opacity.
-function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
-  const material = new THREE.MeshPhongMaterial({
-    vertexColors: true,
-    shininess,
-    specular,
-    opacity,
-    transparent: opacity < 1,
-    depthWrite: opacity === 1,
-  })
-
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 skinPosition;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nskinPosition=position;',
-      )
-    shader.fragmentShader =
-      'varying vec3 skinPosition;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-        vec3 p = skinPosition;
-        float grain = fract(sin(dot(floor(p*172.),vec3(11.37,37.51,14.43)))*2571.);
-        float tide = sin(29.*p.y + sin(33.*p.x + 21.*p.z)) * cos(53.*p.z + 17.*p.x);
-        diffuseColor.rgb *= vColor.rgb * (.89 + .21*grain + .115*tide);
-        totalEmissiveRadiance += vColor.rgb * vColor.a;
-      `,
-      )
-  }
-
-  return material
-}
-
-const solid = skin()
-const scales = skin(1, 0x858981, 65)
-const membrane = skin(0.52, 0x7f93ac, 82)
-
-// Tube profiles share a transported frame so that flattened fins and ridges follow a bend.
-class Surface {
-  private positions: number[] = []
-  private colors: number[] = []
-  private indices: number[] = []
-
-  sweep(rings: Ring[], sides = 8, finish?: Finish, vertical = false) {
-    const centers = rings.map(([p]) => new THREE.Vector3(...p))
-    const axis = new THREE.Vector3(1, 0, 0)
-    const vertex = new THREE.Vector3()
-    const color = new THREE.Color()
-
-    rings.forEach(([, radius, hex, emission = 0.1, depth = radius], i) => {
-      const tangent = centers[Math.min(i + 1, rings.length - 1)]
-        .clone()
-        .sub(centers[Math.max(0, i - 1)])
-        .normalize()
-
-      if (vertical) {
-        tangent.set(0, 1, 0)
-      }
-      if (Math.abs(axis.dot(tangent)) > 0.995) {
-        axis.set(0, 1, 0)
-      }
-      axis.projectOnPlane(tangent).normalize()
-      const cross = tangent.clone().cross(axis)
-      const base = this.positions.length / 3
-
-      for (let j = 0; j < sides; j++) {
-        const angle = (tau * j) / sides
-        vertex
-          .copy(centers[i])
-          .addScaledVector(axis, cos(angle) * radius)
-          .addScaledVector(cross, sin(angle) * depth)
-        color.setHex(hex)
-        finish?.(vertex, color, angle, i)
-
-        this.positions.push(vertex.x, vertex.y, vertex.z)
-        this.colors.push(color.r, color.g, color.b, emission)
-
-        if (i > 0) {
-          const a = base + j
-          const b = base + ((j + 1) % sides)
-          this.indices.push(a - sides, b - sides, a, a, b - sides, b)
-        }
-      }
-    })
-  }
-
-  oval([x, y, z]: Point, [rx, ry, rz]: Point, color: number, light = 0.1, sides = 9, finish?: Finish) {
-    const rings: Ring[] = []
-    for (let i = 0; i <= 6; i++) {
-      const a = (Math.PI * i) / 6
-      rings.push([[x, y - cos(a) * ry, z], rx * sin(a), color, light, rz * sin(a)])
-    }
-    this.sweep(rings, sides, finish)
-  }
-
-  mesh(material = solid, drift?: (x: number, y: number, z: number, phase: number) => Point) {
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 4))
-    geo.setIndex(this.indices)
-    geo.computeVertexNormals()
-
-    // A sine/cosine pair moves a continuous wave down the tentacles without CPU skinning.
-    if (drift) {
-      geo.morphTargetsRelative = true
-      geo.morphAttributes.position = [0, Math.PI / 2].map((phase) => {
-        const delta: number[] = []
-        for (let i = 0; i < this.positions.length; i += 3) {
-          delta.push(...drift(this.positions[i], this.positions[i + 1], this.positions[i + 2], phase))
-        }
-        return new THREE.Float32BufferAttribute(delta, 3)
-      })
-    }
-
-    return new THREE.Mesh(geo, material)
-  }
-}
 
 function colony(seed: number) {
   const body = new Surface()
@@ -242,7 +121,7 @@ function coral(level: number) {
             ? 0xb44433
             : pigment
       const width = radius * (1 - 0.7 * t) * (0.91 + 0.22 * random())
-      path.push([center, tip ? width * 0.65 : width, color, tip ? 3.9 : 0.26 + .76 * t ** 2])
+      path.push([center, tip ? width * 0.65 : width, color, tip ? 3.9 : 0.26 + 0.76 * t ** 2])
     }
     const end = path[count][0]
     path.push([offset(end, a, 0, radius * 0.3), 0, 0xffc439, 3.9])
@@ -794,24 +673,6 @@ function jelly() {
   return [veins.mesh(), train, veil.mesh(membrane)]
 }
 
-// Templates retain the GPU resources. Each instance owns only transforms and motion.
-const templates = new Map<string, THREE.Group>()
-
-function instance(key: string, build: () => THREE.Object3D[]) {
-  let model = templates.get(key)
-  if (!model) {
-    model = new THREE.Group()
-    model.add(...build())
-    templates.set(key, model)
-  }
-
-  const root = new THREE.Group()
-  const actor = model.clone()
-  root.add(actor)
-
-  return { root, actor }
-}
-
 export function createTower(kind: Plant, level: number): Living {
   const { root, actor } = instance(kind + level, () => ({ coral, anemone, spore })[kind](level))
   const height = 1 + (level - 1) * 0.043
@@ -832,35 +693,105 @@ export function createTower(kind: Plant, level: number): Living {
   return { root, animate }
 }
 
-function wave(mesh: THREE.Object3D, phase: number) {
-  const weights = (mesh as THREE.Mesh).morphTargetInfluences!
-  weights[0] = cos(phase)
-  weights[1] = sin(phase)
+// Distance from an ivory stripe in units of its half-width.
+function marking(kind: Swimmer, x: number, y: number, z: number) {
+  if (kind === 'dart') {
+    // Three swept bars across the back, tapering down the flanks.
+    const s = z + 0.39 * y - 0.06 * sin(9 * y)
+    const distance = Math.min(Math.abs(s + 0.195), Math.abs(s - 0.03), Math.abs(s - 0.257))
+    return distance / Math.max(0.01, 0.041 + 0.057 * y)
+  }
+
+  if (kind === 'crab') {
+    // A pair of pale crescents follows the curve of the carapace.
+    if (y < 0.064 || Math.abs(z) > 0.261) {
+      return Infinity
+    }
+    return Math.abs(Math.abs(x) - 0.205 + 2.85 * (z + 0.018) ** 2) / 0.058
+  }
+
+  // Six petals radiate from the crown, leaving the bell translucent between them.
+  const angle = Math.atan2(z, x) + 0.26 * sin(y * 9)
+  return Math.abs(sin(angle * 3)) / (0.27 + 0.28 * sin(8 * y))
 }
 
-export function createEnemy(kind: Swimmer): Living {
+// One additional pigment buffer per species. All geometry data except color
+// is shared between sizes, as are materials and the moving appendages.
+const largeBodies = new Map<Swimmer, THREE.BufferGeometry>()
+
+function largeBody(kind: Swimmer, original: THREE.BufferGeometry) {
+  const cached = largeBodies.get(kind)
+  if (cached) {
+    return cached
+  }
+
+  const body = new THREE.BufferGeometry()
+  const position = original.getAttribute('position')
+  const pigment = original.getAttribute('color').clone()
+  const ivory = new THREE.Color(0xffe8b7)
+  const outline = new THREE.Color(0x38293f)
+  const color = new THREE.Color()
+
+  for (let i = 0; i < position.count; i++) {
+    const d = marking(kind, position.getX(i), position.getY(i), position.getZ(i))
+    if (d >= 1.64) {
+      continue
+    }
+    color
+      .fromBufferAttribute(pigment, i)
+      .lerp(outline, 0.84 * (1 - THREE.MathUtils.smoothstep(d, 1.16, 1.64)))
+      .lerp(ivory, 1 - THREE.MathUtils.smoothstep(d, 0.69, 1.11))
+    pigment.setXYZ(i, color.r, color.g, color.b)
+  }
+
+  body.setIndex(original.index)
+  body.setAttribute('position', position)
+  body.setAttribute('normal', original.getAttribute('normal'))
+  body.setAttribute('color', pigment)
+  largeBodies.set(kind, body)
+  return body
+}
+
+export function createEnemy(kind: Swimmer, variant: Variant = 'standard'): Living {
+  if (kind === 'puffer') {
+    return createPuffer(variant)
+  }
+  if (kind === 'eel') {
+    return createEel(variant)
+  }
+  if (kind === 'manta') {
+    return createManta(variant)
+  }
+
   const { root, actor } = instance(kind, { dart, crab, jelly }[kind])
   const appendage = actor.children[1]
+  const size = variant === 'large' ? 1.22 : 1
+
+  if (variant === 'large') {
+    const body = actor.children[kind === 'jelly' ? 2 : 0] as THREE.Mesh
+    body.geometry = largeBody(kind, body.geometry)
+    actor.scale.setScalar(size)
+  }
 
   const animate = (elapsedSeconds: number) => {
     const t = elapsedSeconds + root.id * 0.43
     if (kind === 'dart') {
-      actor.position.y = 0.54 + 0.067 * sin(t * 3.08)
+      actor.position.y = size * (0.54 + 0.067 * sin(t * 3.08))
       actor.rotation.x = 0.055 * cos(t * 3.08)
       actor.rotation.y = 0.079 * sin(t * 13)
       actor.rotation.z = 0.119 * sin(t * 4.1)
       appendage.rotation.y = 0.712 * sin(t * 13 - 1.2)
       appendage.rotation.z = 0.16 * cos(t * 13 - 1.2)
     } else if (kind === 'crab') {
-      actor.position.y = 0.38 + 0.009 * sin(t * 16)
+      actor.position.y = size * (0.38 + 0.009 * sin(t * 16))
       actor.rotation.z = 0.021 * cos(t * 8)
       actor.rotation.y = 0.026 * sin(t * 8)
       appendage.rotation.x = 0.063 * sin(t * 3.61)
       wave(actor.children[2], t * 9.31)
     } else {
       const pulse = sin(t * 3.52)
-      actor.position.y = 1.075 + 0.087 * cos(t * 3.52)
-      actor.scale.set(1 + 0.116 * pulse, 1 - 0.093 * pulse, 1 + 0.116 * pulse)
+      actor.position.y = size * (1.075 + 0.087 * cos(t * 3.52))
+      actor.scale.set(1 + 0.116 * pulse, 1 - 0.093 * pulse, 1 + 0.116 * pulse).multiplyScalar(size)
       actor.rotation.z = 0.083 * sin(t * 2.13)
       actor.rotation.x = 0.213 + 0.084 * cos(t * 3.52)
       wave(appendage, t * 3.52)

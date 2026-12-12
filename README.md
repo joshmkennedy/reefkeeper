@@ -4,7 +4,7 @@ A beautiful 3D underwater tower defense game, playable in a web browser. The pro
 
 ## Play locally
 
-Explore a large flooded temple with free placement, three living defenses, three enemy types and five waves. It runs in a WebGL 2 browser. Use Node.js 24 and npm.
+Explore a large flooded temple with free placement, three living defenses and five waves. Each of the six enemy species has a standard and a larger, slower form. It runs in a WebGL 2 browser. Use Node.js 24 and npm.
 
 ```sh
 npm ci
@@ -13,6 +13,9 @@ npm run dev
 
 Open the local URL printed by Vite. Drag a defense card onto the seabed, or select the card and then click to plant. Read its info button for damage, attack interval, range and special effects. Orange dots show how much of the route a defense can reach. Start the wave when ready. Select a planted organism to upgrade or sell it, or change which enemy a coral or spore pod targets. Each surviving wave before the last offers a choice of three blessings. Refreshing starts a fresh run.
 
+- **Placement** — An orange ring at the base means enemies swim over that spot and damage the defense once per crossing. Surviving defenses recover between waves. Eels briefly stun defenses they cross, marked by a yellow pause symbol.
+- **Counters** — Open Counters below the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby towers more time to fire.
+- **Speed boosts** — Puffers resist area damage until they dash. Mantas speed up nearby swimmers. Blue chevrons mark a window when blasts and pulses deal 40% extra damage, even to puffers.
 - **Mouse or touch** — Drag to pan, right-drag to orbit, and scroll or pinch to zoom. Click or drag on the minimap to travel. Click seed health to find the seed.
 - **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use 1–3 for defenses, Space to start or pause, and Esc to cancel.
 - **Explore** — Pause and choose Explore reef to look around without the combat controls. This option is also available after a win.

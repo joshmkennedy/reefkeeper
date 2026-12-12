@@ -1,4 +1,5 @@
 import { water } from './water.ts'
+import { frameClock } from './frameClock.ts'
 import './style.css'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
@@ -77,7 +78,9 @@ function attackNote(kind: Kind) {
   tone.stop(start + 0.18)
 }
 
+const frames = frameClock()
 function resize() {
+  frames.reset()
   renderer.setPixelRatio(Math.min(1.5, devicePixelRatio, Math.sqrt(2500000 / (innerWidth * innerHeight))))
   renderer.setSize(innerWidth, innerHeight)
   nav.resize()
@@ -141,8 +144,8 @@ function action(id: string) {
     if (id === 'pause' || (id === 'start' && game.phase === 'wave')) {
       modal = 'pause'
       deselect()
-    } else if (id === 'help') {
-      modal = 'help'
+    } else if (id === 'help' || id === 'scout') {
+      modal = id
       deselect()
     } else if (id === 'reset' || id === 'fit') {
       nav.reset(id === 'fit')
@@ -301,6 +304,7 @@ canvas.addEventListener('pointerup', (e) => {
 hud.dialog.addEventListener('cancel', (e) => {
   e.preventDefault()
   modal = ''
+  redraw()
 })
 document.addEventListener('keydown', (e) => {
   if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
@@ -331,24 +335,53 @@ document.addEventListener('keydown', (e) => {
   }
 })
 document.addEventListener('visibilitychange', () => {
+  frames.reset()
   if (document.hidden && game.phase === 'wave' && !modal) {
     modal = 'pause'
+    redraw()
   }
 })
-let prev = performance.now(),
-  time = 0,
-  lastNote = 0
+
+let time = 0
+let lastNote = 0
+let interactiveUntil = 0
+function wakeCamera() {
+  interactiveUntil = performance.now() + 300
+}
+window.addEventListener('wheel', wakeCamera, { passive: true })
+window.addEventListener('keydown', wakeCamera)
+window.addEventListener('pointermove', (event) => {
+  if (event.buttons || kind) {
+    wakeCamera()
+  }
+})
+
 renderer.setAnimationLoop((ms) => {
-  const dt = T.MathUtils.clamp((ms - prev) / 1000, 0, 0.1)
-  prev = ms
+  if (document.hidden) {
+    return
+  }
+
+  const active = (!modal && game.phase === 'wave') || ms < interactiveUntil
+  const dt = frames.tick(ms, hud.dialog.open ? 'still' : active ? 'active' : 'ambient')
+  if (dt === undefined) {
+    return
+  }
+
   if (!modal || modal === 'explore') {
     time += dt
   }
   if (!modal) {
     const phase = game.phase
     const health = game.health
+    const towerCount = game.towers.length
     const previousShot = game.shots.at(-1)
     game.update(dt * speed)
+    if (game.towers.length < towerCount) {
+      if (selected >= 0 && !game.towers.some((tower) => tower.id === selected)) {
+        deselect()
+      }
+      hud.message('Defense destroyed on the route')
+    }
     const fired = game.shots.at(-1)
     if (fired && fired !== previousShot && time - lastNote > 0.15) {
       attackNote(fired.kind)
@@ -379,10 +412,15 @@ renderer.setAnimationLoop((ms) => {
     game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.towers.length * 0.06),
   )
   const point = kind && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
-  const covers = actors(game, time, selected, kind, point)
+  const { covers, exposed } = actors(game, time, selected, kind, point)
   if (point && cursor && kind) {
     const error = game.placementError(point, kind)
-    hud.placement(cursor.x, cursor.y, error ?? (covers ? '' : 'Route out of range'), !!error)
+    const warning = exposed
+      ? 'On route · Enemies will damage this defense'
+      : covers
+        ? ''
+        : 'Route out of range'
+    hud.placement(cursor.x, cursor.y, error ?? warning, !!error)
   } else {
     hud.placement(0, 0, '', false)
   }

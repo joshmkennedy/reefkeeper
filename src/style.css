@@ -213,10 +213,18 @@ h1 {
   background: var(--gradient);
 }
 #incoming {
+  margin: auto;
   gap: 11px;
   min-height: 23px;
   color: #d5e8eb;
   filter: drop-shadow(0 1px 4px #001323);
+}
+#incoming .guide {
+  color: #97ebe2;
+}
+#incoming svg {
+  width: 15px;
+  height: 15px;
 }
 #incoming span {
   gap: 3px;
@@ -225,6 +233,12 @@ h1 {
 #incoming img {
   width: 34px;
   margin: -5px 0;
+}
+#incoming.compact b {
+  display: none;
+}
+#incoming.compact {
+  gap: 6px;
 }
 .utilities,
 #chart,
@@ -344,6 +358,9 @@ h1 {
 #drop.error {
   color: #ffb08b;
   border: 1px solid #ef652b;
+}
+#drop:not(.error) {
+  color: #ffc38a;
 }
 #choices {
   gap: 9px;
@@ -465,6 +482,28 @@ kbd {
   right: 5px;
   top: 5px;
 }
+.matchup,
+.matchup span {
+  display: flex;
+  align-items: center;
+}
+.matchup {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ecf7f8;
+}
+.matchup strong {
+  color: #8aebd9;
+}
+#intel .matchup {
+  margin-bottom: 16px;
+}
+#intel .matchup img {
+  width: 28px;
+  margin-right: 3px;
+}
 #inspect {
   padding: 15px;
   gap: 18px;
@@ -513,6 +552,17 @@ dialog button {
 #inspect .tool {
   width: 26px;
 }
+.condition {
+  margin-top: 3px;
+  color: #ffb175;
+  font: 500 11px var(--mono);
+}
+.condition span {
+  color: #90eed3;
+}
+.condition em {
+  font-style: normal;
+}
 dl {
   margin: 0;
   justify-content: space-between;
@@ -548,6 +598,123 @@ dd {
 }
 .hp.slow i {
   background: #dfa0ff;
+}
+.hp.large {
+  width: 38px;
+  margin-left: -4px;
+  border-inline: 2px solid #ffe8b7;
+}
+.hp.tower {
+  width: 44px;
+  height: 6px;
+  margin-left: -22px;
+  border-radius: 2px;
+}
+.hp.tower i {
+  height: 4px;
+  background: #7fe4c5;
+  transition: width 160ms ease-out;
+}
+.hp.tower.critical i {
+  background: #ff974c;
+}
+.hp.disabled,
+.hp.boosted {
+  overflow: visible;
+}
+.hp.disabled::after,
+.hp.boosted::after {
+  position: absolute;
+  left: calc(100% + 3px);
+  top: 50%;
+  transform: translateY(-50%);
+  font:
+    700 14px/1 'Manrope Variable',
+    sans-serif;
+  text-shadow: 0 1px 3px #00101a;
+}
+.hp.disabled::after {
+  content: 'Ⅱ';
+  color: #ffe77c;
+}
+.hp.boosted::after {
+  content: '»';
+  color: #7df6ff;
+}
+dialog[open]:has(.roster) {
+  display: flex;
+  flex-direction: column;
+  max-height: 94dvh;
+  padding: clamp(14px, 2.5vh, 25px);
+}
+dialog:has(.roster) > img {
+  position: absolute;
+  right: 20px;
+  width: 38px;
+}
+dialog:has(.roster) h1 {
+  margin: 4px 0 8px;
+}
+.roster {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #467681 transparent;
+}
+.roster:focus-visible {
+  outline: 1px solid var(--line);
+  outline-offset: 2px;
+}
+.roster .boost {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.boost strong {
+  color: #79cfff;
+  margin-right: 4px;
+}
+.scout {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font: 500 clamp(11px, 3vw, 14px) var(--mono);
+}
+.scout th {
+  font:
+    650 0.95em 'Manrope Variable',
+    sans-serif;
+}
+.scout thead {
+  position: sticky;
+  top: 0;
+  background: #102e3a;
+  color: #9ec4cf;
+}
+.scout th:first-child {
+  text-align: left;
+}
+.scout tbody,
+.scout thead {
+  border-bottom: 1px solid var(--line);
+}
+.scout th,
+.scout td {
+  padding: 3px 0;
+}
+.scout .trait td {
+  text-align: left;
+  font:
+    500 12px/1.45 'Manrope Variable',
+    sans-serif;
+  color: #b6d2dc;
+  padding-bottom: 8px;
+}
+.scout + p {
+  font-size: 12px;
+}
+.scout img {
+  width: 25px;
+  margin-right: 5px;
+  vertical-align: middle;
 }
 dialog {
   background: linear-gradient(155deg, #123442, #06171e 70%);
@@ -750,6 +917,18 @@ dialog button {
   }
 }
 @media (max-width: 840px) {
+  #incoming img {
+    width: 25px;
+  }
+  #incoming:has(> span:nth-child(4)) b {
+    display: none;
+  }
+  #incoming.compact {
+    gap: 4px;
+  }
+  #incoming.compact img {
+    width: clamp(18px, 6vw, 25px);
+  }
   #chart {
     top: 82px;
     bottom: auto;
@@ -809,9 +988,6 @@ dialog button {
   #incoming {
     gap: 7px;
   }
-  #incoming img {
-    width: 25px;
-  }
   #chart {
     top: auto;
     bottom: calc(var(--gap) + 150px);
@@ -870,7 +1046,7 @@ dialog button {
     font-size: 11px;
   }
   #intel {
-    bottom: calc(100% + 90px);
+    bottom: calc(100% + 110px);
     max-width: 100%;
   }
   #inspect {
@@ -892,7 +1068,7 @@ dialog button {
     --gap: 8px;
   }
   #chart {
-    bottom: 82px;
+    bottom: 98px;
     top: auto;
   }
   #map {
@@ -901,6 +1077,9 @@ dialog button {
   #deck {
     left: var(--gap);
     transform: none;
+  }
+  #intel {
+    left: max(50vw, 345px);
   }
   .card {
     height: 67px;
@@ -921,8 +1100,9 @@ dialog button {
   #inspect {
     min-width: 0;
     max-width: none;
-    width: 480px;
+    width: min(540px, 100vw - 185px);
     flex-wrap: nowrap;
+    padding: 7px;
     gap: 8px;
   }
   #inspect .tool {
@@ -930,6 +1110,13 @@ dialog button {
   }
   .actions button {
     padding: 5px;
+  }
+  #inspect .actions {
+    flex-direction: column;
+    gap: 4px;
+  }
+  #inspect .actions button {
+    height: 29px;
   }
   .targets button {
     padding: 3px 5px;
@@ -946,6 +1133,21 @@ dialog button {
 .primary.running:focus-visible {
   color: white;
   background: #28505c;
+}
+@media (max-height: 520px) {
+  #intel {
+    padding: 12px;
+    max-height: calc(100dvh - 145px);
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  #intel p {
+    font-size: 13px;
+    margin: 8px 0;
+  }
+  #intel .matchup {
+    margin-bottom: 8px;
+  }
 }
 @media (max-width: 640px) and (max-height: 500px) {
   #deck {
@@ -977,5 +1179,6 @@ dialog button {
   }
   #intel {
     bottom: 115px;
+    max-height: calc(100dvh - 185px);
   }
 }

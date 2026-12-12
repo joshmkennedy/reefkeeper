@@ -1,8 +1,26 @@
 import * as T from 'three'
 import { createEnemy, createTower, type Living } from './creatures.ts'
-import type { Game, Kind, Shot, EnemyKind } from './game.ts'
+import {
+  contactRadius,
+  onRoute,
+  speedBoosted,
+  surgeDuration,
+  type Game,
+  type Kind,
+  type Shot,
+  type Enemy,
+} from './game.ts'
 import { seed, route, type Point } from './layout.ts'
 import { shadow } from './world.ts'
+
+const views = {
+  dart: { y: 0.59, zoom: 1.33, yaw: 1.03, bar: 1.22 },
+  crab: { y: 0.37, zoom: 1.33, yaw: 1.03, bar: 0.94 },
+  jelly: { y: 0.9, zoom: 1.28, yaw: 1.03, bar: 1.87 },
+  puffer: { y: 0.75, zoom: 1.32, yaw: 0.88, bar: 1.58 },
+  eel: { y: 0.63, zoom: 0.97, yaw: 0.84, bar: 1.12 },
+  manta: { y: 0.8, zoom: 0.87, yaw: 0.53, bar: 1.57 },
+}
 
 export function portraits(renderer: T.WebGLRenderer) {
   const stage = new T.Scene()
@@ -13,19 +31,36 @@ export function portraits(renderer: T.WebGLRenderer) {
   renderer.setSize(192, 192, false)
   renderer.setClearColor(0, 0)
   const photos: Record<string, string> = {}
-  for (const kind of ['coral', 'anemone', 'spore', 'dart', 'crab', 'jelly'] as const) {
+  for (const kind of [
+    'coral',
+    'anemone',
+    'spore',
+    'dart',
+    'crab',
+    'jelly',
+    'puffer',
+    'eel',
+    'manta',
+  ] as const) {
     const plant = kind === 'coral' || kind === 'anemone' || kind === 'spore'
-    const { root } = plant ? createTower(kind, 1) : createEnemy(kind)
-    root.rotation.y = plant ? 0.3 : 1.03
-    stage.add(root)
-    const y = plant ? 0.91 : kind === 'jelly' ? 0.9 : kind === 'crab' ? 0.37 : 0.59
-    cam.position.set(0, 2.1 + y, 5)
-    cam.lookAt(0, y, 0)
-    cam.zoom = plant ? 0.97 : 1.33
-    cam.updateProjectionMatrix()
-    renderer.render(stage, cam)
-    photos[kind] = renderer.domElement.toDataURL()
-    stage.remove(root)
+    const view = plant ? { y: 0.91, zoom: 0.97, yaw: 0.3 } : views[kind]
+    for (const variant of ['standard', 'large'] as const) {
+      if (plant && variant === 'large') {
+        continue
+      }
+      const { root } = plant ? createTower(kind, 1) : createEnemy(kind, variant)
+      const size = variant === 'large' ? 1.22 : 1
+      const y = view.y * size
+      cam.position.set(0, y + (kind === 'manta' ? 5 : 2.1), kind === 'manta' ? 3.5 : 5)
+      cam.lookAt(0, y, 0)
+      cam.zoom = view.zoom / size
+      cam.updateProjectionMatrix()
+      root.rotation.y = view.yaw
+      stage.add(root)
+      renderer.render(stage, cam)
+      photos[variant === 'large' ? kind + '-large' : kind] = renderer.domElement.toDataURL()
+      stage.remove(root)
+    }
   }
   return photos
 }
@@ -101,21 +136,26 @@ function tracer(s: Shot, game: Game) {
   }
 }
 
-function swimmer(kind: EnemyKind) {
-  const actor = createEnemy(kind)
-  const shade = shadow(1.52, 1.52)
-  shade.position.y = 0.12
+function healthBar(className: string) {
   const bar = document.createElement('div')
-  bar.className = 'hp'
+  bar.className = className
   bar.innerHTML = '<i></i>'
   document.querySelector('#bars')!.append(bar)
+  return bar
+}
+
+function swimmer(enemy: Enemy) {
+  const actor = createEnemy(enemy.kind, enemy.variant)
+  const shade = shadow(1.52, 1.52)
+  shade.position.y = 0.12
+  const bar = healthBar(enemy.variant === 'large' ? 'hp large' : 'hp')
   actor.root.add(shade)
-  return { ...actor, bar, shade }
+  return { ...actor, bar, shade, lastTime: 0 }
 }
 
 export function cast(scene: T.Scene, camera: T.Camera) {
   const bursts = pearlBursts(scene)
-  const plants = new Map<number, Living & { key: string; born: number }>()
+  const plants = new Map<number, Living & { key: string; born: number; bar: HTMLElement }>()
   const enemies = new Map<number, ReturnType<typeof swimmer>>()
   const shots = new Map<number, ReturnType<typeof tracer>>()
   const range = new T.Group()
@@ -150,7 +190,8 @@ export function cast(scene: T.Scene, camera: T.Camera) {
   markers.frustumCulled = false
   scene.add(markers)
 
-  const footprint = new T.Mesh(circle, rim.material)
+  const footprint = new T.Mesh(circle, rim.material.clone())
+  footprint.scale.setScalar(contactRadius)
   scene.add(footprint)
   const previews = new Map<Kind, Living>()
   const baseShadow = shadow(2.7, 2.3)
@@ -159,6 +200,7 @@ export function cast(scene: T.Scene, camera: T.Camera) {
     const tower = game.towers.find((t) => t.id === selected)
     const preview = tower?.kind ?? kind
     const location = tower ?? point
+    const exposed = !!location && onRoute(location)
     range.visible = footprint.visible = !!location && !!preview
     for (const ghost of previews.values()) {
       ghost.root.visible = false
@@ -168,6 +210,7 @@ export function cast(scene: T.Scene, camera: T.Camera) {
     if (location && preview) {
       const invalid = !!kind && game.placementError(location, kind)
       rim.material.color.set(invalid ? 0xff5634 : 0xa3f9ed)
+      footprint.material.color.set(exposed && !invalid ? 0xff9e45 : rim.material.color)
       fill.material.color.set(invalid ? 0xff4530 : 0x51dbd2)
       range.scale.setScalar(game.range(preview, tower?.level ?? 1))
       range.position.set(location.x, 0.078, location.z)
@@ -200,13 +243,19 @@ export function cast(scene: T.Scene, camera: T.Camera) {
       const found = game.towers.find((t) => t.id === id)
       if (!found || found.kind + found.level !== plant.key) {
         scene.remove(plant.root)
+        plant.bar.remove()
         plants.delete(id)
       }
     }
     for (const t of game.towers) {
       let actor = plants.get(t.id)
       if (!actor) {
-        actor = { ...createTower(t.kind, t.level), key: t.kind + t.level, born: time }
+        actor = {
+          ...createTower(t.kind, t.level),
+          key: t.kind + t.level,
+          born: time,
+          bar: healthBar('hp tower'),
+        }
         actor.root.position.set(t.x, 0, t.z)
         actor.root.add(baseShadow.clone())
         scene.add(actor.root)
@@ -215,6 +264,14 @@ export function cast(scene: T.Scene, camera: T.Camera) {
       const f = Math.min(1, (time - actor.born) * 2.8)
       actor.root.scale.setScalar(0.06 + 0.94 * (1 - (1 - f) ** 3) + Math.sin(f * Math.PI) * 0.13)
       actor.animate(time)
+      actor.bar.hidden = t.hp === t.maxHp
+      if (!actor.bar.hidden) {
+        const base = project(t, 0, camera)
+        actor.bar.style.transform = `translate(${Math.round(base.x)}px,${Math.round(base.y + 10)}px)`
+        actor.bar.classList.toggle('critical', t.hp <= t.maxHp * 0.3)
+        actor.bar.classList.toggle('disabled', game.disabled(t))
+        actor.bar.firstElementChild!.setAttribute('style', 'width:' + (100 * t.hp) / t.maxHp + '%')
+      }
     }
 
     for (const [id, actor] of enemies) {
@@ -235,7 +292,7 @@ export function cast(scene: T.Scene, camera: T.Camera) {
     for (const e of game.enemies) {
       let actor = enemies.get(e.id)
       if (!actor) {
-        actor = swimmer(e.kind)
+        actor = swimmer(e)
         scene.add(actor.root)
         enemies.set(e.id, actor)
       }
@@ -244,14 +301,19 @@ export function cast(scene: T.Scene, camera: T.Camera) {
         const d = Math.hypot(tower.x - e.x, tower.z - e.z)
         rise = Math.max(rise, 1.8 * (1 - T.MathUtils.smoothstep(d, 0.5, 2.1)))
       }
+      // Ease back down if the plant below this swimmer was just destroyed.
+      rise = Math.max(rise, actor.root.position.y - (time - actor.lastTime) * 6)
+      actor.lastTime = time
       actor.root.position.set(e.x, rise, e.z)
       actor.shade.position.y = 0.09 - rise
       actor.root.rotation.y = e.heading
-      actor.animate(time)
-      const screen = project(e, rise + { crab: 0.94, dart: 1.22, jelly: 1.87 }[e.kind], camera)
+      actor.animate(time, e.surge > surgeDuration)
+      const height = views[e.kind].bar * (e.variant === 'large' ? 1.22 : 1)
+      const screen = project(e, rise + height, camera)
       actor.bar.style.transform =
         'translate(' + Math.round(screen.x - 15) + 'px,' + Math.round(screen.y - 5) + 'px)'
       actor.bar.classList.toggle('slow', e.slow > 0)
+      actor.bar.classList.toggle('boosted', speedBoosted(e))
       actor.bar.firstElementChild!.setAttribute('style', 'width:' + (100 * e.hp) / e.maxHp + '%')
     }
     for (const [id, shot] of shots) {
@@ -270,7 +332,7 @@ export function cast(scene: T.Scene, camera: T.Camera) {
       }
       shot.update(s.age)
     }
-    return count > 0
+    return { covers: count > 0, exposed }
   }
 }
 

@@ -716,6 +716,14 @@ export function createGarden(scene: THREE.Scene) {
   const minerals = limestone()
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
   material.onBeforeCompile = (shader) => {
+    // Thin branches can cover a multisample without covering the pixel center.
+    // Interpolate inside the triangle so tint and emission cannot extrapolate
+    // into a one-frame HDR spike as the camera or foliage moves.
+    const reefVaryings = `
+      centroid varying vec4 vColor;
+      centroid varying float glow;
+      centroid varying vec3 reefPosition;
+    `
     shader.uniforms.reefTime = time
     shader.uniforms.reefGrowth = growth
     shader.uniforms.minerals = { value: minerals }
@@ -725,10 +733,8 @@ export function createGarden(scene: THREE.Scene) {
       uniform float reefGrowth;
       attribute vec2 current;
       attribute vec4 colony;
-      varying float glow;
-      varying vec3 reefPosition;
     ` +
-      shader.vertexShader.replace(
+      shader.vertexShader.replace('#include <color_pars_vertex>', reefVaryings).replace(
         '#include <begin_vertex>',
         `
       float age = smoothstep(colony.w, colony.w + 0.20, reefGrowth);
@@ -741,12 +747,11 @@ export function createGarden(scene: THREE.Scene) {
       )
     shader.fragmentShader =
       `
-      varying float glow;
-      varying vec3 reefPosition;
       uniform sampler2D minerals;
       uniform float reefTime;
     ` +
       shader.fragmentShader
+        .replace('#include <color_pars_fragment>', reefVaryings)
         .replace(
           '#include <color_fragment>',
           `

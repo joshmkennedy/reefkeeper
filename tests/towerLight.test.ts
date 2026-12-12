@@ -4,7 +4,17 @@ import type { Tower } from '../src/game.ts'
 import { towerLight } from '../src/towerLight.ts'
 import { bounds } from '../src/layout.ts'
 
-const coral: Tower = { id: 1, kind: 'coral', level: 1, target: 'first', x: -4, z: 3 }
+const coral: Tower = {
+  id: 1,
+  kind: 'coral',
+  level: 1,
+  target: 'first',
+  hp: 100,
+  maxHp: 100,
+  disabledUntil: 0,
+  x: -4,
+  z: 3,
+}
 
 function sample(light: ReturnType<typeof towerLight>, x: number, z: number) {
   const { data, width, height } = light.texture.image

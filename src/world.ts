@@ -193,8 +193,13 @@ function atmosphere(scene: T.Scene) {
         p.y = mod(p.y + elapsed * (.05 + .08 * fract(p.x)), 8.);
         p.x += sin(p.y + elapsed*.37 + p.z)*.35;
         vec4 mv = modelViewMatrix * vec4(p,1.);
-        light = (.29+.10*sin(p.z+p.x+elapsed*.74)) * sin(p.y*.3927);
-        gl_PointSize = (29. + fract(position.z)*67.) / -mv.z;
+        // A mote drifting through the camera used to grow to hundreds of pixels
+        // before clipping out of view. Fade it well before the near plane.
+        float depth = max(.1, -mv.z);
+        float size = (29. + fract(position.z)*67.) / depth;
+        gl_PointSize = clamp(size, 2., 8.);
+        float visibility = smoothstep(2., 7., depth) * smoothstep(.45, 2.5, size);
+        light = (.23+.08*sin(p.z+p.x+elapsed*.74)) * sin(p.y*.3927) * visibility;
         gl_Position = projectionMatrix * mv;
       }`,
       fragmentShader: `varying float light;

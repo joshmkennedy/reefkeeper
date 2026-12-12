@@ -82,6 +82,14 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
       }
       void main(){
         vec3 c=texture2D(source,vUv).rgb;
+        // Limit isolated bright pixels on moving silhouettes. A continuous
+        // luminous edge still has a bright neighbor and retains its color.
+        if(max(c.r,max(c.g,c.b))>.05){
+          vec2 d=1./vec2(textureSize(source,0));
+          vec3 horizontal=max(texture2D(source,vUv+vec2(d.x,0.)).rgb,texture2D(source,vUv-vec2(d.x,0.)).rgb);
+          vec3 vertical=max(texture2D(source,vUv+vec2(0.,d.y)).rgb,texture2D(source,vUv-vec2(0.,d.y)).rgb);
+          c=min(c,max(horizontal,vertical)+.04);
+        }
         vec3 bloom=.14*texture2D(blur0,vUv).rgb+.23*texture2D(blur1,vUv).rgb+
           .34*texture2D(blur2,vUv).rgb+.47*texture2D(blur3,vUv).rgb+.62*texture2D(blur4,vUv).rgb;
         c+=bloom*${hdr ? '.36' : '.6'};
