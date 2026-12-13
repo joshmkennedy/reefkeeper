@@ -17,7 +17,7 @@ import {
   type Tower,
 } from './game.ts'
 import { enemyForm } from './enemies/progression.ts'
-import { level, levels } from './layout.ts'
+import { level } from './layout.ts'
 import { blessing, bonus, medallion, trophies } from './blessings.ts'
 import crest from './menu/crest.svg'
 import { chart } from './menu/atlas.ts'
@@ -609,7 +609,6 @@ export function initHud(photos: Record<string, string>, map = level) {
         <button data-action="restart">${menuIcon('restart')} Restart run</button>`
     } else {
       const won = view === 'won'
-      const next = won && levels[levels.indexOf(game.map) + 1]
       const recap = `<div class="run-summary">
         <span><b>${icon('current')}${game.wave} / ${waveCount}</b>${won ? 'Waves cleared' : 'Wave reached'}</span>
         <span><b>${icon('seed')}${game.health} / ${game.maxHealth}</b>Seed health</span>
@@ -618,10 +617,10 @@ export function initHud(photos: Record<string, string>, map = level) {
       body = won
         ? recap + `<div class="trophies">${trophies(game.blessings, 'final-')}</div>`
         : recap + '<p>Try pairing a Tide Anemone with an Arc Coral near a bend to slow the next wave.</p>'
-      if (next) {
-        body += `<button class="primary" data-action="next">Next · ${next.name}</button>`
+      if (won) {
+        body += '<button class="primary" data-action="next">Reef map</button>'
       }
-      body += `<button class="${next ? '' : 'primary'}" data-action="restart">${menuIcon('restart')} Play again</button>`
+      body += `<button class="${won ? '' : 'primary'}" data-action="restart">${menuIcon('restart')} Play again</button>`
       if (won) {
         body += `<button data-action="explore">${icon('chart')} Explore reef</button>`
       }

@@ -1,3 +1,4 @@
+import { createCampaign } from './campaign.ts'
 import { seeded32 } from './random.ts'
 
 export type Point = { x: number; z: number }
@@ -556,8 +557,9 @@ export const levels: Level[] = [
   ),
 ]
 
+export const campaign = createCampaign(levels)
 const selected = new URLSearchParams(globalThis.location?.search).get('level')
-export const level = levels.find((candidate) => candidate.id === selected) ?? levels[0]
+export const level = campaign.destination(selected) ?? levels[0]
 export const { bounds, seed, reefs } = level
 export const entry = level.entries[0]
 export const route = level.routes[0]

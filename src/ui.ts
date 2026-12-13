@@ -32,7 +32,6 @@ const menuIcons = {
   settings: '<path d="m12 1 2 3 4-1 1 4 3 2-2 3 2 3-3 2-1 4-4-1-2 3-2-3-4 1-1-4-3-2 2-3-2-3 3-2 1-4 4 1Z"/><path fill="currentColor" d="m12 7 3 5-3 5-3-5z"/>',
   restart: '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',
   back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
-  levels: '<path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15M15 6v15"/>',
 }
 
 function svg(path: string, width: number) {

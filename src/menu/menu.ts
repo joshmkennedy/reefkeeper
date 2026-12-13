@@ -1,8 +1,8 @@
 import crest from './crest.svg'
 import './menu.css'
-import { level, levels, type Level } from '../layout.ts'
+import { campaign, level, type Level } from '../layout.ts'
 import { howToPlay, icon as symbol, menuIcon as icon } from '../ui.ts'
-import { levelPicker, selectLevel } from './atlas.ts'
+import { reefMap, selectLevel } from './atlas.ts'
 import { enabled, remember } from './preferences.ts'
 import './atlas.css'
 
@@ -28,7 +28,6 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       <div class="title-options">
         <button class="primary" data-menu="play" autofocus>${icon('play')}<span></span></button>
         <button data-menu="new">${icon('restart')}New run</button>
-        <button data-menu="levels">${icon('levels')}Choose level</button>
         <button data-menu="guide">${icon('guide')}How to play</button>
         <button data-menu="settings">${icon('settings')}Settings</button>
       </div>
@@ -45,7 +44,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   const play = options.querySelector('button')!
   const newRun = options.querySelector<HTMLButtonElement>('[data-menu="new"]')!
   let opener = play
-  let canResume = false
+  let resumeWave: number | undefined
   let sound = true
   let drift = enabled('drift') && !matchMedia('(prefers-reduced-motion: reduce)').matches
   let markers = enabled('markers')
@@ -53,10 +52,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
 
   function show(soundEnabled: boolean, wave?: number) {
     sound = soundEnabled
-    canResume = wave !== undefined
-    newRun.hidden = !canResume
-    play.querySelector('span')!.innerHTML = `${canResume ? 'Resume' : 'Play'}<small>${level.name}</small>`
-    play.title = canResume ? `Resume wave ${wave}` : ''
+    resumeWave = wave
+    newRun.hidden = wave === undefined
+    selected = wave === undefined ? campaign.current : level
+    play.querySelector('span')!.innerHTML =
+      `Continue<small>${selected.name}${wave === undefined ? '' : ' · Wave ' + wave}</small>`
+    content.replaceChildren()
 
     dialog.setAttribute('aria-labelledby', 'game-title')
     options.hidden = false
@@ -66,20 +67,21 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   }
 
   function back() {
-    if (content.querySelector('[data-menu="confirm"]') && opener.dataset.menu === 'levels') {
-      chooseLevel(opener)
+    if (content.querySelector('[data-menu="confirm"]') && opener === play) {
+      showMap()
       return
     }
+    content.replaceChildren()
     panel.hidden = true
     options.hidden = false
     dialog.setAttribute('aria-labelledby', 'game-title')
     opener.focus()
   }
 
-  function chooseLevel(button: HTMLButtonElement) {
-    open(button, levelPicker())
-    selectLevel(panel, selected)
-    panel.querySelector<HTMLButtonElement>('[data-level][aria-pressed="true"]')!.focus()
+  function showMap() {
+    open(play, reefMap(campaign.takeReveal()))
+    selectLevel(panel, selected, resumeWave)
+    panel.querySelector<HTMLButtonElement>('[data-menu="launch"]')!.focus({ preventScroll: true })
   }
 
   function open(button: HTMLButtonElement, html: string) {
@@ -104,15 +106,18 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     }
 
     if (id === 'play') {
-      dialog.close()
-      actions.enter(canResume ? 'resume' : 'restart')
-    } else if (id === 'levels') {
-      selected = level
-      chooseLevel(button)
+      selected = resumeWave === undefined ? campaign.current : level
+      showMap()
     } else if (id === 'level') {
-      selected = levels.find((map) => map.id === button.dataset.level)!
-      selectLevel(panel, selected)
-    } else if (id === 'confirm' || (id === 'launch' && !canResume)) {
+      const map = campaign.destination(button.dataset.level ?? null)
+      if (map) {
+        selected = map
+        selectLevel(panel, selected, resumeWave)
+      }
+    } else if (id === 'launch' && resumeWave !== undefined && selected === level) {
+      dialog.close()
+      actions.enter('resume')
+    } else if (id === 'confirm' || (id === 'launch' && resumeWave === undefined)) {
       if (selected === level) {
         dialog.close()
       }
@@ -135,9 +140,9 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       open(
         button,
         `<h2>Settings</h2>
-        <button data-menu="sound" aria-pressed="${sound}">${symbol("sound")}<span>Sound effects</span></button>
+        <button data-menu="sound" aria-pressed="${sound}">${symbol('sound')}<span>Sound effects</span></button>
         <button data-menu="markers" aria-pressed="${markers}">${symbol('reset')}<span>Enemy markers</span></button>
-        <button data-menu="drift" aria-pressed="${drift}">${symbol("fit")}<span>Menu camera drift</span></button>`,
+        <button data-menu="drift" aria-pressed="${drift}">${symbol('fit')}<span>Menu camera drift</span></button>`,
       )
     } else if (id === 'sound') {
       sound = actions.toggleSound()
@@ -170,14 +175,22 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       return
     }
     const horizontal =
-      !panel.hidden && content.querySelector('.atlas') && ['ArrowLeft', 'ArrowRight'].includes(event.key)
+      !panel.hidden && content.querySelector('.campaign') && ['ArrowLeft', 'ArrowRight'].includes(event.key)
     if (!horizontal && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return
     }
     event.preventDefault()
     const group = panel.hidden ? options : panel
-    const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button:not([hidden])'))
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    const buttons = Array.from(
+      group.querySelectorAll<HTMLButtonElement>(
+        horizontal ? '[data-level]:enabled' : 'button:enabled:not([hidden])',
+      ),
+    )
+    const active = document.activeElement as HTMLButtonElement
+    const index =
+      horizontal && !active.dataset.level
+        ? buttons.findIndex((button) => button.dataset.level === selected.id)
+        : buttons.indexOf(active)
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
     const next = buttons[(index + step + buttons.length) % buttons.length]
     next.focus()
@@ -188,6 +201,10 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
 
   return {
     show,
+    showMap,
+    get onMap() {
+      return !panel.hidden && !!content.querySelector('.campaign')
+    },
     get markers() {
       return markers
     },

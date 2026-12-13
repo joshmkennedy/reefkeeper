@@ -1,304 +1,238 @@
-#title-menu:has(.title-panel:not([hidden]) .atlas) {
-  background: linear-gradient(105deg, #010910bc, #010f1880 70%, #00152288);
-}
-
-.title-content:has(.title-panel:not([hidden]) .atlas) {
+#title-menu .title-content:has(.campaign) {
   width: 100%;
-  padding: max(20px, env(safe-area-inset-top)) 5vw max(20px, env(safe-area-inset-bottom));
+  padding: 0;
 }
-
-.title-panel:has(.atlas) {
+#title-menu .title-panel:has(.campaign) {
   position: relative;
-  width: min(100%, 1080px);
-  padding: clamp(20px, 3.5vh, 42px);
+  width: 100%;
+  height: 100dvh;
+  padding: 0;
+  border: none;
+  background: #021327;
+  overflow: hidden;
+  animation: none;
+  --edge: clamp(42px, 6vw, 128px);
+  --top: clamp(48px, 8vh, 90px);
 }
-.title-panel:has(.atlas) h2 {
-  font-size: clamp(28px, min(5vh, 6.3vw), 54px);
-  margin-bottom: clamp(15px, 3vh, 34px);
-}
-
-#title-menu .title-panel:has(.atlas) [data-menu='back'] {
+.campaign, .campaign::after {
   position: absolute;
-  right: 24px;
-  top: 24px;
-  margin: 0;
-  min-height: 44px;
-  width: auto;
-  font-size: 17px;
-  padding: 5px;
+  inset: 0;
 }
-
-.atlas {
-  display: grid;
-  grid-template-columns: 36% minmax(0, 1fr);
-  gap: clamp(12px, 3vw, 44px);
-}
-.destinations {
-  display: grid;
-  grid-template-rows: repeat(5, 1fr);
-  gap: 5px;
-}
-#title-menu .destinations button {
-  display: grid;
-  grid-template-columns: 22px minmax(40px, 23%) auto;
-  min-height: 55px;
-  justify-content: stretch;
-  gap: clamp(6px, 1vw, 18px);
-  border-left: 3px solid transparent;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  font-size: clamp(15px, 1.42vw, 21px);
-  letter-spacing: 0.012em;
-  padding: 6px clamp(8px, 1.2vw, 20px);
-}
-#title-menu .destinations button[aria-pressed='true'] {
-  background: linear-gradient(100deg, color-mix(in srgb, var(--reef) 25%, transparent), transparent);
-  border-left-color: var(--reef);
-  color: white;
-}
-.destinations button span:first-child {
-  font: 500 13px var(--mono);
-  color: #99b7bf;
-}
-#title-menu .destinations button[aria-pressed='true'] span:first-child {
-  color: var(--gold);
-}
-#title-menu .destinations button svg {
-  width: 100%;
-  height: min(7vh, 60px);
-  color: var(--reef);
-}
-.survey {
-  min-width: 0;
-  text-align: center;
-}
-.sea-chart {
-  position: relative;
-  border: 1px solid #d9be7f88;
-  border-radius: 5px;
-  padding: 10px;
-}
-.sea-chart svg {
-  display: block;
-  color: var(--reef);
-  width: 100%;
-  height: clamp(166px, 35vh, 365px);
-}
-.legend {
-  display: flex;
-  gap: 21px;
-  justify-content: center;
-  color: #c4dbe3;
-  margin-top: 12px;
-  font: 500 11px var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-.legend span::before {
+.campaign::after {
   content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 100%;
-  background: #7defff;
+  pointer-events: none;
+  z-index: 4;
+  inset: 9px;
+  border: 1px solid;
+  border-image: url('./bronze.svg') 90 / clamp(52px, 7vw, 106px);
 }
-.legend span:nth-child(2)::before {
-  width: 14px;
-  height: 2px;
-  vertical-align: middle;
-  background: var(--reef);
+#title-menu .campaign h2 {
+  z-index: 2;
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  translate: -50% -37%;
+  width: max(30vw, 330px);
+  margin: 0;
 }
-.legend span:last-of-type::before {
-  background: #ffab60;
-  box-shadow: 0 0 8px #ff9044;
+#title-menu .title-panel:has(.campaign) button.return, .tally {
+  position: absolute;
+  top: var(--top);
+  translate: 0 -50%;
+  z-index: 3;
+  margin: 0;
 }
-.survey h3 {
-  margin: 18px 0 6px;
+#title-menu .title-panel:has(.campaign) button.return {
+  left: var(--edge);
+  min-width: 114px;
+}
+.tally {
+  right: var(--edge);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font: 700 clamp(14px,1.25vw,22px) var(--display);
   color: var(--cream);
-  font: 600 clamp(22px, 3.6vh, 34px) / 1 var(--heading);
-  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px #000;
 }
-.survey p {
-  margin: 0 0 16px;
-  font-size: 14px;
-  min-height: 1.6em;
-}
-#title-menu [data-menu='launch'] {
-  color: #250e05;
-  min-height: 50px;
-  letter-spacing: 0.065em;
-}
-#title-menu [data-menu='launch']:hover {
-  filter: brightness(1.1);
-}
-@media (max-width: 750px) and (min-height: 556px) {
-  .title-panel:has(.atlas) h2 { text-align: left; font-size: clamp(20px, 5.7vw, 30px) }
-  #title-menu .title-panel:has(.atlas) [data-menu="back"] { top: 10px; right: 13px; gap: 4px; font-size: 14px }
-  .destinations { grid-template-rows: auto }
-  .legend { font-size: 10px; gap: 10px }
-  .atlas {
-    grid-template-columns: 100%;
-    gap: 16px;
-  }
-  .destinations {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  #title-menu .destinations button {
-    grid-template-columns: 100%;
-    text-align: center;
-    gap: 4px;
-    padding: 5px 2px;
-    border-left: none;
-    min-height: auto;
-  }
-  #title-menu .destinations button[aria-pressed='true'] {
-    border-bottom-color: var(--accent);
-  }
-  #title-menu .destinations button svg {
-    height: 36px;
-  }
-  .destinations button span:last-child {
-    display: none;
-  }
-  .sea-chart svg {
-    height: clamp(145px, 26vh, 285px);
-  }
-}
-@media (max-height: 555px) {
-  .title-content:has(.title-panel:not([hidden]) .atlas) {
-    padding: 10px 4vw;
-  }
-  .title-panel:has(.atlas) { padding: 14px }
-  #title-menu .title-panel:has(.atlas) [data-menu="back"] { top: 5px; right: 14px }
-  .title-panel:has(.atlas) h2 {
-    font-size: 23px;
-    margin-bottom: 10px;
-  }
-  #title-menu .destinations button {
-    min-height: 42px;
-    font-size: 14px;
-    padding: 4px 6px;
-  }
-  .sea-chart {
-    padding: 2px;
-  }
-  .survey h3 {
-    margin: 9px 0 3px;
-  }
-  .legend {
-    margin-top: 6px;
-  }
-  .survey p {
-    font-size: 12px;
-    margin-bottom: 6px;
-  }
-  #title-menu [data-menu='launch'] {
-    font-size: 14px; min-height: 40px;
-  }
-}
-.sea-chart {
-  background: url('./engraving.svg'), radial-gradient(ellipse at 20% 10%,#104055,transparent 53%), #021623;
-  border-image: url('./bronze.svg') 90 / 44px;
-  box-shadow: inset 0 0 42px #010919;
-}
-.sea-chart svg { mix-blend-mode: screen }
-@media (min-width: 751px) and (min-height: 556px) {
-  #title-menu .title-panel:has(.atlas) { padding-inline: clamp(30px,4vw,56px) }
-  .atlas { grid-template-columns: 38% 1fr; gap: 3% }
-  .sea-chart {
-    --height: clamp(166px, min(42vh, 100dvh - 430px), 430px);
-    width: min(100%, calc(var(--height) * var(--ratio) + 12px));
-    margin-inline: auto;
-    padding: 6px;
-    background: radial-gradient(ellipse,#103e48,#021321 75%);
-  }
-  .sea-chart svg { height: var(--height); mix-blend-mode: normal }
-  .destinations { gap: 9px }
-  #title-menu .destinations button[aria-pressed="false"] {
-    background: linear-gradient(100deg,#011624bb, #04304270);
-    box-shadow: inset 0 3px 8px #00101b99, inset 0 -1px #fac77c55;
-    clip-path: var(--notches);
-  }
-  #title-menu .destinations button[aria-pressed="false"]:hover {
-    background: linear-gradient(100deg,#083b46,#20606b99);
-  }
-}
-.legend b { color: var(--gold) }
-@media (max-height: 555px) {
-  .legend { font-size: 10px; gap: 10px }
-  .survey h3 { font-size: 18px }
-  .survey p { min-height: 0; line-height: 1.3 }
-  .sea-chart svg { height: max(84px, 100dvh - 224px) }
-  #title-menu .destinations button { grid-template-columns: 18px 18% 1fr; gap: 6px }
+.tally svg {
+  width: 1.6em;
+  color: var(--mint);
+  filter: drop-shadow(0 0 5px #65fdce85);
 }
 
-.survey h3 small {
-  display: inline-block;
-  vertical-align: middle;
-  padding: 5px 10px;
-  margin-left: 12px;
-  color: var(--gold);
-  background: #021629;
-  border: 1px solid #ba9b6399;
-  border-radius: 5px;
-  font: 800 11px var(--body);
+.waters {
+  position: absolute;
+  inset: 4% 0 10%;
+  background: #041c2e url('./reefs.webp') center / 100% 100%;
+}
+.waters::before {
+  position: absolute;
+  content: '';
+  inset: -5% 0 -12%;
+  z-index: 1;
+  background:
+    linear-gradient(#010e1e 4.5%, #021329b0 12%, transparent 24% 66%, #01132680 79%, #010e1e 90%),
+    radial-gradient(ellipse, #0022390d 40%, #00122766 92%);
+  pointer-events: none;
+}
+.waters::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .55;
+  background: url('./plankton.svg');
+  pointer-events: none;
+  animation: plankton-drift 19s ease-in-out infinite alternate;
+}
+.ink, .passages {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+.passages {
+  z-index: 1;
+  filter: drop-shadow(0 0 4px #ffbf628a);
+}
+.ink.clearing { animation: clear-ink 1.85s forwards }
+@keyframes clear-ink {
+  to { display: none }
+}
+.ink image {
+  transform-origin: center;
+  animation: ink-current 23s ease-in-out alternate infinite;
+}
+.ink image + image {
+  opacity: .7;
+  rotate: 180deg;
+  mix-blend-mode: screen;
+  animation: ink-current 31s ease-in-out alternate-reverse infinite;
+}
+@keyframes ink-current {
+  from { transform: scale(1.04) }
+  to { transform: translate(3%, -4%) scale(1.15) }
+}
+@keyframes plankton-drift {
+  to { transform: translate(20px,-30px); opacity: .25 }
+}
+.tracing mask path {
+  stroke-dasharray: 1;
+  animation: trace-passage 1.45s .12s ease-in-out both;
+}
+@keyframes trace-passage {
+  from { stroke-dashoffset: 1 }
+  to { stroke-dashoffset: 0 }
+}
+
+#title-menu .campaign button.waypoint {
+  position: absolute;
+  z-index: 2;
+  translate: -50% -50%;
+  width: clamp(48px, min(5.1vw, 8vh), 86px);
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--mint);
+  box-shadow: 0 4px 10px #001022aa;
+  background: url('./socket.svg') center / contain no-repeat;
+}
+.waypoint svg {
+  width: 46%;
+  height: 46%;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+#title-menu .campaign .waypoint:disabled {
+  width: clamp(38px, min(4.1vw, 7vh), 72px);
+  color: #dcf5ff;
+  opacity: .8;
+  filter: saturate(.42);
+}
+#title-menu .campaign .waypoint[aria-pressed="true"] {
+  color: #ffe197;
+  box-shadow: 0 0 0 2px #ffdf8b, 0 0 14px 4px #ffbd5a, 0 0 0 9px #ffd68e40, 0 5px 12px #0009;
+}
+.waypoint[aria-pressed="true"]::before {
+  position: absolute;
+  content: '';
+  inset: -10px;
+  border: 1px solid #fff5c1;
+  border-radius: 50%;
+  animation: beacon 3.5s ease-out infinite;
+}
+@keyframes beacon {
+  to { opacity: 0; scale: 1.4 }
+}
+.waypoint strong {
+  position: absolute;
+  top: calc(100% + 10px);
+  padding: 6px 1.8em;
+  white-space: nowrap;
+  background: linear-gradient(90deg, transparent, #001021de 16% 84%, transparent);
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, transparent 4%, #90d3cc, transparent 96%) 1;
+  font: 730 clamp(14px, 1.35vw, 24px)/1.25 var(--display);
+  text-shadow: 0 2px 3px #000;
+  color: var(--cream);
+  letter-spacing: .01em;
+}
+.waypoint[aria-pressed="true"] strong {
+  border-image-source: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+#title-menu .campaign .waypoint:enabled:is(:hover,:focus-visible) {
+  filter: brightness(1.25);
+  scale: 1.06;
+  z-index: 3;
+}
+.waypoint.discovered { animation: discovery .55s 1.15s backwards }
+@keyframes discovery {
+  from { opacity: 0; scale: .7 }
+}
+
+.briefing {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(24px, 4.2vh, 60px);
+  left: 50%;
+  translate: -50%;
+  display: grid;
+  grid-template-columns: auto 1fr 32%;
+  align-items: center;
+  gap: clamp(16px, 2vw, 40px);
+  width: clamp(650px, 61vw, 1040px);
+  padding: clamp(12px, 1.8vh, 25px) clamp(24px, 2.6vw, 52px);
+  background: radial-gradient(ellipse at 20% 0%, #12566466, transparent 70%), var(--enamel);
+  border-image: var(--plate);
+  --bevel: 24px;
+  clip-path: var(--notches);
+}
+.course {
+  width: clamp(114px,11vw,190px);
+  height: clamp(78px,10.8vh,148px);
+  display: grid;
+  place-items: center;
+}
+.course svg { width: 100%; height: 100% }
+.briefing small {
+  color: var(--mint);
+  font: 800 clamp(10px,.84vw,15px) var(--body);
+  letter-spacing: .15em;
   text-transform: uppercase;
-  letter-spacing: .1em;
 }
-@media (min-width: 975px) and (min-height: 630px) {
-  #title-menu .title-panel:has(.atlas) {
-    background: linear-gradient(105deg, #031422d4 30%,#032435d9 62%,#011223cc), url('./lagoon.webp') center / cover;
-  }
-  #title-menu .title-panel:has(.atlas) .destinations button[aria-pressed='false'] {
-    border: 1px solid transparent;
-    border-image: var(--plate);
-    --bevel: 13px;
-    background: linear-gradient(120deg,#0a2637,#041928df),var(--shells);
-  }
-  #title-menu .title-panel:has(.atlas) .destinations button[aria-pressed='false']:hover { filter: brightness(1.45) }
-  #title-menu .sea-chart {
-    border-image: var(--plate);
-    clip-path: var(--notches);
-    background: #032131;
-  }
-  #title-menu .sea-chart::before { display: none }
-  #title-menu .title-panel:has(.atlas) h2::before {
-    content: '';
-    display: inline-block;
-    width: 1.24em;
-    height: 1.24em;
-    vertical-align: -.23em;
-    margin-right: 14px;
-    background: url('./compass.svg') center / contain no-repeat;
-  }
+.briefing h3 {
+  margin: .1em 0;
+  font: 700 clamp(21px, 2vw, 36px)/1.2 var(--display);
+  color: var(--cream);
 }
-@media (max-width: 974px), (max-height: 629px) {
-  .survey h3 small, #title-menu .sea-chart::before { display: none }
+.briefing p {
+  margin: 0;
+  color: #d8eceb;
+  font: 580 clamp(13px, 1.02vw, 18px) var(--body);
+  word-spacing: .1em;
 }
-.legend span { display: inline-flex; align-items: center; gap: 7px }
-.legend span:last-of-type::before { display: none }
-.legend span:first-child::before { box-shadow: 0 0 0 2px #032435,0 0 0 3px #82e8ff,0 0 10px #47c0ed }
-.legend span::before { margin-right: 0 }
-.legend span svg { width: 19px; height: 18px; filter: drop-shadow(0 0 4px #ff9734aa) }
-@media (min-width: 975px) and (min-height: 630px) {
-  #title-menu .title-panel:has(.atlas) .destinations button[aria-pressed='false'] {
-    border-image: none;
-    border: none;
-    background: radial-gradient(ellipse at 14% 20%,color-mix(in srgb,var(--reef) 9%,transparent), transparent 78%),
-      linear-gradient(110deg,#00121df5,#071d29c9),var(--shells);
-    box-shadow: inset 0 5px 12px #000a, inset 0 -2px #afc8b840;
-  }
-  .destinations { padding-bottom: 72px }
-  #title-menu .title-panel:has(.atlas) button.return {
-    position: absolute;
-    margin: 0;
-    top: auto;
-    bottom: clamp(20px,3.5vh,42px);
-    right: auto;
-    left: 22%;
-    transform: translateX(-50%);
-    min-height: 50px;
-    width: 186px;
-  }
+#title-menu .briefing .primary {
+  min-height: clamp(52px,7.2vh,88px);
+  font-size: clamp(16px,1.4vw,25px);
 }

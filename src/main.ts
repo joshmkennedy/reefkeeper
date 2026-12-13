@@ -8,7 +8,7 @@ import { enabled, remember } from './menu/preferences.ts'
 import { titleCamera, titleGarden } from './menu/backdrop.ts'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
-import { level, levels, type Level, type Point } from './layout.ts'
+import { campaign, level, type Level, type Point } from './layout.ts'
 import { createWorld } from './world.ts'
 import { createTemple } from './temple.ts'
 import { createGarden } from './garden.ts'
@@ -118,7 +118,8 @@ function launch(map: Level) {
   const url = new URL(location.href)
   url.searchParams.set('level', map.id)
   url.hash = 'play'
-  location.replace(url)
+  history.replaceState(history.state, '', url)
+  location.reload()
 }
 
 const landscape = mobileLandscape()
@@ -130,10 +131,18 @@ const menu = createMenu(photos, {
     return sound
   },
 })
-if (location.hash === '#play') {
+const requested = new URLSearchParams(location.search).get('level')
+if (requested !== null && requested !== level.id) {
+  const url = new URL(location.href)
+  url.searchParams.delete('level')
+  url.hash = ''
+  history.replaceState(history.state, '', url)
+  menu.show(sound)
+  menu.showMap()
+} else if (location.hash === '#play') {
   void landscape.enter(true)
   modal = ''
-  history.replaceState(null, '', location.pathname + location.search)
+  history.replaceState(history.state, '', location.pathname + location.search)
 } else {
   menu.show(sound)
 }
@@ -216,18 +225,15 @@ function action(id: string) {
     ensureAudio()
   }
   hud.message('')
-  if (id === 'next' && game.phase === 'won') {
-    const next = levels[levels.indexOf(level) + 1]
-    if (next) {
-      launch(next)
-    }
-    return
-  } else if (id === 'menu') {
+  if (id === 'menu' || (id === 'next' && game.phase === 'won')) {
     landscape.leave()
     modal = 'menu'
     deselect()
     redraw()
     menu.show(sound, game.phase === 'won' || game.phase === 'lost' ? undefined : game.wave)
+    if (id === 'next') {
+      menu.showMap()
+    }
     return
   } else if (id === 'sound') {
     sound = !sound
@@ -494,7 +500,10 @@ renderer.setAnimationLoop((ms) => {
     ms < interactiveUntil ||
     ((!modal || modal === 'explore') && (nav.panning() || drag?.moving))
   // Let the final volley finish behind the reward dialog before suspending rendering.
-  const still = landscape.waiting || (hud.dialog.open && (modal !== '' || ms >= finishEffectUntil))
+  const still =
+    (modal === 'menu' && menu.onMap) ||
+    landscape.waiting ||
+    (hud.dialog.open && (modal !== '' || ms >= finishEffectUntil))
   const dt = frames.tick(ms, still ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
     return
@@ -537,6 +546,9 @@ renderer.setAnimationLoop((ms) => {
     }
     if (phase !== game.phase) {
       deselect()
+      if (game.phase === 'won') {
+        campaign.win(game.map)
+      }
       if (game.phase === 'lost') {
         chime(330, 294, 220, 147)
       } else {

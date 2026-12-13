@@ -11,7 +11,9 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. **Play** starts Sunken Temple by default. **Choose level** previews every reef and lets you play them in any order. Tap a menu option or use the arrow keys and Enter. Settings controls sound effects, enemy markers and title camera motion. To leave a run, pause and choose **Main menu**. **Resume** keeps your progress in the current tab, including any pending blessing. Confirming a level change or refreshing clears the run.
+Open the local URL printed by Vite. Choose **Continue** to open the **Reef Map**. Start at Sunken Temple and defend the seed through all five waves to lift the fog and reveal the route to the next reef. You can replay any defended reef. The browser saves campaign progress locally on victory.
+
+Use the arrow keys and Enter or click a reef and choose **Defend reef**. Settings controls sound effects, enemy markers and title camera motion. To leave a run, pause and choose **Main menu**. Choose **Continue** and then **Resume** on the active reef to pick up where you left off, including any pending blessing. Confirming a level change or refreshing clears the active run.
 
 Drag a defense card onto the seabed, or select the card and then click to plant. Read its info button for damage, attack interval, range and special effects. Orange dots show how much of the route a defense can reach. Hover over **Upgrade** or focus it with the keyboard to preview the new reach. The solid circle marks current range and the dashed circle shows the next level. Start the wave when ready. Select a planted organism to upgrade or sell it, or change which enemy a coral or spore pod targets. Each surviving wave before the last offers a choice of three blessings. Select the medallions in the lower right to review the blessings you’ve picked.
 

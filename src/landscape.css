@@ -281,9 +281,6 @@
   #title-menu .title-panel:has(.manual) h2 { margin-bottom: 7px; font-size: 23px }
   .manual .seal { flex-basis: clamp(44px,8vw,68px); height: 44px }
   #hud .manual p, #title-menu .manual p { font-size: 13px; line-height: 1.35 }
-  #title-menu .title-panel:has(.atlas) { width: min(100%,870px) }
-  #title-menu .destinations button { background: linear-gradient(90deg,#021927bf,transparent) }
-  #title-menu .destinations button[aria-pressed="true"] { background: linear-gradient(110deg,#164457,#082334) }
   @media (max-height: 350px) {
     #title-menu .title-options button { min-height: 40px }
     #title-menu .title-options .primary { min-height: 48px; font-size: 18px }
@@ -292,9 +289,5 @@
     #title-menu .title-panel:has([data-menu="sound"]) { padding-block: 14px }
     #title-menu .title-panel:has([data-menu="sound"]) button.return { margin-top: 9px }
     #title-menu .title-panel:has([data-menu="sound"]) h2 { margin-bottom: 10px }
-    #title-menu .destinations button { min-height: 40px; font-size: 13px }
-    #title-menu .destinations { gap: 3px }
-    #title-menu .survey h3 { margin-top: 6px }
-    #title-menu .sea-chart svg { height: 26dvh }
   }
 }

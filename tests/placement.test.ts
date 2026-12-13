@@ -28,9 +28,10 @@ test('gaps between ledges and indentations in a rock outline remain open', () =>
 
 test('Mirror Shoals allows a drop on the open bank but rejects the adjoining rock without a charge', async (t) => {
   // Load the same authored layout and generated low rims as the browser.
-  Object.assign(globalThis, { location: { search: '?level=mirror' } })
+  Object.assign(globalThis, { location: { search: '?level=mirror' }, history: { state: { defended: 3 } } })
   t.after(() => {
     Reflect.deleteProperty(globalThis, 'location')
+    Reflect.deleteProperty(globalThis, 'history')
   })
   const { level } = await import('../src/layout.ts')
   const { Game } = await import('../src/game.ts')

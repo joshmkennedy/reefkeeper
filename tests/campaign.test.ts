@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import { test, type TestContext } from 'node:test'
+import { createCampaign } from '../src/campaign.ts'
+import { levels } from '../src/layout.ts'
+
+function save(t: TestContext, initial: string | null = null) {
+  let value = initial
+  const storage = {
+    getItem: () => value,
+    setItem: (key: string, next: string) => {
+      assert.equal(key, 'reefkeeper.defended')
+      value = next
+    },
+  }
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'localStorage')
+  })
+  return storage
+}
+
+test('a new campaign denies locked links and cannot skip ahead', (t) => {
+  save(t)
+  const campaign = createCampaign(levels)
+  assert.equal(campaign.current, levels[0])
+  assert.equal(campaign.destination('temple'), levels[0])
+  assert.equal(campaign.destination('missing'), undefined)
+  assert.equal(campaign.destination('crown'), undefined)
+  campaign.win(levels[2])
+  assert.equal(campaign.defended, 0)
+  assert.equal(campaign.takeReveal(), undefined)
+})
+
+test('each first victory reveals just the next reef once and persists through scene changes', (t) => {
+  save(t)
+  for (const [i, map] of levels.entries()) {
+    const campaign = createCampaign(levels)
+    assert.equal(campaign.current, map)
+    assert.equal(campaign.takeReveal(), undefined)
+    assert.deepEqual(levels.filter(campaign.unlocked), levels.slice(0, i + 1))
+
+    campaign.win(map)
+    assert.equal(campaign.defended, i + 1)
+    assert.equal(campaign.takeReveal(), levels[i + 1])
+    assert.equal(campaign.takeReveal(), undefined)
+    campaign.win(map)
+    assert.equal(campaign.defended, i + 1)
+    assert.equal(campaign.takeReveal(), undefined)
+  }
+  const completed = createCampaign(levels)
+  assert.equal(completed.current, levels.at(-1))
+  assert.equal(completed.defended, levels.length)
+  assert.deepEqual(levels.filter(completed.unlocked), levels)
+})
+
+test('winning in an older tab cannot overwrite later progress', (t) => {
+  const storage = save(t)
+  const campaign = createCampaign(levels)
+  storage.setItem('reefkeeper.defended', '3')
+  campaign.win(levels[0])
+  assert.equal(storage.getItem(), '3')
+  assert.equal(campaign.current, levels[3])
+})
+
+test('invalid save data leaves the first reef playable', (t) => {
+  const storage = save(t)
+  for (const value of ['bad', '-1', '2.5', '6', 'Infinity']) {
+    storage.setItem('reefkeeper.defended', value)
+    const campaign = createCampaign(levels)
+    assert.deepEqual(levels.filter(campaign.unlocked), [levels[0]])
+  }
+})
+
+test('when storage is read-only, scene reloads can still advance via history', (t) => {
+  const storage = save(t, '1')
+  storage.setItem = () => {
+    throw new Error('No quota')
+  }
+  const history = {
+    state: {},
+    replaceState(state: object) {
+      this.state = state
+    },
+  }
+  Object.assign(globalThis, { history })
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'history')
+  })
+
+  createCampaign(levels).win(levels[1])
+  assert.equal(createCampaign(levels).current, levels[2])
+})

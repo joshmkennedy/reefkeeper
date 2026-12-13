@@ -42,7 +42,7 @@ async function setup(t: TestContext) {
     },
   })
   const window = new EventTarget()
-  const globals = { window, document, innerWidth: 960, innerHeight: 620, location: { search: '?level=crown' } }
+  const globals = { window, document, innerWidth: 960, innerHeight: 620, location: { search: '?level=crown' }, history: { state: { defended: 4 } } }
   Object.assign(globalThis, globals)
   t.after(() => {
     for (const key of Object.keys(globals)) {
