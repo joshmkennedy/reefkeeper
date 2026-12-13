@@ -886,7 +886,7 @@ dialog p b { color: var(--gold); margin-right: .25em }
   #incoming.compact img { width: 23px }
   #incoming.compact span { gap: 2px }
 }
-@media (min-width: 701px) and (max-width: 974px) {
+@media (min-width: 701px) and (max-width: 974px) and (min-height: 501px) {
   .wave:has(#incoming.compact) { left: 56% }
 }
 @media (max-width: 900px) {

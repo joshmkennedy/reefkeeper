@@ -224,7 +224,7 @@ export function initHud(photos: Record<string, string>, map = level) {
       <div class="surge" hidden><i></i></div>
       <div id="pips">${'<i></i>'.repeat(waveCount)}</div>
       <div id="incoming" role="img"></div>
-      <button class="primary" title="Start wave (Space)" data-action="start">${icon('play')} Start wave</button>
+      <button class="primary" aria-label="Start wave" title="Start wave (Space)" data-action="start">${icon('play')}<span>Start<span> wave</span></span></button>
     </div>
     <div class="utilities">
       ${button('help', 'How to play', icon('help'))}
@@ -246,7 +246,7 @@ export function initHud(photos: Record<string, string>, map = level) {
   <section id="deck">
    <div id="tip" role="status"></div>
    <div id="intel" hidden></div>
-   <div class="tutorial" hidden><b>Plant a defense</b> · Drag or ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} a card</div>
+   <div class="tutorial" hidden><b>Plant a defense</b><span> · </span>Drag or ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} a card</div>
    <div id="choices">${kinds
      .map(
        (k, i) => `

@@ -369,6 +369,33 @@
     "14-final-wave.png",
     "15-victory.png",
     "16-defeat.png"
+  ],
+  "16-landscape": [
+    "00-before-hud.png",
+    "00-before-small-wave.png",
+    "00-before-victory.png",
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-small-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-small-reward.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-combat.png",
+    "14-final-wave.png",
+    "14-safe-area.png",
+    "14-small-wave.png",
+    "14-tablet.png",
+    "15-victory.png",
+    "16-defeat.png"
   ]
 }
   const screenPicker = document.querySelector('#screen')
@@ -421,7 +448,7 @@
       image.loading = 'lazy'
       image.alt = frame.caption
       image.src = frame.path
-      image.style.aspectRatio = frame.screen === 'landscape' ? '1280/591' : '1280/800'
+      image.style.aspectRatio = frame.folder === '16-landscape' || frame.screen === 'landscape' ? 'auto 844/390' : 'auto 1280/800'
       link.append(image)
       link.onclick = event => {
         event.preventDefault()

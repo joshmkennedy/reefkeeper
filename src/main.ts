@@ -17,6 +17,7 @@ import { Game, species, type Target, type Kind } from './game.ts'
 import { initHud, kinds } from './hud.ts'
 import './ornaments.css'
 import './victory.css'
+import './landscape.css'
 
 const canvas = document.querySelector('canvas')!
 // The water pass resolves multisampling before the full-screen composite.
