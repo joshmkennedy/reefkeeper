@@ -33,13 +33,10 @@ export function overviewPose(aspect: number, fov: number, extent = bounds) {
 // decorative reef into the gap between the controls. Insets are screen fractions.
 export function framedOverview(aspect: number, fov: number, top: number, bottom: number, map = level) {
   const pose = overviewPose(aspect, fov, map.bounds)
-  if (map.id === 'temple') {
-    return { ...pose, target: { x: 0, z: 0 } }
-  }
 
   const turned = pose.yaw !== 0
   const halfHeight = turned ? map.bounds.x : map.bounds.z
-  const points = [...map.entries, map.seed].map((p) => (turned ? -p.x : p.z))
+  const points = [...map.lanes.flat(), map.seed].map((p) => (turned ? -p.x : p.z))
   const slope = Math.tan(MathUtils.degToRad(fov / 2))
   const sin = Math.sin(overheadTilt)
   const cos = Math.cos(overheadTilt)

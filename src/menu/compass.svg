@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" fill="none" stroke="#efcb87">
+  <circle r="34" stroke-dasharray="1 3.45" stroke-width="4"/>
+  <circle r="29"/><circle r="23"/>
+  <g id="spike">
+    <path d="M-6 0 0-49 6 0 -6 0" fill="#031c26"/><path d="M0 0v-49L6 0Z" fill="#efcb87"/>
+  </g>
+  <use href="#spike" transform="rotate(90)"/><use href="#spike" transform="rotate(180)"/><use href="#spike" transform="rotate(-90)"/>
+  <circle r="6" fill="#1c8381"/>
+</svg>

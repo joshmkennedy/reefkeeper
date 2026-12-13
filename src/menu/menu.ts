@@ -1,7 +1,7 @@
 import crest from './crest.svg'
 import './menu.css'
 import { level, levels, type Level } from '../layout.ts'
-import { howToPlay, menuIcon as icon } from '../ui.ts'
+import { howToPlay, icon as symbol, menuIcon as icon } from '../ui.ts'
 import { levelPicker, selectLevel } from './atlas.ts'
 import { enabled, remember } from './preferences.ts'
 import './atlas.css'
@@ -12,19 +12,21 @@ type MenuActions = {
   toggleSound: () => boolean
 }
 
-export function createMenu(actions: MenuActions) {
+export function createMenu(photos: Record<string, string>, actions: MenuActions) {
   const dialog = document.createElement('dialog')
   dialog.id = 'title-menu'
   dialog.setAttribute('closedby', 'none')
   dialog.setAttribute('aria-labelledby', 'game-title')
   dialog.innerHTML = `
+    <div class="title-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="title-content">
       <div class="title-brand">
         <img src="${crest}" alt="">
-        <h1 id="game-title">Reefkeeper</h1>
+        <h1 id="game-title">Reef<span>keeper</span></h1>
+        <div class="subtitle">Tower Defense</div>
       </div>
       <div class="title-options">
-        <button data-menu="play" autofocus>${icon('play')}<span></span></button>
+        <button class="primary" data-menu="play" autofocus>${icon('play')}<span></span></button>
         <button data-menu="new">${icon('restart')}New run</button>
         <button data-menu="levels">${icon('levels')}Choose level</button>
         <button data-menu="guide">${icon('guide')}How to play</button>
@@ -32,7 +34,7 @@ export function createMenu(actions: MenuActions) {
       </div>
       <section class="title-panel" hidden>
         <div></div>
-        <button data-menu="back">${icon('back')}Back</button>
+        <button class="return" data-menu="back">${icon('back')}Back</button>
       </section>
     </div>`
   document.body.append(dialog)
@@ -46,6 +48,7 @@ export function createMenu(actions: MenuActions) {
   let canResume = false
   let sound = true
   let drift = enabled('drift') && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  let markers = enabled('markers')
   let selected = level
 
   function show(soundEnabled: boolean, wave?: number) {
@@ -117,7 +120,7 @@ export function createMenu(actions: MenuActions) {
     } else if (id === 'back') {
       back()
     } else if (id === 'guide') {
-      open(button, '<h2>How to play</h2>' + howToPlay())
+      open(button, '<h2>How to play</h2>' + howToPlay(photos))
     } else if (id === 'new' || id === 'launch') {
       if (id === 'new') {
         selected = level
@@ -125,19 +128,24 @@ export function createMenu(actions: MenuActions) {
       open(
         id === 'new' ? button : opener,
         `<h2>Start a new run?</h2>
-        <p>Starting ${selected.name} will replace your current run on ${level.name}.</p>
-        <button data-menu="confirm">Start new run</button>`,
+        <p>Replace your run on ${level.name} with a new run on ${selected.name}?</p>
+        <button class="primary" data-menu="confirm">Start new run</button>`,
       )
     } else if (id === 'settings') {
       open(
         button,
         `<h2>Settings</h2>
-        <button data-menu="sound" aria-pressed="${sound}">Sound effects</button>
-        <button data-menu="drift" aria-pressed="${drift}">Menu camera drift</button>`,
+        <button data-menu="sound" aria-pressed="${sound}">${symbol("sound")}<span>Sound effects</span></button>
+        <button data-menu="markers" aria-pressed="${markers}">${symbol('reset')}<span>Enemy markers</span></button>
+        <button data-menu="drift" aria-pressed="${drift}">${symbol("fit")}<span>Menu camera drift</span></button>`,
       )
     } else if (id === 'sound') {
       sound = actions.toggleSound()
       button.setAttribute('aria-pressed', String(sound))
+    } else if (id === 'markers') {
+      markers = !markers
+      remember('markers', markers)
+      button.setAttribute('aria-pressed', String(markers))
     } else if (id === 'drift') {
       drift = !drift
       remember('drift', drift)
@@ -180,6 +188,9 @@ export function createMenu(actions: MenuActions) {
 
   return {
     show,
+    get markers() {
+      return markers
+    },
     get drift() {
       return drift
     },

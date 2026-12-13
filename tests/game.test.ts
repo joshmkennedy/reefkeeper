@@ -136,8 +136,10 @@ test('a clear pays once, waits for one choice and only then advances the preview
   assert.equal(game.pearls, 60)
 
   const before = game.stats('coral', 1)
+  const chosen = game.rewards[1]
   assert.ok(game.choose(1))
   assert.equal(game.choose(1), false)
+  assert.deepEqual(game.blessings, [chosen])
   assert.equal(game.stats('coral', 1).range, before.range + 1.3)
   assert.equal(game.wave, 2)
   assert.equal(game.rewards.length, 0)

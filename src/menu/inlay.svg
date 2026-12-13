@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" preserveAspectRatio="none" fill="none">
+  <defs>
+    <g id="fin" stroke-linecap="round">
+      <path fill="#98511f99" d="M10 28q12-1 19-20-4 13 9 10-17 1-19 10 2 9 19 10-13-3-9 10-7-19-19-20M39 8l18-1-22 5zM39 48l18 1-22-5z"/>
+      <path d="M22 28l9-6 9 6-9 6Z" fill="#6c401f" stroke="#fff3b9"/>
+      <path d="m26 28 5-4 5 4-5 4Z" fill="#167371"/><path d="m26 28 5-4 4 3-4-1Z" fill="#adffdd"/>
+      <circle cx="45" cy="28" r="1.8" fill="#8d521e"/>
+    </g>
+  </defs>
+  <use href="#fin"/><use href="#fin" transform="translate(280) scale(-1 1)"/>
+</svg>

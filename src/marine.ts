@@ -70,6 +70,37 @@ function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
   return material
 }
 
+// Give moving creatures a cool rim and brighter pigment in the game world.
+// Templates and menu portraits keep their original shared materials.
+const swimmerSkins = new Map<THREE.MeshPhongMaterial, THREE.MeshPhongMaterial>()
+
+export function lightSwimmer(root: THREE.Group) {
+  root.traverse(node => {
+    if (!(node instanceof THREE.Mesh && node.material instanceof THREE.MeshPhongMaterial)) {
+      return
+    }
+
+    const pigment = node.material
+    let lit = swimmerSkins.get(pigment)
+    if (!lit) {
+      lit = pigment.clone()
+      lit.onBeforeCompile = (shader, renderer) => {
+        pigment.onBeforeCompile(shader, renderer)
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+          float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.);
+          outgoingLight += .54 * vColor.rgb + rim * vec3(.30, .58, .69);
+          #include <opaque_fragment>
+          `,
+        )
+      }
+      swimmerSkins.set(pigment, lit)
+    }
+    node.material = lit
+  })
+}
+
 export const solid = skin()
 export const scales = skin(1, 0x535953, 32)
 const largeScales = skin(1, 0x535953, 32)

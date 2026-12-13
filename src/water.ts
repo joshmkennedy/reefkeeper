@@ -102,13 +102,24 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
         vec2 delta=abs(world.xz)-extent;
         float outside=length(max(delta,0.))+min(max(delta.x,delta.y),0.);
         float vapor=.68*reefNoise(world.xz*.24+clock*vec2(.014,.008))+.32*reefNoise(world.xz*.63-clock*.012);
-        float edge=outside+(vapor-.5)*1.35;
+        float overhead=smoothstep(33.,60.,cameraWorld[3].y);
+        float edge=outside+(vapor-.5)*(1.35+overhead*5.);
         float fade=1.-smoothstep(-3.8,2.05,edge);
         vec3 fog=vec3(.001,.024,.069)*(.5+vapor);
-        float darkness=1.-smoothstep(-2.65,1.35,edge);
-        c=mix(fog,c,fade)*darkness*darkness;
-        if(z>=.999999){
-          c=vec3(0.);
+        float darkness=1.-smoothstep(-2.65-overhead*2.,1.35+overhead*2.,edge);
+        // The overhead camera sees beyond the terrain. Continue the water
+        // column out to the edges, using screen space past the depth buffer.
+        float coverage=z>=.999999 ? 0. : darkness*darkness;
+        c=mix(fog,c,fade)*coverage;
+        if(coverage<1.){
+          vec2 p=vUv-.5;
+          float mist=reefNoise(p*7.+clock*.007);
+          float beams=reefNoise(vec2(p.x*47.-p.y*12.,clock*.025));
+          float light=(.38+.62*vUv.y)*(.55+.65*mist+.36*beams*beams);
+          vec2 cell=p*vec2(95.,60.)-clock*vec2(.021,.048);
+          float spark=step(.965,grain(floor(cell)))*(1.-smoothstep(0.,.13,length(fract(cell)-.5)));
+          vec3 deep=vec3(.002,.034,.065)*light+vec3(.11,.46,.44)*spark;
+          c+=deep*(1.-coverage)*(1.-1.45*dot(p,p));
         }
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>

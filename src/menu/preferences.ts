@@ -1,5 +1,5 @@
 // Preserve settings across reef changes when the browser allows tab storage.
-type Setting = 'drift' | 'sound'
+type Setting = 'drift' | 'sound' | 'markers'
 
 export function enabled(setting: Setting) {
   try {

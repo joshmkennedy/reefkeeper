@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <defs>
+    <linearGradient id="brass" x1=".1" x2=".4" y2="1">
+      <stop stop-color="#865332"/><stop offset=".12" stop-color="#fff2ba"/>
+      <stop offset=".34" stop-color="#c98849"/><stop offset=".53" stop-color="#5d3f2d"/>
+      <stop offset=".78" stop-color="#ffdf8b"/><stop offset="1" stop-color="#8f5a39"/>
+    </linearGradient>
+    <radialGradient id="well" cx=".48" cy=".2" r=".85">
+      <stop stop-color="#28616a"/><stop offset=".48" stop-color="#0e3849"/>
+      <stop offset=".81" stop-color="#032130"/><stop offset="1" stop-color="#010b14"/>
+    </radialGradient>
+    <path id="notch" d="M34 6L40 0L46 6L40 11Z" fill="url(#brass)" stroke="#8b663d"/>
+  </defs>
+  <circle cx="40" cy="40" r="37" fill="url(#brass)" stroke="#010f1c" stroke-width="3"/>
+  <circle cx="40" cy="40" r="34" fill="#061924" stroke="#ffe5a7" stroke-width="1.4"/>
+  <circle cx="40" cy="40" r="30" fill="url(#well)" stroke="url(#brass)" stroke-width="3"/>
+  <path d="M16 29Q38 17 64 29A27 27 0 0 0 16 29" fill="#bcfff4" opacity=".12"/>
+  <use href="#notch"/><use href="#notch" transform="rotate(180 40 40)"/>
+</svg>

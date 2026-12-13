@@ -2,15 +2,25 @@ import { waveCount } from './game.ts'
 import type { Level } from './layout.ts'
 
 const icons = {
+  crab: '<g stroke-width="1.7"><path d="M6 14a6 4.5 0 1 0 12 0 6 4.5 0 1 0-12 0ZM6 13 3 10m15 3 3-3M6 15l-3 1-1 2m6-1-2 2v2m12-6 3 1 1 2m-6-1 2 2v2"/><path d="M2 4q-3 6 3 6 4-1 2-6L5 7Zm20 0q3 6-3 6-4-1-2-6l2 3Z" fill="currentColor" stroke="none"/><path d="M10 13h.1m3.8 0h.1" stroke-width="2.3"/></g>',
+  current: '<path d="M2 14q5 3 8-3t11-4q-5 0-4 4t5 3M2 18q3 3 7 0 3 3 6 0 4 3 7 0"/>',
+  flower: '<path d="M12 18Q4 10 12 2q8 8 0 16Zm0 2Q3 19 2 8q8 2 10 12Zm0 0q9-1 10-12-8 2-10 12Z"/>',
   pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
   play: '<path d="M6 4v16L20 12z" fill="currentColor"/>',
   sound: '<path d="M3 9v6h4l5 5V4L7 9zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
   mute: '<path d="M3 9v6h4l5 5V4L7 9zM16 9l6 6m-6 0 6-6"/>',
+  surge: '<path fill="currentColor" d="M2 4l10 8L2 20l4-8zm10 0 10 8-10 8 4-8z"/>',
   reset: '<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4m-10-2 2 2-2 2-2-2z"/>',
   seed: '<path d="M12 2Q1 14 6 19q6 6 12 0Q23 14 12 2Z"/><path d="M12 21v-9m0 6 4-4m-4 3-3-3"/>',
-  help: '<circle cx="12" cy="12" r="9"/><path d="M9 9c0-4 6-4 6 0 0 3-3 2-3 5M12 17v.1"/>',
+  help: '<path d="M6 8c0-8 13-8 13 0 0 4-7 4-7 8" stroke-width="3"/><path fill="currentColor" d="m12 18 2 2-2 2-2-2z"/>',
+  damage: '<path d="M15 2 4 14h7l-2 8 11-13h-7Z"/>',
+  interval: '<path d="M5 3h14M5 21h14M7 4c0 7 10 10 10 16M17 4c0 7-10 10-10 16"/><path fill="currentColor" d="m9 19 3-3 3 3ZM9 7h6l-3 3Z"/>',
+  range: '<circle cx="12" cy="12" r="10" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+  view: '<path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/>',
+  chart: '<circle cx="12" cy="12" r="9"/><path fill="currentColor" d="m18 6-4 8-8 4 4-8Z"/><path d="M2 12h3m14 0h3M12 2v3m0 14v3"/>' ,
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2" stroke-width="2.3"/>',
-  fit: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
+  fit: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M12 8l4 4-4 4-4-4Z"/>',
+  homeView: '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
   in: '<path d="M5 12h14m-7-7v14"/>',
   out: '<path d="M5 12h14"/>',
   cross: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -18,12 +28,11 @@ const icons = {
 
 const menuIcons = {
   play: '<path d="M5 3 20 12 5 21Z" fill="currentColor" stroke="none"/>',
-  guide: '<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
-  settings:
-    '<path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
+  guide: '<path d="M12 6Q6 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/><path d="M5 9q2-1 4 1m-4 3q2-1 4 1m6-4 2-2 2 2-2 4z"/>',
+  settings: '<path d="m12 1 2 3 4-1 1 4 3 2-2 3 2 3-3 2-1 4-4-1-2 3-2-3-4 1-1-4-3-2 2-3-2-3 3-2 1-4 4 1Z"/><path fill="currentColor" d="m12 7 3 5-3 5-3-5z"/>',
   restart: '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',
   back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
-  levels: '<path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/>',
+  levels: '<path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15M15 6v15"/>',
 }
 
 function svg(path: string, width: number) {
@@ -31,25 +40,58 @@ function svg(path: string, width: number) {
 }
 
 export function icon(name: keyof typeof icons) {
-  return svg(icons[name], 1.7)
+  return svg(icons[name], 2)
 }
 
 export function menuIcon(name: keyof typeof menuIcons) {
-  return svg(menuIcons[name], 1.65)
+  return svg(menuIcons[name], 1.95)
 }
 
-export function howToPlay(map?: Level) {
-  const route = map?.description ?? 'Follow the currents from the blue gates.'
-  const planting = map
-    ? ' The info button shows attack stats. An orange planting ring warns that each crossing damages your defense. Surviving defenses recover between waves.'
+export function howToPlay(photos: Record<string, string>, map?: Level) {
+  const route = map?.description ?? 'Swimmers enter through the blue gates.'
+  const touch = matchMedia('(pointer: coarse)').matches
+  const select = touch ? 'tap' : 'click'
+  const routeArt = (body: string) => `<svg viewBox="0 0 120 76" aria-hidden="true">
+    <path d="M1 56C40 56 50 5 119 25" stroke="#65cabb" stroke-opacity=".27" stroke-width="11" fill="none"/>
+    <path d="M1 56C40 56 50 5 119 25" stroke="#a3f5ef" stroke-dasharray="4 4" fill="none"/>
+    ${body}
+  </svg>`
+  const chapters = [
+    {
+      picture: routeArt(`<image href="${photos.dart}" x="5" y="23" width="51" height="51"/>`),
+      title: 'Guard the seed',
+      text: `${route} Each escape costs health. Survive ${waveCount} waves.`,
+    },
+    {
+      picture: routeArt(`<ellipse cx="63" cy="45" rx="45" ry="27" fill="#36c4aa33" stroke="#ffdc83"/><path d="M21 52Q49 33 89 22" fill="none" stroke="#ff9139" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="4"/><image href="${photos.coral}" x="37" y="9" width="53" height="53"/>`),
+      title: 'Plant a defense',
+      text: `Drag a card onto the seabed or select it and ${select} to plant. Orange dots show your reach.`,
+    },
+    {
+      picture: routeArt(`<image href="${photos.jelly}" x="3" y="20" width="50" height="50"/><image href="${photos.spore}" x="67" width="52" height="52"/><path d="M77 25Q53-5 35 32" fill="none" stroke="#c5f279" stroke-width="3" stroke-dasharray="3 4"/>`),
+      title: 'Meet the wave',
+      text: 'Use the crab icon for counters. Upgrade with pearls. Pick blessings between waves.',
+    },
+    {
+      picture: `<svg viewBox="0 0 120 76" aria-hidden="true">
+        <path d="M11 9h40l-8 32H19Z" stroke="#ffedb8" fill="#ffdf7140" stroke-width="1.4"/>
+        <path d="M41 30Q61 19 88 46" stroke="#ffe7ad" stroke-dasharray="3 3" stroke-width="1.5" fill="none"/>
+        <circle cx="94" cy="50" r="8" fill="none" stroke="#ffdd87"/>
+        <path d="m90 47 4 17 3-5 8-1Z" fill="#fffcd4" stroke="#164450"/>
+      </svg>`,
+      title: 'Explore the reef',
+      text: `Drag to pan, ${touch ? 'pinch' : 'scroll'} to zoom. ${touch ? 'Tap' : 'Click'} the map to travel or the seed to find the shrine.`,
+    },
+  ]
+  const fieldNotes = map
+    ? `<p class="notes"><b>On the route</b> An orange ring warns of crossing damage. Surviving defenses recover between waves.</p>
+       <p class="notes"><b>Managing defenses</b> Use ⓘ to see stats. Select a plant to target, upgrade or sell. Selling refunds 100% between waves and 70% in combat.</p>`
     : ''
-  const upgrades = map
-    ? ' Select a planted defense to change its target or sell it. Selling refunds the full cost between waves and 70% during combat.'
-    : ''
-  const navigation = map ? ' Right-drag to orbit, press M for an overview and Esc to cancel.' : ''
-
-  return `<p>Protect the orange seed for ${waveCount} waves. ${route} Each creature that reaches the seed costs health.</p>
-    <p><b>Plant</b> Drag a defense onto open seabed or select a card (1–3) and tap to plant. Orange dots show the route it covers.${planting}</p>
-    <p><b>Defend</b> Open Counters under the wave number to see which defenses work best. Use pearls from defeated creatures to plant or upgrade. Choose a blessing between waves.${upgrades}</p>
-    <p><b>Navigate</b> Drag or use WASD to pan. Pinch or scroll to zoom. Tap the minimap to travel. Space starts or pauses a wave.${navigation}</p>`
+  return `<div class="manual">
+    ${chapters.map(({ picture, title, text }) => `<section>
+      <div class="seal">${picture}</div><div><h3>${title}</h3><p>${text}</p></div>
+    </section>`).join('')}
+    ${fieldNotes}
+    <div class="bindings">${[['1–3', 'Plant'], ['Space', 'Start / pause'], ['WASD', 'Pan'], ['M', 'Overview'], ['R', 'Reset'], ['Esc', 'Cancel'], ['Right-drag', 'Orbit']].map(([key, action]) => `<span><b>${key}</b> ${action}</span>`).join('')}</div>
+  </div>`
 }

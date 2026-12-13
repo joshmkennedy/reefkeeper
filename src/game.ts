@@ -38,7 +38,7 @@ export type Shot = {
   age: number
   duration: number
 }
-export type Reward = { name: string; description: string }
+export type Reward = (typeof gifts)[keyof typeof gifts]
 type Phase = 'build' | 'wave' | 'reward' | 'won' | 'lost'
 
 export const species = {
@@ -140,12 +140,12 @@ export const waveCount = waves.length
 const waveSizes = waves.map((wave) => wave.reduce((total, [, count]) => total + count, 0))
 
 const gifts = {
-  power: { name: 'Deep Current', description: 'All attacks deal 20% more damage.' },
-  reach: { name: 'Long Fronds', description: 'Every organism gains 1.3 range.' },
-  harvest: { name: 'Pearl Cache', description: 'Gain 30 pearls immediately.' },
-  haste: { name: 'Spring Tide', description: 'All organisms attack 20% faster.' },
-  restore: { name: 'New Bloom', description: 'Restore up to 4 seed health and gain 20 pearls.' },
-}
+  power: { id: 'power', name: 'Deep Current', description: 'All attacks deal 20% more damage.' },
+  reach: { id: 'reach', name: 'Long Fronds', description: 'Every organism gains 1.3 range.' },
+  harvest: { id: 'harvest', name: 'Pearl Cache', description: 'Gain 30 pearls immediately.' },
+  haste: { id: 'haste', name: 'Spring Tide', description: 'All organisms attack 20% faster.' },
+  restore: { id: 'restore', name: 'New Bloom', description: 'Restore up to 4 seed health and gain 20 pearls.' },
+} as const
 const offers = [
   [gifts.power, gifts.reach, gifts.harvest],
   [gifts.haste, gifts.power, gifts.restore],
@@ -197,6 +197,7 @@ export class Game {
   towers: Tower[] = []
   enemies: Enemy[] = []
   rewards: Reward[] = []
+  readonly blessings: Reward[] = []
   shots: (Shot & { blast: number })[] = []
   readonly kills: Point[] = []
 
@@ -423,6 +424,7 @@ export class Game {
         break
     }
 
+    this.blessings.push(reward)
     this.rewards = []
     for (const tower of this.towers) {
       tower.hp = tower.maxHp

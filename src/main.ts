@@ -1,9 +1,11 @@
 import { water } from './water.ts'
+import { mobileLandscape } from './landscape.ts'
 import { frameClock } from './frameClock.ts'
 import './style.css'
+import './encounters.css'
 import { createMenu } from './menu/menu.ts'
 import { enabled, remember } from './menu/preferences.ts'
-import { titleCamera } from './menu/backdrop.ts'
+import { titleCamera, titleGarden } from './menu/backdrop.ts'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
 import { level, levels, type Level, type Point } from './layout.ts'
@@ -13,6 +15,8 @@ import { createGarden } from './garden.ts'
 import { cast, portraits, project } from './actors.ts'
 import { Game, species, type Target, type Kind } from './game.ts'
 import { initHud, kinds } from './hud.ts'
+import './ornaments.css'
+import './victory.css'
 
 const canvas = document.querySelector('canvas')!
 // The water pass resolves multisampling before the full-screen composite.
@@ -28,7 +32,8 @@ renderer.shadowMap.type = T.PCFShadowMap
 renderer.shadowMap.autoUpdate = false
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(35, 1, 0.1, 170)
-const hud = initHud(portraits(renderer))
+const photos = portraits(renderer)
+const hud = initHud(photos)
 const nav = navigation(canvas, camera)
 const updateWorld = createWorld(scene)
 const updateTemple = createTemple(scene)
@@ -37,6 +42,9 @@ const gameplay = new T.Group()
 scene.add(gameplay)
 const actors = cast(gameplay, camera)
 const backdrop = titleCamera()
+const victory = titleCamera(true)
+const sanctuary = titleGarden()
+scene.add(sanctuary.root)
 const composite = water(renderer, scene, camera)
 renderer.shadowMap.needsUpdate = true
 let game = new Game(level, garden.onRock)
@@ -112,7 +120,8 @@ function launch(map: Level) {
   location.replace(url)
 }
 
-const menu = createMenu({
+const landscape = mobileLandscape()
+const menu = createMenu(photos, {
   enter: action,
   launch,
   toggleSound: () => {
@@ -121,6 +130,7 @@ const menu = createMenu({
   },
 })
 if (location.hash === '#play') {
+  void landscape.enter(true)
   modal = ''
   history.replaceState(null, '', location.pathname + location.search)
 } else {
@@ -137,6 +147,7 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight)
   nav.resize()
   backdrop.resize(innerWidth, innerHeight)
+  victory.resize(innerWidth, innerHeight)
   composite.resize()
 }
 let contextLost = false
@@ -196,6 +207,9 @@ function plant(p: Point | undefined, k: Kind, event: PointerEvent) {
 }
 
 function action(id: string) {
+  if (modal === 'menu' && (id === 'restart' || id === 'resume')) {
+    void landscape.enter()
+  }
   const wasExploring = modal === 'explore'
   if (id !== 'sound') {
     ensureAudio()
@@ -208,6 +222,7 @@ function action(id: string) {
     }
     return
   } else if (id === 'menu') {
+    landscape.leave()
     modal = 'menu'
     deselect()
     redraw()
@@ -222,7 +237,7 @@ function action(id: string) {
     modal = 'explore'
     deselect()
   } else if (id === 'back' || (id === 'cancel' && modal === 'explore')) {
-    modal = game.phase === 'won' ? '' : 'pause'
+    modal = game.phase === 'won' || game.phase === 'reward' ? '' : 'pause'
   } else if (id === 'resume') {
     modal = ''
   } else if (id === 'restart') {
@@ -240,12 +255,13 @@ function action(id: string) {
   } else if (id.startsWith('gift-')) {
     if (game.choose(Number(id.slice(5)))) {
       chime(523, 659, 784)
+      hud.celebrate(game.blessings.at(-1)!)
     }
   } else if (game.phase === 'build' || game.phase === 'wave') {
     if (id === 'pause' || (id === 'start' && game.phase === 'wave')) {
       modal = 'pause'
       deselect()
-    } else if (id === 'help' || id === 'scout') {
+    } else if (id === 'help' || id === 'scout' || id === 'collection') {
       modal = id
       deselect()
     } else if (id === 'seed') {
@@ -413,13 +429,13 @@ hud.dialog.addEventListener('cancel', (e) => {
   redraw()
 })
 document.addEventListener('keydown', (e) => {
-  if (modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
+  if (landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
     return
   }
   if (hud.dialog.open) {
     if (e.key === 'Escape') {
       e.preventDefault()
-      if (modal === 'pause' || modal === 'help' || modal === 'scout') {
+      if (modal === 'pause' || modal === 'help' || modal === 'scout' || modal === 'collection') {
         action('resume')
       }
     }
@@ -476,15 +492,17 @@ renderer.setAnimationLoop((ms) => {
     ms < interactiveUntil ||
     ((!modal || modal === 'explore') && (nav.panning() || drag?.moving))
   // Let the last kill finish its short burst behind the reward dialog.
-  const still = hud.dialog.open && (modal !== '' || ms >= finishEffectUntil)
+  const still = landscape.waiting || (hud.dialog.open && (modal !== '' || ms >= finishEffectUntil))
   const dt = frames.tick(ms, still ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
     return
   }
 
   gameplay.visible = modal !== 'menu'
+  sanctuary.root.visible = !gameplay.visible
   if (modal === 'menu') {
     time += dt
+    sanctuary.update(time)
     updateWorld(time, backdrop.update(menu.drift ? dt : 0))
     updateTemple(time)
     garden.update(time, 1)
@@ -495,7 +513,7 @@ renderer.setAnimationLoop((ms) => {
   if (!modal || modal === 'explore') {
     time += dt
   }
-  if (!modal) {
+  if (!modal && !landscape.waiting) {
     const phase = game.phase
     const health = game.health
     const towerCount = game.towers.length
@@ -538,7 +556,9 @@ renderer.setAnimationLoop((ms) => {
     game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.towers.length * 0.06),
   )
   const point = kind && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
-  const { covers, exposed, error } = actors(game, time, selected, kind, point)
+  const { covers, exposed, error } = actors(
+    game, time, selected, menu.markers, kind, point, !modal && hud.previewUpgrade(),
+  )
   if (point && cursor && kind) {
     const warning = exposed
       ? 'On route · Enemies will damage this defense'
@@ -550,5 +570,15 @@ renderer.setAnimationLoop((ms) => {
     hud.hidePreview()
   }
   redraw()
-  composite.render(time, game.towers)
+  // Use the shrine camera for the closing scene without moving the player's
+  // view. Exploring the completed reef returns to the last combat position.
+  if (!modal && (game.phase === 'won' || game.phase === 'lost')) {
+    sanctuary.root.visible = game.phase === 'won'
+    sanctuary.update(time)
+    const ending = game.phase === 'won' ? victory : backdrop
+    updateWorld(time, ending.update(0))
+    composite.render(time, game.towers, ending.camera)
+  } else {
+    composite.render(time, game.towers)
+  }
 })

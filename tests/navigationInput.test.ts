@@ -5,6 +5,19 @@ import { PerspectiveCamera, Vector3 } from 'three'
 // Exercise the real orbit controls and minimap without a renderer.
 async function setup(t: TestContext) {
   const state = { dialog: false, explore: false }
+  const seed = { style: { left: '', top: '' } }
+  const routes = {
+    path: '',
+    setAttribute(name: string, value: string) {
+      assert.equal(name, 'd')
+      this.path = value
+    },
+  }
+  const focusRoute = { ...routes }
+  const overview = {
+    hidden: true,
+    querySelector: (selector: string) => selector === 'img' ? seed : selector === 'path' ? routes : focusRoute,
+  }
   const context = new Proxy({}, {
     get: (_, name) => name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {},
   })
@@ -13,6 +26,9 @@ async function setup(t: TestContext) {
     createElement: () => map,
     querySelectorAll: () => [],
     querySelector(selector: string) {
+      if (selector === '#overview') {
+        return overview
+      }
       if (selector === '#map') {
         return map
       }
@@ -41,7 +57,7 @@ async function setup(t: TestContext) {
   const nav = navigation(canvas as unknown as HTMLCanvasElement, camera)
   const key = (type: string, key: string, ctrlKey = false) =>
     window.dispatchEvent(Object.assign(new Event(type), { key, ctrlKey }))
-  return { nav, camera, state, key, game: new Game() }
+  return { nav, camera, state, key, overview, seed, routes, focusRoute, game: new Game() }
 }
 
 test('floor picks stay independent and invalid rays or a collapsed viewport give no pick', async (t) => {
@@ -101,4 +117,23 @@ test('whole reef leaves room for Back in Explore and reframes for the deck on re
   assert.ok(nav.update(0, game) > explore)
   assert.ok(y(-27) > 70)
   assert.ok(y(23) < 526)
+})
+
+test('overview projects every lane and the seed, then clears when returning to the entrance', async (t) => {
+  const { nav, camera, game, overview, seed, routes, focusRoute } = await setup(t)
+  nav.locateEntry(1)
+  nav.reset(true)
+  nav.update(0, game)
+  assert.equal(overview.hidden, false)
+  assert.equal(routes.path.match(/M/g)?.length, game.map.lanes.length)
+  assert.doesNotMatch(routes.path, /NaN|Infinity/)
+  assert.ok(focusRoute.path.startsWith('M'))
+  assert.ok(routes.path.includes(focusRoute.path))
+
+  const target = new Vector3(game.map.seed.x, 0, game.map.seed.z).project(camera)
+  assert.ok(Math.abs(parseFloat(seed.style.left) - (1 + target.x) * 50) < 0.01)
+  assert.ok(Math.abs(parseFloat(seed.style.top) - (1 - target.y) * 50) < 0.01)
+  nav.reset()
+  nav.update(0, game)
+  assert.equal(overview.hidden, true)
 })

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { createEnemy, createTower, type Living } from './creatures.ts'
-import { variantScale } from './marine.ts'
+import { lightSwimmer, variantScale } from './marine.ts'
 import {
   contactRadius,
   onRoute,
@@ -114,7 +114,25 @@ export function project(p: Point, y: number, camera: T.Camera, out = { x: 0, y: 
 }
 
 const hitColors = { coral: 0xffeb98, anemone: 0xff89f2, spore: 0xa5ff66 }
-const sphere = new T.SphereGeometry(1, 10, 8)
+// One shared soft starburst for the luminous head of each arc and spore.
+function sparkTexture() {
+  const size = 96
+  const data = new Uint8Array(size * size * 4).fill(255)
+  for (let i = 0; i < size * size; i++) {
+    const x = ((i % size) + 0.5) / size * 2 - 1
+    const y = (Math.floor(i / size) + 0.5) / size * 2 - 1
+    const r = Math.hypot(x, y)
+    const rays = Math.exp(-42 * Math.min(Math.abs(x), Math.abs(y)))
+    const light = Math.exp(-6 * r) * 1.8 + rays * Math.max(0, 1 - r)
+    data[i * 4 + 3] = 255 * Math.min(1, light)
+  }
+
+  const texture = new T.DataTexture(data, size, size)
+  texture.magFilter = texture.minFilter = T.LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+const spark = sparkTexture()
 const circle = new T.RingGeometry(0.968, 1, 64).rotateX(-Math.PI / 2)
 
 function tracer(s: Shot) {
@@ -128,12 +146,20 @@ function tracer(s: Shot) {
   const start = new T.Vector3(s.from.x, s.fromTower ? 1.49 : 0.68, s.from.z)
   const end = new T.Vector3(s.to.x, 0.67, s.to.z)
   const pulse = new T.Mesh(circle, material)
-  const flash = new T.Mesh(sphere, material)
+  const flash = new T.Sprite(new T.SpriteMaterial({
+    map: spark,
+    color: hitColors[s.kind],
+    rotation: Math.random() * Math.PI,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  }))
   root.add(pulse, flash)
   pulse.position.copy(end)
   pulse.position.y = 0.16
   flash.position.copy(end)
   let beam: T.TubeGeometry | undefined
+  let aura: T.Mesh<T.TubeGeometry, T.MeshBasicMaterial> | undefined
   if (s.kind !== 'spore') {
     const points = Array.from({ length: 11 }, (_, i) => {
       const p = start.clone().lerp(end, i / 10)
@@ -150,7 +176,25 @@ function tracer(s: Shot) {
       5,
       false,
     )
-    root.add(new T.Mesh(beam, material))
+    // Taper the core along the arc. The outer tube is a dimmer halo.
+    const halo = beam.clone()
+    for (const [geometry, width] of [[beam, 1], [halo, 4]] as const) {
+      const position = geometry.getAttribute('position')
+      const normal = geometry.getAttribute('normal')
+      const uv = geometry.getAttribute('uv')
+      for (let i = 0; i < position.count; i++) {
+        const t = uv.getX(i)
+        const offset = beam.parameters.radius * (width * (1.18 - t * .84) - 1)
+        position.setXYZ(i,
+          position.getX(i) + normal.getX(i) * offset,
+          position.getY(i) + normal.getY(i) * offset,
+          position.getZ(i) + normal.getZ(i) * offset,
+        )
+      }
+    }
+    aura = new T.Mesh(halo, material.clone())
+    material.color.lerp(new T.Color(0xffffff), 0.65)
+    root.add(new T.Mesh(beam, material), aura)
   }
 
   return {
@@ -160,16 +204,23 @@ function tracer(s: Shot) {
       if (s.kind === 'spore') {
         flash.position.lerpVectors(start, end, t)
         flash.position.y += Math.sin(Math.PI * t) * 0.89
-        flash.scale.setScalar(0.17)
+        flash.scale.setScalar(1.5)
         pulse.scale.setScalar(Math.max(0, t - 0.72) * (sporeRadius / 0.28))
       } else {
-        flash.scale.setScalar(0.28 - t * 0.18)
+        flash.scale.setScalar(1.65 - t * .95)
+        flash.material.opacity = .83 * (1 - t * t)
+        if (aura) {
+          aura.material.opacity = 0.21 * (1 - t)
+        }
         pulse.scale.setScalar(0.15 + t * 0.61)
         material.opacity = 1 - t * t
       }
     },
     dispose() {
       beam?.dispose()
+      aura?.geometry.dispose()
+      aura?.material.dispose()
+      flash.material.dispose()
       material.dispose()
     },
   }
@@ -197,8 +248,8 @@ function healthBar(className: string) {
     if (!visible) {
       return
     }
-    const x = Math.round(screen.x) - (tower ? 0 : 15)
-    const y = Math.round(screen.y) + (tower ? 10 : -5)
+    const x = Math.round(screen.x) - (tower ? 0 : 19)
+    const y = Math.round(screen.y) + (tower ? 10 : -10)
     bar.style.transform = `translate(${x}px,${y}px)`
     if (fraction !== previous) {
       fill.style.transform = `scaleX(${fraction})`
@@ -208,13 +259,77 @@ function healthBar(className: string) {
   return { node: bar, update }
 }
 
+// One luminous whorl shared by player-grown organisms. Its inside edge
+// follows the contact circle, with pearl tips around the outer leaves.
+function rootCrest() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(128, 128)
+  const pool = ctx.createRadialGradient(0, 0, 32, 0, 0, 122)
+  pool.addColorStop(0, '#051622ed')
+  pool.addColorStop(.52, '#053f49ed')
+  pool.addColorStop(.73, '#38e5cb80')
+  pool.addColorStop(1, '#39dcca00')
+  ctx.fillStyle = pool
+  ctx.fillRect(-128, -128, 256, 256)
+  ctx.beginPath()
+  ctx.arc(0, 0, 79, 0, Math.PI * 2)
+  ctx.strokeStyle = '#85ffe6'
+  ctx.lineWidth = 3
+  ctx.stroke()
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4)
+    ctx.beginPath()
+    ctx.moveTo(83, 1)
+    ctx.quadraticCurveTo(99, 15, 83, 45)
+    ctx.quadraticCurveTo(83, 25, 83, 1)
+    ctx.fillStyle = '#7dfce6'
+    ctx.fill()
+    if (i % 2) {
+      ctx.beginPath()
+      ctx.moveTo(82, 0)
+      ctx.lineTo(98, -8)
+      ctx.lineTo(113, 0)
+      ctx.lineTo(98, 8)
+      ctx.closePath()
+      ctx.fillStyle = '#fff2ac'
+      ctx.fill()
+    }
+  }
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const crest = new T.Mesh(
+    new T.PlaneGeometry(2.9, 2.9).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+  )
+  crest.position.y = 0.09
+  crest.renderOrder = 1
+  return crest
+}
+
+// A paired arc under each swimmer separates its silhouette from bright sand.
+const wake = new T.RingGeometry(0.705, 0.755, 48, 1, 0.65, Math.PI - 1.3).rotateX(-Math.PI / 2)
+const wakeMaterial = new T.MeshBasicMaterial({
+  color: 0xffac79, transparent: true, opacity: 0.65, depthWrite: false,
+})
+
 function swimmer(enemy: Enemy) {
   const actor = createEnemy(enemy.kind, enemy.variant)
-  const shade = shadow(1.52, 1.52)
-  shade.position.y = 0.12
+  lightSwimmer(actor.root)
+  const scale = enemy.kind === 'dart' ? 1.22 : 1.1
+  actor.root.scale.setScalar(scale)
+  const shade = shadow(2.2, 2.2)
+  const marker = new T.Mesh(wake, wakeMaterial)
+  const opposite = marker.clone()
+  opposite.rotation.y = Math.PI
+  marker.add(opposite)
+  marker.scale.setScalar(variantScale(enemy.variant) / 2.2)
+  marker.position.y = 0.01
+  shade.add(marker)
   const bar = healthBar(enemy.variant === 'large' ? 'hp large' : 'hp')
   actor.root.add(shade)
-  return { ...actor, bar, shade, lastTime: 0 }
+  return { ...actor, bar, shade, marker, scale, lastTime: 0 }
 }
 
 export function cast(scene: T.Object3D, camera: T.Camera) {
@@ -226,20 +341,33 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const enemies = new Map<number, ReturnType<typeof swimmer>>()
   const shots = new Map<number, ReturnType<typeof tracer>>()
   const range = new T.Group()
+  // Concentrate the light at the limit of the attack, keeping the lane legible.
+  const disk = new T.RingGeometry(0, 1, 128, 16).rotateX(-Math.PI / 2)
+  const positions = disk.getAttribute('position')
+  const tint = new T.BufferAttribute(new Float32Array(positions.count * 4), 4)
+  for (let i = 0; i < positions.count; i++) {
+    const radius = Math.hypot(positions.getX(i), positions.getZ(i))
+    tint.setXYZW(i, 1, 1, 1, 0.08 + 0.46 * radius ** 14)
+  }
+  disk.setAttribute('color', tint)
   const fill = new T.Mesh(
-    new T.CircleGeometry(1, 80).rotateX(-Math.PI / 2),
-    new T.MeshBasicMaterial({
-      color: 0x48eadc,
-      transparent: true,
-      opacity: 0.14,
-      depthWrite: false,
-    }),
+    disk,
+    new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
   )
   const rim = new T.Mesh(
-    new T.RingGeometry(0.993, 1, 80).rotateX(-Math.PI / 2),
+    new T.RingGeometry(0.991, 1, 128).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({ color: 0x81fffb, transparent: true, opacity: 0.84, depthWrite: false }),
   )
-  range.add(fill, rim)
+  // The dashed projection keeps the current solid boundary visible for comparison.
+  const dashes = new T.RingGeometry(0.992, 1, 288).rotateX(-Math.PI / 2)
+  // Leave every third segment open. A mesh keeps the dashes visible on high-DPI screens.
+  const indices = dashes.getIndex()!.array
+  dashes.setIndex(Array.from(indices).filter((_, i) => i % 18 < 12))
+  const projection = new T.Mesh(
+    dashes,
+    new T.MeshBasicMaterial({ color: 0x86ffba, transparent: true, opacity: 0.95, depthWrite: false }),
+  )
+  range.add(fill, rim, projection)
   scene.add(range)
 
   // Sample each lane once so shared approaches don't stack their range markers.
@@ -263,6 +391,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   scene.add(footprint)
   const previews = new Map<Kind, Living>()
   const baseShadow = shadow(2.7, 2.3)
+  const foundation = rootCrest()
   baseShadow.position.y = 0.04
   const present = new Set<number>()
   let lastX = NaN,
@@ -270,7 +399,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     lastRadius = NaN
   let exposed = false
   let count = 0
-  return (game: Game, time: number, selected: number, kind?: Kind, point?: Point) => {
+  return (game: Game, time: number, selected: number, showMarkers: boolean, kind?: Kind, point?: Point, upgrading = false) => {
     const tower = game.towers.find((t) => t.id === selected)
     const preview = tower?.kind ?? kind
     const location = tower ?? point
@@ -294,7 +423,12 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       range.scale.setScalar(game.range(preview, tower?.level ?? 1))
       range.position.set(location.x, 0.078, location.z)
       footprint.position.copy(range.position)
-      const radius = invalid ? 0 : range.scale.x
+      projection.visible = !!tower && tower.level < 3 && upgrading
+      let radius = invalid ? 0 : range.scale.x
+      if (projection.visible && tower) {
+        radius = game.range(tower.kind, tower.level + 1)
+        projection.scale.setScalar(radius / range.scale.x)
+      }
       if (moved || radius !== lastRadius) {
         lastRadius = radius
         count = 0
@@ -337,7 +471,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
           bar: healthBar('hp tower'),
         }
         actor.root.position.set(t.x, 0, t.z)
-        actor.root.add(baseShadow.clone())
+        actor.root.add(baseShadow.clone(), foundation.clone())
         scene.add(actor.root)
         plants.set(t.id, actor)
       }
@@ -382,10 +516,11 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       rise = Math.max(rise, actor.root.position.y - (time - actor.lastTime) * 6)
       actor.lastTime = time
       actor.root.position.set(e.x, rise, e.z)
-      actor.shade.position.y = 0.09 - rise
+      actor.shade.position.y = (0.09 - rise) / actor.scale
+      actor.marker.visible = showMarkers
       actor.root.rotation.y = e.heading
       actor.animate(time, e.surge > surgeDuration)
-      const height = views[e.kind].bar * variantScale(e.variant)
+      const height = views[e.kind].bar * variantScale(e.variant) * actor.scale
       actor.bar.update(e, rise + height, camera, e.hp / e.maxHp)
       actor.bar.node.classList.toggle('slow', e.slow > 0)
       actor.bar.node.classList.toggle('boosted', speedBoosted(e))

@@ -10,9 +10,8 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/cinzel": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",
-    "@fontsource/barlow-condensed": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.2",
     "three": "^0.187.0"
   },
   "devDependencies": {

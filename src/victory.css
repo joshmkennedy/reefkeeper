@@ -1,0 +1,120 @@
+.run-summary {
+  display: flex;
+  justify-content: center;
+  margin: 12px auto 22px;
+  color: #bedfdf;
+  font: 760 11px var(--body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.run-summary span { padding: 5px 18px }
+.run-summary span + span { border-left: 1px solid #e2ca8566 }
+.run-summary b { display: block; color: #ffecbb; font: 760 22px var(--display); margin-bottom: 3px }
+
+@media (min-width: 850px) and (min-height: 560px) {
+  #hud dialog[data-view="won"][open] {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 0 0 clamp(22px,calc(18vh - 67px),11vh);
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(170px,210px));
+    justify-content: center;
+    align-content: end;
+    align-items: center;
+    column-gap: 16px;
+    background-image: url('./menu/plankton.svg');
+    animation: bubbles 80s linear infinite;
+    background-position: center;
+  }
+  #hud dialog[data-view="won"]::backdrop {
+    background: radial-gradient(ellipse at 50% 125%, #1b827348, transparent 52%), radial-gradient(ellipse 42% 41% at 50% 22%,transparent 30%,#0126304d 62%,#021326a1),
+      linear-gradient(transparent 20%,#0129333b 34%,#02172dcd 53%,#010d1b9c);
+  }
+  #hud dialog[data-view="won"] .crown { display: none }
+  #hud dialog[data-view="won"] .eyebrow {
+    position: absolute;
+    top: 42vh;
+    width: 100%;
+    color: #b8ffed;
+    font-size: clamp(13px,1.9vh,21px);
+    letter-spacing: .25em;
+  }
+  #hud dialog[data-view="won"] #dialogTitle {
+    position: absolute;
+    top: 46vh;
+    width: 100%;
+    margin: 0;
+    font-size: min(6.7vh,5vw);
+    color: #fff0bf;
+    text-shadow: 0 3px #87532f,0 5px 13px #010b16;
+  }
+  #hud dialog[data-view="won"] #dialogTitle::after { display: none }
+  #hud dialog[data-view="won"] .trophies {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    pointer-events: none;
+    background: url('./menu/bloom.svg') center 1vh / auto 41vh no-repeat;
+    filter: drop-shadow(0 2px 5px #3615088c);
+  }
+  #hud dialog[data-view="won"] .token {
+    position: absolute;
+    top: 22vh;
+    width: min(9vh,7vw);
+    transform: translate(-50%, -50%);
+  }
+  #hud dialog[data-view="won"] .token:nth-child(1) { left: calc(50% - 37vh); top: 16vh }
+  #hud dialog[data-view="won"] .token:nth-child(2) { left: calc(50% - 28vh); top: 12vh }
+  #hud dialog[data-view="won"] .token:nth-child(3) { left: calc(50% + 28vh); top: 12vh }
+  #hud dialog[data-view="won"] .token:nth-child(4) { left: calc(50% + 37vh); top: 16vh }
+  #hud dialog[data-view="won"] .run-summary {
+    grid-column: 1/-1;
+    margin: 0 auto 3.5vh;
+    padding: 1vh 2vw;
+    background: radial-gradient(ellipse,#11506299,transparent 80%);
+    border-block: 1px solid;
+    border-image: linear-gradient(90deg,transparent,#b38a57,#fff0b6,#b38a57,transparent) 1;
+    font-size: clamp(11px,1.48vh,17px);
+  }
+  .run-summary b { font-size: clamp(19px,3vh,34px) }
+  .run-summary span { min-width: 170px }
+  #hud dialog[data-view="won"] > button { width: 100%; margin: 0; min-height: clamp(40px,6vh,64px); font-size: 16px; padding-inline: 12px }
+  #hud dialog[data-view="won"] > button.primary { grid-column: 1/-1; margin: 0 auto 2vh; min-height: clamp(48px,7vh,72px); font-size: 18px }
+  #hud dialog[data-view="won"]:not(:has([data-action="next"])) { grid-template-columns: repeat(2,230px) }
+}
+.token { display: inline-grid; position: relative; place-items: center }
+.stack {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  padding: 2px 5px;
+  border: 1px solid #eabe7c;
+  border-radius: 5px;
+  font: 850 12px var(--body);
+  color: #ffe6a6;
+  background: linear-gradient(#17434b,#021522);
+}
+.run-summary b { display: flex; align-items: center; justify-content: center; gap: 8px }
+.run-summary b svg { width: 23px; height: 23px; color: var(--mint) }
+#hud dialog[data-view="lost"] .run-summary b svg { color: #eeab91 }
+#hud dialog[data-view="lost"] .primary { filter: sepia(.43) saturate(1.6) brightness(.92); --gradient: linear-gradient(110deg,#a8613f,#fbb779,#dca26a) }
+#hud dialog[data-view="lost"] .primary:hover { filter: brightness(1.1) }
+#hud dialog[data-view="lost"] .run-summary { margin-block: 26px }
+#hud dialog[data-view="lost"] .run-summary span { min-width: 0; flex: 1 }
+@media (min-width: 850px) and (min-height: 560px) {
+  #hud dialog[data-view="won"] .token .relic { width: 100% }
+  #hud dialog[data-view="won"] .token:first-child .stack { left: -5px; right: auto }
+  #hud dialog[data-view="won"] .token .stack { padding: 3px 8px; font-size: 16px }
+  #hud dialog[data-view="won"] .token:first-child:nth-last-child(-n+3) { left: calc(50% - 31vh); top: 13vh }
+  #hud dialog[data-view="won"] .token:last-child:nth-child(-n+3) { left: calc(50% + 31vh); top: 13vh }
+  #hud dialog[data-view="won"] .token:nth-child(2):nth-last-child(2),
+  #hud dialog[data-view="won"] .token:only-child { left: 50%; top: 37vh; width: 7vh }
+}
+@media (max-width: 560px) {
+  .run-summary span { padding-inline: 7px; font-size: 10px }
+  .run-summary b { font-size: 15px }
+  .run-summary b svg { display: none }
+}

@@ -1,0 +1,99 @@
+.title-content:has(.title-panel:not([hidden]) .manual) { width: 100% }
+.title-panel:has(.manual), #hud dialog[data-view="help"] { width: min(92vw, 830px) }
+.manual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 22px;
+  text-align: left;
+}
+.manual section {
+  display: flex;
+  gap: 12px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.seal {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid #dbb87188;
+  background: radial-gradient(#20606a, #011b2a);
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--gold);
+}
+.seal img { width: 100% }
+.seal svg { width: 30px; height: 30px }
+.manual h3 { color: var(--cream); font: 700 18px var(--display); margin: 0 0 5px }
+.manual p { margin: 0; font-size: 14px; line-height: 1.45 }
+.manual .notes { border-top: 1px solid var(--line); padding-top: 10px }
+.manual .bindings { grid-column: 1 / -1; color: #cce2e6; text-align: center; font-size: 13px }
+@media (pointer: coarse) {
+  .bindings { display: none }
+}
+@media (max-height: 520px) {
+  .title-content:has(.title-panel:not([hidden]) .manual) { padding-block: 10px }
+  .title-panel:has(.manual) { padding: 15px }
+  .title-panel:has(.manual) h2 { margin-bottom: 10px }
+  .title-panel:has(.manual) .return { margin-top: 4px }
+  .manual { gap: 6px 16px }
+  .manual section { padding-block: 6px; gap: 8px }
+  .manual h3 { font-size: 15px }
+  .manual p { font-size: 13px }
+  .seal { width: 38px; height: 38px }
+}
+@media (max-width: 550px) {
+  .manual { grid-template-columns: 1fr; gap: 6px }
+  .manual section { padding-block: 7px }
+  .seal { width: 42px; height: 42px }
+}
+
+@media (pointer: fine) {
+  .manual .bindings { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 15px }
+}
+.manual .bindings span { white-space: nowrap }
+@media (min-width: 825px) and (min-height: 570px) {
+  #title-menu .title-panel:has(.manual), #hud dialog[data-view="help"] { width: min(92vw,1020px) }
+  .manual section { align-items: center; gap: 18px }
+  .manual section .seal {
+    height: 108px;
+    flex-basis: clamp(115px,12vw,175px);
+    background: radial-gradient(ellipse at 30% 20%,#348791,#113a50 62%,#051b2e);
+    box-shadow: inset 0 0 0 3px #102336, inset 0 0 0 4px #e2bd829c;
+  }
+  .manual .seal svg { filter: drop-shadow(0 4px 4px #031727a1) brightness(1.15) }
+}
+
+@media (min-width: 1000px) and (min-height: 630px) {
+  #title-menu .title-panel:has(.manual), #hud dialog[data-view="help"] {
+    width: min(94vw,1190px);
+    padding: clamp(34px,3.6vw,56px);
+    background: radial-gradient(ellipse at top,#14606388,transparent 75%),linear-gradient(#011424d9,#031426f5),url('./menu/lagoon.webp') center / cover;
+  }
+  .manual { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px }
+  .manual .notes { grid-column: span 2 }
+  .manual section:nth-child(n) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-image: var(--plate);
+    background: linear-gradient(160deg,#105965e6,#031928 85%);
+    box-shadow: inset 0 4px 30px #0009;
+  }
+  .manual section:nth-child(n) .seal {
+    flex: none;
+    height: clamp(116px,18vh,188px);
+    width: calc(100% - 10px);
+    margin: 5px;
+    border: none;
+    clip-path: none;
+    mask-image: linear-gradient(black 74%, transparent);
+  }
+  .manual section:nth-child(n) > div:last-child { padding: 6px 18px 21px }
+  .manual section h3 { margin-bottom: 9px; font-size: clamp(16px,1.5vw,21px); text-align: left }
+  .manual section p { color: #d3e7ec; font-size: clamp(14px,1.15vw,16px); line-height: 1.54 }
+  .manual .bindings span { font-size: 14px; font-weight: 600 }
+}

@@ -11,13 +11,15 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. **Play** starts Sunken Temple by default. **Choose level** previews every reef and lets you play them in any order. Tap a menu option or use the arrow keys and Enter. Settings controls sound effects and title camera motion. To leave a run, pause and choose **Main menu**. **Resume** keeps your progress in the current tab, including any pending blessing. Confirming a level change or refreshing clears the run.
+Open the local URL printed by Vite. **Play** starts Sunken Temple by default. **Choose level** previews every reef and lets you play them in any order. Tap a menu option or use the arrow keys and Enter. Settings controls sound effects, enemy markers and title camera motion. To leave a run, pause and choose **Main menu**. **Resume** keeps your progress in the current tab, including any pending blessing. Confirming a level change or refreshing clears the run.
 
-Drag a defense card onto the seabed, or select the card and then click to plant. Read its info button for damage, attack interval, range and special effects. Orange dots show how much of the route a defense can reach. Start the wave when ready. Select a planted organism to upgrade or sell it, or change which enemy a coral or spore pod targets. Each surviving wave before the last offers a choice of three blessings.
+Drag a defense card onto the seabed, or select the card and then click to plant. Read its info button for damage, attack interval, range and special effects. Orange dots show how much of the route a defense can reach. Hover over **Upgrade** or focus it with the keyboard to preview the new reach. The solid circle marks current range and the dashed circle shows the next level. Start the wave when ready. Select a planted organism to upgrade or sell it, or change which enemy a coral or spore pod targets. Each surviving wave before the last offers a choice of three blessings. Select the medallions in the lower right to review the blessings you’ve picked.
 
 - **Placement** — An orange ring at the base means enemies swim over that spot and damage the defense once per crossing. Surviving defenses recover between waves. Eels briefly stun defenses they cross, marked by a yellow pause symbol.
-- **Counters** — Open Counters below the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby towers more time to fire.
+- **Counters** — Select the crab beside the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby towers more time to fire.
+- **Game speed** — Select **1×** or **2×** beside the wave number to change the simulation speed.
 - **Speed boosts** — Puffers resist area damage until they dash. Mantas speed up nearby swimmers. Blue chevrons mark a window when blasts and pulses deal 40% extra damage, even to puffers.
+- **Mobile** — Play in landscape. On supported touch browsers the game requests fullscreen and landscape orientation when you enter the reef. If the browser keeps the screen upright, turn the device or choose **Continue in portrait**.
 - **Mouse or touch** — Drag to pan, right-drag to orbit, and scroll or pinch to zoom. Click or drag on the minimap to travel. On multi-entry maps, tap a numbered gate above the minimap to visit it. Click seed health to find the seed.
 - **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use 1–3 for defenses, Space to start or pause, and Esc to cancel a selection or pause when nothing is selected.
 - **Explore** — Pause and choose Explore reef to look around without the combat controls. This option is also available after a win.
@@ -27,6 +29,7 @@ Drag a defense card onto the seabed, or select the card and then click to plant.
 
 - [First playable, milestones and browser checks](docs/first-playable.md)
 - [Game design and balance](docs/game-design.md)
+- [Interface research and design rationale](docs/ui-research.md)
 - [Lighting study and performance targets](docs/lighting.md)
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)

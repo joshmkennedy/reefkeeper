@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="66" viewBox="0 0 132 66" fill="none">
+  <defs>
+    <path id="shell" d="M-33 33A33 33 0 0 1 33 33M-29 31a29 29 0 0 1 58 0M-24 27a24 24 0 0 1 48 0M-18 22a18 18 0 0 1 36 0M-12 20a12 12 0 0 1 24 0M-6 17q6-14 12 0"/>
+    <filter id="grain"><feTurbulence baseFrequency=".54" numOctaves="3" stitchTiles="stitch" seed="5"/></filter>
+  </defs>
+  <g stroke="#97f4da" opacity=".065" stroke-width=".8">
+    <use href="#shell" x="0" y="-16"/><use href="#shell" x="66" y="-16"/><use href="#shell" x="132" y="-16"/>
+    <use href="#shell" x="33" y="17"/><use href="#shell" x="99" y="17"/>
+    <use href="#shell" x="0" y="50"/><use href="#shell" x="66" y="50"/><use href="#shell" x="132" y="50"/>
+  </g>
+  <path filter="url(#grain)" opacity=".08" fill="white" d="M0 0h132v66H0z"/>
+</svg>
