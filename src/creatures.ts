@@ -692,7 +692,7 @@ export function createEnemy(
 
   if (kind === 'crab') {
     actor.position.y = heights[stage] * size
-    const legs = walkingRig(actor, stage, size, map.routes[enemy?.routeIndex ?? 0], enemy)
+    const legs = walkingRig(actor, stage, map.routes[enemy?.routeIndex ?? 0], enemy)
     const move = stage === 0 ? undefined : crabMotion(body as THREE.Group, stage)
     const animate = (time: number) => {
       const t = time + start * 1.873

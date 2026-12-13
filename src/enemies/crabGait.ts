@@ -110,7 +110,7 @@ function template(k: Stage) {
   return { geo, legs }
 }
 const smooth = (x: number) => x * x * (3 - 2 * x)
-export function walkingRig(root: T.Group, k: Stage, size: number, route: Point[], enemy?: Enemy) {
+export function walkingRig(root: T.Group, k: Stage, route: Point[], enemy?: Enemy) {
   const index = enemy?.id ?? 0
   if (!cache.has(k)) cache.set(k, template(k))
   const { geo, legs } = cache.get(k)!
@@ -153,8 +153,7 @@ export function walkingRig(root: T.Group, k: Stage, size: number, route: Point[]
   }
   // A step is measured in world units. Slows, boosts and pauses change
   // the rate of the walk without shifting the feet during ground contact.
-  const step = stride * size
-  function target(out: T.Vector3, rest: T.Vector3, offset: number) {
+  function target(out: T.Vector3, rest: T.Vector3, offset: number, size: number) {
     out.copy(rest)
     if (!enemy) {
       return
@@ -174,6 +173,9 @@ export function walkingRig(root: T.Group, k: Stage, size: number, route: Point[]
   }
 
   function walk(actor: T.Object3D) {
+    // The HUD enlarges gameplay swimmers after the rig is created.
+    const size = root.scale.x * (root.parent?.scale.x ?? 1)
+    const step = stride * size
     const cycles = (enemy?.distance ?? 0) / step + index * 0.273
     const beat = tau * cycles
     actor.position.set(0.024 * sin(beat - 0.41), 0.014 * cos(beat * 2 - 0.61), 0.01 * sin(beat * 2))
@@ -186,11 +188,11 @@ export function walkingRig(root: T.Group, k: Stage, size: number, route: Point[]
       const { s, i, id, home, upper, lower, foot } = legs[j]
       const phase = (cycles + phases[j]) % 1
       const t0 = (stance * 0.5 - phase) * step
-      target(toe, home, t0)
+      target(toe, home, t0, size)
       const u = enemy ? Math.max(0, (phase - stance) / (1 - stance)) : 0
       const lift = sin(PI * u) ** 2
       if (u > 0) {
-        target(other, home, t0 + step)
+        target(other, home, t0 + step, size)
         toe.lerp(other, smooth(u))
         toe.y += rise * lift
         toe.x += s * lift * flex * (i % 2 ? 0.077 : 0.024)

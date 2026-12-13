@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 52" preserveAspectRatio="none" fill="none">
+  <defs>
+    <g id="wing">
+      <path d="m16 18 5 8-5 8-5-8Z" stroke="#ffe5ad" fill="#734527"/>
+      <path d="m16 22 3 4-3 4-3-4Z" fill="#09625f"/>
+      <path d="m19 8 19 1-15 2-6 6zm0 36 19-1-15-2-6-6z" fill="#b77536"/>
+    </g>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="translate(180 0) scale(-1 1)"/>
+</svg>

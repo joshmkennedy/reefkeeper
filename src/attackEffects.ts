@@ -23,6 +23,26 @@ const gold = new T.Color(0xff9432)
 const lime = new T.Color(0xadff33)
 const cream = new T.Color(0xffed91)
 
+// One shared soft starburst for the luminous head of each arc and spore.
+function sparkTexture() {
+  const size = 96
+  const data = new Uint8Array(size * size * 4).fill(255)
+  for (let i = 0; i < size * size; i++) {
+    const x = (((i % size) + 0.5) / size) * 2 - 1
+    const y = ((Math.floor(i / size) + 0.5) / size) * 2 - 1
+    const r = Math.hypot(x, y)
+    const rays = Math.exp(-42 * Math.min(Math.abs(x), Math.abs(y)))
+    const light = Math.exp(-6 * r) * 1.8 + rays * Math.max(0, 1 - r)
+    data[i * 4 + 3] = 255 * Math.min(1, light)
+  }
+
+  const texture = new T.DataTexture(data, size, size)
+  texture.magFilter = texture.minFilter = T.LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+const spark = sparkTexture()
+
 // Reuse a bounded batch across volleys. A crowded anemone pulse should not
 // allocate separate geometries and materials for every target every frame.
 function batch(scene: T.Object3D, geometry: T.BufferGeometry, capacity: number) {
@@ -56,6 +76,37 @@ function batch(scene: T.Object3D, geometry: T.BufferGeometry, capacity: number) 
 export function attackEffects(scene: T.Object3D) {
   const arcs = batch(scene, new T.CylinderGeometry(1, 1, 1, 5, 1, true), 4096)
   const particles = batch(scene, new T.IcosahedronGeometry(1, 1), 2048)
+  const halos = batch(scene, new T.CylinderGeometry(1, 1, 1, 5, 1, true), 2048)
+  halos.mesh.material.transparent = true
+  halos.mesh.material.blending = T.AdditiveBlending
+  halos.mesh.material.depthWrite = false
+  halos.mesh.material.opacity = 0.15
+  const flashes: T.Sprite[] = []
+  let activeFlashes = 0
+  function glint(p: T.Vector3, color: T.Color, size: number, opacity: number) {
+    if (opacity <= 0 || size <= 0) {
+      return
+    }
+    let sprite = flashes[activeFlashes++]
+    if (!sprite) {
+      sprite = new T.Sprite(
+        new T.SpriteMaterial({
+          map: spark,
+          rotation: Math.random() * PI,
+          transparent: true,
+          blending: T.AdditiveBlending,
+          depthWrite: false,
+        }),
+      )
+      flashes.push(sprite)
+      scene.add(sprite)
+    }
+    sprite.position.copy(p)
+    sprite.scale.setScalar(size)
+    sprite.material.color.copy(color)
+    sprite.material.opacity = opacity
+    sprite.visible = true
+  }
   const strikes: Strike[] = []
   const part = new T.Object3D()
   const prev = new T.Vector3(),
@@ -89,9 +140,14 @@ export function attackEffects(scene: T.Object3D) {
       path.getPoint(j / 24, next)
       direction.subVectors(next, prev)
       part.position.lerpVectors(prev, next, 0.5)
-      part.scale.set(width, direction.length() + width, width)
+      const radius = width * (1.18 - (0.84 * j) / 24)
+      part.scale.set(radius, direction.length() + radius, radius)
       part.quaternion.setFromUnitVectors(up, direction.normalize())
       arcs.add(part, color, power * (strand ? 1.95 : 3.8))
+      if (!strand) {
+        part.scale.x = part.scale.z = radius * 4
+        halos.add(part, color, power)
+      }
       prev.copy(next)
     }
   }
@@ -149,6 +205,7 @@ export function attackEffects(scene: T.Object3D) {
       part.rotation.set(0, age * 5, -u * 2.46)
       part.scale.set(radius, radius * 1.2, radius)
       particles.add(part, lime, 1.55)
+      glint(first, lime, 9 * radius, 0.72)
       for (let j = 0; j < 20; j++) {
         const y = 1 - (2 * (j + 0.5)) / 20
         const d = Math.sqrt(1 - y * y) * radius,
@@ -174,7 +231,7 @@ export function attackEffects(scene: T.Object3D) {
     if (enemy) {
       const root = enemy.root
       out.copy(root.position)
-      out.y += root.children[0].position.y
+      out.y += root.children[0].position.y * root.scale.y
     }
   }
 
@@ -189,6 +246,7 @@ export function attackEffects(scene: T.Object3D) {
       follow(origin, swimmers.get(shot.fromId))
     }
     if (power > 0) {
+      glint(target, tide ? pink : cream, 1.65 - u * 0.95, power * 0.83)
       for (let i = 0; i < (motion ? tips.length : 1); i++) {
         const start = motion ? motion.tip(tips[i], first) : origin
         bolt(start, target, tide ? pink : gold, age, power, i)
@@ -223,7 +281,8 @@ export function attackEffects(scene: T.Object3D) {
     game.fired.length = 0
     for (const plant of plants.values()) plant.motion.update(time)
 
-    arcs.mesh.count = particles.mesh.count = 0
+    activeFlashes = 0
+    arcs.mesh.count = particles.mesh.count = halos.mesh.count = 0
     let active = 0
     for (const strike of strikes) {
       const age = time - strike.start
@@ -243,6 +302,10 @@ export function attackEffects(scene: T.Object3D) {
       }
     }
     strikes.length = active
+    for (let i = activeFlashes; i < flashes.length; i++) {
+      flashes[i].visible = false
+    }
+    halos.flush()
     arcs.flush()
     particles.flush()
   }

@@ -1,0 +1,300 @@
+/* Landscape phones. Size the controls to the space between the two safe edges. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --gap: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --bottom: max(10px, env(safe-area-inset-bottom));
+    --usable: calc(100vw - 2 * var(--gap));
+  }
+
+  #hud header { container-type: inline-size }
+  #hud .wave {
+    left: 47%;
+    width: 226px;
+    min-width: 0;
+    padding: 7px 10px 4px;
+    border-radius: 0 0 22px 22px;
+  }
+  .wave-controls { gap: 2px }
+  .wave-controls button { width: 40px; height: 40px; flex: none }
+  .wave .count { font-size: 16px; gap: 4px }
+  .wave .count small { font-size: 13px }
+  #hud .wave #pips { margin: -6px auto 2px; width: 52% }
+  #hud .wave #pips i { flex: none }
+  #hud .wave #incoming { min-height: 24px; gap: 4px }
+  #hud .wave #incoming span { gap: 1px }
+  #hud .wave #incoming img { width: 22px }
+  #hud .wave #incoming:not(.compact) { gap: 12px }
+  #hud .wave #incoming:not(.compact) span { gap: 4px }
+  .wave .surge { margin: 0 auto; height: 5px }
+  #hud .wave .primary {
+    transform: none;
+    left: calc(100% + 20px);
+    top: 14px;
+    min-width: 0;
+    width: 138px;
+    min-height: 44px;
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  #hud .wave .primary::after {
+    background: var(--shells), linear-gradient(#fff6bd9c,transparent 45%,#b56f2c25 54%,transparent), var(--gradient);
+  }
+  #hud .utilities { gap: 4px; margin-top: 1px }
+  #hud .utilities > .tool { width: 42px; height: 44px }
+  #hud .identity { padding-inline: 0 6px }
+  #hud [data-action="seed"] { min-height: 46px; gap: 3px; padding-right: 6px }
+  #hud [data-action="seed"] img { width: 50px; margin: -4px 0 -4px -5px }
+  .brand { font-size: 14px }
+  .balance { padding-inline: 6px; font-size: 15px }
+
+  @container (width < 810px) {
+    #hud .wave { width: 208px; padding-inline: 6px; left: 48% }
+    #hud .wave .primary { width: 100px; left: calc(100% + 12px) }
+    .wave .primary span span, .wave::before, .wave::after { display: none }
+    #hud .wave #incoming.compact { gap: 2px }
+    #hud .wave #incoming.compact img { width: 19px }
+    #hud .identity .brand { font-size: 13px }
+  }
+  @container (width < 710px) {
+    #hud .identity { padding-left: 10px; border-radius: 12px }
+    #hud [data-action="seed"] img { display: none }
+    #hud .wave { width: 198px; left: 47% }
+    #hud .wave .primary { width: 85px; left: calc(100% + 8px) }
+    #hud .wave #incoming.compact img { width: 17px }
+    #hud .utilities > .tool { width: 40px }
+  }
+  @container (width < 650px) {
+    .utilities [data-action="sound"] { display: none }
+    #hud .identity { padding-inline: 7px 4px }
+    #hud .identity .brand { font-size: 12px }
+    #hud .wave { left: 48% }
+  }
+  @container (width < 603px) {
+    #hud .identity .brand, #hud .identity #hpTrack { display: none }
+    #hud .identity { padding-left: 0; border-radius: 36px 12px 12px 36px }
+    #hud [data-action="seed"] img { display: block; width: 42px }
+    #hud .wave { left: 48% }
+    #hud .wave .primary { width: 72px; font-size: 13px }
+  }
+  @container (width < 545px) {
+    #hud .identity { border-radius: 12px; padding-left: 7px }
+    #hud [data-action="seed"] img { display: none }
+    #hud .wave .primary { width: 44px }
+    .wave .primary span { display: none }
+  }
+
+  /* Leave a stable space for the first-plant hint, then the collected blessings. */
+  #hud #deck {
+    left: var(--gap);
+    bottom: var(--bottom);
+    width: var(--usable);
+    container-type: inline-size;
+  }
+  #choices { gap: 6px }
+  #hud .card {
+    width: min(23cqw, 196px);
+    justify-content: flex-start;
+    padding: 0;
+    gap: 3%;
+    height: 64px;
+  }
+  #hud .specimen .portrait { display: block; width: 28%; margin-left: 4% }
+  #hud .card .copy b { font-size: clamp(12px, 1.8cqw, 15px) }
+  #hud .card strong { font-size: 15px; gap: 5px; margin-top: 2px }
+  #hud .specimen > .tool { width: 40px; height: 40px; bottom: -1px; right: 0 }
+  #hud .specimen > .tool svg { width: 24px; height: 24px }
+  #hud .tutorial {
+    left: min(70cqw + 20px, 622px);
+    right: 0;
+    bottom: 0;
+    transform: none;
+    width: auto;
+    height: 66px;
+    display: grid;
+    align-content: center;
+    gap: 3px;
+    padding: 5px;
+    font-size: 13px;
+    text-align: center;
+    background: linear-gradient(90deg,transparent,#001726cc 20% 80%,transparent);
+    border: none;
+  }
+  #hud .tutorial b { display: block; font-size: clamp(13px,2cqw,17px) }
+  .tutorial span { display: none }
+  #hud #tip, #hud #intel { left: 50% }
+  #hud #intel { max-height: calc(100dvh - var(--bottom) - 160px); overflow-y: auto; touch-action: pan-y }
+  #hud [data-action="collection"] { gap: 3px; padding: 5px; bottom: calc(var(--bottom) + 8px) }
+  #hud [data-action="collection"] .relic { width: clamp(28px, calc((var(--usable) - 148px) / 16), 43px) }
+  #hud #inspect { max-width: 100%; width: fit-content; padding-block: 8px }
+  #hud #inspect .actions button, #hud #inspect .targets button { min-height: 40px }
+  #hud #inspect .tool { width: 40px; height: 40px }
+  #hud #inspect .projection { display: block }
+  @container (width < 745px) {
+    #hud #inspect .projection dl { display: grid; gap: 4px; padding: 6px }
+    #hud #inspect .projection dl div { display: flex; justify-content: space-between; gap: 6px }
+    #hud #inspect .projection dd { margin: 0 }
+    #hud #inspect .actions button { padding-inline: 9px }
+  }
+  @container (width < 526px) {
+    #hud #inspect .projection { display: none }
+  }
+  #hud:has(#inspect:not([hidden])) [data-action="collection"] { bottom: calc(var(--bottom) + 116px) }
+  @container (width < 660px) {
+    #hud .specimen .portrait { width: 25%; margin-left: 3% }
+    #hud .card { gap: 2% }
+    #hud .tutorial { font-size: 12px; padding: 0 }
+    #hud .card .copy b { font-size: 11.5px }
+    #hud .card strong { font-size: 14px }
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Keep the controls outside the scrolling reading area. */
+  #hud dialog:not([data-view="reward"]) { max-width: var(--usable) }
+  #hud dialog:is([data-view="collection"],[data-view="help"]) {
+    width: min(var(--usable), 810px);
+    padding: 16px 21px;
+  }
+  #hud dialog[data-view="help"][open] { display: flex; flex-direction: column }
+  #hud dialog .manual, #title-menu .title-panel .manual {
+    flex-shrink: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    touch-action: pan-y;
+  }
+  .manual .notes { margin: 0; padding-block: 8px }
+  #hud dialog[data-view="collection"] #dialogTitle { margin-bottom: 8px; font-size: 24px }
+  #hud .blessing-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  #hud .blessing-list .earned { padding: 8px 10px; gap: 9px; margin: 0 }
+  #hud .blessing-list .earned b { font-size: 16px }
+  #hud .blessing-list .earned small { font-size: 10px }
+  #hud .blessing-list .earned p { font-size: 13px; line-height: 1.35 }
+  #hud .blessing-list .earned .relic { width: 50px }
+  #hud .blessing-list .earned:only-child { grid-column: 1 / -1; justify-content: center }
+  #hud dialog:is([data-view="collection"],[data-view="help"],[data-view="scout"]) > .return {
+    margin-top: 8px; min-height: 40px; font-size: 14px;
+  }
+  #hud dialog[data-view="pause"] > button { margin-block: 3px }
+  #hud dialog[data-view="pause"] { padding-block: 15px }
+  #hud dialog[data-view="reward"] { width: min(var(--usable), 860px); padding-inline: 4px }
+  #hud dialog[data-view="reward"] > button { min-height: 40px }
+  @media (max-width: 790px), (max-height: 365px) {
+    #hud dialog[data-view="reward"] .eyebrow { display: block; margin: 0 0 3px; font-size: 10px }
+    #hud dialog[data-view="reward"] .payout { margin: 0 0 3px; font-size: 14px }
+    #hud dialog[data-view="reward"] #dialogTitle { margin-bottom: 6px; font-size: 22px }
+    #hud dialog[data-view="reward"] > button { font-size: 12px; padding-inline: 10px }
+    #hud #blessings { gap: 8px }
+    #hud #blessings button { padding: 15px 9px 17px }
+    #hud #blessings small { line-height: 1.32 }
+  }
+
+  /* The ending camera frames the shrine on the right, just as it does on the title screen. */
+  #hud:has(dialog[open]:is([data-view="won"],[data-view="lost"])) > :not(dialog) { visibility: hidden }
+  #hud dialog:is([data-view="won"],[data-view="lost"])[open] {
+    width: min(56vw,530px);
+    max-height: calc(100dvh - var(--bottom));
+    margin: auto auto auto var(--gap);
+    padding: 5px 0 var(--bottom);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    text-shadow: 0 2px 6px #000c;
+  }
+  #hud dialog:is([data-view="won"],[data-view="lost"])::backdrop {
+    backdrop-filter: none;
+    background: linear-gradient(90deg,#010c1a 0%,#011529e0 41%,transparent 70%),
+      radial-gradient(ellipse at 73% 44%,transparent 20%,#021126ad 72%);
+  }
+  #hud dialog[data-view="lost"]::backdrop { background: linear-gradient(90deg,#100c19,#1f1022dc 46%,#3d192541 78%),radial-gradient(ellipse at 72% 40%,transparent 12%,#090615ef 72%) }
+  body:has(#hud dialog[open][data-view="lost"]) #ocean { filter: grayscale(.76) brightness(.67) }
+  #hud dialog:is([data-view="won"],[data-view="lost"]) #dialogTitle {
+    font-size: clamp(22px, 3.85vw, 38px);
+    margin: 0;
+  }
+  #hud dialog:is([data-view="won"],[data-view="lost"]) .eyebrow { margin-bottom: 4px }
+  #hud dialog:is([data-view="won"],[data-view="lost"]) .run-summary {
+    margin: 2.4dvh auto 3dvh;
+    width: fit-content;
+    background: radial-gradient(ellipse,#11506299,transparent 78%);
+    border-block: 1px solid;
+    border-image: linear-gradient(90deg,transparent,#b38a57,#fff0b6,#b38a57,transparent) 1;
+  }
+  .run-summary span { padding: 6px 1.6vw; font-size: clamp(9px,1.25vw,12px); letter-spacing: .06em }
+  #hud dialog[data-view="lost"] .run-summary span { flex: auto; white-space: nowrap }
+  .run-summary b { font-size: 18px; gap: 5px }
+  .run-summary b svg { width: 18px; height: 18px }
+  #hud dialog:is([data-view="won"],[data-view="lost"]) > button {
+    width: min(84%,280px);
+    margin: 5px auto 0;
+    min-height: clamp(39px, 11dvh, 48px);
+    font-size: 15px;
+    padding-inline: 14px;
+  }
+  #hud dialog:is([data-view="won"],[data-view="lost"]) > .primary { min-height: 46px; font-size: 16px }
+  #hud dialog[data-view="lost"] p { font-size: 14px; max-width: 40ch; margin: 14px auto 18px }
+  #hud .trophies {
+    position: fixed;
+    left: 73%;
+    bottom: calc(var(--bottom) + 4vh);
+    transform: translateX(-50%);
+    gap: 8px;
+    margin: 0;
+    padding: 6px 17px;
+    border-radius: 42px;
+    background: radial-gradient(ellipse,#082d3ce6,#031623cc);
+    box-shadow: inset 0 1px #dbb978,0 5px 15px #0008;
+  }
+  #hud .trophies .relic { width: clamp(36px, 5.5vw, 53px) }
+  #hud dialog[data-view="won"]::before {
+    content: '';
+    position: fixed;
+    pointer-events: none;
+    left: 73%;
+    transform: translate(-50%, -50%);
+    top: 45%;
+    width: 38vw;
+    height: 35dvh;
+    background: url('./menu/bloom.svg') center / contain no-repeat;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #title-menu .title-content:has(.title-options:not([hidden])) {
+    padding: 12px 0 var(--bottom) env(safe-area-inset-left);
+  }
+  #title-menu .title-content:has(.title-panel:not([hidden])) {
+    padding: 8px var(--gap) var(--bottom);
+  }
+  #title-menu .title-panel:has(.manual) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 8px - var(--bottom));
+    width: min(100%,820px);
+  }
+  #title-menu .title-panel:has(.manual) > div { display: flex; flex-direction: column; min-height: 0 }
+  #title-menu .title-panel:has(.manual) .return { flex: none; margin-top: 6px; min-height: 40px }
+  #title-menu .title-panel:has(.manual) h2 { margin-bottom: 7px; font-size: 23px }
+  .manual .seal { flex-basis: clamp(44px,8vw,68px); height: 44px }
+  #hud .manual p, #title-menu .manual p { font-size: 13px; line-height: 1.35 }
+  #title-menu .title-panel:has(.atlas) { width: min(100%,870px) }
+  #title-menu .destinations button { background: linear-gradient(90deg,#021927bf,transparent) }
+  #title-menu .destinations button[aria-pressed="true"] { background: linear-gradient(110deg,#164457,#082334) }
+  @media (max-height: 350px) {
+    #title-menu .title-options button { min-height: 40px }
+    #title-menu .title-options .primary { min-height: 48px; font-size: 18px }
+    #title-menu .title-content { gap: 6px }
+    #title-menu .title-brand img { display: none }
+    #title-menu .title-panel:has([data-menu="sound"]) { padding-block: 14px }
+    #title-menu .title-panel:has([data-menu="sound"]) button.return { margin-top: 9px }
+    #title-menu .title-panel:has([data-menu="sound"]) h2 { margin-bottom: 10px }
+    #title-menu .destinations button { min-height: 40px; font-size: 13px }
+    #title-menu .destinations { gap: 3px }
+    #title-menu .survey h3 { margin-top: 6px }
+    #title-menu .sea-chart svg { height: 26dvh }
+  }
+}

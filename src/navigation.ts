@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { level, seed, reefs, type Point } from './layout.ts'
+import { level, seed, type Point } from './layout.ts'
 import {
   cameraBounds,
   chartFrame,
@@ -30,6 +30,11 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const map = document.querySelector<HTMLCanvasElement>('#map')!
   const pins = document.querySelectorAll<HTMLElement>('.gate-pin')
+  const overlay = document.querySelector<HTMLElement>('#overview')!
+  const objective = overlay.querySelector('img')!
+  const currents = overlay.querySelector('path')!
+  const focusRoute = overlay.querySelector<SVGPathElement>('.focus-route')!
+  let lastGate: number | undefined
   const { drawChart, pointAt, halfX, halfZ, gateRadius } = chart(map)
 
   function unproject(x: number, y: number, point: Point = { x: 0, z: 0 }): Point | undefined {
@@ -99,10 +104,15 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       // Measure only on fit and resize. On phones the chart sits above the deck.
       const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect()
       const back = rect('#back')
-      const top = back.height ? 0 : Math.min(0.3, (rect('.wave').bottom + 6) / innerHeight)
+      const waveBottom = Math.max(rect('.wave').bottom, rect('[data-action="start"]').bottom)
+      const top = back.height ? 0 : Math.min(0.3, (waveBottom + 6) / innerHeight)
       let edge = back.height ? back.top : rect('#deck').top
+      const hint = rect('.tutorial')
+      if (!back.height && hint.height) {
+        edge = Math.min(edge, hint.top)
+      }
       if (!back.height && camera.aspect < 1 && rect('#chart').top > innerHeight * 0.4) {
-        edge = Math.min(edge, rect('.gates, #map').top, rect('#transport').top)
+        edge = Math.min(edge, rect('.gates, #map').top, rect('[data-action="collection"]').top || innerHeight)
       }
       const bottom = Math.min(0.47, (innerHeight - edge + 6) / innerHeight)
       overview = framedOverview(camera.aspect, camera.fov, top, bottom)
@@ -111,6 +121,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       frame(overview.target, overview.distance, overheadTilt, overview.yaw)
     } else {
       overview = undefined
+      lastGate = undefined
       const { target, distance, tilt } = openingPose(camera.aspect)
       frame(target, distance, tilt)
     }
@@ -123,10 +134,12 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   function locateEntry(index: number) {
     const gate = level.entries[index]
     if (gate) {
+      lastGate = index
       locate(gate)
     }
   }
   function locateSeed() {
+    lastGate = undefined
     locate(seed)
   }
   function resize() {
@@ -226,10 +239,34 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     const moved = !lastCamera.equals(view)
     if (moved) {
+      overlay.hidden = !overview
+      if (overview) {
+        // Reproject only when the camera moves. Use one path so shared lanes
+        // keep the same luminance as the branches that feed them.
+        const course = (lane: Point[]) => lane
+          .filter((_, index) => index % 4 === 0 || index === lane.length - 1)
+          .map(({ x, z }, index) => {
+            const p = pinPosition.set(x, 0, z).applyMatrix4(view)
+            const px = (1 + p.x) * innerWidth / 2
+            const py = (1 - p.y) * innerHeight / 2
+            return `${index ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`
+          }).join('')
+        currents.setAttribute('d', level.lanes.map(course).join(' '))
+        // On a multi-entry reef, trace the last visited gate all the way to the seed.
+        const selected = lastGate !== undefined && level.entries.length > 1
+          ? level.routes[lastGate]
+          : undefined
+        focusRoute.setAttribute('d', selected ? course(selected) : '')
+        const target = pinPosition.set(seed.x, 0, seed.z).applyMatrix4(view)
+        objective.style.left = `${(1 + target.x) * 50}%`
+        objective.style.top = `${(1 - target.y) * 50}%`
+      }
+
       // Looking straight down hides the portals behind their stone arches.
       pins.forEach((pin, index) => {
         pin.hidden = !overview
         if (overview) {
+          pin.classList.toggle('visited', index === lastGate && level.entries.length > 1)
           const gate = level.entries[index]
           const point = pinPosition.set(gate.x, 0, gate.z).applyMatrix4(view)
           pin.style.left = `${(1 + point.x) * 50}%`
@@ -297,43 +334,43 @@ function chart(canvas: HTMLCanvasElement) {
     c.fill()
   }
 
-  for (const r of reefs) {
-    for (let i = 3; i >= 0; i--) {
-      bg.beginPath()
-      for (let j = 0; j < 45; j++) {
-        const a = (j * Math.PI * 2) / 44
-        const size =
-          (r.radius + 0.44 * i) * (1 + 0.13 * Math.sin(4 * a + r.x) + 0.1 * Math.cos(7 * a + r.z))
-        bg.lineTo(r.x + size * Math.cos(a), r.z + size * Math.sin(a))
-      }
-      bg.fillStyle = i === 0 ? '#061722' : '#051c2438'
-      bg.fill()
-      bg.lineWidth = 0.09
-      bg.strokeStyle = '#73bdc552'
-      bg.stroke()
+  // Match the atlas render's two-unit margin. Cache the seabed and route,
+  // leaving camera and unit markers as the only work per frame.
+  const seabed = document.createElement('img')
+  function paintTerrain() {
+    bg.save()
+    if (seabed.naturalWidth) {
+      const w = level.bounds.x + 2
+      const h = level.bounds.z + 2
+      bg.imageSmoothingQuality = 'high'
+      bg.drawImage(seabed, -w, -h, 2 * w, 2 * h)
+      bg.fillStyle = '#00101e4d'
+      bg.fillRect(-w, -h, 2 * w, 2 * h)
     }
+    bg.lineCap = 'round'
+    bg.lineJoin = 'round'
+    for (const lane of level.lanes) {
+      line(bg, lane)
+      bg.lineWidth = 1.1 * unit
+      bg.strokeStyle = '#002033df'
+      bg.stroke()
+      bg.lineWidth = 0.51 * unit
+      bg.shadowColor = '#0af9ed'
+      bg.shadowBlur = 9
+      bg.strokeStyle = '#8dfff4'
+      bg.stroke()
+      bg.shadowBlur = 0
+    }
+    bg.shadowColor = '#ff9234'
+    bg.shadowBlur = 17
+    dot(bg, seed, 1.72 * unit, '#512d1c')
+    dot(bg, seed, 1.34 * unit, '#ff9e3a')
+    dot(bg, seed, 0.77 * unit, '#fffdc0')
+    bg.restore()
   }
-  bg.strokeStyle = '#c0eaff29'
-  bg.lineWidth = 0.075 * unit
-  const span = Math.max(halfX, halfZ)
-  for (let i = -Math.floor(span / 7) * 7; i <= span; i += 7) {
-    bg.beginPath()
-    bg.moveTo(i, -halfZ)
-    bg.lineTo(i, halfZ)
-    bg.moveTo(-halfX, i)
-    bg.lineTo(halfX, i)
-    bg.stroke()
-  }
-  bg.lineWidth = 0.55 * unit
-  bg.strokeStyle = '#82d5d5'
-  bg.lineCap = 'round'
-  for (const lane of level.lanes) {
-    line(bg, lane)
-    bg.stroke()
-  }
-  dot(bg, seed, 1.55 * unit, '#ff892154')
-  dot(bg, seed, 0.98 * unit, '#ffae4e')
-  dot(bg, seed, 0.48 * unit, '#fff8c9')
+  paintTerrain()
+  seabed.onload = paintTerrain
+  seabed.src = `/charts/${level.id}.webp`
 
   ctx.font = `bold ${3.1 * unit}px sans-serif`
   ctx.textAlign = 'center'
@@ -349,18 +386,26 @@ function chart(canvas: HTMLCanvasElement) {
     if (corners) {
       line(ctx, corners)
       ctx.closePath()
-      ctx.fillStyle = 'rgba(160,233,251,.13)'
+      ctx.fillStyle = '#fff3af14'
       ctx.fill()
-      ctx.lineWidth = 0.29 * unit
-      ctx.strokeStyle = '#e0f4f6'
+      ctx.lineWidth = 0.86 * unit
+      ctx.strokeStyle = '#1f160bcc'
       ctx.stroke()
+      ctx.lineWidth = 0.44 * unit
+      ctx.strokeStyle = '#ffe2a1'
+      ctx.stroke()
+      for (const p of corners) {
+        dot(ctx, p, 0.8 * unit, '#5b381a')
+        dot(ctx, p, 0.54 * unit, '#fff3bc')
+      }
     }
     for (const t of game.towers) {
       dot(ctx, t, 0.95 * unit, '#011118')
       dot(ctx, t, 0.68 * unit, '#8cffbe')
     }
     for (const e of game.enemies) {
-      dot(ctx, e, 0.57 * unit, '#ff613f')
+      dot(ctx, e, 1.02 * unit, '#510b19')
+      dot(ctx, e, 0.75 * unit, '#ff654e')
     }
     level.entries.forEach((gate, index) => {
       dot(ctx, gate, gateRadius, '#032337')

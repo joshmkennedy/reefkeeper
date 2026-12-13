@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42">
-  <defs><linearGradient id="t" x1="0" x2=".5" y1=".8" y2=".12"><stop stop-color="#df4e1e"/><stop offset="1" stop-color="#ffb34a"/></linearGradient></defs>
-  <g fill="none" stroke="url(#t)" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M21 38V22l-6-7V5M21 30l-11-7-6-9m6 9-6 1m11-11L9 9M21 23l7-7 1-11m-1 11 8-5M21 33l11-6 6-9M21 17l2-8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <defs>
+    <linearGradient id="g" x2=".3" y2="1"><stop stop-color="#ffe7ab"/><stop offset=".5" stop-color="#d68f48"/><stop offset=".73" stop-color="#fff1bc"/><stop offset="1" stop-color="#ba763e"/></linearGradient>
+    <radialGradient id="r" cx=".4" cy=".36" r=".7"><stop stop-color="#fff"/><stop offset=".37" stop-color="#fff3a6"/><stop offset=".68" stop-color="#ffb43d"/><stop offset="1" stop-color="#c55627"/></radialGradient>
+    <path id="leaf" d="M40 66C32 52 12 54 13 29c2 10 8 14 15 17-6-7-9-15-5-25 0 19 12 21 17 34Z"/>
+  </defs>
+  <circle cx="40" cy="40" r="34" fill="#082333" stroke="url(#g)" stroke-width="2"/>
+  <circle cx="40" cy="40" r="30" fill="#0d3f49" stroke="#90c9c7"/>
+  <g fill="url(#g)"><use href="#leaf"/><use href="#leaf" transform="translate(80) scale(-1 1)"/>
+    <path d="M40 0l4 8-4 8-4-8zm0 64 4 8-4 8-4-8zM0 40l7-3 5 3-5 3zm80 0-7-3-5 3 5 3z"/>
   </g>
+  <path fill="url(#r)" stroke="#ffe9a0" d="M40 18c-14 17-12 22 0 31 12-9 14-14 0-31Z"/>
 </svg>

@@ -1,0 +1,210 @@
+.wave::before, .wave::after {
+  content: '';
+  position: absolute;
+  width: 70px;
+  top: 0;
+  aspect-ratio: .76;
+  background: url('./menu/fin.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+.wave::before { left: -41px }
+.wave::after { right: -41px; scale: -1 1 }
+#incoming { white-space: nowrap }
+.utilities { position: relative }
+.earned {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.earned svg { width: 56px; height: 56px }
+.earned p { margin: 3px 0 }
+.earned b { font: 700 17px var(--display); color: var(--gold) }
+
+#hud dialog[data-view="reward"] {
+  border: 0;
+  box-shadow: none;
+  padding-block: 32px;
+  width: min(100%, 950px);
+}
+.payout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--cream);
+  font: 700 20px var(--display);
+  margin: 10px 0 16px;
+}
+.payout::before, .payout::after {
+  content: '';
+  width: 90px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.payout::after { scale: -1 1 }
+.payout .pearl { width: 22px; height: 22px; box-shadow: 0 0 16px #94f7ff8c }
+
+.counter {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: 1px solid #8dcbcc50;
+  border-radius: 24px 4px;
+  background: radial-gradient(ellipse at 90% 0, var(--glow), transparent 53%), #031b28;
+}
+.pair, .variant { display: flex; gap: 8px; align-items: center }
+.pair img { width: 56px }
+.pair b { color: var(--cream); font-size: 16px }
+.versus { font: 700 15px var(--display); color: var(--gold); margin-inline: auto }
+.pair strong { display: block; color: var(--edge); font-size: 14px }
+.counter p { font-size: 14px; line-height: 1.42; margin: 6px 0 }
+.counter summary { cursor: pointer; color: var(--mint); font-size: 14px; font-weight: 700; padding-block: 7px }
+.variant { font-size: 14px; border-top: 1px solid var(--line); padding-block: 5px }
+.variant img { width: 35px }
+.variant b { margin-right: auto }
+.variant span { min-width: 65px }
+.counter details p { color: #b3d0d5; font-size: 13px }
+#inspect .summary { padding-left: 4px }
+#inspect .actions { flex-direction: column; gap: 5px }
+#inspect .actions button { width: 100%; height: 37px }
+#inspect .actions button:first-child { color: #301e0e; background: var(--gradient); font-weight: 850 }
+#inspect dl { padding-inline: 10px; border-inline: 1px solid var(--line); text-align: center }
+#inspect dd { color: var(--cream); font: 800 18px var(--body) }
+#inspect .condition span::before {
+  content: '';
+  display: inline-block;
+  width: 36px;
+  height: 6px;
+  background: linear-gradient(90deg, var(--mint) var(--condition), #375463 var(--condition));
+  margin-right: 6px;
+  vertical-align: middle;
+}
+#inspect .tool, #intel .tool { color: var(--gold); border: 1px solid #c5a97275; width: 34px; height: 34px }
+#intel .tool { top: 10px; right: 10px }
+.selected-photo {
+  border-radius: 50%;
+  background: radial-gradient(var(--glow), #032133);
+  box-shadow: 0 0 0 2px #1b3541, 0 0 0 3px var(--edge), 0 0 16px var(--glow);
+}
+@media (max-width: 1190px) {
+  #inspect dl { padding-inline: 6px }
+  #inspect dt { font-size: 11px }
+  #inspect dd { font-size: 15px }
+  .wave::before, .wave::after { width: 48px }
+  .wave::before { left: -28px }
+  .wave::after { right: -28px }
+}
+@media (max-width: 974px), (max-height: 500px) {
+  #inspect .actions button { height: 34px }
+  #inspect { border-radius: 20px 4px }
+  #inspect .condition span::before { display: none }
+}
+@media (max-width: 700px) and (min-height: 501px) {
+  #inspect .actions { flex-direction: row }
+  #inspect .tool { width: 30px; height: 30px }
+  #inspect .summary { padding-left: 0 }
+  #hud:has(#inspect:not([hidden])) :is(#chart,[data-action="collection"]) { bottom: calc(var(--inspector-height, 190px) + var(--gap) + 10px) }
+}
+@media (max-width: 545px) {
+  .pair img { width: 35px }
+  .pair b, .pair strong, .variant { font-size: 13px }
+  .counter { padding: 10px }
+  .pair, .variant { gap: 4px }
+  .variant { flex-wrap: wrap }
+  .variant b { width: calc(100% - 44px) }
+  .variant span { flex: 1 }
+}
+@media (max-height: 500px) {
+  #hud dialog[data-view="reward"] { padding: 14px 24px }
+  #hud dialog[data-view="reward"] .eyebrow { display: inline; margin-right: 12px }
+  .payout { display: inline-flex; font-size: 16px; margin: 0 0 6px }
+  .payout::before, .payout::after { display: none }
+  #intel dl div { display: flex; gap: 5px; align-items: baseline }
+  #intel dd { font-size: 14px; margin: 0 }
+  #intel dt { font-size: 11px }
+  #intel { padding: 10px 14px }
+  .intel-title img { width: 34px }
+  #intel p { margin: 7px 0; line-height: 1.36 }
+  #intel .matchup { margin: 0 0 6px }
+}
+@media (max-height: 500px) and (max-width: 670px) {
+  .identity { border-radius: 8px 8px 15px 8px; padding-left: 6px }
+  #intel { width: 340px; left: calc(50vw - var(--gap) + 84px) }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 974px) {
+  #intel { left: max(400px, 50vw - var(--gap) + 72px) }
+  .mapTools { grid-template-columns: repeat(2, 40px) }
+  .mapTools .tool { width: 40px; min-height: 36px }
+  #inspect { max-width: calc(100vw - 2 * var(--gap) - 192px) }
+}
+
+/* The wave controls stay together while the forecast changes into live progress. */
+.wave { padding-top: 8px }
+.wave-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wave-controls button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(#104052, #031e2c);
+  box-shadow: inset 0 1px 5px #000c, 0 1px 1px #94cac944;
+  color: #b2f3eb;
+  font: 800 17px var(--body);
+}
+.wave-controls button:is(:hover,:focus-visible), .wave-controls [aria-pressed="true"] {
+  background: radial-gradient(#1d716c,#06323b);
+  color: #fff8cd;
+  box-shadow: inset 0 0 0 1px #77ecd3a8, 0 0 12px #38ffc63d;
+}
+.wave-controls svg { width: 27px; height: 27px }
+.wave #pips { margin-top: 1px }
+.wave .surge { margin-top: 2px }
+.wave .primary {
+  position: absolute;
+  left: calc(100% + 46px);
+  top: calc(var(--gap) + 2px);
+  white-space: nowrap;
+}
+[data-action="collection"] {
+  position: absolute;
+  bottom: var(--bottom, var(--gap));
+  right: var(--gap);
+  gap: 6px;
+  padding: 8px 11px;
+  background: linear-gradient(90deg,#031825b3,#021524e6);
+  border-radius: 40px;
+  box-shadow: inset 0 1px #a5f5df54, 0 3px 10px #0007;
+}
+#hud [data-action="collection"] .relic { width: clamp(38px, 3.55vw, 54px) }
+@media (max-width: 1190px) {
+  .wave .primary { left: calc(100% + 30px) }
+  .wave-controls { gap: 6px }
+  .wave-controls button { width: 36px; height: 36px; font-size: 15px }
+  .wave-controls svg { width: 24px; height: 24px }
+  [data-action="collection"] { gap: 3px; padding: 6px }
+  #hud [data-action="collection"] .relic { width: 35px }
+}
+@media (min-width: 975px) and (max-width: 1060px) {
+  .wave { padding-inline: 18px }
+  .wave::before, .wave::after { width: 34px }
+  .wave::before { left: -19px }
+  .wave::after { right: -19px }
+  .wave .primary { left: calc(100% + 23px) }
+}
+@media (max-width: 974px), (max-height: 500px) {
+  .wave .primary { left: 50%; top: calc(100% + 6px); transform: translateX(-50%) }
+  .wave-controls button { width: 34px; height: 34px }
+  .wave-controls svg { width: 22px; height: 22px }
+  #hud [data-action="collection"] .relic { width: 31px }
+  #hud:has(#inspect:not([hidden])) [data-action="collection"] { bottom: calc(var(--bottom,var(--gap)) + 126px) }
+}
+@media (max-width: 700px) {
+  [data-action="collection"] { bottom: calc(var(--bottom,var(--gap)) + 149px) }
+}
+@media (max-height: 500px) {
+  [data-action="collection"] { bottom: var(--bottom,var(--gap)) }
+}

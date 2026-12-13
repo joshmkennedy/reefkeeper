@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-400 -175 800 350" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#fff9ba"/><stop offset=".45" stop-color="#dd9040"/>
+      <stop offset=".67" stop-color="#fff5ac"/><stop offset="1" stop-color="#c8843f"/>
+    </linearGradient>
+    <linearGradient id="jade" x2="0" y2="1">
+      <stop stop-color="#6fffe5"/><stop offset="1" stop-color="#0b8d89"/>
+    </linearGradient>
+    <path id="star" d="M-7 0Q0-1 0-13Q1-1 7 0Q0 1 0 13Q-1 1-7 0" fill="#fff8be"/>
+    <g id="wing">
+      <path stroke="url(#g)" stroke-width="2" d="M0 144C-130 140-128 74-233 88S-326 74-393 73M-128 89C-178 54-127-68-75-97M-19-122Q-74-120-109-70M-127-54Q-150 11-123 40"/>
+      <path d="M0 139C-116 134-153 45-133-41Q-139 100 0 132M-31 145Q-103 116-236 117Q-133 96-31 145" fill="url(#g)"/>
+      <path d="M-60 121C-156 71-159 139-249-13C-166 74-140 36-60 121M-73 105Q-155 71-168-69C-133-27-160 52-73 105M-120 84Q-183 26-224 28Q-182 7-120 84M-148 63Q-212-11-202-58Q-195-14-148 63M-168 72Q-237 90-291 39Q-251 59-168 72" fill="url(#g)"/>
+      <path d="M-136 90C-188 47-202 81-249 0Q-224 47-136 90M-146 56Q-164 25-158-5Q-140 15-146 56M-152 108Q-209 78-240 100Q-215 92-152 108" fill="url(#jade)"/>
+      <path stroke="url(#g)" stroke-width="2" d="M-146 84Q-229 62-242 33C-259-3-271 23-260 22Q-254 21-257 17M-189 35Q-213-29-235-30M-111 94Q-160 19-179-6Q-214-52-171-87M-116 111C-216 93-251 127-319 87"/>
+      <g fill="url(#g)">
+        <path d="M-140 24Q-156-61-111-104Q-136-80-140 24M-135-60Q-154-107-137-135Q-143-97-135-60M-116-96Q-99-138-71-133Q-107-117-116-96"/>
+        <path d="M-299 75l-18-6-44 5 44 4ZM-260 88l-17-6-17 3 15 5Z"/>
+      </g>
+      <use href="#star" x="-241" y="-24"/><use href="#star" x="-112" y="-114"/>
+      <use href="#star" x="-287" y="74"/><use href="#star" x="-158" y="-94"/>
+      <path stroke="#ffe9a1" d="M-16-128Q-80-124-113-76M-81 137Q-164 102-271 124"/>
+      <g fill="#fff3c0">
+        <circle cx="-111" cy="-66" r="4"/><circle cx="-89" cy="-93" r="2"/>
+        <circle cx="-73" cy="-105" r="3"/><circle cx="-178" cy="-23" r="4"/>
+        <circle cx="-279" cy="55" r="2"/><circle cx="-246" cy="109" r="3"/>
+      </g>
+    </g>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+  <path fill="url(#g)" d="M0-172L7-144L27-135L7-128L0-104L-7-128L-27-135L-7-144ZM0 114L20 137L0 167L-20 137Z"/>
+  <path fill="url(#jade)" stroke="#fff5c2" stroke-width="2" d="M0-148L6-135L0-122L-6-135ZM0 123L12 137L0 156L-12 137Z"/>
+</svg>

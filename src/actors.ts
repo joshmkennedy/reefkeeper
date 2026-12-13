@@ -2,7 +2,7 @@ import * as T from 'three'
 import { attackEffects } from './attackEffects.ts'
 import { towerMotion } from './towerMotion.ts'
 import { createEnemy, createTower, type Living, type SwimmerModel } from './creatures.ts'
-import { variantScale } from './marine.ts'
+import { lightSwimmer, variantScale } from './marine.ts'
 import { contactRadius, onRoute, speedBoosted, type Game, type Kind, type Enemy } from './game.ts'
 import { level, type Point, type Level } from './layout.ts'
 import { stageFor } from './enemies/progression.ts'
@@ -173,8 +173,8 @@ function healthBar(className: string) {
     if (!visible) {
       return
     }
-    const x = Math.round(screen.x) - (tower ? 0 : 15)
-    const y = Math.round(screen.y) + (tower ? 10 : -5)
+    const x = Math.round(screen.x) - (tower ? 0 : 19)
+    const y = Math.round(screen.y) + (tower ? 10 : -10)
     bar.style.transform = `translate(${x}px,${y}px)`
     if (fraction !== previous) {
       fill.style.transform = `scaleX(${fraction})`
@@ -184,13 +184,77 @@ function healthBar(className: string) {
   return { node: bar, update }
 }
 
+// One luminous whorl shared by player-grown organisms. Its inside edge
+// follows the contact circle, with pearl tips around the outer leaves.
+function rootCrest() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(128, 128)
+  const pool = ctx.createRadialGradient(0, 0, 32, 0, 0, 122)
+  pool.addColorStop(0, '#051622ed')
+  pool.addColorStop(.52, '#053f49ed')
+  pool.addColorStop(.73, '#38e5cb80')
+  pool.addColorStop(1, '#39dcca00')
+  ctx.fillStyle = pool
+  ctx.fillRect(-128, -128, 256, 256)
+  ctx.beginPath()
+  ctx.arc(0, 0, 79, 0, Math.PI * 2)
+  ctx.strokeStyle = '#85ffe6'
+  ctx.lineWidth = 3
+  ctx.stroke()
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4)
+    ctx.beginPath()
+    ctx.moveTo(83, 1)
+    ctx.quadraticCurveTo(99, 15, 83, 45)
+    ctx.quadraticCurveTo(83, 25, 83, 1)
+    ctx.fillStyle = '#7dfce6'
+    ctx.fill()
+    if (i % 2) {
+      ctx.beginPath()
+      ctx.moveTo(82, 0)
+      ctx.lineTo(98, -8)
+      ctx.lineTo(113, 0)
+      ctx.lineTo(98, 8)
+      ctx.closePath()
+      ctx.fillStyle = '#fff2ac'
+      ctx.fill()
+    }
+  }
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const crest = new T.Mesh(
+    new T.PlaneGeometry(2.9, 2.9).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+  )
+  crest.position.y = 0.09
+  crest.renderOrder = 1
+  return crest
+}
+
+// A paired arc under each swimmer separates its silhouette from bright sand.
+const wake = new T.RingGeometry(0.705, 0.755, 48, 1, 0.65, Math.PI - 1.3).rotateX(-Math.PI / 2)
+const wakeMaterial = new T.MeshBasicMaterial({
+  color: 0xffac79, transparent: true, opacity: 0.65, depthWrite: false,
+})
+
 function swimmer(enemy: Enemy, map: Level) {
   const actor = createEnemy(enemy.kind, enemy.variant, map, enemy)
-  const shade = shadow(1.52, 1.52)
-  shade.position.y = 0.12
+  lightSwimmer(actor.root)
+  const scale = enemy.kind === 'dart' ? 1.22 : 1.1
+  actor.root.scale.setScalar(scale)
+  const shade = shadow(2.2, 2.2)
+  const marker = new T.Mesh(wake, wakeMaterial)
+  const opposite = marker.clone()
+  opposite.rotation.y = Math.PI
+  marker.add(opposite)
+  marker.scale.setScalar(variantScale(enemy.variant) / 2.2)
+  marker.position.y = 0.01
+  shade.add(marker)
   const bar = healthBar(enemy.variant === 'large' ? 'hp large' : 'hp')
   actor.root.add(shade)
-  return { ...actor, bar, shade, lastTime: 0 }
+  return { ...actor, bar, shade, marker, scale, lastTime: 0 }
 }
 
 export function cast(scene: T.Object3D, camera: T.Camera) {
@@ -207,20 +271,33 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const enemies = new Map<number, ReturnType<typeof swimmer>>()
   const attacks = attackEffects(scene)
   const range = new T.Group()
+  // Concentrate the light at the limit of the attack, keeping the lane legible.
+  const disk = new T.RingGeometry(0, 1, 128, 16).rotateX(-Math.PI / 2)
+  const positions = disk.getAttribute('position')
+  const tint = new T.BufferAttribute(new Float32Array(positions.count * 4), 4)
+  for (let i = 0; i < positions.count; i++) {
+    const radius = Math.hypot(positions.getX(i), positions.getZ(i))
+    tint.setXYZW(i, 1, 1, 1, 0.08 + 0.46 * radius ** 14)
+  }
+  disk.setAttribute('color', tint)
   const fill = new T.Mesh(
-    new T.CircleGeometry(1, 80).rotateX(-Math.PI / 2),
-    new T.MeshBasicMaterial({
-      color: 0x48eadc,
-      transparent: true,
-      opacity: 0.14,
-      depthWrite: false,
-    }),
+    disk,
+    new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
   )
   const rim = new T.Mesh(
-    new T.RingGeometry(0.993, 1, 80).rotateX(-Math.PI / 2),
+    new T.RingGeometry(0.991, 1, 128).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({ color: 0x81fffb, transparent: true, opacity: 0.84, depthWrite: false }),
   )
-  range.add(fill, rim)
+  // The dashed projection keeps the current solid boundary visible for comparison.
+  const dashes = new T.RingGeometry(0.992, 1, 288).rotateX(-Math.PI / 2)
+  // Leave every third segment open. A mesh keeps the dashes visible on high-DPI screens.
+  const indices = dashes.getIndex()!.array
+  dashes.setIndex(Array.from(indices).filter((_, i) => i % 18 < 12))
+  const projection = new T.Mesh(
+    dashes,
+    new T.MeshBasicMaterial({ color: 0x86ffba, transparent: true, opacity: 0.95, depthWrite: false }),
+  )
+  range.add(fill, rim, projection)
   scene.add(range)
 
   // Sample each lane once so shared approaches don't stack their range markers.
@@ -244,6 +321,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   scene.add(footprint)
   const previews = new Map<Kind, Living>()
   const baseShadow = shadow(2.7, 2.3)
+  const foundation = rootCrest()
   baseShadow.position.y = 0.04
   const present = new Set<number>()
   let lastX = NaN,
@@ -251,7 +329,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     lastRadius = NaN
   let exposed = false
   let count = 0
-  return (game: Game, time: number, combatTime: number, selected: number, kind?: Kind, point?: Point) => {
+  return (game: Game, time: number, combatTime: number, selected: number, showMarkers: boolean, kind?: Kind, point?: Point, upgrading = false) => {
     const tower = game.towers.find((t) => t.id === selected)
     const preview = tower?.kind ?? kind
     const location = tower ?? point
@@ -275,7 +353,12 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       range.scale.setScalar(game.range(preview, tower?.level ?? 1))
       range.position.set(location.x, 0.078, location.z)
       footprint.position.copy(range.position)
-      const radius = invalid ? 0 : range.scale.x
+      projection.visible = !!tower && tower.level < 3 && upgrading
+      let radius = invalid ? 0 : range.scale.x
+      if (projection.visible && tower) {
+        radius = game.range(tower.kind, tower.level + 1)
+        projection.scale.setScalar(radius / range.scale.x)
+      }
       if (moved || radius !== lastRadius) {
         lastRadius = radius
         count = 0
@@ -320,7 +403,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
           bar: healthBar('hp tower'),
         }
         actor.root.position.set(t.x, 0, t.z)
-        actor.root.add(baseShadow.clone())
+        actor.root.add(baseShadow.clone(), foundation.clone())
         scene.add(actor.root)
         plants.set(t.id, actor)
       }
@@ -365,10 +448,11 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       rise = Math.max(rise, actor.root.position.y - (time - actor.lastTime) * 6)
       actor.lastTime = time
       actor.root.position.set(e.x, rise, e.z)
-      actor.shade.position.y = 0.09 - rise
+      actor.shade.position.y = (0.09 - rise) / actor.scale
+      actor.marker.visible = showMarkers
       actor.root.rotation.y = e.heading
       actor.animate(time)
-      const height = views[e.kind].bar * variantScale(e.variant)
+      const height = views[e.kind].bar * variantScale(e.variant) * actor.scale
       actor.bar.update(e, rise + height, camera, e.hp / e.maxHp)
       actor.bar.node.classList.toggle('slow', e.slow > 0)
       actor.bar.node.classList.toggle('boosted', speedBoosted(e))

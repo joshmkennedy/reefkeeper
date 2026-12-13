@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reefkeeper · Screenshot history</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; color: #edf7ff; background: #030c15; font: 15px/1.4 system-ui,sans-serif; color-scheme: dark }
+  header, nav { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+  header { position: sticky; top: 0; z-index: 1; background: #081928fa; padding: 14px 3vw; border-bottom: 1px solid #284451 }
+  strong { margin-right: auto; color: #ffe5a6; font: 600 21px Georgia,serif }
+  select,button { background: #102939; color: inherit; border: 1px solid #435f70; border-radius: 6px; font: inherit; padding: 8px 12px; cursor: pointer }
+  button:hover,select:hover { border-color: #6ef2df }
+  main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,540px),1fr)); gap: 24px 16px; padding: 22px 3vw }
+  figure { margin: 0 }
+  figcaption { margin-bottom: 8px; color: #b6d0de }
+  img { display: block; width: 100% }
+  main img { cursor: zoom-in }
+  dialog { padding: 0; max-width: 98vw; max-height: 98dvh; border: none; background: #061421 }
+  dialog::backdrop { background: #01060af7 }
+  dialog img { object-fit: contain; max-height: calc(98dvh - 74px); width: min(96vw,1600px) }
+  nav { justify-content: center; padding: 10px }
+  #caption { text-align: center; min-width: min(38vw,265px) }
+</style>
+<header>
+  <strong>Reefkeeper</strong>
+  <select id="screen" aria-label="Screen"></select>
+  <select id="round" aria-label="Iteration"></select>
+</header>
+<main></main>
+<dialog aria-label="Screenshot">
+  <img alt="">
+  <nav>
+    <button id="prev" aria-label="Previous screenshot">←</button>
+    <span id="caption"></span>
+    <button id="next" aria-label="Next screenshot">→</button>
+    <button id="close">Close</button>
+  </nav>
+</dialog>
+<script>
+  const historyFiles = {
+  "00-original": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "10-earned.png",
+    "11-counters.png",
+    "12-landscape.png",
+    "13-pause.png"
+  ],
+  "01-overhaul": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "08-wave.png",
+    "11-counters.png",
+    "13-pause.png",
+    "14-confirm.png"
+  ],
+  "02-refinement": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "10-earned.png",
+    "11-counters.png",
+    "12-landscape.png",
+    "13-pause.png"
+  ],
+  "03-temple": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "10-earned.png",
+    "11-counters.png",
+    "12-landscape.png",
+    "13-pause.png"
+  ],
+  "04-bronze": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "10-earned.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-victory.png",
+    "15-defeat.png"
+  ],
+  "05-abyss": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "10-earned.png",
+    "10-receipt.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-victory.png",
+    "15-defeat.png"
+  ],
+  "06-sanctuary": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png"
+  ],
+  "07-tideglass": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-wide.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png"
+  ],
+  "08-shrine": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-wide.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png"
+  ],
+  "09-bloom": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-wide.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png"
+  ],
+  "10-treasury": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-wide.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png",
+    "17-crown-gates.png",
+    "18-crown-overview.png"
+  ],
+  "11-nautilus": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-preview.png",
+    "07-wide.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png",
+    "17-crown-gates.png",
+    "18-crown-overview.png",
+    "19-resume.png",
+    "20-confirm.png"
+  ],
+  "12-current": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-preview.png",
+    "07-wide.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-combat.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png",
+    "17-crown-gates.png",
+    "18-crown-overview.png",
+    "19-resume.png",
+    "20-confirm.png"
+  ],
+  "13-bioluminescence": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-preview.png",
+    "07-wide.png",
+    "08-darts.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-combat.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png",
+    "17-crown-gates.png",
+    "18-crown-overview.png",
+    "19-resume.png",
+    "20-confirm.png"
+  ],
+  "14-rootlight": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-preview.png",
+    "07-wide.png",
+    "08-darts.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-combat.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png",
+    "17-crown-gates.png",
+    "18-crown-overview.png",
+    "19-resume.png",
+    "20-confirm.png",
+    "21-colony.png",
+    "22-defense.png"
+  ],
+  "15-wave-controls": [
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-view-reef.png",
+    "10-earned.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-combat.png",
+    "14-final-wave.png",
+    "15-victory.png",
+    "16-defeat.png"
+  ],
+  "16-landscape": [
+    "00-before-hud.png",
+    "00-before-small-wave.png",
+    "00-before-victory.png",
+    "01-title.png",
+    "02-atlas.png",
+    "03-manual.png",
+    "04-settings.png",
+    "05-hud.png",
+    "06-detail.png",
+    "07-inspector.png",
+    "07-small-inspector.png",
+    "08-wave.png",
+    "09-reward.png",
+    "09-small-reward.png",
+    "10-settled.png",
+    "11-counters.png",
+    "12-blessings.png",
+    "13-pause.png",
+    "14-combat.png",
+    "14-final-wave.png",
+    "14-safe-area.png",
+    "14-small-wave.png",
+    "14-tablet.png",
+    "15-victory.png",
+    "16-defeat.png"
+  ]
+}
+  const screenPicker = document.querySelector('#screen')
+  const roundPicker = document.querySelector('#round')
+  const gallery = document.querySelector('main')
+  const viewer = document.querySelector('dialog')
+  const frames = []
+  let current = 0
+
+  const label = name => name.replace(/^\d+-/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase())
+  const roundLabel = name => name.startsWith('00') ? 'Original' : name.slice(0, 2) + ' · ' + label(name)
+  screenPicker.add(new Option('All screens', ''))
+  roundPicker.add(new Option('All iterations', ''))
+  for (const [folder, files] of Object.entries(historyFiles)) {
+    roundPicker.add(new Option(roundLabel(folder), folder))
+    for (const file of files) {
+      const screen = file.replace(/^\d+-|\.png$/g, '')
+      if (![...screenPicker.options].some(o => o.value === screen)) {
+        screenPicker.add(new Option(screen === 'hud' ? 'HUD' : label(screen), screen))
+      }
+      frames.push({ folder, screen, path: 'ui-history/' + folder + '/' + file })
+    }
+  }
+  let visible = []
+  function show(index) {
+    current = (index + visible.length) % visible.length
+    const { path, caption } = visible[current]
+    const image = viewer.querySelector('img')
+    image.src = path
+    image.alt = caption
+    document.querySelector('#caption').textContent = caption
+    if (!viewer.open) {
+      viewer.showModal()
+    }
+  }
+
+  function refresh() {
+    const selected = screenPicker.value
+    const folder = roundPicker.value
+    visible = frames.filter(f => (!folder || folder === f.folder) && (!selected || selected === f.screen))
+    gallery.replaceChildren()
+    visible.forEach((frame, index) => {
+      frame.caption = roundLabel(frame.folder) + ' / ' + (frame.screen === 'hud' ? 'HUD' : label(frame.screen))
+      const figure = document.createElement('figure')
+      const caption = document.createElement('figcaption')
+      caption.textContent = frame.caption
+      const link = document.createElement('a')
+      link.href = frame.path
+      const image = new Image()
+      image.loading = 'lazy'
+      image.alt = frame.caption
+      image.src = frame.path
+      image.style.aspectRatio = frame.folder === '16-landscape' || frame.screen === 'landscape' ? 'auto 844/390' : 'auto 1280/800'
+      link.append(image)
+      link.onclick = event => {
+        event.preventDefault()
+        show(index)
+      }
+      figure.append(caption, link)
+      gallery.append(figure)
+    })
+    window.scrollTo(0, 0)
+  }
+  screenPicker.onchange = () => {
+    roundPicker.value = ''
+    history.replaceState(null, '', '#' + (screenPicker.value || 'all'))
+    refresh()
+  }
+  roundPicker.onchange = () => {
+    screenPicker.value = ''
+    history.replaceState(null, '', '#' + (roundPicker.value || 'all'))
+    refresh()
+  }
+  document.querySelector('#prev').onclick = () => show(current - 1)
+  document.querySelector('#next').onclick = () => show(current + 1)
+  document.querySelector('#close').onclick = () => viewer.close()
+  viewer.onkeydown = event => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      show(current + (event.key === 'ArrowRight' ? 1 : -1))
+    }
+  }
+  function openGallery() {
+    const selection = location.hash.slice(1)
+    const byRound = Object.hasOwn(historyFiles, selection)
+    const byScreen = frames.some(f => f.screen === selection)
+    roundPicker.value = byRound ? selection : ''
+    screenPicker.value = byRound || selection === 'all' ? '' : byScreen ? selection : 'inspector'
+    refresh()
+  }
+  window.addEventListener('hashchange', openGallery)
+  openGallery()
+</script>
+</html>

@@ -5,7 +5,7 @@ import { createEnemy } from '../src/creatures.ts'
 import { enemyForm } from '../src/enemies/progression.ts'
 import { Game } from '../src/game.ts'
 import { levels } from '../src/layout.ts'
-import { variantScale } from '../src/marine.ts'
+import { lightSwimmer, variantScale } from '../src/marine.ts'
 
 const families = ['dart', 'crab', 'manta', 'jelly', 'puffer', 'eel'] as const
 
@@ -174,4 +174,23 @@ test('Stormcoil arcs follow their own swimmer and release their buffers with the
   assert.equal(disposed, true)
   assert.equal(skin.skeleton.boneTexture, null)
   b.dispose?.()
+})
+
+test('the HUD keeps the original portraits when combat adds rim lighting to marked swimmers', () => {
+  const mirror = levels.find((map) => map.id === 'mirror')!
+  for (const kind of ['jelly', 'eel'] as const) {
+    const portrait = createEnemy(kind, 'large', mirror)
+    const swimmer = createEnemy(kind, 'large', mirror)
+    const original = meshes(portrait.root).find(hasLargeMarkings)!
+    const moving = meshes(swimmer.root).find(hasLargeMarkings)!
+    const material = original.material
+    assert.equal(moving.material, material)
+    lightSwimmer(swimmer.root)
+    assert.notEqual(moving.material, material)
+    assert.equal(original.material, material)
+    assert.ok(hasLargeMarkings(moving))
+    assert.equal(original.geometry, moving.geometry)
+    portrait.dispose?.()
+    swimmer.dispose?.()
+  }
 })

@@ -146,14 +146,15 @@ test('the opening camera stops at the last sample of a short approach', () => {
   assert.equal(openingPose(1, { ...map, routes: [path] }).target, path.at(-1))
 })
 
-test('the overview clears the wave preview and deck while keeping every new reef in frame', () => {
-  for (const map of levels.slice(1)) {
+test('the overview clears the wave preview and deck while keeping every reef in frame', () => {
+  for (const map of levels) {
     for (const [width, height, top, bottom] of [
       [960, 620, 76, 100],
       [1280, 800, 96, 132],
       [390, 844, 110, 296],
       [320, 568, 110, 266],
-      [844, 390, 57, 83],
+      [844, 390, 75, 107],
+      [667, 375, 74, 108],
     ]) {
       const aspect = width / height
       const camera = new PerspectiveCamera(fov, aspect)
@@ -163,7 +164,7 @@ test('the overview clears the wave preview and deck while keeping every new reef
       camera.lookAt(aim)
       camera.updateMatrixWorld()
 
-      for (const p of [...map.entries, map.seed]) {
+      for (const p of [...map.lanes.flat(), map.seed]) {
         for (const y of [0, 3]) {
           const v = new Vector3(p.x, y, p.z).project(camera)
           const screenY = ((1 - v.y) * height) / 2
