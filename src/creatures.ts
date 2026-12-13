@@ -653,11 +653,11 @@ export function createEnemy(
   map: Level = level,
   enemy?: Enemy,
 ): SwimmerModel {
-  if (kind === 'eel') {
-    return createEel(variant)
-  }
   const { stage, size: formScale } = enemyForm(kind, map)
   const size = formScale * variantScale(variant)
+  if (kind === 'eel') {
+    return createEel(stage, variant, formScale, enemy?.id)
+  }
   if (kind === 'puffer') {
     return createPuffer(stage, variant, formScale, enemy)
   }

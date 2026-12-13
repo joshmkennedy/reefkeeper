@@ -34,6 +34,13 @@ const forms = {
     ['Shardback', 0.96],
     ['Blight Maw', 1],
   ],
+  eel: [
+    ['Reef Eel', 0.84 * 0.64],
+    ['Ribbon Eel', 0.89 * 0.64],
+    ['Emberjaw', 0.935 * 0.64],
+    ['Bone Eel', 0.96 * 0.64],
+    ['Stormcoil', 0.64],
+  ],
   crab: [
     ['Reef Crab', 0.84],
     ['Sunclaw', 0.9],
@@ -52,9 +59,6 @@ const forms = {
 
 export function enemyForm(kind: EnemyKind, map: Level) {
   const stage = stageFor[map.id]
-  if (kind !== 'eel') {
-    const [name, size] = forms[kind][stage]
-    return { stage, name, size }
-  }
-  return { stage: 0 as const, name: 'Eel', size: 1 }
+  const [name, size] = forms[kind][stage]
+  return { stage, name, size }
 }
