@@ -1,26 +1,35 @@
 import * as THREE from 'three'
-import type { Kind as Plant, EnemyKind as Swimmer, Variant } from './game.ts'
+import type { Kind as Plant, EnemyKind as Swimmer, Variant, Enemy } from './game.ts'
 
 import {
   Surface,
   instance,
   variantScale,
+  largeScales,
+  largeSolid,
   wave,
   seeded,
   radial,
   offset,
   solid,
   scales,
-  membrane,
   tau,
   type Ring,
   type Point,
   type Finish,
   type Living,
 } from './marine.ts'
+import { level, type Level } from './layout.ts'
+import { enemyForm } from './enemies/progression.ts'
+import { createJelly } from './enemies/jelly.ts'
+import { buildCrab, crabMotion } from './enemies/crab.ts'
+import { heights, walkingRig } from './enemies/crabGait.ts'
+import { buildDart, dartMotion } from './enemies/dart.ts'
+import { buildRay, rayMotion } from './enemies/manta.ts'
 import { createManta } from './manta.ts'
 import { createEel } from './eel.ts'
 import { createPuffer } from './puffer.ts'
+import { rigCoral, rigAnemone, rigPod, type Branch, type Arm } from './towerMotion.ts'
 export type { Living } from './marine.ts'
 
 const { sin, cos } = Math
@@ -45,14 +54,7 @@ function colony(seed: number) {
     const r = 0.1 + random() * 0.405
     const size = 0.046 + random() * 0.155
     const color = [0x3f5654, 0x725958, 0x586756, 0x96776b, 0x5b4758][i % 5]
-    body.oval(
-      radial(a, r, 0.045),
-      [size, size * (0.43 + random() * 0.57), size * 0.8],
-      color,
-      0.045,
-      7,
-      crag,
-    )
+    body.oval(radial(a, r, 0.045), [size, size * (0.43 + random() * 0.57), size * 0.8], color, 0.045, 7, crag)
   }
 
   // Crustose coralline algae and clustered small tube sponges at the foot.
@@ -79,6 +81,7 @@ function colony(seed: number) {
 
 function coral(level: number) {
   const body = colony(121)
+  const fans: Branch[] = []
   const random = seeded(335)
   for (let i = 0; i < 15; i++) {
     const a = i * 2.4
@@ -105,6 +108,7 @@ function coral(level: number) {
   // Several offset fans branch from a common holdfast. Secondary branches grow
   // back toward the light, with short corallites along their exposed margins.
   function branch(start: Point, a: number, reach: number, rise: number, radius: number, order: number) {
+    const first = body.vertexCount
     const path: Ring[] = []
     const count = order === 0 ? 10 : order === 1 ? 6 : 4
     const curl = random() - 0.5
@@ -114,19 +118,15 @@ function coral(level: number) {
       const d = reach * (1 - (1 - t) ** 1.42)
       const center = offset(start, a + curl * sin(t * 3.8) + 0.06 * sin(t * 9), d, rise * t)
       const tip = j === count
-      const color = tip
-        ? 0xffb02a
-        : j === count - 1
-          ? 0xff761e
-          : order === 0 && t < 0.45
-            ? 0xb44433
-            : pigment
+      const color = tip ? 0xffb02a : j === count - 1 ? 0xff761e : order === 0 && t < 0.45 ? 0xb44433 : pigment
       const width = radius * (1 - 0.7 * t) * (0.91 + 0.22 * random())
       path.push([center, tip ? width * 0.65 : width, color, tip ? 3.9 : 0.26 + 0.76 * t ** 2])
     }
     const end = path[count][0]
     path.push([offset(end, a, 0, radius * 0.3), 0, 0xffc439, 3.9])
-    body.sweep(path, order === 0 ? 10 : 7, rough)
+    const sides = order === 0 ? 10 : 7
+    const tip = first + (count + 1) * sides
+    body.sweep(path, sides, rough)
 
     if (order < 2) {
       for (let j = order === 0 ? 3 : 2; j < count; j += 2) {
@@ -151,6 +151,10 @@ function coral(level: number) {
       }
     }
 
+    // Include the little forks in their parent fan. Leave the upright trunk fixed.
+    if (order === 0 && reach > 0.3) {
+      fans.push({ first, last: body.vertexCount, start, end, tip })
+    }
     if (order === 1) {
       for (let j = 1; j < count; j++) {
         const p = path[j][0]
@@ -185,13 +189,14 @@ function coral(level: number) {
     branch([0, h, 0], a, 0.66 + 0.123 * cos(a * 3.1), 0.71 + random() * 0.395, 0.081 + random() * 0.02, 0)
   }
 
-  return [body.mesh()]
+  return [rigCoral(body.mesh(), fans)]
 }
 
 function anemone(level: number) {
   const body = colony(731)
   const random = seeded(4511)
   const crown = new Surface()
+  const arms: Arm[] = []
 
   // Fluted column and the radially striped oral disc.
   body.sweep(
@@ -237,23 +242,29 @@ function anemone(level: number) {
         t < 0.22 ? 0x5329ac : t < 0.55 ? 0xb22fd8 : t < 0.76 ? 0xeb32f7 : t < 0.93 ? 0xff47d8 : 0xff84ee
       path.push([p, j === 14 ? 0 : width, pigment, 0.16 + t ** 3 * 2.7])
     }
-    crown.sweep(path, 7, (_p, c, a) => c.multiplyScalar(0.85 + 0.14 * cos(a * 2) + 0.17 * random()))
+    const sides = 7
+    arms.push({ first: crown.vertexCount, path, sides, angle: a, row })
+    crown.sweep(path, sides, (_p, c, a) => c.multiplyScalar(0.85 + 0.14 * cos(a * 2) + 0.17 * random()))
   }
   const tentacles = crown.mesh(solid, (x, y, z, phase) => {
     const t = Math.max(0, y - 0.58)
     const bend = phase - 5 * y + 4 * x - 3 * z
     return [t * 0.084 * sin(bend), t * 0.036 * cos(bend + 1.5), t * 0.066 * cos(bend)]
   })
-  return [body.mesh(), tentacles]
+  return [body.mesh(), rigAnemone(tentacles, arms)]
 }
 
 function spore(level: number) {
   const body = colony(311)
   const random = seeded(568)
   const lobes = new Surface()
+  const tubes: number[] = []
+  const sides = 36
+  let rim = 0
 
   // Tubular ascidians with ribbed, flaring siphons and a deep, luminous aperture.
   for (let i = 0; i < 4 + level; i++) {
+    tubes.push(lobes.vertexCount)
     const a = i * 2.39996
     const reach = i === 0 ? 0.05 : 0.51 + random() * 0.173
     const height = i === 0 ? 1.855 : 0.91 + 0.685 * random()
@@ -261,12 +272,13 @@ function spore(level: number) {
     const path: Ring[] = []
     const center = (t: number) =>
       radial(a + 0.24 * sin(t * 4), reach * t ** 0.76, 0.095 + t * (height - 0.095))
-    const profile = [
-      0.46, 0.53, 0.68, 0.72, 0.85, 0.98, 1, 0.96, 0.87, 0.69, 0.57, 0.62, 0.52, 0.39, 0.21, 0,
-    ]
+    const profile = [0.46, 0.53, 0.68, 0.72, 0.85, 0.98, 1, 0.96, 0.87, 0.69, 0.57, 0.62, 0.52, 0.39, 0.21, 0]
     const sections = [
       0, 0.12, 0.22, 0.34, 0.45, 0.57, 0.65, 0.71, 0.8, 0.875, 0.932, 0.981, 1, 0.976, 0.888, 0.83,
     ]
+    if (i === 0) {
+      rim = sections.indexOf(1) * sides
+    }
     const colors = [
       0x18493f, 0x17574b, 0x206451, 0x34785b, 0x599657, 0x37d64d, 0x67ed36, 0x85fc2e, 0x47d82d, 0x219e38,
       0x90bc3d, 0xe3ed75, 0xf8eda4, 0x97af32, 0x688023, 0xc2dd5c,
@@ -282,7 +294,7 @@ function spore(level: number) {
 
     lobes.sweep(
       path,
-      36,
+      sides,
       (p, c, theta, j) => {
         const base = path[j][0]
         const rib = cos(theta * 9 + j * 0.35)
@@ -332,7 +344,7 @@ function spore(level: number) {
       0.029 * f * sin(phase - y + 5 * x),
     ]
   })
-  return [body.mesh(), pods]
+  return [body.mesh(), rigPod(pods, tubes, rim, sides)]
 }
 
 // Compressed fusiform body. Chromatophores run in narrow, offset bands
@@ -447,7 +459,6 @@ function dart() {
 function crab() {
   const shell = new Surface()
   const claws = new Surface()
-  const legs = new Surface()
   const random = seeded(193)
   const rust = 0xbc472c
   const ochre = 0xec9253
@@ -529,25 +540,6 @@ function crab() {
       5,
     )
 
-    for (let i = 0; i < 4; i++) {
-      const z = 0.14 - 0.108 * i
-      const reach = 0.61 - 0.023 * i
-      legs.sweep(
-        [
-          [[side * 0.2, -0.045, z], 0.05, edge],
-          [[side * 0.368, -0.079, z * 1.46], 0.057, rust],
-          [[side * (reach - 0.116), -0.018, z * 1.83], 0.043, ochre],
-          [[side * (reach - 0.088), -0.004, z * 1.9], 0.036, edge],
-          [[side * (reach - 0.075), -0.037, z * 2.08], 0.044, rust],
-          [[side * (reach - 0.024), -0.169, z * 2.32], 0.024, ochre],
-          [[side * reach, -0.183, z * 2.42], 0.021, edge],
-          [[side * (reach + 0.048), -0.291, z * 2.69], 0, bone],
-        ],
-        7,
-        mottled,
-      )
-    }
-
     claws.sweep(
       [
         [[side * 0.188, -0.026, 0.087], 0.064, edge],
@@ -578,100 +570,7 @@ function crab() {
     )
   }
 
-  const gait = legs.mesh(solid, (x, y, z, phase) => {
-    const lift = Math.max(0, -y * 2.69 + 0.09)
-    const cycle = phase + Math.sign(x) * 1.57 + z * 8
-    return [0.018 * lift * cos(cycle), 0.034 * lift * sin(cycle), 0.076 * lift * cos(cycle)]
-  })
-  return [shell.mesh(), claws.mesh(), gait]
-}
-
-function jelly() {
-  const veins = new Surface()
-  const veil = new Surface()
-  const filaments = new Surface()
-  const random = seeded(2298)
-
-  // Fluted translucent bell. Thin radial canals converge on four folded gonads.
-  const bell: Ring[] = []
-  for (let i = 0; i <= 14; i++) {
-    const t = i / 14
-    const r = 0.464 * cos(1.571 * t)
-    const tint = i === 0 ? 0xffcbe2 : i === 1 ? 0xcc89ba : i < 5 ? 0x8e37e5 : 0x9b83fa
-    bell.push([[0, -0.061 + 0.398 * sin(t * 1.571), 0], r, tint, 0.36 + 0.41 * t])
-  }
-
-  veil.sweep(bell, 72, (p, c, a, j) => {
-    const edge = cos(a * 18) * (1 - j / 14) ** 3
-    p.y += 0.029 * edge
-    p.x *= 1 + 0.042 * edge
-    p.z *= 1 + 0.042 * edge
-    c.multiplyScalar(0.84 + 0.158 * cos(18 * a) + 0.12 * random())
-  })
-
-  for (let i = 0; i < 4; i++) {
-    const a = (tau * i) / 4
-    const loop: Ring[] = []
-    for (let j = 0; j <= 16; j++) {
-      const t = 0.43 + j * 0.337
-      loop.push([
-        radial(a + 0.439 * sin(t), 0.157 + 0.073 * cos(t), 0.153 + 0.053 * cos(t)),
-        0.025 + 0.013 * sin(j * 2),
-        0xe394af,
-        0.43,
-      ])
-    }
-    veins.sweep(loop, 6)
-  }
-
-  for (let i = 0; i < 18; i++) {
-    const a = (tau * i) / 18
-    const path: Ring[] = []
-    const canal: Ring[] = []
-    const length = 0.53 + random() * 0.396
-    for (let j = 0; j <= 16; j++) {
-      const t = j / 16
-      const p = radial(
-        a + 0.166 * sin(t * 6 + a),
-        0.41 - 0.3 * t + 0.032 * sin(11 * t + a),
-        -0.042 - length * t,
-      )
-      p[2] -= 0.525 * t * t + 0.045 * sin(i + 7 * t) * t
-      path.push([p, 0.0098 * (1 - t) + 0.003, 0xff5ced, 2.1])
-      canal.push([
-        radial(a + 0.056 * sin(t * 8), 0.449 * cos(t * 1.4), -0.052 + 0.382 * sin(t * 1.4)),
-        0.0056 * (1 - t * 0.87),
-        0xcd97b7,
-        0.21,
-      ])
-    }
-    veins.sweep(canal, 5)
-    filaments.sweep(path, 5)
-  }
-
-  for (let i = 0; i < 5; i++) {
-    const frill: Ring[] = []
-    const a = i * 2.4
-    for (let j = 0; j <= 22; j++) {
-      const t = j / 22
-      const p = radial(a + t * 2.97, 0.114 + 0.038 * sin(28 * t), 0.18 - 0.91 * t)
-      p[2] -= 0.38 * t * t
-      const width = (1.16 - t) * (0.05 + 0.019 * cos(37 * t))
-      frill.push([p, width, j % 3 ? 0xb66998 : 0xe798bd, 0.28, width * 0.47])
-    }
-    filaments.sweep(frill, 7)
-  }
-
-  const train = filaments.mesh(solid, (x, y, z, phase) => {
-    const t = Math.max(0, -y)
-    return [
-      0.119 * t * sin(phase + 6 * y + 2 * z),
-      0.049 * t * cos(phase + 4 * z),
-      0.093 * t * cos(phase + 5 * y + 3 * x),
-    ]
-  })
-
-  return [veins.mesh(), train, veil.mesh(membrane)]
+  return [shell.mesh(), claws.mesh()]
 }
 
 export function createTower(kind: Plant, level: number): Living {
@@ -695,7 +594,8 @@ export function createTower(kind: Plant, level: number): Living {
 }
 
 // Distance from an ivory stripe in units of its half-width.
-function marking(kind: Swimmer, x: number, y: number, z: number) {
+type MarkedKind = 'dart' | 'crab' | 'manta'
+function marking(kind: MarkedKind, x: number, y: number, z: number) {
   if (kind === 'dart') {
     // Three swept bars across the back, tapering down the flanks.
     const s = z + 0.39 * y - 0.06 * sin(9 * y)
@@ -711,29 +611,26 @@ function marking(kind: Swimmer, x: number, y: number, z: number) {
     return Math.abs(Math.abs(x) - 0.205 + 2.85 * (z + 0.018) ** 2) / 0.058
   }
 
-  // Six petals radiate from the crown, leaving the bell translucent between them.
-  const angle = Math.atan2(z, x) + 0.26 * sin(y * 9)
-  return Math.abs(sin(angle * 3)) / (0.27 + 0.28 * sin(8 * y))
+  // Paired bands hug the leading edges of the adult's wings.
+  return Math.abs(z - 0.338 + 0.51 * Math.abs(x) ** 1.37) / 0.049
 }
 
-// One additional pigment buffer per species. All geometry data except color
-// is shared between sizes, as are materials and the moving appendages.
-const largeBodies = new Map<Swimmer, THREE.BufferGeometry>()
-
-function largeBody(kind: Swimmer, original: THREE.BufferGeometry) {
-  const cached = largeBodies.get(kind)
-  if (cached) {
-    return cached
+// Each form shares geometry across sizes. Only the large material reads this pigment.
+function markAdult(kind: MarkedKind, body: THREE.Mesh) {
+  const original = body.geometry
+  body.material = body.material === solid ? largeSolid : largeScales
+  if (original.hasAttribute('largePigment')) {
+    return
   }
-
-  const body = new THREE.BufferGeometry()
   const position = original.getAttribute('position')
-  const pigment = original.getAttribute('color').clone()
+  const base = original.getAttribute('color')
+  const pigment = new THREE.BufferAttribute(new Float32Array(position.count * 3), 3)
   const ivory = new THREE.Color(0xffe8b7)
   const outline = new THREE.Color(0x38293f)
   const color = new THREE.Color()
 
   for (let i = 0; i < position.count; i++) {
+    pigment.setXYZ(i, base.getX(i), base.getY(i), base.getZ(i))
     const d = marking(kind, position.getX(i), position.getY(i), position.getZ(i))
     if (d >= 1.64) {
       continue
@@ -745,58 +642,95 @@ function largeBody(kind: Swimmer, original: THREE.BufferGeometry) {
     pigment.setXYZ(i, color.r, color.g, color.b)
   }
 
-  body.setIndex(original.index)
-  body.setAttribute('position', position)
-  body.setAttribute('normal', original.getAttribute('normal'))
-  body.setAttribute('color', pigment)
-  largeBodies.set(kind, body)
-  return body
+  original.setAttribute('largePigment', pigment)
 }
 
-export function createEnemy(kind: Swimmer, variant: Variant = 'standard'): Living {
-  if (kind === 'puffer') {
-    return createPuffer(variant)
-  }
+export type SwimmerModel = Living & { dispose?: () => void }
+
+export function createEnemy(
+  kind: Swimmer,
+  variant: Variant = 'standard',
+  map: Level = level,
+  enemy?: Enemy,
+): SwimmerModel {
   if (kind === 'eel') {
     return createEel(variant)
   }
-  if (kind === 'manta') {
-    return createManta(variant)
+  const { stage, size: formScale } = enemyForm(kind, map)
+  const size = formScale * variantScale(variant)
+  if (kind === 'puffer') {
+    return createPuffer(stage, variant, formScale, enemy)
   }
-
-  const { root, actor } = instance(kind, { dart, crab, jelly }[kind])
-  const appendage = actor.children[1]
-  const size = variantScale(variant)
-
-  if (variant === 'large') {
-    const body = actor.children[kind === 'jelly' ? 2 : 0] as THREE.Mesh
-    body.geometry = largeBody(kind, body.geometry)
-    actor.scale.setScalar(size)
+  if (kind === 'jelly') {
+    return createJelly(stage, variant, formScale, enemy?.id)
   }
-
-  const animate = (elapsedSeconds: number) => {
-    const t = elapsedSeconds + root.id * 0.43
-    if (kind === 'dart') {
-      actor.position.y = size * (0.54 + 0.067 * sin(t * 3.08))
-      actor.rotation.x = 0.055 * cos(t * 3.08)
-      actor.rotation.y = 0.079 * sin(t * 13)
-      actor.rotation.z = 0.119 * sin(t * 4.1)
-      appendage.rotation.y = 0.712 * sin(t * 13 - 1.2)
-      appendage.rotation.z = 0.16 * cos(t * 13 - 1.2)
-    } else if (kind === 'crab') {
-      actor.position.y = size * (0.38 + 0.009 * sin(t * 16))
-      actor.rotation.z = 0.021 * cos(t * 8)
-      actor.rotation.y = 0.026 * sin(t * 8)
-      appendage.rotation.x = 0.063 * sin(t * 3.61)
-      wave(actor.children[2], t * 9.31)
-    } else {
-      const pulse = sin(t * 3.52)
-      actor.position.y = size * (1.075 + 0.087 * cos(t * 3.52))
-      actor.scale.set(1 + 0.116 * pulse, 1 - 0.093 * pulse, 1 + 0.116 * pulse).multiplyScalar(size)
-      actor.rotation.z = 0.083 * sin(t * 2.13)
-      actor.rotation.x = 0.213 + 0.084 * cos(t * 3.52)
-      wave(appendage, t * 3.52)
+  if (kind === 'manta' && stage === 0) {
+    return createManta(variant, formScale, enemy?.id)
+  }
+  const { root, actor } = instance(kind + stage, () => {
+    if (kind === 'crab') {
+      const shell = stage === 0 ? new THREE.Group().add(...crab()) : buildCrab(stage)
+      return [shell]
     }
+    if (kind === 'dart') {
+      return stage === 0 ? dart() : buildDart(stage).children
+    }
+    return buildRay(stage).children
+  })
+  actor.scale.setScalar(size)
+  const start = enemy?.id ?? 0
+  const body = actor.children[0]
+  if (variant === 'large') {
+    const surface =
+      kind === 'crab'
+        ? (body.getObjectByName('carapace') ?? body.children[0])
+        : kind === 'manta'
+          ? actor.getObjectByName('wings')
+          : body
+    markAdult(kind, surface as THREE.Mesh)
+  }
+
+  if (kind === 'crab') {
+    actor.position.y = heights[stage] * size
+    const legs = walkingRig(actor, stage, size, map.routes[enemy?.routeIndex ?? 0], enemy)
+    const move = stage === 0 ? undefined : crabMotion(body as THREE.Group, stage)
+    const animate = (time: number) => {
+      const t = time + start * 1.873
+      const cycle = legs.walk(body)
+      if (move) {
+        move(t, cycle, Math.max(0, cos(t * 1.57)) ** 8)
+      } else {
+        body.children[1].rotation.x = 0.063 * sin(t * 3.61)
+      }
+    }
+    animate(0)
+    return { root, animate, dispose: legs.dispose }
+  }
+
+  if (kind === 'manta' || (kind === 'dart' && stage > 0)) {
+    const move = kind === 'manta' ? rayMotion(actor, stage) : dartMotion(actor, stage)
+    const animate = (time: number) => {
+      const t = time + start * 1.873
+      move(t, Math.max(0, cos(t * 1.57)) ** 8)
+      if (kind === 'manta') {
+        actor.position.y = 0.86 * variantScale(variant) + 0.044 * sin(t * (3.21 - 0.17 * stage) + 0.51)
+      } else {
+        actor.position.y = 0.6 * variantScale(variant) + 0.045 * sin(3 * t)
+      }
+    }
+    animate(0)
+    return { root, animate }
+  }
+
+  const appendage = actor.children[1]
+  const animate = (elapsedSeconds: number) => {
+    const t = elapsedSeconds + start * 0.43
+    actor.position.y = variantScale(variant) * (0.54 + 0.067 * sin(t * 3.08))
+    actor.rotation.x = 0.055 * cos(t * 3.08)
+    actor.rotation.y = 0.079 * sin(t * 13)
+    actor.rotation.z = 0.119 * sin(t * 4.1)
+    appendage.rotation.y = 0.712 * sin(t * 13 - 1.2)
+    appendage.rotation.z = 0.16 * cos(t * 13 - 1.2)
   }
   animate(0)
   return { root, animate }

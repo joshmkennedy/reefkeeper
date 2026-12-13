@@ -4,7 +4,7 @@ A beautiful 3D underwater tower defense game, playable in a web browser. The pro
 
 ## Play locally
 
-Explore five reefs with free placement, three living defenses and five waves per level. Each of the six enemy species has a standard and a larger, slower form. It runs in a WebGL 2 browser. Use Node.js 24 and npm.
+Explore five reefs with free placement, three living defenses and five waves per level. Each of the six enemy species has a standard and a larger, slower form. Darts, crabs, mantas, jellyfish and puffers have a distinct appearance and name on each reef. Open Counters to see which forms are coming. It runs in a WebGL 2 browser. Use Node.js 24 and npm.
 
 ```sh
 npm ci

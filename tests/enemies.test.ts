@@ -83,7 +83,7 @@ test('all new creatures share templates and animate independently in both sizes'
         (twin.children[0] as import('three').Mesh).geometry,
       )
       for (let frame = 0; frame < 60; frame++) {
-        a.animate(frame / 30, frame < 20)
+        a.animate(frame / 30)
         a.root.updateMatrixWorld()
         a.root.traverse((node) => assert.ok(node.matrixWorld.elements.every(Number.isFinite)))
       }

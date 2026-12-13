@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Group, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
+import { attackEffects } from '../src/attackEffects.ts'
+import { createTower } from '../src/creatures.ts'
+import { Game, type Kind } from '../src/game.ts'
+import { route } from '../src/layout.ts'
+import { towerMotion } from '../src/towerMotion.ts'
+
+function planted(kind: Kind, level = 1) {
+  const plant = createTower(kind, level)
+  const mesh = plant.root.children[0].children[kind === 'coral' ? 0 : 1] as Mesh
+  const motion = towerMotion(kind, plant.root)
+  plant.root.position.set(-2, 0, 1)
+  plant.animate(0)
+  return { ...plant, mesh, motion }
+}
+
+test('attacking towers share template geometry but never drive another tower or portrait', () => {
+  for (const kind of ['anemone', 'coral', 'spore'] as const) {
+    for (const level of [1, 2, 3]) {
+      const a = planted(kind, level)
+      const b = planted(kind, level)
+      const rest = [...b.mesh.morphTargetInfluences!]
+      assert.equal(a.mesh.geometry, b.mesh.geometry)
+      a.motion.fire(0, { x: 3, z: 1 })
+      a.motion.update(kind === 'anemone' ? 0.24 : 0.14)
+      assert.notDeepEqual(a.mesh.morphTargetInfluences, rest)
+      assert.deepEqual(b.mesh.morphTargetInfluences, rest)
+      a.animate(1)
+      b.animate(1)
+      a.motion.update(1)
+      assert.deepEqual(a.mesh.morphTargetInfluences, b.mesh.morphTargetInfluences)
+    }
+  }
+})
+
+test('coral flexes toward the target and leaves the base and opposite branches still', () => {
+  const { mesh, motion } = planted('coral')
+  const rest = mesh.geometry.attributes.position
+  const tips = motion.fire(0, { x: -7, z: 1 })
+  motion.update(0.16)
+  const delta = new Vector3()
+  let moving = 0
+  for (let i = 0; i < rest.count; i++) {
+    mesh.getVertexPosition(i, delta).sub(new Vector3().fromBufferAttribute(rest, i))
+    if (rest.getY(i) < 0.34 || rest.getX(i) > 0.65) {
+      assert.ok(delta.length() < 1e-6)
+    }
+    if (delta.length() > 0.1) moving++
+  }
+  assert.ok(moving > 100)
+  assert.ok(motion.tip(tips[0], delta).x < -3)
+})
+
+test('one pulse reaches multiple bearings independently, including across the angle seam', () => {
+  const { motion } = planted('anemone', 3)
+  for (let i = 0; i < 20; i++) {
+    const angle = (Math.PI * i) / 10
+    const to = { x: -2 + 4 * Math.cos(angle), z: 1 + 4 * Math.sin(angle) }
+    const tips = motion.fire(1, to)
+    motion.update(1.25)
+    for (const index of tips) {
+      const tip = motion.tip(index, new Vector3())
+      const along = (tip.x + 2) * Math.cos(angle) + (tip.z - 1) * Math.sin(angle)
+      assert.ok(along > 1 && along < 2.1)
+    }
+  }
+  const left = motion.fire(2, { x: -6, z: 1 })
+  const right = motion.fire(2, { x: 2, z: 1 })
+  motion.update(2.25)
+  assert.ok(motion.tip(left[0], new Vector3()).x < -3)
+  assert.ok(motion.tip(right[0], new Vector3()).x > -1)
+})
+
+function launch(kind: Kind) {
+  const game = new Game()
+  assert.ok(game.plant(route[45], kind))
+  const tower = game.towers[0]
+  const plant = planted(kind)
+  plant.root.position.set(tower.x, 0, tower.z)
+  const plants = new Map([[tower.id, plant]])
+  const scene = new Group()
+  const update = attackEffects(scene)
+  const [beams, particles] = scene.children as InstancedMesh[]
+  game.start()
+  game.update(1 / 60)
+  const [shot] = game.fired
+  assert.equal(shot.fromId, tower.id)
+  assert.equal(shot.toId, game.enemies[0].id)
+  const render = (time: number) => {
+    plant.animate(time)
+    update(game, time, plants, new Map())
+  }
+  render(0)
+  return { game, shot, plant, plants, render, beams, particles }
+}
+
+test('selling the emitter ends its arc even if the same spot is immediately reused', () => {
+  const { game, shot, plants, render, beams } = launch('anemone')
+  render(0.23)
+  assert.ok(beams.count > 0)
+  assert.ok(game.sell(shot.fromId))
+  plants.clear()
+  assert.ok(game.plant(shot.from, 'coral'))
+  plants.set(game.towers[0].id, planted('coral'))
+  render(0.26)
+  assert.equal(beams.count, 0)
+})
+
+test('the seed starts at the moving rim, survives sale and bursts at the recorded point', () => {
+  const { game, shot, plant, plants, render, particles } = launch('spore')
+  const matrix = new Matrix4()
+  render(0.14)
+  particles.getMatrixAt(0, matrix)
+  const seed = new Vector3().setFromMatrixPosition(matrix)
+  assert.ok(seed.y > 1.8 && seed.distanceTo(plant.root.position) > 1.85)
+  assert.ok(seed.x < plant.root.position.x - 0.45)
+  assert.ok(game.sell(shot.fromId))
+  plants.clear()
+  render(0.28)
+  particles.getMatrixAt(0, matrix)
+  const halfway = new Vector3().setFromMatrixPosition(matrix)
+  assert.ok(halfway.x < seed.x && halfway.x > shot.to.x)
+  assert.ok(halfway.y > 1)
+  game.update(0.4)
+  assert.equal(game.shots.length, 0)
+  render(0.5)
+  assert.ok(particles.count > 50)
+  render(1.1)
+  assert.equal(particles.count, 0)
+})

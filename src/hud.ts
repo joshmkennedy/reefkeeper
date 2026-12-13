@@ -15,6 +15,7 @@ import {
   type Kind,
   type Tower,
 } from './game.ts'
+import { enemyForm } from './enemies/progression.ts'
 import { level, levels } from './layout.ts'
 import { howToPlay, icon } from './ui.ts'
 
@@ -35,14 +36,6 @@ const enemyNames = {
   puffer: 'Puffers',
   eel: 'Eels',
   manta: 'Mantas',
-}
-const singular = {
-  dart: 'Dart',
-  crab: 'Crab',
-  jelly: 'Jelly',
-  puffer: 'Puffer',
-  eel: 'Eel',
-  manta: 'Manta',
 }
 const areaPercent = areaModifier * 100 + '%'
 const traits = {
@@ -77,7 +70,8 @@ function waveDetails(game: Game, photos: Record<string, string>) {
             return ''
           }
           const { hp, speed, impact } = game.enemyStats(kind, variant)
-          const label = (variant === 'large' ? 'Large ' : '') + singular[kind]
+          const name = enemyForm(kind, game.map).name
+          const label = variant === 'large' ? 'Large ' + name.replace(/^The /, '') : name
           const portrait = photos[variant === 'large' ? kind + '-large' : kind]
           return `<tr><th scope="row"><img alt="" src="${portrait}">${label}</th>
         <td>${number}</td><td>${hp}</td><td>${speed.toFixed(1)}</td><td>${impact}</td></tr>`

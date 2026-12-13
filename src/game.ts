@@ -32,6 +32,8 @@ export type Enemy = Point & {
 export type Shot = {
   id: number
   kind: Kind
+  fromId: number
+  toId: number
   from: Point
   fromTower: boolean
   to: Point
@@ -98,7 +100,7 @@ function damageFactor(enemy: Enemy, kind: Kind) {
   return 1
 }
 
-const inflateTime = 0.55
+export const inflateTime = 0.55
 
 // Large swimmers bring up the rear and count toward the pack size.
 // Gaps between packs leave room to watch the new arrivals and adjust defenses.
@@ -158,7 +160,7 @@ function distanceSquared(a: Point, b: Point) {
 }
 
 // Each route is resampled at ten evenly spaced points per world unit.
-const segment = 0.1
+export const segment = 0.1
 const step = 1 / 60
 export const contactRadius = 0.9
 
@@ -198,6 +200,8 @@ export class Game {
   enemies: Enemy[] = []
   rewards: Reward[] = []
   shots: (Shot & { blast: number })[] = []
+  // Keep launches for one render frame, even if the last hit cleared the wave.
+  readonly fired: Shot[] = []
   readonly kills: Point[] = []
 
   private readonly mantas: Enemy[] = []
@@ -436,6 +440,7 @@ export class Game {
   update(dtSeconds: number) {
     // One render frame can cover multiple fixed steps, including the final kill.
     this.kills.length = 0
+    this.fired.length = 0
     if (this.phase !== 'wave' || !Number.isFinite(dtSeconds) || dtSeconds <= 0) {
       return
     }
@@ -651,17 +656,21 @@ export class Game {
     const { damage, cooldown } = this.stats(kind, level)
     this.fireAt.set(tower.id, this.elapsed + cooldown)
 
-    const trace = (from: Point, to: Point, blast = 0) => {
-      this.shots.push({
+    const trace = (from: Tower | Enemy, to: Enemy, blast = 0) => {
+      const shot = {
         kind,
         blast,
+        fromId: from.id,
+        toId: to.id,
         id: this.nextId++,
         duration: attacks[kind].duration,
         age: 0,
         fromTower: from === tower,
         from: { x: from.x, z: from.z },
         to: { x: to.x, z: to.z },
-      })
+      }
+      this.shots.push(shot)
+      this.fired.push(shot)
     }
 
     if (kind === 'coral') {

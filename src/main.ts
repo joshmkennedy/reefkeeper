@@ -452,6 +452,7 @@ document.addEventListener('visibilitychange', () => {
 })
 
 let time = 0
+let combatTime = 0
 let lastNote = 0
 let interactiveUntil = 0
 let finishEffectUntil = 0
@@ -475,7 +476,7 @@ renderer.setAnimationLoop((ms) => {
     (!modal && game.phase === 'wave') ||
     ms < interactiveUntil ||
     ((!modal || modal === 'explore') && (nav.panning() || drag?.moving))
-  // Let the last kill finish its short burst behind the reward dialog.
+  // Let the final volley finish behind the reward dialog before suspending rendering.
   const still = hud.dialog.open && (modal !== '' || ms >= finishEffectUntil)
   const dt = frames.tick(ms, still ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
@@ -499,7 +500,7 @@ renderer.setAnimationLoop((ms) => {
     const phase = game.phase
     const health = game.health
     const towerCount = game.towers.length
-    const previousShot = game.shots.at(-1)
+    combatTime += dt * speed
     game.update(dt * speed)
     if (game.towers.length < towerCount) {
       if (selected >= 0 && !game.towers.some((tower) => tower.id === selected)) {
@@ -507,8 +508,8 @@ renderer.setAnimationLoop((ms) => {
       }
       hud.message('Defense destroyed on the route')
     }
-    const fired = game.shots.at(-1)
-    if (fired && fired !== previousShot && time - lastNote > 0.15) {
+    const fired = game.fired.at(-1)
+    if (fired && time - lastNote > 0.15) {
       attackNote(fired.kind)
       lastNote = time
     }
@@ -520,7 +521,7 @@ renderer.setAnimationLoop((ms) => {
       if (game.phase === 'lost') {
         chime(330, 294, 220, 147)
       } else {
-        finishEffectUntil = ms + 500
+        finishEffectUntil = ms + 1000 / speed
         chime(523, 659, 784, 1047)
       }
     }
@@ -538,7 +539,7 @@ renderer.setAnimationLoop((ms) => {
     game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.towers.length * 0.06),
   )
   const point = kind && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
-  const { covers, exposed, error } = actors(game, time, selected, kind, point)
+  const { covers, exposed, error } = actors(game, time, combatTime, selected, kind, point)
   if (point && cursor && kind) {
     const warning = exposed
       ? 'On route · Enemies will damage this defense'

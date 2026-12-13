@@ -4,7 +4,7 @@ export { seeded } from './random.ts'
 
 export type Living = {
   root: THREE.Group
-  animate: (elapsedSeconds: number, active?: boolean) => void
+  animate: (elapsedSeconds: number) => void
 }
 
 export type Point = [x: number, y: number, z: number]
@@ -72,9 +72,16 @@ function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
 
 export const solid = skin()
 export const scales = skin(1, 0x535953, 32)
-const largeScales = skin(1, 0x535953, 32)
-largeScales.defines = { ...largeScales.defines, LARGE_PIGMENT: 1 }
+
 export const membrane = skin(0.52, 0x7f93ac, 82)
+
+function adultSkin(material: THREE.MeshPhongMaterial) {
+  const adult = skin(material.opacity, material.specular.getHex(), material.shininess)
+  adult.defines = { ...adult.defines, LARGE_PIGMENT: 1 }
+  return adult
+}
+export const largeScales = adultSkin(scales)
+export const largeSolid = adultSkin(solid)
 
 // Tube profiles share a transported frame so that flattened fins and ridges follow a bend.
 export class Surface {
@@ -82,6 +89,10 @@ export class Surface {
   private colors: number[] = []
   private indices: number[] = []
   private markings: number[] = []
+
+  get vertexCount() {
+    return this.positions.length / 3
+  }
 
   // Call inside a sweep for vertices whose pigment differs in the large variant.
   mark(color: THREE.Color) {

@@ -1,28 +1,55 @@
 import * as T from 'three'
-import { createEnemy, createTower, type Living } from './creatures.ts'
+import { attackEffects } from './attackEffects.ts'
+import { towerMotion } from './towerMotion.ts'
+import { createEnemy, createTower, type Living, type SwimmerModel } from './creatures.ts'
 import { variantScale } from './marine.ts'
-import {
-  contactRadius,
-  onRoute,
-  speedBoosted,
-  sporeRadius,
-  surgeDuration,
-  type Game,
-  type Kind,
-  type Shot,
-  type Enemy,
-} from './game.ts'
-import { level, type Point } from './layout.ts'
+import { contactRadius, onRoute, speedBoosted, type Game, type Kind, type Enemy } from './game.ts'
+import { level, type Point, type Level } from './layout.ts'
+import { stageFor } from './enemies/progression.ts'
 import { shadow } from './world.ts'
 
+// Frame each silhouette in the portrait sheet. The center shifts toward
+// trailing fins and tentacles, while health bars stay over the body.
+const reefStage = stageFor[level.id]
 const views = {
-  dart: { y: 0.59, zoom: 1.33, yaw: 1.03, bar: 1.22 },
-  crab: { y: 0.37, zoom: 1.33, yaw: 1.03, bar: 0.94 },
-  jelly: { y: 0.9, zoom: 1.28, yaw: 1.03, bar: 1.87 },
-  puffer: { y: 0.75, zoom: 1.32, yaw: 0.88, bar: 1.58 },
-  eel: { y: 0.63, zoom: 0.97, yaw: 0.84, bar: 1.12 },
-  manta: { y: 0.8, zoom: 0.87, yaw: 0.53, bar: 1.57 },
+  dart: [
+    { x: 0, y: 0.63, zoom: 2.57, bar: 1.1 },
+    { x: -0.09, y: 0.67, zoom: 1.69, bar: 1.14 },
+    { x: -0.07, y: 0.65, zoom: 1.49, bar: 1.2 },
+    { x: -0.07, y: 0.74, zoom: 1.63, bar: 1.41 },
+    { x: -0.38, y: 0.66, zoom: 0.98, bar: 1.35 },
+  ][reefStage],
+  crab: [
+    { x: -0.06, y: 0.17, zoom: 1.43, bar: 0.79 },
+    { x: -0.07, y: 0.24, zoom: 1.23, bar: 0.96 },
+    { x: -0.06, y: 0.45, zoom: 1.16, bar: 1.37 },
+    { x: -0.09, y: 0.52, zoom: 0.78, bar: 1.44 },
+    { x: -0.07, y: 0.42, zoom: 0.8, bar: 1.52 },
+  ][reefStage],
+  jelly: [
+    { x: -0.08, y: 1.01, zoom: 2.14, bar: 1.8 },
+    { x: -0.12, y: 1.19, zoom: 1.56, bar: 2.03 },
+    { x: -0.23, y: 1.43, zoom: 1.51, bar: 2.48 },
+    { x: -0.45, y: 1.65, zoom: 0.88, bar: 2.65 },
+    { x: -0.6, y: 1.87, zoom: 0.72, bar: 3.12 },
+  ][reefStage],
+  puffer: [
+    { x: -0.02, y: 0.8, zoom: 2.12, bar: 1.54 },
+    { x: -0.05, y: 0.86, zoom: 1.84, bar: 1.66 },
+    { x: -0.01, y: 0.85, zoom: 1.81, bar: 1.8 },
+    { x: -0.09, y: 1.02, zoom: 1.49, bar: 2.05 },
+    { x: -0.01, y: 0.97, zoom: 1.45, bar: 2.13 },
+  ][reefStage],
+  eel: { x: 0, y: 0.63, zoom: 0.97, bar: 1.12 },
+  manta: [
+    { x: -0.07, y: 1.03, zoom: 1.32, bar: 1.57 },
+    { x: -0.19, y: 1.22, zoom: 1.09, bar: 1.57 },
+    { x: -0.12, y: 1.25, zoom: 1.1, bar: 1.57 },
+    { x: -0.13, y: 1.26, zoom: 0.94, bar: 1.57 },
+    { x: -0.53, y: 1.78, zoom: 0.63, bar: 1.72 },
+  ][reefStage],
 }
+const portraitYaw = { dart: 1.03, crab: 0.62, jelly: 0.64, puffer: 0.88, eel: 0.84, manta: 0.53 }
 
 export function portraits(renderer: T.WebGLRenderer) {
   const stage = new T.Scene()
@@ -51,19 +78,21 @@ export function portraits(renderer: T.WebGLRenderer) {
     'manta',
   ] as const) {
     const plant = kind === 'coral' || kind === 'anemone' || kind === 'spore'
-    const view = plant ? { y: 0.91, zoom: 0.97, yaw: 0.3 } : views[kind]
+    const view = plant ? { x: 0, y: 0.91, zoom: 0.97 } : views[kind]
     for (const variant of ['standard', 'large'] as const) {
       if (plant && variant === 'large') {
         continue
       }
-      const { root } = plant ? createTower(kind, 1) : createEnemy(kind, variant)
+      const model: SwimmerModel = plant ? createTower(kind, 1) : createEnemy(kind, variant)
+      const { root } = model
       const size = variantScale(variant)
+      const centerX = view.x * size
       const y = view.y * size
-      cam.position.set(0, y + (kind === 'manta' ? 5 : 2.1), kind === 'manta' ? 3.5 : 5)
-      cam.lookAt(0, y, 0)
+      cam.position.set(centerX, y + (kind === 'manta' ? 5 : 2.1), kind === 'manta' ? 3.5 : 5)
+      cam.lookAt(centerX, y, 0)
       cam.zoom = view.zoom / size
       cam.updateProjectionMatrix()
-      root.rotation.y = view.yaw
+      root.rotation.y = plant ? 0.3 : portraitYaw[kind]
       stage.add(root)
       const x = (names.length % columns) * cell
       const bottom = side - (Math.floor(names.length / columns) + 1) * cell
@@ -72,6 +101,7 @@ export function portraits(renderer: T.WebGLRenderer) {
       renderer.render(stage, cam)
       names.push(variant === 'large' ? kind + '-large' : kind)
       stage.remove(root)
+      model.dispose?.()
     }
   }
   renderer.setScissorTest(false)
@@ -113,67 +143,7 @@ export function project(p: Point, y: number, camera: T.Camera, out = { x: 0, y: 
   return out
 }
 
-const hitColors = { coral: 0xffeb98, anemone: 0xff89f2, spore: 0xa5ff66 }
-const sphere = new T.SphereGeometry(1, 10, 8)
 const circle = new T.RingGeometry(0.968, 1, 64).rotateX(-Math.PI / 2)
-
-function tracer(s: Shot) {
-  const root = new T.Group()
-  const material = new T.MeshBasicMaterial({
-    color: hitColors[s.kind],
-    transparent: true,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-  })
-  const start = new T.Vector3(s.from.x, s.fromTower ? 1.49 : 0.68, s.from.z)
-  const end = new T.Vector3(s.to.x, 0.67, s.to.z)
-  const pulse = new T.Mesh(circle, material)
-  const flash = new T.Mesh(sphere, material)
-  root.add(pulse, flash)
-  pulse.position.copy(end)
-  pulse.position.y = 0.16
-  flash.position.copy(end)
-  let beam: T.TubeGeometry | undefined
-  if (s.kind !== 'spore') {
-    const points = Array.from({ length: 11 }, (_, i) => {
-      const p = start.clone().lerp(end, i / 10)
-      if (i > 0 && i < 10) {
-        p.y += s.kind === 'coral' ? Math.random() * 0.38 - 0.13 : 0.28 * Math.sin((Math.PI * i) / 10)
-        p.z += Math.random() * 0.18 - 0.09
-      }
-      return p
-    })
-    beam = new T.TubeGeometry(
-      new T.CatmullRomCurve3(points),
-      20,
-      s.kind === 'coral' ? 0.044 : 0.025,
-      5,
-      false,
-    )
-    root.add(new T.Mesh(beam, material))
-  }
-
-  return {
-    root,
-    update(age: number) {
-      const t = age / s.duration
-      if (s.kind === 'spore') {
-        flash.position.lerpVectors(start, end, t)
-        flash.position.y += Math.sin(Math.PI * t) * 0.89
-        flash.scale.setScalar(0.17)
-        pulse.scale.setScalar(Math.max(0, t - 0.72) * (sporeRadius / 0.28))
-      } else {
-        flash.scale.setScalar(0.28 - t * 0.18)
-        pulse.scale.setScalar(0.15 + t * 0.61)
-        material.opacity = 1 - t * t
-      }
-    },
-    dispose() {
-      beam?.dispose()
-      material.dispose()
-    },
-  }
-}
 
 function healthBar(className: string) {
   const bar = document.createElement('div')
@@ -208,8 +178,8 @@ function healthBar(className: string) {
   return { node: bar, update }
 }
 
-function swimmer(enemy: Enemy) {
-  const actor = createEnemy(enemy.kind, enemy.variant)
+function swimmer(enemy: Enemy, map: Level) {
+  const actor = createEnemy(enemy.kind, enemy.variant, map, enemy)
   const shade = shadow(1.52, 1.52)
   shade.position.y = 0.12
   const bar = healthBar(enemy.variant === 'large' ? 'hp large' : 'hp')
@@ -221,10 +191,15 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const bursts = pearlBursts(scene)
   const plants = new Map<
     number,
-    Living & { level: number; born: number; bar: ReturnType<typeof healthBar> }
+    Living & {
+      motion: ReturnType<typeof towerMotion>
+      level: number
+      born: number
+      bar: ReturnType<typeof healthBar>
+    }
   >()
   const enemies = new Map<number, ReturnType<typeof swimmer>>()
-  const shots = new Map<number, ReturnType<typeof tracer>>()
+  const attacks = attackEffects(scene)
   const range = new T.Group()
   const fill = new T.Mesh(
     new T.CircleGeometry(1, 80).rotateX(-Math.PI / 2),
@@ -270,7 +245,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     lastRadius = NaN
   let exposed = false
   let count = 0
-  return (game: Game, time: number, selected: number, kind?: Kind, point?: Point) => {
+  return (game: Game, time: number, combatTime: number, selected: number, kind?: Kind, point?: Point) => {
     const tower = game.towers.find((t) => t.id === selected)
     const preview = tower?.kind ?? kind
     const location = tower ?? point
@@ -330,8 +305,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
           scene.remove(actor.root)
           actor.bar.node.remove()
         }
+        const plant = createTower(t.kind, t.level)
         actor = {
-          ...createTower(t.kind, t.level),
+          ...plant,
+          motion: towerMotion(t.kind, plant.root),
           level: t.level,
           born: time,
           bar: healthBar('hp tower'),
@@ -367,7 +344,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       present.add(e.id)
       let actor = enemies.get(e.id)
       if (!actor) {
-        actor = swimmer(e)
+        actor = swimmer(e, game.map)
         scene.add(actor.root)
         enemies.set(e.id, actor)
       }
@@ -384,7 +361,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       actor.root.position.set(e.x, rise, e.z)
       actor.shade.position.y = 0.09 - rise
       actor.root.rotation.y = e.heading
-      actor.animate(time, e.surge > surgeDuration)
+      actor.animate(time)
       const height = views[e.kind].bar * variantScale(e.variant)
       actor.bar.update(e, rise + height, camera, e.hp / e.maxHp)
       actor.bar.node.classList.toggle('slow', e.slow > 0)
@@ -394,27 +371,11 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       if (!present.has(id)) {
         scene.remove(actor.root)
         actor.bar.node.remove()
+        actor.dispose?.()
         enemies.delete(id)
       }
     }
-    present.clear()
-    for (const s of game.shots) {
-      present.add(s.id)
-      let shot = shots.get(s.id)
-      if (!shot) {
-        shot = tracer(s)
-        shots.set(s.id, shot)
-        scene.add(shot.root)
-      }
-      shot.update(s.age)
-    }
-    for (const [id, shot] of shots) {
-      if (!present.has(id)) {
-        scene.remove(shot.root)
-        shot.dispose()
-        shots.delete(id)
-      }
-    }
+    attacks(game, combatTime, plants, enemies)
     return { covers: markers.visible, exposed: range.visible && exposed, error }
   }
 }

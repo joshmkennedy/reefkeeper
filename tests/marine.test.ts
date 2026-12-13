@@ -38,11 +38,8 @@ test('all six species use the same size ratio, including a pulsing jellyfish', (
   for (const kind of ['dart', 'crab', 'jelly', 'puffer', 'eel', 'manta'] as const) {
     const a = createEnemy(kind, 'standard')
     const b = createEnemy(kind, 'large')
-    // Align the jellyfish's ID-dependent pulse phase for a like-for-like comparison.
-    if (kind === 'jelly') {
-      a.animate(b.root.id * 0.43)
-      b.animate(a.root.id * 0.43)
-    }
+    a.animate(0.35)
+    b.animate(0.35)
     const expected = a.root.children[0].scale.clone().multiplyScalar(variantScale('large'))
     assert.ok(b.root.children[0].scale.distanceTo(expected) < 1e-10, kind)
   }

@@ -186,12 +186,13 @@ function model() {
   return [ray]
 }
 
-export function createManta(variant: Variant): Living {
+export function createManta(variant: Variant, formScale = 1, id = 0): Living {
   const { root, actor, size } = scaledFish('manta', variant, model)
+  actor.scale.multiplyScalar(formScale)
   const ray = actor.children[0] as THREE.Mesh
 
   const animate = (elapsedSeconds: number) => {
-    const t = elapsedSeconds * 2.92 + root.id * 0.53
+    const t = elapsedSeconds * 2.92 + id * 0.53
     actor.position.y = size * (0.8 + 0.057 * sin(t + 0.51))
     actor.rotation.x = 0.067 * cos(t + 0.23)
     actor.rotation.z = 0.048 * sin(0.5 * t)
