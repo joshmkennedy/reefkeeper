@@ -10,12 +10,12 @@ test('review scenes resume at the intended decisions and endings', () => {
 
   const shop = new Expedition({ saved: reviewSnapshot('map') })
   assert.equal(shop.game.map.id, 'ember')
-  assert.equal(shop.colony.pearls, 261)
+  assert.equal(shop.colony.pearls, 286)
   assert.ok(shop.buy('clam'))
-  assert.equal(shop.colony.pearls, 246)
+  assert.equal(shop.colony.pearls, 271)
   assert.equal(shop.colony.roster.length, 4)
   assert.ok(shop.refresh())
-  assert.equal(shop.colony.pearls, 241)
+  assert.equal(shop.colony.pearls, 266)
   const visit = shop.shop
   assert.ok(visit)
   assert.deepEqual(visit.sold, ['clam'])

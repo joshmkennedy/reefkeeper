@@ -80,12 +80,16 @@ test('three reefs, two free recruits and two shops can reach victory on the norm
   assert.ok(kelp.game.upgrade(kelp.game.turrets[0].id))
   play(kelp)
   assert.equal(kelp.evolution?.next, 'ember')
+  assert.equal(kelp.evolution?.bounty, 125)
+  const paid = kelp.colony.pearls
+  assert.equal(resume(kelp).colony.pearls, paid)
   const health = kelp.colony.health
   assert.ok(kelp.choose('anemone'))
 
   const ember = resume(kelp)
   assert.equal(ember.game.map.id, 'ember')
   assert.ok(ember.shop)
+  assert.equal(ember.colony.pearls, paid)
   assert.equal(ember.colony.health, health)
   assert.deepEqual(ember.colony.mutations, ['stowaway'])
   assert.deepEqual(ember.colony.reserve, [])

@@ -10,6 +10,28 @@ import { reviewSnapshot } from '../tools/ui-review.ts'
 
 const key = 'reefkeeper.temporary.v1'
 
+test('Long Fronds covers the wider Ember rims and keeps its actual bonus across a checkpoint', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const temple = new Expedition({ saved: reviewSnapshot('blessing') })
+  const base = temple.game.range('coral', 1)
+  assert.ok(temple.chooseBlessing(1))
+  assert.equal(temple.game.range('coral', 1), base + 1.3)
+
+  const ember = new Expedition({ saved: reviewSnapshot('map') })
+  ember.enterReef()
+  await store.write(ember.snapshot())
+  const pending = new Expedition({ saved: store.current.active })
+  assert.match(pending.game.rewards[1].description, /gains 3 range/)
+  assert.ok(pending.chooseBlessing(1))
+  assert.equal(pending.game.range('coral', 1), base + 3)
+  await store.write(pending.snapshot())
+
+  const played = new Expedition({ saved: store.current.active })
+  assert.equal(played.game.range('coral', 1), base + 3)
+  assert.deepEqual(played.game.blessings, pending.game.blessings)
+})
+
 test('Ember saves its opening pick after the shop and before wave one, then pays each reward once', async t => {
   tab(t)
   const store = await openSave(true)
@@ -19,7 +41,7 @@ test('Ember saves its opening pick after the shop and before wave one, then pays
   await store.write(shop.snapshot())
 
   const entered = new Expedition({ saved: store.current.active })
-  assert.equal(entered.colony.pearls, 246)
+  assert.equal(entered.colony.pearls, 271)
   entered.enterReef()
   assert.equal(entered.game.openingBlessing, true)
   assert.equal(entered.game.plant({ x: 29, z: -1 }, 'spore'), false)
@@ -31,10 +53,10 @@ test('Ember saves its opening pick after the shop and before wave one, then pays
   assert.equal(pending.chooseBlessing(5), false)
   assert.ok(pending.chooseBlessing(2))
   assert.equal(pending.game.wave, 1)
-  assert.equal(pending.colony.pearls, 276)
+  assert.equal(pending.colony.pearls, 301)
   await store.write(pending.snapshot())
   const build = new Expedition({ saved: store.current.active })
-  assert.equal(build.colony.pearls, 276)
+  assert.equal(build.colony.pearls, 301)
   assert.equal(build.chooseBlessing(2), false)
 
   for (const invalid of [[], ['power', 'reach'], ['restore']] as const) {
@@ -102,8 +124,10 @@ test('an existing Ember checkpoint keeps the original prices, speed and blessing
   assert.ok(run.start())
   assert.ok(run.update(180))
   assert.equal(run.game.phase, 'reward')
+  const before = run.game.range('coral', 1)
   assert.ok(run.chooseBlessing(1))
   assert.equal(run.game.wave, 2)
+  assert.equal(run.game.range('coral', 1), before + 1.3)
 })
 
 const victory: ExpeditionResult = {

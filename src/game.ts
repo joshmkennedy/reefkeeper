@@ -1,4 +1,4 @@
-import { blessingOffers, gifts, waveBounty, type Reward } from './rewards.ts'
+import { blessingOffers, emberFronds, gifts, waveBounty, type Reward } from './rewards.ts'
 import { allEncounters, encounter, schoolHealth, planWave, previewEncounter, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
@@ -280,8 +280,7 @@ export class Game {
     if (saved) {
       this.restore(saved)
     } else if (this.earlyBlessing) {
-      this.phase = 'reward'
-      this.rewards = [...blessingOffers[0]]
+      this.offerBlessing()
     }
   }
 
@@ -365,10 +364,10 @@ export class Game {
     this.phase = saved.phase
     this.wave = saved.wave
     for (const id of saved.blessings ?? []) {
-      this.applyBlessing(gifts[id])
+      this.applyBlessing(this.blessing(id))
     }
     if (this.phase === 'reward') {
-      this.rewards = [...blessingOffers[this.wave - 1]]
+      this.offerBlessing()
     }
     this.enemies = saved.enemies.map((enemy) => ({ ...enemy, crossed: new Set(enemy.crossed) }))
     this.shots = saved.shots
@@ -662,6 +661,15 @@ export class Game {
     return true
   }
 
+  private blessing(id: Reward['id']) {
+    return this.earlyBlessing && id === 'reach' ? emberFronds : gifts[id]
+  }
+
+  private offerBlessing() {
+    this.phase = 'reward'
+    this.rewards = blessingOffers[this.wave - 1].map(({ id }) => this.blessing(id))
+  }
+
   // Only ongoing effects need rebuilding on resume. The wallet already
   // includes instant payouts and the seed's current health.
   private applyBlessing(reward: Reward) {
@@ -670,8 +678,8 @@ export class Game {
       this.power *= 1.2
     } else if (reward === gifts.haste) {
       this.haste *= 1.2
-    } else if (reward === gifts.reach) {
-      this.reach += 1.3
+    } else if (reward.id === 'reach') {
+      this.reach += reward.amount
     }
   }
 
@@ -829,8 +837,7 @@ export class Game {
       this.phase = 'build'
       return
     }
-    this.phase = 'reward'
-    this.rewards = [...blessingOffers[this.wave - 1]]
+    this.offerBlessing()
   }
 
   private distanceToSeed(enemy: Enemy) {

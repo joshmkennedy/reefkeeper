@@ -23,8 +23,8 @@ Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run a
 
 ### How an expedition works
 
-- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. You get 30 more for surviving an intermediate wave or a 100-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.
-- **Choose a blessing.** Temple and Kelp offer a choice between waves. On Ember, check both incoming schools and choose before planting, then choose again after wave two. You still earn the first wave’s 30 pearls. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
+- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive an intermediate wave for 30 more. Reclaim Temple or Ember for 100 pearls, or Kelp for 125. Between reefs the connected seeds recover up to 2 shared health.
+- **Choose a blessing.** Temple and Kelp offer a choice between waves. On Ember, check both incoming schools and choose before planting, then choose again after wave two. You still earn the first wave’s 30 pearls. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed blessings last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
 - **Visit the shop on the map.** Between reefs, the ink clears and the map selects the shop. Select the next reef on the map when you’re ready to defend it. Buy recruits for 15 pearls, mutations, temporary support, a stock refresh or seed repairs. You can revisit or skip the shop until you enter the next reef.

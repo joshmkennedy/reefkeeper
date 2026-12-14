@@ -7,7 +7,7 @@ import {
   reconcileRosterOffers, refreshCost, refreshShop, shopWave, validOffer, type Context,
 } from './offers.ts'
 import { expeditionRoute, type Colony, type Evolution, type ReefId, type ExpeditionResult, type ExpeditionSnapshot, type Visit } from './expeditionTypes.ts'
-import { reefBounty } from './rewards.ts'
+import { kelpBounty, reefBounty } from './rewards.ts'
 
 const repairLimit = 2
 const repairRate = 10
@@ -155,7 +155,8 @@ export class Expedition {
     } else if (this.game.phase === 'build' && this.colony.pearls < this.minimumTurretCost()) {
       this.finish('stranded')
     } else if (this.game.phase === 'won') {
-      this.colony.pearls += reefBounty
+      const bounty = this.game.map.id === 'kelp' && this.game.combatVersion >= 2 ? kelpBounty : reefBounty
+      this.colony.pearls += bounty
       const next = this.route[this.index + 1]
       if (!next) {
         this.finish('victory')
@@ -163,7 +164,7 @@ export class Expedition {
         const healed = Math.min(this.effects.recovery, this.colony.maxHealth - this.colony.health)
         this.colony.health += healed
         const offers = evolutionOffers(this.context(), this.effects.evolutionChoices)
-        this.evolution = { offers, bounty: reefBounty, healed, next }
+        this.evolution = { offers, bounty, healed, next }
       }
     }
     return true
