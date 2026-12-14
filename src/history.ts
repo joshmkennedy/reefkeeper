@@ -1,6 +1,7 @@
 import { summarize, type Evidence } from './playtestReport.ts'
 import { species, isSpecies } from './species.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
+import { gifts } from './rewards.ts'
 import './history.css'
 
 function table(rows: Record<string, string | number>[]) {
@@ -19,6 +20,10 @@ function table(rows: Record<string, string | number>[]) {
 }
 
 function describe(e: Evidence) {
+  if (e.type === 'blessing' && e.choice && Object.hasOwn(gifts, e.choice)) {
+    const name = gifts[e.choice as keyof typeof gifts].name
+    return `${e.reef} W${e.wave}  Blessing · ${name}${e.result === 'stranded' ? ' · Stranded' : ''}`
+  }
   const word = (id: string) => isSpecies(id) ? species[id].name : mutationInfo(id)?.name ?? supportInfo(id)?.name ?? id
   const route = e.route === undefined ? '' : ' · Gate ' + (e.route + 1)
   const details = e.cards?.map(c => word(c.id)).join(' · ') ?? e.reason ?? e.result ??
@@ -176,7 +181,9 @@ export async function showHistory() {
       const button = document.createElement('button')
       button.textContent = describe(e)
       button.dataset.event = e.type
-      if (e.type === 'end' && (e.result === 'seed' || e.result === 'stranded')) button.dataset.event = 'loss'
+      if (e.result === 'seed' || e.result === 'stranded') {
+        button.dataset.event = 'loss'
+      }
       const index = Math.max(0, frameIndex - 1)
       button.onclick = () => {
         stop()

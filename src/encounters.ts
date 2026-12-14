@@ -83,33 +83,33 @@ const encounters: Record<number, ReturnType<typeof school>> = {
   ),
   // Ember. Commit whole packs to opposing rims. Unassigned packs still
   // split at the fork. The route mix changes even on the same expedition.
-  9: school(3.9,
+  9: school(2.25,
     ['crab', 5, 0.88, 2, 'north'],
     ['manta', 2, 0.72, 1, 'south'],
     ['eel', 8, 0.47, 2, 'south'],
     ['jelly', 6, 0.34, 2, 'north'],
   ),
-  10: school(3.9,
+  10: school(2.25,
     ['eel', 6, 0.36, 2, 'north'],
     ['crab', 6, 0.7, 2, 'south'],
     ['puffer', 5, 0.45, 2, 'north'],
     ['dart', 4, 0.28, 1, 'south'],
   ),
-  11: school(5.4,
+  11: school(3.15,
     ['manta', 4, 0.8, 1, 'south'],
     ['jelly', 9, 0.4, 2, 'south'],
     ['eel', 8, 0.46, 3, 'north'],
     ['dart', 5, 0.44, 2],
     ['puffer', 5, 0.65, 1, 'north'],
   ),
-  12: school(5.4,
+  12: school(3.15,
     ['crab', 4, 0.95, 1, 'south'],
     ['manta', 2, 1, 1, 'north'],
     ['dart', 7, 0.41, 2],
     ['jelly', 9, 0.39, 2, 'north'],
     ['eel', 9, 0.53, 2, 'south'],
   ),
-  13: school(6.7,
+  13: school(4.45,
     ['crab', 8, 0.93, 3, 'north'],
     ['manta', 3, 0.83, 1, 'south'],
     ['jelly', 8, 0.38, 3, 'south'],
@@ -117,7 +117,7 @@ const encounters: Record<number, ReturnType<typeof school>> = {
     ['eel', 6, 0.48, 2, 'north'],
     ['dart', 6, 0.43, 2],
   ),
-  14: school(6.7,
+  14: school(4.45,
     ['puffer', 6, 0.58, 2, 'south'],
     ['crab', 8, 0.93, 3, 'south'],
     ['eel', 6, 0.48, 2, 'north'],
@@ -126,7 +126,7 @@ const encounters: Record<number, ReturnType<typeof school>> = {
     ['dart', 6, 0.43, 2],
   ),
   // Temple's second school ends with a sprint past the puffers.
-  15: school(1.9,
+  15: school(2.05,
     ['jelly', 7, 0.46, 2],
     ['puffer', 5, 0.85, 1],
     ['dart', 5, 0.62, 1],
@@ -140,6 +140,18 @@ export function encounter(id: number) {
   }
 
   return definition
+}
+
+// Kelp shares schools 3 and 4 with the original five-wave game. Both
+// alternatives on the new reef use the same fresh-planting budget.
+export function schoolHealth(id: number, kelp: boolean) {
+  if (kelp && (id === 3 || id === 7)) {
+    return 2.85
+  }
+  if (kelp && (id === 4 || id === 8)) {
+    return 4.15
+  }
+  return encounter(id).hpScale
 }
 
 export function previewEncounter(id: number) {

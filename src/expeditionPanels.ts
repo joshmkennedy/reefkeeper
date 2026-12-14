@@ -1,4 +1,7 @@
 import './expeditionPanels.css'
+import './victory.css'
+import crest from './menu/crest.svg'
+import { trophies } from './blessings.ts'
 import { species, type Game } from './game.ts'
 import { availableEssence, earnedEssence, entryIds, milestoneCount, milestones, type Lineage } from './lineage.ts'
 import { rosterLimit, speciesNotes } from './species.ts'
@@ -54,24 +57,25 @@ function offerLabel(offer: Offer) {
   }
 }
 
-function offerCard(photos: Photos, offer: Offer, slot: number, error: string | null, sold = false) {
-  const { id, kind, name, description, price } = offer
-  const picture = offer.type === 'recruit' && kind
-    ? `<img src="${photos[kind]}" alt="">`
-    : offerArt(id, 'expedition-' + slot)
+function offerPicture(photos: Photos, offer: Offer, slot: number) {
+  return offer.type === 'recruit' && offer.kind
+    ? `<img class="relic-art" src="${photos[offer.kind]}" alt="">`
+    : offerArt(offer.id, 'expedition-' + slot)
+}
 
-  let label = price ? `${error ? 'Cost' : 'Buy'} ${pearl} ${price}` : 'Choose'
+function shopCard(photos: Photos, offer: Offer, slot: number, error: string | null, sold: boolean) {
+  const { id, kind, name, description, price } = offer
+  let label = `${error ? 'Cost' : 'Buy'} ${pearl} ${price}`
   if (offer.type === 'recruit' && kind) {
-    const fee = price ? `${pearl} ${price}` : 'free'
-    label = `<span>${sold ? 'Recruited' : 'Recruit ' + fee}</span><span>Plant ${pearl} ${species[kind].cost}</span>`
+    label = `<span>${sold ? 'Recruited' : 'Recruit ' + pearl + ' ' + price}</span><span>Plant ${pearl} ${species[kind].cost}</span>`
   } else if (sold) {
     label = 'Purchased'
   }
 
-  return `<button class="expedition-card" data-type="${offer.type}" data-expedition="${price ? 'buy' : 'choose'}-${id}"
+  return `<button class="expedition-card" data-type="${offer.type}" data-expedition="buy-${id}"
       ${sold || error ? 'disabled' : ''} ${error && !sold ? `title="${error}"` : ''}>
     <span class="expedition-tag">${offerLabel(offer)}</span>
-    <span class="expedition-art">${picture}</span>
+    <span class="expedition-art">${offerPicture(photos, offer, slot)}</span>
     <strong>${name}</strong>
     <span class="expedition-effect">${offer.type === 'recruit' && kind ? speciesNotes[kind] : description}</span>
     <span class="expedition-cta">${label}</span>
@@ -81,24 +85,32 @@ function offerCard(photos: Photos, offer: Offer, slot: number, error: string | n
 const menuButton = `<button class="expedition-menu" data-expedition="menu">${menuIcon('back')} Main menu</button>`
 const exploreButton = `<button class="expedition-menu" data-expedition="explore">${icon('view')} Explore reef</button>`
 
+const recruitColors = {
+  coral: '#ff986d', anemone: '#fa9bff', spore: '#abf479', sponge: '#ffd274', maw: '#ff937b',
+  veil: '#94efa3', reed: '#7edfff', clam: '#92f5e9', orchid: '#e6a1ff',
+}
+
+function evolutionCard(photos: Photos, offer: Offer, slot: number) {
+  const recruit = offer.type === 'recruit' ? offer.kind : undefined
+  const color = recruit ? recruitColors[recruit] : offer.type === 'pearls' ? '#87dfff' : '#ffb77d'
+  const label = recruit ? `Recruit · Plant ${pearl}${species[recruit].cost}` : offer.type === 'pearls' ? 'Instant' : 'Mutation'
+  return `<button data-expedition="choose-${offer.id}" style="--gem:${color}">
+    <i class="finial"></i>${offerPicture(photos, offer, slot)}
+    <span class="lifetime">${label}</span>
+    <b>${offer.name}</b>
+    <small>${recruit ? speciesNotes[recruit] : offer.description}</small>
+  </button>`
+}
+
 function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Photos) {
   const heal = evolution.healed ? ` · +${evolution.healed} seed health` : ''
-  const survivors = expedition.game.turrets.length + expedition.colony.reserve.length
-  const carry = survivors === 1 ? '1 turret redeploys free' : `${survivors} turrets redeploy free`
-  return `<div class="expedition-tag">${expedition.game.map.name} reclaimed · ${rosterStatus(expedition)}</div>
-    <h2 id="expedition-title">Choose a free evolution</h2>
-    <div class="expedition-ledger">
-      <strong>Reef bounty +${evolution.bounty} pearls${heal}</strong>
-      ${balance(expedition)}
+  return `<div class="expedition-tag">${expedition.game.map.name} reclaimed</div>
+    <h2 id="expedition-title">Choose an evolution</h2>
+    <div class="reward-choices" style="--choices:${evolution.offers.length}">
+      ${evolution.offers.map((offer, index) => evolutionCard(photos, offer, index)).join('')}
     </div>
-    <div class="expedition-offers">
-      ${evolution.offers.map((offer, index) => offerCard(photos, offer, index, null)).join('')}
-    </div>
-    <div class="expedition-links">
-      ${menuButton}
-      ${survivors ? `<span>${carry}</span>` : ''}
-      ${exploreButton}
-    </div>`
+    <p class="evolution-summary">+${evolution.bounty} pearls${heal} · ${rosterStatus(expedition)}</p>
+    ${menuButton}${exploreButton}`
 }
 
 function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
@@ -113,7 +125,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
     if (error) {
       alerts.add(error)
     }
-    return offerCard(photos, offer, index, error, sold)
+    return shopCard(photos, offer, index, error, sold)
   })
   if (repair && !visit.repaired && expedition.repairHP) {
     alerts.add(repair)
@@ -125,7 +137,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
   return `<div class="expedition-tag">${expedition.game.map.name} · Reef ${expedition.index + 1} of ${expedition.route.length} · ${rosterStatus(expedition)}</div>
     <h2 id="expedition-title">Reef shop</h2>
     <div class="expedition-ledger">
-      <strong>Open until you start the wave</strong>
+      <strong>Save pearls to plant on the next reef</strong>
       ${balance(expedition)}
     </div>
     <div class="expedition-offers">${cards.join('')}</div>
@@ -137,7 +149,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
       <button data-expedition="refresh" ${refresh ? 'disabled' : ''}>
         ${menuIcon('restart')} Refresh ${expedition.refreshPrice ? pearl + ' ' + expedition.refreshPrice : '· Free'}
       </button>
-      <button data-expedition="close" class="primary">Back to reef</button>
+      <button data-expedition="close" class="primary">Back to map</button>
     </div>
     ${alerts.size ? `<div class="expedition-alert" role="status">${[...alerts].join(' ')}</div>` : ''}`
 }
@@ -150,25 +162,27 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
     stranded: 'You have no turrets left and too few pearls to restore or plant one.',
   }[result.reason]
   const roster = result.roster.map(kind =>
-    `<span><img src="${photos[kind]}" alt="">${species[kind].name}</span>`,
+    `<img src="${photos[kind]}" alt="${species[kind].name}" title="${species[kind].name}">`,
   ).join('')
   const mutations = result.mutations.map(id => mutationInfo(id)?.name).filter(Boolean)
-  return `<div class="expedition-crown"></div>
-    <div class="expedition-tag">${expedition.game.map.name} · Wave ${result.wave} of ${expedition.game.waveCount}</div>
-    <h2 id="expedition-title">${won ? 'Victory' : 'Expedition ended'}</h2>
-    <p>${reason}</p>
-    <div class="expedition-ledger">
-      <strong>${won ? expedition.route.length : result.index} of ${expedition.route.length} reefs reclaimed</strong>
-      ${balance(expedition)}
+  const title = won ? 'The reef flourishes' : result.reason === 'seed' ? 'The seed has faded' : 'The reef is undefended'
+  const progress = won ? 'Victory' : `Wave ${result.wave} of ${expedition.game.waveCount}`
+  return `<img class="crown" src="${crest}" alt="">
+    <div class="expedition-tag">${expedition.game.map.name} · ${progress}</div>
+    <h2 id="expedition-title">${title}</h2>
+    <div class="expedition-summary">
+      <span><b>${icon('flower')}${won ? expedition.route.length : result.index} / ${expedition.route.length}</b>Reefs reclaimed</span>
+      <span><b>${icon('seed')}${result.health} / ${expedition.colony.maxHealth}</b>Seed health</span>
+      <span><b>${pearl}${result.pearls}</b>Pearls</span>
     </div>
-    <button class="expedition-menu" data-expedition="lineage">View Lineage</button>
-    <div class="expedition-team">${roster}</div>
+    <p>${reason}</p>
+    ${won ? `<div class="trophies">${trophies(expedition.game.blessings, 'final-')}</div>
+      <p>${result.roster.map(kind => species[kind].name).join(' · ')}</p>`
+      : `<div class="expedition-team" aria-label="Roster">${roster}</div>`}
     ${mutations.length ? `<p>${mutations.join(' · ')}</p>` : ''}
-    <div class="expedition-buttons">
-      ${menuButton}
-      ${won ? exploreButton : ''}
-      <button data-expedition="again" class="primary">${menuIcon('restart')} New expedition</button>
-    </div>`
+    <button data-expedition="lineage" class="expedition-menu">View Lineage</button>
+    <button data-expedition="again" class="primary">${menuIcon('restart')} New expedition</button>
+    <div class="ending-links">${won ? exploreButton : ''}${menuButton}</div>`
 }
 
 export function createExpeditionPanels(
@@ -259,7 +273,7 @@ export function createExpeditionPanels(
       const total = entryIds.length * milestones.length
       const link = dialog.querySelector<HTMLButtonElement>('[data-expedition="lineage"]')!
       link.textContent = `View Lineage · ${count}/${total} milestones · ${essence}`
-    } else {
+    } else if (view === 'shop') {
       const status = document.createElement('span')
       status.className = 'expedition-essence'
       status.innerHTML = icon('flower') + ' ' + essence

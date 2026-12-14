@@ -20,7 +20,7 @@ A passive terrain effect would need a visible cause and an observable consequenc
 
 ## Routes · 9–12
 
-Gates and waves set departures. Players affect arrivals through their defenses. A cluster beside the seed is a legitimate last stand that sacrifices upstream coverage. Repositioning a planted turret within a reef should cost a small amount through sale and replanting, even in preparation. The amount is open. Survivors still deploy free on the next reef.
+Gates and waves set departures. Players affect arrivals through their defenses. A cluster beside the seed is a legitimate last stand that sacrifices upstream coverage. Repositioning a planted turret within a reef should cost a small amount through sale and replanting, even in preparation. The amount is open. Each new reef starts empty. The player pays for fresh plantings and upgrades.
 
 Players control game speed. The same seed and actions at the same simulation times should give the same outcome at every speed. A third speed setting remains open.
 

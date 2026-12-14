@@ -39,6 +39,17 @@ test('offer access, planting budget, same-wave fire and actual contacts are dist
   assert.equal(report.combinations.filter(row => row.wavesBothFired).length, 1)
 })
 
+test('a pair offered after victory needs a fresh planting budget for both partners', () => {
+  const offer = event('offers', {
+    cards: [{ id: 'maw', cost: 0, plant: 30 }], roster: ['sponge'], pearls: 40,
+    board: [{ kind: 'sponge', id: 1, level: 1, hp: 90, target: 'first', x: 1, z: 1 }],
+  })
+  const report = summarize([offer, { ...offer, run: 'two', freshBoard: true }])
+  const pair = report.pairs.find(row => row.pair.includes('Maw'))
+  assert.equal(pair?.offered, 2)
+  assert.equal(pair?.affordable, 1)
+})
+
 test('a live Temple expedition captures the correct wave across reload, evolution, and shop', () => {
   const events: Evidence[] = []
   function write(batch: Batch) {
@@ -58,6 +69,8 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
   log = recorder(write)
   log.begin(run, 'resume')
   log.tick(run.update(180))
+  assert.ok(run.chooseBlessing(0))
+  log.blessing('power')
   assert.ok(run.game.upgrade(run.game.turrets[0].id))
   assert.ok(run.start())
   log.start()
@@ -68,6 +81,7 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
   assert.ok(run.choose('spore'))
   log.action('choose', { choice: 'spore' })
   log.begin(run, 'arrival')
+  log.begin(run, 'shop')
   log.offers(run.shop!.offers.map(o => o.id), true)
   assert.ok(run.buy('stowaway'))
   log.action('buy', { choice: 'stowaway' })
@@ -75,7 +89,9 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
   const report = summarize(events)
   assert.equal(report.runs, 1)
   assert.equal(events.filter(e => e.type === 'spawn').length, 27)
+  assert.equal(events.find(e => e.type === 'blessing')?.choice, 'power')
   assert.equal(events.filter(e => e.type === 'offers').length, 2)
+  assert.deepEqual(events.filter(e => e.type === 'offers').map(e => e.freshBoard), [true, false])
   assert.ok(events.find(e => e.type === 'flag')?.swimmers?.length)
   assert.deepEqual(report.waves.map(w => [w.wave, w.cleared]), [['temple 1', 1], ['temple 2', 1]])
   assert.deepEqual(report.effects.find(row => row.mutation === 'Stowaway'),

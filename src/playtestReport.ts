@@ -24,6 +24,7 @@ export type Evidence = {
   shared?: number
   cards?: { id: string; cost: number; plant: number }[]
   shop?: boolean
+  freshBoard?: boolean
   result?: string
   reason?: string
   enemy?: string
@@ -74,7 +75,7 @@ export function summarize(events: Evidence[]) {
     }
     const key = start.reef + ' ' + start.wave
     const row = outcomes.get(key) ?? { starts: 0, cleared: 0, lost: 0, unfinished: 0, flags: 0, leaks: 0 }
-    const end = wave.find(e => e.type === 'end')
+    const end = wave.find(e => e.result === 'stranded') ?? wave.find(e => e.type === 'end')
     row.starts++
     if (!end) row.unfinished++
     else if (end.result === 'seed' || end.result === 'stranded') row.lost++
@@ -118,7 +119,8 @@ export function summarize(events: Evidence[]) {
         const missing = e.roster!.includes(a) ? b : a
         const partner = missing === a ? b : a
         const card = e.cards!.find(c => c.id === missing)!
-        const placed = e.reserve?.includes(partner) || e.board?.some(t => t.kind === partner)
+        // Older expeditions could reuse surviving partners at no cost.
+        const placed = !e.freshBoard && (e.reserve?.includes(partner) || e.board?.some(t => t.kind === partner))
         return e.pearls! >= card.cost + card.plant + (placed ? 0 : species[partner].cost)
       })) affordable++
       if (run.some(e => e.roster?.includes(a) && e.roster.includes(b))) owned++

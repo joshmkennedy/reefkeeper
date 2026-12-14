@@ -1,5 +1,5 @@
 import { expeditionEncounters, reefEncounters } from './encounters.ts'
-import { Game, costAtLevel, species, turretRecord, type Species } from './game.ts'
+import { Game, costAtLevel, species, type Species } from './game.ts'
 import { battleMap, type Point } from './layout.ts'
 import { catalystEffects, type CatalystId } from './lineage.ts'
 import {
@@ -46,7 +46,7 @@ function board(reef: ReefId, colony: Colony, seed: number, onRock?: RockCheck, s
 }
 
 // The reclaimed reef stays visible until the player chooses an evolution.
-// The choice transfers its turrets to reserve and changes the destination of Continue.
+// Only the roster, mutations, seed health and unspent pearls travel onward.
 export class Expedition {
   readonly route = expeditionRoute
   readonly id: string
@@ -108,17 +108,8 @@ export class Expedition {
   }
 
   private context(refreshPrice = 0): Context {
-    const { roster, mutations, pearls, reserve, destroyed } = this.colony
-    // Relay needs a pair. Consider affordable restorations and full preparation
-    // refunds, including the option of trading one high-level Coral for two.
-    const owned = reserve.concat(this.game.turrets.map(turretRecord))
-    const available = pearls + owned.reduce((sum, turret) => sum + turret.paid, 0)
-    const costs = [
-      species.coral.cost, species.coral.cost,
-      ...owned.filter(p => p.kind === 'coral').map(p => p.paid),
-      ...destroyed.filter(p => p.kind === 'coral').map(restoreCost),
-    ].sort((a, b) => a - b)
-
+    const { roster, mutations, pearls } = this.colony
+    // Storm Relay needs two freshly planted Corals on the next reef.
     return {
       seed: this.seed,
       index: this.index,
@@ -126,15 +117,20 @@ export class Expedition {
       roster,
       mutations,
       pearls: pearls - refreshPrice,
-      coralPair: available >= costs[0] + costs[1],
+      coralPair: pearls >= 2 * species.coral.cost,
     }
+  }
+
+  // Leaving the map commits to this reef, even before the first planting.
+  enterReef() {
+    this.shop = null
   }
 
   start() {
     if (!this.preparing || !this.game.turrets.length || !this.game.start()) {
       return false
     }
-    this.shop = null
+    this.enterReef()
     return true
   }
 
@@ -165,11 +161,17 @@ export class Expedition {
         const offers = evolutionOffers(this.context(), this.effects.evolutionChoices)
         this.evolution = { offers, bounty: reefBounty, healed, next }
       }
-    } else if (this.preparing) {
-      // Game has already credited the intermediate wave payout.
-      if (this.colony.pearls < this.minimumTurretCost()) {
-        this.finish('stranded')
-      }
+    }
+    return true
+  }
+
+  chooseBlessing(index: number) {
+    if (this.result || !this.game.choose(index)) {
+      return false
+    }
+    // An instant blessing can cover a restoration or a fresh planting.
+    if (this.colony.pearls < this.minimumTurretCost()) {
+      this.finish('stranded')
     }
     return true
   }
@@ -210,7 +212,8 @@ export class Expedition {
       return false
     }
 
-    colony.reserve.push(...this.game.turrets.map(turretRecord))
+    colony.reserve = []
+    colony.destroyed = []
     colony.supports = []
     this.index++
     // Map-specific rock collision is injected again on scene load.

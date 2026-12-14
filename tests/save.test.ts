@@ -119,6 +119,7 @@ test('v1 shop wording and pending evolution survive the terminology change', asy
   expedition.game.plant({ x: 8, z: 0 }, 'coral')
   expedition.start()
   expedition.update(120)
+  assert.ok(expedition.chooseBlessing(0))
   legacyShop(expedition)
   const serialized = JSON.stringify({
     schema: 1, rulesVersion: 1, revision: 9,
@@ -169,6 +170,7 @@ test('a mid-wave reload preserves the simulation, shop purchases, pending evolut
   }
   assert.deepEqual(resumed.snapshot(), original.snapshot())
 
+  assert.ok(resumed.chooseBlessing(0))
   legacyShop(resumed)
   const support = resumed.shop!.offers.find(card => card.type === 'support')!
   assert.ok(resumed.buy(support.id))
@@ -191,7 +193,7 @@ test('a mid-wave reload preserves the simulation, shop purchases, pending evolut
   const next = new Expedition({ saved: (await openSave()).current.active })
   assert.equal(next.game.map.id, 'kelp')
   assert.deepEqual(next.colony.roster, ['coral', 'spore'])
-  assert.ok(next.colony.reserve.length)
+  assert.deepEqual(next.colony.reserve, [])
   assert.equal(next.choose('spore'), false)
 })
 
@@ -206,6 +208,7 @@ test('invalid live timers, altered prices and mismatched visits cannot replace t
   wave.game.queue[0].at = NaN
   await assert.rejects(saves.write(wave), /incomplete data/)
   expedition.update(120)
+  assert.ok(expedition.chooseBlessing(0))
   legacyShop(expedition)
   const cheap = expedition.snapshot()!
   cheap.shop!.offers[0].price = 0
@@ -329,6 +332,7 @@ test('all five Catalysts survive a reload with one free refresh, three health re
   expedition.game.plant({ x: 8, z: 0 }, 'coral')
   expedition.start()
   expedition.update(120)
+  assert.ok(expedition.chooseBlessing(0))
   legacyShop(expedition)
   assert.ok(expedition.refresh())
   await saves.write(expedition.snapshot())
@@ -398,6 +402,7 @@ test('a pre-redesign checkpoint finishes its original chart then joins the new r
   assert.equal(loaded.game.map.previous, true)
   assert.deepEqual(loaded.snapshot(), original.snapshot())
   loaded.update(180)
+  assert.ok(loaded.chooseBlessing(0))
   assert.ok(loaded.game.upgrade(loaded.game.turrets[0].id))
   assert.ok(loaded.start())
   loaded.update(180)
@@ -406,4 +411,45 @@ test('a pre-redesign checkpoint finishes its original chart then joins the new r
   assert.deepEqual(loaded.game.map.entries[0], { x: -25, z: -25 })
   await saves.write(loaded.snapshot())
   assert.deepEqual(new Expedition({ saved: (await openSave()).current.active }).snapshot(), loaded.snapshot())
+})
+
+test('pending blessings survive a save, apply once and expire at the reef boundary', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const run = new Expedition({ seed: 106 })
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+  assert.ok(run.start())
+  assert.ok(run.update(180))
+  assert.equal(run.game.phase, 'reward')
+  assert.equal(run.start(), false)
+  await saves.write(run.snapshot())
+
+  const pending = new Expedition({ saved: (await openSave()).current.active })
+  assert.deepEqual(pending.game.rewards, run.game.rewards)
+  const balance = pending.colony.pearls
+  assert.ok(pending.chooseBlessing(2))
+  assert.equal(pending.chooseBlessing(2), false)
+  await saves.write(pending.snapshot())
+  const paid = new Expedition({ saved: (await openSave()).current.active })
+  assert.equal(paid.colony.pearls, balance + 30)
+  assert.equal(paid.game.phase, 'build')
+  assert.equal(paid.game.wave, 2)
+
+  const invalid = paid.snapshot()!
+  invalid.game.blessings = ['restore']
+  await assert.rejects(saves.write(invalid), /incomplete data/)
+  invalid.game.blessings = ['power', 'power']
+  await assert.rejects(saves.write(invalid), /incomplete data/)
+
+  assert.ok(run.chooseBlessing(0))
+  await saves.write(run.snapshot())
+  const empowered = new Expedition({ saved: (await openSave()).current.active })
+  assert.equal(empowered.game.stats('coral', 1).damage, 8 * 1.2)
+  assert.ok(empowered.start())
+  assert.ok(empowered.update(180))
+  assert.deepEqual(empowered.game.rewards, [])
+  assert.ok(empowered.choose('spore'))
+  assert.equal(empowered.game.stats('coral', 1).damage, 8)
+  assert.deepEqual(empowered.game.blessings, [])
 })

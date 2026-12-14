@@ -58,6 +58,11 @@ export function recorder(write: (batch: Batch) => void) {
   }
 
   function begin(expedition: Expedition, type: string, catalysts: readonly string[] = []) {
+    if (type === 'shop' && run === expedition && game === expedition.game) {
+      action(type)
+      return
+    }
+
     if (run && run.id !== expedition.id && !run.result) action('restart')
     if (run) game.observe = undefined
     flush()
@@ -115,14 +120,23 @@ export function recorder(write: (batch: Batch) => void) {
     }
     lastOffers = key
     const cards = shop ? run.shop?.offers : run.evolution?.offers
-    action('offers', { shop, cards: cards?.filter(c => !run?.shop?.sold.includes(c.id)).map(c => ({
+    action('offers', { shop, freshBoard: !shop, cards: cards?.filter(c => !run?.shop?.sold.includes(c.id)).map(c => ({
       id: c.id, type: c.type, cost: c.price, plant: isSpecies(c.id) ? species[c.id].cost : 0,
     })) })
+  }
+
+  function blessing(choice: string) {
+    if (!run) {
+      return
+    }
+    action('blessing', { choice, result: run.result?.reason })
+    wave = game.wave
+    elapsed = 0
   }
 
   function rejected(kind: string, p: Point | undefined, reason: string) {
     action('rejected', { kind, reason, x: p && round(p.x), z: p && round(p.z) })
   }
 
-  return { begin, action, offers, rejected, tick, start, flush }
+  return { begin, action, offers, blessing, rejected, tick, start, flush }
 }

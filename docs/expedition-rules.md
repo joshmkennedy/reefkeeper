@@ -10,7 +10,7 @@ Use the [glossary](../CONTEXT.md) for terminology and [Play locally](../README.m
 4. Otherwise, unlock the next reef for this expedition and choose one free evolution from a random selection. Recruit a species or mutate one already on the roster. Keep the next reef’s forecast hidden during this choice.
 5. Visit the shop if the map shows a stop, then defend the next reef.
 
-Victory, defeat or abandonment ends the expedition. The next expedition starts at the first reef with a fresh roster and budget. Pearls, turrets, upgrades, mutations and temporary support belong to the expedition. Permanent progress is described under [Lineage](#lineage-and-essence).
+Victory, defeat or abandonment ends the expedition. The next expedition starts at the first reef with a fresh roster and budget. Unspent pearls, roster and mutations last for the expedition. Turrets, their upgrades, temporary support and combat blessings last at most one reef. Permanent progress is described under [Lineage](#lineage-and-essence).
 
 ## Expedition length and first victory
 
@@ -28,14 +28,14 @@ With the current 18 entries, discovering and integrating every entry can earn at
 
 Each reef keeps its ecological theme across expeditions. The [enemy and wave design](enemies-and-waves.md) describes how the population varies and how the final wave brings the reef’s threats together.
 
-After arrival, show portraits and counts at each visible gate before every wave. Let the player start each wave. Within a reef, selling and replanting should cost a few pearls even in preparation. The amount is open. Deploy surviving turrets freely on a new reef. See [reef geography](geography.md) for the reasoning and first playtest.
+After arrival, show portraits and counts at each visible gate before every wave. Let the player start each wave. Within a reef, selling and replanting should cost a few pearls even in preparation. The amount is open. Begin each new reef with an empty board. Budget for every planting and upgrade. See [reef geography](geography.md) for the reasoning and first playtest.
 
 ## What the player keeps between reefs
 
 - **Roster.** An expedition can have four species, including the starting Arc Coral. Each recruitment uses one of the three remaining slots, whether free or purchased. Planting each new turret costs pearls. Selling or losing every turret of a species leaves that species on the roster.
 - **Full roster.** Free evolutions offer eligible mutations until those run out, then the existing 20-pearl cache. Shops and refreshes offer mutations and temporary support. Older saves retain all recruited species and purchases. Unclaimed recruit offers on full rosters are replaced without a refresh fee. Practice keeps all nine species.
-- **Upgrades.** Spending pearls to upgrade a turret raises only that turret’s level and advances its growth stage.
-- **Mutations.** A mutation applies to every current and future turret of the affected species for the rest of the expedition. Individual upgrade levels stay intact.
+- **Turrets and upgrades.** Leave them behind when the reef is reclaimed. On the next reef, buy level 1 turrets and upgrade each one individually.
+- **Mutations.** A mutation applies to every current and future turret of the affected species for the rest of the expedition.
 - **Pearls.** Unspent pearls carry forward. Planting, upgrading, restoring and shopping all draw on this balance. Saving for the next shop can mean defending the current reef with fewer turrets.
 
 ## Agreed shop design
@@ -55,13 +55,14 @@ The playable route has three reefs. The table shows starting values before Catal
 | Sale | Preparation refunds the full resale basis. During combat the refund is 70% rounded to the nearest pearl. |
 | Opening | Arc Coral, 60 pearls and 10 shared seed health. |
 | Income | Each enemy defeated pays 1 pearl. Surviving an intermediate wave pays 20. Reclaiming a reef pays 60, including on the final reef. |
+| Blessing | Choose one after each intermediate wave. Damage or speed increases by 20%, or range by 1.3, for the rest of this reef. Repeated damage bonuses multiply. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
 | Evolution | Choose after Temple and Kelp. The roster and owned mutations influence the offers. Nine species, nine mutations and four temporary supports are playable. |
-| Shop timing | New expeditions have shops before the opening waves of Kelp and Ember. A legacy Temple shop can still be completed on an older save. |
+| Shop timing | Choosing an evolution reveals a separate shop on the map before Kelp and Ember. Reopen it with the same stock or skip it. Entering the reef closes that stop. |
 | Shop inventory | An extra recruit costs 15 pearls, a mutation costs 30 and temporary support costs 15. New plantings still cost pearls. |
 | Shop services | Refresh costs 5 pearls, then 10, increasing by 5 each time during a visit. Sold slots stay sold. One repair per visit restores up to 2 health at 10 pearls per point. |
 
-Surviving turrets move into reserve between reefs with their levels and targeting intact. Deploy them for free. A destroyed turret can be restored only during the next preparation, including across a reef transition. Pay half its normal cost including upgrades, rounded up. It returns to reserve with the restoration price as its new resale basis.
+Only restored turrets enter reserve. Restore a destroyed turret during the next preparation on the same reef. Pay half its normal cost including upgrades, rounded up. It returns to reserve with the restoration price as its new resale basis.
 
 Poor placement can cost the entire defense. After rewards, an expedition ends in defeat if the player has no turrets left to field and cannot afford to plant or restore one. There is no emergency pearl grant.
 

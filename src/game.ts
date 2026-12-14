@@ -1,4 +1,5 @@
-import { allEncounters, encounter, planWave, previewEncounter, type Spawn } from './encounters.ts'
+import { blessingOffers, gifts, type Reward } from './rewards.ts'
+import { allEncounters, encounter, schoolHealth, planWave, previewEncounter, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
 import { advanceEffects, crestSpeed, directDamage, eligible, hold, markBonus, nearestProgress, pierce, pulse, rootedAttacks, tickPoison, type Effects } from './rooted.ts'
@@ -62,7 +63,7 @@ export type Shot = {
   age: number
   duration: number
 }
-export type Reward = (typeof gifts)[keyof typeof gifts]
+export type { Reward } from './rewards.ts'
 type Phase = 'build' | 'wave' | 'reward' | 'won' | 'lost'
 type TideOrder = { towerId: number; point: Point }
 type BattleShot = Shot & { blast: number }
@@ -72,6 +73,7 @@ type ExpeditionBattle = { colony: Colony; encounters: readonly number[] }
 export type GameSnapshot = {
   phase: Phase
   wave: number
+  blessings?: Reward['id'][]
   encounters: number[]
   towers: Turret[]
   enemies: (Omit<Enemy, 'crossed'> & { crossed: number[] })[]
@@ -163,20 +165,6 @@ function damageFactor(enemy: Enemy, kind: Species) {
 export const inflateTime = 0.55
 
 export const waveCount = allEncounters.length
-
-const gifts = {
-  power: { id: 'power', name: 'Deep Current', description: 'All attacks deal 20% more damage.' },
-  reach: { id: 'reach', name: 'Long Fronds', description: 'Every turret gains 1.3 range.' },
-  harvest: { id: 'harvest', name: 'Pearl Cache', description: 'Gain 30 pearls immediately.' },
-  haste: { id: 'haste', name: 'Spring Tide', description: 'All turrets attack 20% faster.' },
-  restore: { id: 'restore', name: 'New Bloom', description: 'Restore up to 4 seed health and gain 20 pearls.' },
-} as const
-const offers = [
-  [gifts.power, gifts.reach, gifts.harvest],
-  [gifts.haste, gifts.power, gifts.restore],
-  [gifts.reach, gifts.harvest, gifts.haste],
-  [gifts.power, gifts.haste, gifts.restore],
-]
 
 function distanceSquared(a: Point, b: Point) {
   return (a.x - b.x) ** 2 + (a.z - b.z) ** 2
@@ -285,6 +273,7 @@ export class Game {
     return structuredClone({
       phase: this.phase,
       wave: this.wave,
+      blessings: this.blessings.map(gift => gift.id),
       encounters: [...this.encounters],
       towers: this.turrets,
       enemies: this.enemies.map((enemy) => ({ ...enemy, crossed: [...enemy.crossed] })),
@@ -319,6 +308,12 @@ export class Game {
 
     this.phase = saved.phase
     this.wave = saved.wave
+    for (const id of saved.blessings ?? []) {
+      this.applyBlessing(gifts[id])
+    }
+    if (this.phase === 'reward') {
+      this.rewards = [...blessingOffers[this.wave - 1]]
+    }
     this.enemies = saved.enemies.map((enemy) => ({ ...enemy, crossed: new Set(enemy.crossed) }))
     this.shots = saved.shots
     this.fireAt = new Map(saved.fireAt)
@@ -366,7 +361,7 @@ export class Game {
   enemyStats(kind: EnemyKind, variant: Variant) {
     const { hp, speed } = swimmers[kind][variant]
     return {
-      hp: Math.round(hp * encounter(this.encounterId).hpScale),
+      hp: Math.round(hp * schoolHealth(this.encounterId, !!this.colony && this.map.id === 'kelp' && !this.map.previous)),
       speed,
       impact: swimmers[kind].impact,
     }
@@ -392,8 +387,8 @@ export class Game {
   }
 
   stats(kind: Species, level: number) {
-    const power = this.hasSupport('power') ? 1.15 : this.power
-    const haste = this.hasSupport('haste') ? 1.15 : this.haste
+    const power = this.power * (this.hasSupport('power') ? 1.15 : 1)
+    const haste = this.haste * (this.hasSupport('haste') ? 1.15 : 1)
     return {
       damage: attacks[kind].damage * [0, 1, 1.85, 3.2][level] * power,
       range: this.range(kind, level),
@@ -593,32 +588,33 @@ export class Game {
     return true
   }
 
+  // Only ongoing effects need rebuilding on resume. The wallet already
+  // includes instant payouts and the seed's current health.
+  private applyBlessing(reward: Reward) {
+    this.blessings.push(reward)
+    if (reward === gifts.power) {
+      this.power *= 1.2
+    } else if (reward === gifts.haste) {
+      this.haste *= 1.2
+    } else if (reward === gifts.reach) {
+      this.reach += 1.3
+    }
+  }
+
   choose(index: number) {
     const reward = this.rewards[index]
     if (this.phase !== 'reward' || !reward) {
       return false
     }
 
-    switch (reward) {
-      case gifts.power:
-        this.power *= 1.2
-        break
-      case gifts.haste:
-        this.haste *= 1.2
-        break
-      case gifts.reach:
-        this.reach += 1.3
-        break
-      case gifts.harvest:
-        this.pearls += 30
-        break
-      case gifts.restore:
-        this.health = Math.min(this.health + 4, this.maxHealth)
-        this.pearls += 20
-        break
+    if (reward === gifts.harvest) {
+      this.pearls += 30
+    } else if (reward === gifts.restore) {
+      this.health = Math.min(this.health + 4, this.maxHealth)
+      this.pearls += 20
     }
 
-    this.blessings.push(reward)
+    this.applyBlessing(reward)
     this.rewards = []
     for (const turret of this.turrets) {
       turret.hp = turret.maxHp
@@ -748,13 +744,8 @@ export class Game {
       return
     }
     this.pearls += 20
-    if (this.colony) {
-      this.wave++
-      this.phase = 'build'
-    } else {
-      this.phase = 'reward'
-      this.rewards = [...offers[this.wave - 1]]
-    }
+    this.phase = 'reward'
+    this.rewards = [...blessingOffers[this.wave - 1]]
   }
 
   private distanceToSeed(enemy: Enemy) {

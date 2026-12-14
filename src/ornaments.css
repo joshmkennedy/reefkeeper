@@ -18,7 +18,7 @@
   box-shadow: inset 0 0 0 7px #010e1a, inset 0 0 38px 6px #010a16, 0 22px 56px #000a;
 }
 #title-menu .title-panel h2, #hud #dialogTitle { text-shadow: 0 2px #85562a, 0 3px 14px #02111c }
-#title-menu .title-panel h2::after, #hud #dialogTitle::after {
+#title-menu .title-panel h2::after, #hud #dialogTitle::after, #expedition-panel[data-view="evolution"] h2::after {
   display: block;
   content: '';
   height: 10px;
@@ -117,7 +117,7 @@
   background: transparent;
   border-radius: 0;
 }
-#hud dialog[data-view="reward"]::backdrop {
+#hud dialog[data-view="reward"]::backdrop, #expedition-panel[data-view="evolution"]::backdrop {
   background:
     radial-gradient(ellipse at 50% -12%, #26dac839, transparent 65%),
     linear-gradient(115deg, transparent 24%, #5cfddd16 26%, transparent 28% 34%, #c6fffb1c 36%, transparent 42%),
@@ -125,26 +125,26 @@
     linear-gradient(#021327af, #021b2d54 50%, #001223a6);
   backdrop-filter: blur(3px);
 }
-#blessings button {
+.reward-choices button {
   border-radius: 48% 48% 10px 10px / 35% 35% 10px 10px;
   box-shadow: var(--metal);
   padding-block: 30px;
   border-color: var(--gold);
   gap: 10px;
 }
-#blessings svg.relic-art { width: 92%; height: 125px }
+.reward-choices .relic-art { width: 92%; height: 125px }
 .lifetime { font: 800 12px var(--body); text-transform: uppercase; letter-spacing: .18em; color: var(--gem) }
-#blessings b { font-size: clamp(17px,1.55vw,22px) }
-#blessings small { max-width: 24ch; text-wrap: balance; line-height: 1.45 }
-#blessings strong, #tip strong { color: var(--gold); font-weight: 850; font-size: 1.12em }
-#blessings button {
+.reward-choices b { font-size: clamp(17px,1.55vw,22px) }
+.reward-choices small { max-width: 24ch; text-wrap: balance; line-height: 1.45 }
+.reward-choices strong, #tip strong { color: var(--gold); font-weight: 850; font-size: 1.12em }
+.reward-choices button {
   position: relative;
   isolation: isolate;
   background:
     radial-gradient(ellipse at 50% 27%, color-mix(in srgb, var(--gem) 43%, transparent), transparent 54%),
     var(--shells), linear-gradient(155deg,#102b39 14%, #02121f 70%, color-mix(in srgb, var(--gem) 19%, #02121f));
 }
-#blessings button::before {
+.reward-choices button::before {
   content: '';
   position: absolute;
   inset: 10px;
@@ -154,7 +154,7 @@
   mask-image: linear-gradient(black, transparent 60%, black);
   z-index: -1;
 }
-#blessings button::after, #blessings .finial {
+.reward-choices button::after, .reward-choices .finial {
   content: '';
   position: absolute;
   width: 57%;
@@ -163,7 +163,7 @@
   top: -16px;
   filter: drop-shadow(0 2px 3px #001222);
 }
-#blessings .finial::after {
+.reward-choices .finial::after {
   content: '';
   position: absolute;
   width: 10%;
@@ -173,8 +173,8 @@
   clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
   background: radial-gradient(ellipse at 32% 30%,white,var(--gem) 40%,#081626);
 }
-#blessings button::after { top: auto; bottom: -8px; height: 24px; scale: 1 -1 }
-#blessings button[data-action="gift-1"] { border-radius: 50% 50% 18px 18px / 49% 49% 24px 24px }
+.reward-choices button::after { top: auto; bottom: -8px; height: 24px; scale: 1 -1 }
+.reward-choices button[data-action="gift-1"] { border-radius: 50% 50% 18px 18px / 49% 49% 24px 24px }
 #hud dialog[data-view="reward"] { overflow: visible }
 #hud:has(dialog[data-view="reward"][open]) > :not(dialog) { visibility: hidden }
 #hud dialog[data-view="reward"] > [data-action="explore"] {
@@ -188,7 +188,7 @@
   padding-inline: 20px;
   color: var(--gold);
 }
-#hud dialog[data-view="reward"]::before {
+#hud dialog[data-view="reward"]::before, #expedition-panel[data-view="evolution"]::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -214,7 +214,7 @@
 }
 #tip.received svg { width: 57px; height: 57px }
 #tip.received b { display: block; color: var(--gold); font: 720 17px var(--display) }
-#blessings button:is(:hover,:focus-visible) { box-shadow: var(--metal), 0 0 18px var(--gem); filter: brightness(1.24) }
+.reward-choices button:is(:hover,:focus-visible) { box-shadow: var(--metal), 0 0 18px var(--gem); filter: brightness(1.24) }
 #hud .utilities > .tool, [data-chart] {
   color: var(--cream);
   background: url('./menu/bezel.svg') center / 100% 100%, radial-gradient(#10485a, #031624 72%, transparent 73%);
@@ -269,18 +269,18 @@ dl { align-items: start }
   .wave::before, .wave::after { display: none }
 }
 @media (max-height: 550px) {
-  #title-menu .title-panel h2::after, #hud #dialogTitle::after { display: none }
+  #title-menu .title-panel h2::after, #hud #dialogTitle::after, #expedition-panel[data-view="evolution"] h2::after { display: none }
   #hud .eyebrow { font-size: 11px }
   #title-menu .title-panel, #hud dialog:not([data-view="reward"]) { --trim: 32px }
   #hud dialog[data-view="pause"] > button { min-height: 40px; margin: 2px auto }
   #hud dialog[data-view="pause"] > button.primary { min-height: 48px }
-  #blessings svg.relic-art { height: 68px }
-  #blessings button { gap: 3px; padding: 15px 12px 17px }
-  #blessings button .finial { height: 24px; top: -9px }
-  #blessings button::after { height: 15px; bottom: -4px }
+  .reward-choices .relic-art { height: 68px }
+  .reward-choices button { gap: 3px; padding: 15px 12px 17px }
+  .reward-choices button .finial { height: 24px; top: -9px }
+  .reward-choices button::after { height: 15px; bottom: -4px }
   #hud dialog[data-view="reward"] #dialogTitle { margin-bottom: 12px }
-  #blessings small { font-size: 13px }
-  #blessings .lifetime { font-size: 10px }
+  .reward-choices small { font-size: 13px }
+  .reward-choices .lifetime { font-size: 10px }
   #hud dialog[data-view="reward"] [data-action="menu"] { min-height: 30px; margin-top: 2px }
   .manual .seal { flex-basis: 68px; height: 55px }
   #pips { display: flex; gap: 9px; margin-bottom: 1px }
@@ -291,8 +291,8 @@ dl { align-items: start }
   #hud [data-chart] { top: auto; bottom: 164px }
   #hud #chart { top: auto; bottom: 220px }
   #hud .utilities > .tool { width: 35px; height: 35px }
-  #blessings button { grid-template-columns: 76px auto; border-radius: 22px 4px; gap: 3px 8px; padding: 14px }
-  #blessings svg.relic-art { grid-row: span 3; height: 66px }
+  .reward-choices button { grid-template-columns: 76px auto; border-radius: 22px 4px; gap: 3px 8px; padding: 14px }
+  .reward-choices .relic-art { grid-row: span 3; height: 66px }
   .manual .seal { flex-basis: 65px; height: 52px }
 }
 
@@ -443,7 +443,7 @@ dl { align-items: start }
 }
 @media (max-height: 360px) {
   #hud dialog[data-view="reward"] { padding-block: 6px }
-  #blessings svg.relic-art { height: 53px }
+  .reward-choices .relic-art { height: 53px }
   #hud dialog[data-view="pause"] { padding-block: 12px }
 }
 

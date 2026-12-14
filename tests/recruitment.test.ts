@@ -11,6 +11,7 @@ function reclaimTemple() {
   assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
   assert.ok(run.start())
   assert.ok(run.update(180))
+  assert.ok(run.chooseBlessing(0))
   assert.ok(!run.shop?.offers.some(card => card.type === 'recruit'))
   assert.ok(run.start())
   assert.ok(run.update(180))

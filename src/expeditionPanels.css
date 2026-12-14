@@ -32,7 +32,7 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   font: 850 12px/1.4 var(--body);
   letter-spacing: .14em;
 }
-#expedition-panel :is(.expedition-ledger, .expedition-balance, .expedition-forecast, .expedition-school, .expedition-team, .expedition-buttons, .expedition-links) {
+#expedition-panel :is(.expedition-ledger, .expedition-balance, .expedition-forecast, .expedition-school, .expedition-team, .expedition-buttons) {
   display: flex;
   gap: var(--space);
   justify-content: center;
@@ -137,16 +137,11 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
 #expedition-panel .expedition-buttons button:enabled:hover { filter: brightness(1.2) }
 #expedition-panel .expedition-menu { padding: 0 12px; min-height: 40px; color: var(--gold) }
 #expedition-panel .expedition-buttons button.expedition-menu { min-width: auto }
-#expedition-panel .expedition-links { font-size: .94em; margin-top: 6px; border-top: 1px solid var(--line) }
 #expedition-panel:is([data-view="won"], [data-view="lost"]) { width: min(94vw, 650px) }
-#expedition-panel .expedition-crown { height: clamp(54px, 10vh, 116px); background: url('./menu/shell-crown.svg') center / contain no-repeat }
 #expedition-panel[data-view="lost"] { background: radial-gradient(ellipse at 50% -20%, #8a3b4e, transparent 72%), var(--enamel) }
 #expedition-panel[data-view="lost"] .expedition-tag { color: #ffbc92 }
-#expedition-panel[data-view="lost"] .expedition-crown { filter: sepia(.7) hue-rotate(314deg) }
 #expedition-panel p { margin: var(--space) auto }
 #expedition-panel .expedition-team { margin: var(--space) auto }
-#expedition-panel .expedition-team span { flex-direction: column; color: var(--cream) }
-#expedition-panel .expedition-team img { width: 76px; height: 76px }
 
 @media (max-width: 800px), (max-height: 640px) {
   #expedition-panel {
@@ -181,9 +176,6 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   #expedition-panel .expedition-buttons button, #expedition-panel .expedition-buttons button:not(.primary) { min-height: 37px; font-size: 13px }
   #expedition-panel .expedition-forecast strong { display: inline; margin-right: 7px }
 
-  #expedition-panel .expedition-crown { height: 38px }
-  #expedition-panel .expedition-team img { width: 45px; height: 45px }
-  #expedition-panel .expedition-links { margin-top: 2px; font-size: 12px }
   #expedition-panel .expedition-menu { min-height: 32px }
   #expedition-panel .expedition-card:enabled:is(:hover, :focus-visible) { transform: none }
 }
@@ -213,11 +205,8 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   #expedition-panel .expedition-art { grid-row: 1 / 5 }
   #expedition-panel .expedition-cta { min-height: 22px }
   #expedition-panel .expedition-forecast, #expedition-panel .expedition-ledger { row-gap: 3px }
-  #expedition-panel .expedition-team img { width: 52px; height: 52px }
   #expedition-panel .expedition-school { gap: 4px }
   #expedition-panel .expedition-school img { width: 24px; height: 24px }
-  #expedition-panel .expedition-links { row-gap: 2px }
-  #expedition-panel .expedition-links span { width: 100%; order: -1; padding-top: 4px }
 }
 
 #expedition-panel .expedition-essence { color: var(--mint) }
@@ -233,4 +222,53 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+#expedition-panel[data-view="evolution"] {
+  width: min(96vw, 970px);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 24px;
+}
+#expedition-panel[data-view="evolution"]:has(.reward-choices > :nth-child(4)) {
+  width: min(98vw, 1220px);
+}
+#expedition-panel[data-view="evolution"] h2 {
+  margin: 7px auto clamp(16px, 4vh, 38px);
+  font-size: clamp(28px, 5vh, 46px);
+}
+#expedition-panel .reward-choices {
+  justify-content: center;
+  grid-template-columns: repeat(var(--choices), minmax(0, 290px));
+  gap: clamp(10px, 2vw, 28px);
+}
+#expedition-panel .reward-choices img {
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px #00122488);
+}
+#expedition-panel .reward-choices small { max-width: 29ch }
+#expedition-panel .reward-choices .lifetime { letter-spacing: .11em }
+#expedition-panel .reward-choices .pearl { vertical-align: -1px; margin-inline: 3px }
+#expedition-panel .evolution-summary {
+  color: var(--gold);
+  margin: clamp(16px, 3.6vh, 32px) auto 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+#expedition-panel[data-view="evolution"] .expedition-menu {
+  position: fixed;
+  top: 3vh;
+  left: 3vw;
+}
+#expedition-panel[data-view="evolution"] [data-expedition="explore"] {
+  left: auto;
+  right: 3vw;
+}
+@media (max-width: 920px) {
+  #expedition-panel .reward-choices:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 290px)) }
+}
+@media (max-width: 660px) {
+  #expedition-panel[data-view="evolution"] .reward-choices { grid-template-columns: 1fr }
+  #expedition-panel[data-view="evolution"] .expedition-menu { position: static }
 }

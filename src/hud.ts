@@ -15,6 +15,7 @@ import {
   type Turret,
 } from './game.ts'
 import { markBonus } from './rooted.ts'
+import { blessing, medallion } from './blessings.ts'
 import { inspectorControl, nextControl } from './focus.ts'
 import { speciesIds, speciesNotes } from './species.ts'
 import { enemyForm } from './enemies/progression.ts'
@@ -138,19 +139,22 @@ function abilities(colony: Colony) {
   ]
 }
 
-function collectionDetails(colony: Colony) {
+function collectionDetails(colony: Colony, game: Game) {
   const entries = abilities(colony).map(({ id, name, description, scope }) =>
     `<div class="earned" data-type="${colony.supports.includes(id) ? 'support' : 'mutation'}">
       <span class="relic">${offerArt(id, 'earned-' + id)}</span>
       <div><small>${scope}</small><b>${name}</b><p>${description.replace('next wave', 'this wave')}</p></div>
     </div>`
   )
-  return `<div class="blessing-list" tabindex="0" aria-label="Mutations and support">${entries.join('')}</div>
+  const gifts = game.blessings.map((gift, i) =>
+    `<div class="earned">${medallion(gift, 'blessing-' + i)}
+      <div><small>Blessing · ${gift.id === 'restore' || gift.id === 'harvest' ? 'Instant' : 'This reef'}</small>
+        <b>${gift.name}</b><p>${gift.description}</p></div></div>`)
+  return `<div class="blessing-list" tabindex="0" aria-label="Blessings, mutations and support">${[...gifts, ...entries].join('')}</div>
     <button class="return" data-action="resume">${menuIcon('back')} Back to reef</button>`
 }
 
 function preparation(tray: HTMLElement, photos: Record<string, string>) {
-  const shop = tray.querySelector<HTMLButtonElement>('[data-action=shop]')!
   const stock = tray.querySelector<HTMLElement>('.stock')!
   const scroll = tray.querySelector<HTMLButtonElement>('.more-stock')!
   const list = stock.querySelector<HTMLElement>('.turrets')!
@@ -170,8 +174,8 @@ function preparation(tray: HTMLElement, photos: Record<string, string>) {
 
     return `<div class="owned ${kind}">
       <button class="deploy" data-action="deploy-${plantId}" data-reserve="${plantId}" data-kind="${kind}"
-        title="Deploy ${label} for free" aria-label="Deploy ${label} for free, target ${priority}">
-        ${photo}<span>Deploy · Lv ${level}<small>Free · ${priority}</small></span>
+        title="Deploy ${label}" aria-label="Deploy ${label}, target ${priority}">
+        ${photo}<span>Deploy · Lv ${level}<small>${priority}</small></span>
       </button>
       <button class="sell-reserve" data-action="sell-reserve-${plantId}" data-turret="${plantId}" aria-label="Sell ${label} for ${paid} pearls">
         Sell<strong>${pearl}+${paid}</strong>
@@ -199,16 +203,13 @@ function preparation(tray: HTMLElement, photos: Record<string, string>) {
   return (expedition: Expedition, reserveId?: number) => {
     const { reserve, destroyed, pearls } = expedition.colony
     const available = expedition.game.phase === 'build' && !expedition.result && !expedition.evolution
-    const visible = available && !!(expedition.shop || reserve.length || destroyed.length)
+    const visible = available && !!(reserve.length || destroyed.length)
     if (tray.hidden === visible) {
       tray.hidden = !visible
     }
     if (!visible) {
       inventory = ''
       return
-    }
-    if (shop.hidden === !!expedition.shop) {
-      shop.hidden = !expedition.shop
     }
 
     // Keep the deployment button mounted during pointer capture, even as selection changes.
@@ -223,8 +224,8 @@ function preparation(tray: HTMLElement, photos: Record<string, string>) {
       stock.hidden = !list.childElementCount
       if (hadFocus) {
         const next = list.querySelector<HTMLButtonElement>(`[data-reserve="${reserveId}"]`)
-          ?? list.querySelector<HTMLButtonElement>('.deploy') ?? shop
-        next.focus()
+          ?? list.querySelector<HTMLButtonElement>('button:enabled')
+        next?.focus()
       }
     }
     if (changed || previousBalance !== pearls || previousTurrets !== expedition.game.turrets.length) {
@@ -418,7 +419,6 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
    <div id="intel" hidden></div>
    <div class="tutorial" hidden><b>Plant a turret</b><span> · </span>Drag or ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} a card</div>
    <div id="preparation" hidden>
-     <button data-action="shop" aria-haspopup="dialog">${icon('shop')} Shop</button>
      <div class="stock"><div class="turrets" role="group" aria-label="Restore or deploy turrets"></div></div>
      <button class="more-stock" aria-label="More turrets" hidden>${icon('surge')}</button>
    </div>
@@ -510,6 +510,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   let lastRoster: Species[] = []
   let lastMutations: string[] = []
   let lastSupports: string[] = []
+  let lastBlessings = 0
   let lastTide: number | undefined
   let lastAiming = false
   let running: boolean | undefined
@@ -625,15 +626,17 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     }
     drawPreparation(expedition, reserveId)
 
-    const effectsChanged = fresh || !sameIds(lastMutations, colony.mutations) || !sameIds(lastSupports, colony.supports)
+    const effectsChanged = fresh || lastBlessings !== game.blessings.length ||
+      !sameIds(lastMutations, colony.mutations) || !sameIds(lastSupports, colony.supports)
     if (effectsChanged) {
+      lastBlessings = game.blessings.length
       lastMutations = colony.mutations.slice()
       lastSupports = colony.supports.slice()
-      const active = abilities(colony)
+      const active = [...game.blessings, ...abilities(colony)]
       collection.hidden = !active.length
       collection.innerHTML = icon('flower') + `<b>${active.length}</b>`
       collection.title = active.map((ability) => ability.name).join(' · ')
-      collection.setAttribute('aria-label', 'Mutations and support · ' + collection.title)
+      collection.setAttribute('aria-label', 'Blessings, mutations and support · ' + collection.title)
     }
 
     if (hp !== game.health || maxHp !== game.maxHealth) {
@@ -787,7 +790,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       hud.classList.toggle('exploring', explore)
     }
 
-    const view = dialogViews.has(modal) ? modal : ''
+    const view = !modal && game.phase === 'reward' ? 'reward' : dialogViews.has(modal) ? modal : ''
     if (view === 'pause' && view === modalKey) {
       const audio = dialog.querySelector('[data-action=sound]')!
       if (audio.getAttribute('aria-pressed') !== String(sound)) {
@@ -804,13 +807,18 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     }
     const title: Record<string, string> = {
       scout: 'Wave counters',
-      collection: 'Mutations & support',
+      collection: 'Colony effects',
+      reward: 'Choose a blessing',
       help: 'How to play',
       pause: 'Expedition paused',
     }
     let body = ''
-    if (view === 'collection') {
-      body = collectionDetails(colony)
+    if (view === 'reward') {
+      body = `<div id="blessings" class="reward-choices">${game.rewards.map(blessing).join('')}</div>
+        <button data-action="explore">${icon('view')} View reef</button>
+        <button data-action="menu">${menuIcon('back')} Main menu</button>`
+    } else if (view === 'collection') {
+      body = collectionDetails(colony, game)
     } else if (view === 'scout') {
       body = waveDetails(game, photos, colony.roster)
     } else if (view === 'help') {
@@ -828,7 +836,8 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         <button data-action="menu">${menuIcon('back')} Main menu</button>`
     }
     dialog.dataset.view = view
-    dialog.innerHTML = `<img class="crown" src="${crest}" alt=""><div class="eyebrow">Reef ${expedition.index + 1} of ${expedition.route.length} · ${game.map.name} · Wave ${game.wave} of ${game.waveCount}</div><h1 id="dialogTitle">${title[view]}</h1>${body}`
+    const payout = view === 'reward' ? `<div class="payout">${pearl} +20 Pearls</div>` : ''
+    dialog.innerHTML = `<img class="crown" src="${crest}" alt=""><div class="eyebrow">Reef ${expedition.index + 1} of ${expedition.route.length} · ${game.map.name} · Wave ${game.wave} of ${game.waveCount}</div>${payout}<h1 id="dialogTitle">${title[view]}</h1>${body}`
     if (!dialog.open) {
       dialog.showModal()
     } else {

@@ -188,6 +188,11 @@
   z-index: 3;
 }
 .waypoint.discovered { animation: discovery .55s 1.15s backwards }
+#title-menu .campaign .shop-stop:enabled {
+  color: var(--gold);
+  box-shadow: 0 0 0 1px #ffdc93, 0 0 18px #ffad46aa;
+  animation-delay: .62s;
+}
 @keyframes discovery {
   from { opacity: 0; scale: .7 }
 }

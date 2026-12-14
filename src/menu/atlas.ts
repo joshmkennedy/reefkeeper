@@ -51,9 +51,9 @@ export function chart(map: Reef) {
 
 // The first three reefs occupy the left 610 units of the 1000 × 500 painting.
 const sites = {
-  temple: { x: 136, y: 296, approach: '' },
-  kelp: { x: 302, y: 147, approach: 'C235 294 170 147' },
-  ember: { x: 492, y: 310, approach: 'C447 119 344 295' },
+  temple: { x: 136, y: 296, stop: null },
+  kelp: { x: 302, y: 147, stop: { x: 217, y: 222, inlet: 'C185 296 183 222', outlet: 'S246 147' } },
+  ember: { x: 492, y: 310, stop: { x: 397, y: 219, inlet: 'C369 147 350 219', outlet: 'S429 310' } },
 }
 
 const lock =
@@ -67,7 +67,8 @@ function passage(i: number, reveal: boolean) {
   }
 
   const from = sites[expeditionRoute[i - 1]]
-  const { x, y, approach } = sites[expeditionRoute[i]]
+  const { x, y, stop } = sites[expeditionRoute[i]]
+  const approach = stop ? `${stop.inlet} ${stop.x} ${stop.y} ${stop.outlet}` : 'L'
   const d = `M${from.x} ${from.y} ${approach} ${x} ${y}`
   return `<g class="${reveal ? 'tracing' : ''}">
     <mask id="route-${i}"><path d="${d}" stroke="white" stroke-width="10" pathLength="1"/></mask>
@@ -81,8 +82,8 @@ function passage(i: number, reveal: boolean) {
 // A single edge follows the channel between the last open reef and the
 // first locked one. Matching Bézier controls let it recede on victory.
 const inkEdge = {
-  temple: 'M167 -80 C201 20 92 70 149 136 C195 185 277 165 279 251 C292 341 230 428 257 580',
-  kelp: 'M463 -80 C520 14 447 102 409 136 C363 178 308 188 299 251 C312 341 256 428 303 580',
+  temple: 'M167 -80 C201 20 92 70 149 136 C176 169 142 199 189 251 C242 310 230 428 257 580',
+  kelp: 'M463 -80 C520 14 447 102 409 136 C363 178 339 188 329 251 C312 341 256 428 303 580',
   ember: 'M730 -80 C750 30 710 100 723 136 C700 181 720 209 710 251 C740 321 700 409 730 580',
 }
 
@@ -130,16 +131,30 @@ function marker(map: Reef, i: number, reclaimed: number, reveal: boolean) {
   </button>`
 }
 
-export function reefMap(expedition: Expedition | null) {
-  const reclaimed = (expedition?.index ?? 0) + (expedition?.evolution ? 1 : 0)
-  const reveal = !!expedition?.evolution && !matchMedia('(prefers-reduced-motion: reduce)').matches
+function shopMarker(x: number, y: number, open: boolean, reveal: boolean) {
+  const position = `left:${x / 10}%;top:${y / 5}%`
+  return `<button class="waypoint shop-stop ${reveal ? 'discovered' : ''}" style="${position}"
+    ${open ? 'data-menu="visit-shop" aria-label="Visit reef shop"' : 'disabled aria-label="Shop closed"'}>
+    ${icon('shop')}${open ? '<strong>Reef shop</strong>' : ''}
+  </button>`
+}
+
+export function reefMap(expedition: Expedition | null, arrival: boolean) {
+  const current = expedition?.index ?? 0
+  const reclaimed = current + (expedition?.evolution ? 1 : 0)
+  const reveal = arrival && current > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches
   return `<div class="campaign">
-    <div class="waters" role="group" aria-label="Reefs">
-      ${ink(reclaimed, reveal)}
+    <div class="waters" role="group" aria-label="Reefs and shops">
+      ${ink(current, reveal)}
       <svg class="passages" aria-hidden="true" viewBox="0 0 1000 500" preserveAspectRatio="none" fill="none" stroke-linecap="round">
-        ${route.slice(0, reclaimed + 1).map((_, i) => passage(i, reveal && i === reclaimed)).join('')}
+        ${route.slice(0, current + 1).map((_, i) => passage(i, reveal && i === current)).join('')}
       </svg>
-      ${route.map((map, i) => marker(map, i, reclaimed, reveal && i === reclaimed)).join('')}
+      ${route.map((map, i) => {
+        const moving = reveal && i === current
+        const { stop } = sites[expeditionRoute[i]]
+        const shop = stop && i <= current ? shopMarker(stop.x, stop.y, i === current && !!expedition?.shop, moving) : ''
+        return shop + marker(map, i, current, moving)
+      }).join('')}
     </div>
     <h2>Reef Map</h2>
     <div class="tally">${icon('flower')}${reclaimed} / ${route.length} reclaimed</div>
@@ -155,7 +170,9 @@ export function selectReef(panel: HTMLElement, map: Reef, expedition: Expedition
   const index = route.indexOf(map)
   const active = expedition?.index ?? 0
   const status = index > active ? 'Up next' : index < active || expedition?.evolution ? 'Reclaimed' : 'Current'
-  const launch = !expedition ? 'Defend reef' : expedition.evolution ? 'Evolve' : 'Resume wave ' + expedition.game.wave
+  const shopping = !!expedition?.shop && active > 0
+  const launch = !expedition || shopping ? 'Defend reef' : expedition.evolution ? 'Evolve'
+    : expedition.game.phase === 'reward' ? 'Choose blessing' : 'Resume wave ' + expedition.game.wave
   const waves = expeditionEncounters[expeditionRoute[index]].length
   const gates = map.entries.length
   const routes = map.routes.length
@@ -165,6 +182,7 @@ export function selectReef(panel: HTMLElement, map: Reef, expedition: Expedition
       <small>Reef ${String(index + 1).padStart(2, '0')} · ${status}</small>
       <h3>${map.name}</h3>
       <p>${gates} ${gates === 1 ? 'gate' : 'gates'} · ${routes} ${routes === 1 ? 'route' : 'routes'} · ${waves} waves</p>
+      ${shopping && index === active ? '<p>Shop closes on entry.</p>' : ''}
     </div>
     <button class="primary" data-menu="${index === active ? 'launch' : 'current'}">${index === active ? launch : 'Current reef'}</button>`
 }

@@ -1,0 +1,127 @@
+/* The result camera frames the shrine at the upper center for victory
+   and leaves the left side of the reef clear for defeat. */
+.expedition-summary {
+  display: flex;
+  justify-content: center;
+  margin: 12px auto;
+  color: #bedfdf;
+  font: 760 clamp(11px, 1.48vh, 17px) var(--body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.expedition-summary span { padding: 5px clamp(8px, 1.5vw, 24px) }
+.expedition-summary span + span { border-left: 1px solid #e2ca8566 }
+.expedition-summary b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 3px;
+  color: #ffecbb;
+  font: 760 clamp(19px, 3vh, 34px) var(--display);
+}
+.expedition-summary svg { width: 1em; height: 1em; color: var(--mint) }
+#expedition-panel .ending-links { display: flex; justify-content: center; gap: 12px }
+#expedition-panel [data-expedition="again"] {
+  display: flex;
+  margin: 4px auto 8px;
+  width: min(315px, 95%);
+  min-height: clamp(46px, 7vh, 72px);
+  text-shadow: none;
+  font-size: 18px;
+}
+#expedition-panel [data-expedition="again"]::after {
+  background: url('./menu/inlay.svg') center / 100% 100% no-repeat,
+    var(--shells), linear-gradient(#fff5bcba,#ffc75b22 50%,#b6783370),var(--gradient);
+}
+#expedition-panel .expedition-team img { width: clamp(40px, 7vh, 76px); height: auto; aspect-ratio: 1 }
+#expedition-panel[data-view="lost"] .crown { filter: sepia(.8) hue-rotate(321deg) }
+#expedition-panel[data-view="lost"] .expedition-summary svg { color: #eeab91 }
+#expedition-panel[data-view="lost"] .primary { --gradient: linear-gradient(110deg,#a8613f,#fbb779,#dca26a) }
+#expedition-panel .trophies { display: flex; gap: 16px; justify-content: center }
+#expedition-panel .token { display: inline-grid; position: relative; width: 60px }
+#expedition-panel .token .relic { width: 100% }
+#expedition-panel .token svg { width: 87%; filter: drop-shadow(0 1px 5px var(--gem)) }
+#expedition-panel .stack {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  padding: 2px 6px;
+  border: 1px solid #eabe7c;
+  border-radius: 5px;
+  font: 850 14px var(--body);
+  color: #ffe6a6;
+  background: linear-gradient(#17434b,#021522);
+}
+@media (min-width: 850px) and (min-height: 560px) {
+  #expedition-panel:is([data-view="won"],[data-view="lost"])[open] {
+    border: 0;
+    border-image: none;
+    background: transparent;
+    box-shadow: none;
+    text-shadow: 0 2px 6px #000b;
+    padding: 16px;
+    width: min(53vw,760px);
+    margin: auto auto auto 3vw;
+  }
+  #expedition-panel[data-view="lost"]::backdrop {
+    backdrop-filter: none;
+    background: linear-gradient(90deg,#100c19,#1f1022ce 41%,#3d192541 70%),
+      radial-gradient(ellipse at 72% 40%,transparent 12%,#090615ef 72%);
+  }
+  body:has(#expedition-panel[open][data-view="lost"]) #ocean { filter: grayscale(.76) brightness(.67) }
+  #expedition-panel[data-view="lost"] h2 { font-size: clamp(32px,3.8vw,62px); text-wrap: balance }
+  #expedition-panel:is([data-view="won"],[data-view="lost"]) p { max-width: 52ch; margin: .5vh auto; font-size: clamp(13px,1.85vh,17px) }
+  #expedition-panel[data-view="won"][open] {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 42vh 0 2vh;
+    background-image: url('./menu/plankton.svg');
+    animation: bubbles 80s linear infinite;
+    background-position: center;
+  }
+  #expedition-panel[data-view="won"]::backdrop {
+    backdrop-filter: none;
+    background: radial-gradient(ellipse at 50% 125%, #1b827348, transparent 52%),
+      radial-gradient(ellipse 42% 41% at 50% 22%,transparent 30%,#0126304d 62%,#021326a1),
+      linear-gradient(transparent 20%,#0129333b 34%,#02172dcd 53%,#010d1b9c);
+  }
+  #expedition-panel[data-view="won"] .crown { display: none }
+  #expedition-panel[data-view="won"] .expedition-tag { color: #b8ffed; font-size: clamp(13px,1.9vh,21px); letter-spacing: .25em }
+  #expedition-panel[data-view="won"] h2 {
+    margin: 1vh auto;
+    font-size: min(6.7vh,5vw);
+    color: #fff0bf;
+    text-shadow: 0 3px #87532f,0 5px 13px #010b16;
+  }
+  #expedition-panel[data-view="won"] .trophies {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 42vh;
+    margin: 0;
+    pointer-events: none;
+    background: url('./menu/bloom.svg') center 1vh / auto 41vh no-repeat;
+    filter: drop-shadow(0 2px 5px #3615088c);
+  }
+  #expedition-panel[data-view="won"] .trophies .token {
+    position: absolute;
+    width: min(10vh, 8vw);
+    translate: -50% -50%;
+    top: 13vh;
+    left: calc(50% - min(30vh, 33vw));
+  }
+  #expedition-panel[data-view="won"] .trophies .token:nth-child(even) { left: calc(50% + min(30vh, 33vw)) }
+  #expedition-panel[data-view="won"] .trophies .token:only-child { top: 36vh; left: 50%; width: 7vh }
+  #expedition-panel[data-view="won"] .expedition-summary {
+    width: fit-content;
+    margin: 1.4vh auto;
+    padding: .8vh 2vw;
+    background: radial-gradient(ellipse,#11506299,transparent 80%);
+    border-block: 1px solid;
+    border-image: linear-gradient(90deg,transparent,#b38a57,#fff0b6,#b38a57,transparent) 1;
+  }
+  #expedition-panel[data-view="won"] .expedition-summary span { min-width: 170px }
+}

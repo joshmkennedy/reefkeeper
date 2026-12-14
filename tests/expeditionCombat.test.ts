@@ -48,7 +48,7 @@ function resume(game: Game) {
     JSON.parse(JSON.stringify(game.snapshot())))
 }
 
-test('the local encounter plan drives the preview, stats, cleanup and wallet without a blessing', () => {
+test('the local encounter plan drives the preview, stats, cleanup and wallet before a blessing', () => {
   const { game, colony } = battle({ supports: ['reach', 'power', 'haste', 'borrowedTide'] }, [1, 3])
   assert.equal(game.waveCount, 2)
   assert.equal(game.stats('coral', 1).damage, 8 * 1.15)
@@ -58,7 +58,10 @@ test('the local encounter plan drives the preview, stats, cleanup and wallet wit
   game.turrets[0].hp = 1
   game.start()
   game.update(100)
-  assert.equal(game.phase, 'build')
+  assert.equal(game.phase, 'reward')
+  assert.deepEqual(game.rewards.map(card => card.id), ['power', 'reach', 'harvest'])
+  assert.equal(game.start(), false)
+  assert.ok(game.choose(0))
   assert.equal(game.encounterId, 3)
   assert.equal(game.preview[0].kind, 'crab')
   assert.equal(game.enemyStats('crab', 'standard').hp, Math.round(88 * 3.1))
@@ -70,7 +73,7 @@ test('the local encounter plan drives the preview, stats, cleanup and wallet wit
   assert.deepEqual(game.rewards, [])
   assert.equal(game.choose(0), false)
   assert.deepEqual(colony.supports, ['borrowedTide'])
-  assert.deepEqual(game.stats('coral', 1), new Game().stats('coral', 1))
+  assert.deepEqual(game.stats('coral', 1), { ...new Game().stats('coral', 1), damage: 8 * 1.2 })
   assert.deepEqual(game.snapshot().fireAt, [])
   assert.equal(game.snapshot().remainder, 0)
 })
@@ -121,6 +124,7 @@ test('crossing deaths keep the exact turret for one preparation and pay no refun
   assert.deepEqual(colony.destroyed, turrets)
   assert.equal(colony.pearls, 29)
   assert.equal(colony.health, 9)
+  assert.ok(game.choose(0))
   game.start()
   assert.deepEqual(colony.destroyed, [])
 })
@@ -244,6 +248,7 @@ test('losing the armed Tide preserves the unused order for a replacement next wa
   assert.deepEqual(colony.destroyed, [turretRecord(tide)])
   assert.equal(game.tideOrder, null)
   assert.deepEqual(colony.supports, ['borrowedTide'])
+  assert.ok(game.choose(0))
   game.plant(route[50], 'anemone')
   assert.ok(game.armTide(game.turrets[1].id, route[30]))
 })

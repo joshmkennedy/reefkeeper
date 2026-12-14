@@ -205,7 +205,10 @@ let click: { x: number; y: number; id: number } | undefined
 if (practice) {
   practiceControls(practice, newExpedition)
 }
-if (arriving) {
+if (arriving && expedition.shop) {
+  menu.show(sound)
+  menu.showMap(true)
+} else if (arriving) {
   void landscape.enter(true)
   modal = game.phase === 'wave' ? 'pause' : ''
   redraw()
@@ -229,7 +232,7 @@ function redraw() {
     return
   }
   hud.draw(game, selected, kind, speed, sound, modal, info, reserveId, aimingTide)
-  if (modal || landscape.waiting || (practice && (expedition.result || expedition.evolution))) {
+  if ((modal && !shopOpen) || landscape.waiting || (practice && (expedition.result || expedition.evolution))) {
     panels.close()
   } else {
     panels.draw(expedition, shopOpen, getLineage())
@@ -338,9 +341,21 @@ function action(id: string) {
     newExpedition()
     return
   } else if (id === 'continue-expedition' && active) {
+    if (expedition.shop) {
+      expedition.enterReef()
+      checkpoint(expedition)
+    }
     historyLog.begin(expedition, 'resume', practice ? [] : getLineage().catalysts)
     modal = game.phase === 'wave' ? 'pause' : ''
     frames.reset()
+  } else if (id.startsWith('gift-') && !modal && game.phase === 'reward') {
+    const index = Number(id.slice(5))
+    const gift = game.rewards[index]
+    if (gift && expedition.chooseBlessing(index)) {
+      historyLog.blessing(gift.id)
+      checkpoint(expedition)
+      chime(523, 659, 784)
+    }
   } else if (id.startsWith('expedition-choose-') && expedition.evolution) {
     if (expedition.choose(id.slice('expedition-choose-'.length))) {
       historyLog.action('choose', { choice: id.slice('expedition-choose-'.length) })
@@ -348,6 +363,9 @@ function action(id: string) {
       checkpoint(expedition, true)
     }
     return
+  } else if (id === 'visit-shop' && modal === 'menu' && menu.onMap && expedition.shop) {
+    historyLog.begin(expedition, 'shop', getLineage().catalysts)
+    shopOpen = true
   } else if (shopOpen) {
     shopAction(id)
   } else if (id === 'sound') {
@@ -381,9 +399,6 @@ function action(id: string) {
     } else if (id === 'help' || id === 'scout' || id === 'collection') {
       modal = id
       deselect()
-    } else if (id === 'shop' && expedition.shop) {
-      deselect()
-      shopOpen = true
     } else if (id.startsWith('restore-')) {
       const idToRestore = Number(id.slice(8))
       if (expedition.restore(idToRestore)) {
@@ -827,7 +842,8 @@ renderer.setAnimationLoop((ms) => {
   redraw()
   // Use the shrine camera for the closing scene without moving the player's
   // view. Exploring the completed reef returns to the last combat position.
-  if (!modal && (game.phase === 'won' || game.phase === 'lost')) {
+  if (!modal && (game.phase === 'won' || expedition.result)) {
+    gameplay.visible = !expedition.result
     sanctuary.root.visible = game.phase === 'won'
     sanctuary.update(time)
     const ending = game.phase === 'won' ? victory : backdrop

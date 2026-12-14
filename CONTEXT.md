@@ -67,11 +67,11 @@ See [enemies and waves](docs/enemies-and-waves.md) for the ability descriptions 
 
 **Roster** — The species available to plant during an expedition.
 
-**Plant** — Place a new turret on a reef.
+**Plant** — Spend pearls to place a level 1 turret. Each reef starts empty.
 
-**Reserve** — Turrets the player owns and has available to deploy.
+**Reserve** — Restored turrets awaiting placement on the same reef.
 
-**Deploy** — Place a turret from reserve on a reef.
+**Deploy** — Place a restored turret from reserve on its original reef.
 
 **Restore** — Bring a destroyed turret back into service.
 
@@ -85,11 +85,13 @@ See [enemies and waves](docs/enemies-and-waves.md) for the ability descriptions 
 
 ## Shop and rewards
 
-**Shop** — A place to buy evolutions, temporary support and seed repairs.
+**Shop** — An optional map stop between reefs that sells evolutions, temporary support and seed repairs. It closes when the player enters the next reef.
 
 **Refresh** — Draw a new selection of shop offers.
 
 **Pearls** — The currency of an expedition.
+
+**Blessing** — A reward chosen between waves. Combat bonuses expire when the reef ends. Pearls and healing apply immediately.
 
 **Reef bounty** — The pearl reward for reclaiming a reef.
 

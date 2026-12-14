@@ -9,6 +9,7 @@ import {
 import { mutationInfo, supportInfo } from './mutations.ts'
 import { shopWave, validOffer, visitId } from './offers.ts'
 import { species } from './species.ts'
+import { blessingOffers } from './rewards.ts'
 
 type Save = {
   schema: 2
@@ -258,6 +259,12 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   const waves = expedition.chartVersion === 2 ? reefEncounters(reef, seed) : expeditionEncounters[reef]
   usable(integer(game.wave, 1, waves.length) && Array.isArray(game.encounters) &&
     game.encounters.length === waves.length && waves.every((wave, i) => game.encounters[i] === wave))
+  if (game.blessings !== undefined) {
+    // Older saves can start receiving blessings partway through a reef.
+    usable(Array.isArray(game.blessings) && game.blessings.length < game.wave)
+    const first = game.wave - 1 - game.blessings.length
+    usable(game.blessings.every((id, i) => blessingOffers[first + i].some(gift => gift.id === id)))
+  }
   usable(integer(colony.pearls) && colony.maxHealth === effects.maxHealth && integer(colony.health, 1, colony.maxHealth))
   checkRoster(colony)
   usable(unique(colony.supports) && colony.supports.every(id => typeof id === 'string' &&
@@ -271,7 +278,7 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
       unique(evolution.offers.map(offer => offer.id)) && evolution.offers.every(offer =>
         validOffer(offer, 'evolution') && (offer.type !== 'recruit' || !colony.roster.includes(offer.kind!))))
   } else {
-    usable(game.phase === 'build' || game.phase === 'wave')
+    usable(game.phase === 'build' || game.phase === 'wave' || (game.phase === 'reward' && game.wave < waves.length))
   }
 
   if (shop !== null) {

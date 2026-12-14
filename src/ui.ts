@@ -107,7 +107,8 @@ export function howToPlay(photos: Record<string, string>, map?: Reef) {
     },
   ]
   const fieldNotes = `<p class="notes"><b>Earn pearls</b> Defeat swimmers and survive waves. Between reefs, the shop sells additional recruits, mutations, support and seed repairs. Planting costs pearls even after a free recruitment. Select a turret to upgrade, change targets or sell for 100% before a wave and 70% during combat.</p>
-    <p class="notes"><b>Bring survivors along</b> Turrets recover between waves. Deploy survivors for free on the next reef with upgrades intact. Restore a destroyed turret before the next wave for half its normal cost including upgrades.</p>
+    <p class="notes"><b>Between waves</b> Turrets recover and you choose one blessing. Damage, speed and range bonuses last until this reef ends. Restore a lost turret before the next wave for half its normal cost including upgrades.</p>
+    <p class="notes"><b>Between reefs</b> Visit the shop on the map before entering the next reef. Keep your roster, mutations and unspent pearls. Buy fresh level 1 turrets and upgrades on each reef.</p>
     <p class="notes"><b>Advance your Lineage</b> Earn Essence by discovering species and mutations, adding them to your expedition and winning with them. Open Lineage between expeditions to unlock lasting advantages called Catalysts.</p>`
   return `<div class="manual" tabindex="0" aria-label="How to play">
     ${chapters.map(({ picture, title, text }) => `<section>

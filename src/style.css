@@ -732,8 +732,8 @@ dialog p b { color: var(--gold); margin-right: .25em }
 #hud dialog[data-view="help"] p { text-align: left }
 #hud dialog[data-view="lost"] .crown { filter: sepia(.8) hue-rotate(321deg) }
 #hud dialog[data-view="lost"] .eyebrow { color: #ffbc92 }
-#blessings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-block: 8px }
-#blessings button {
+.reward-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-block: 8px }
+.reward-choices button {
   display: flex;
   flex-direction: column;
   justify-content: start;
@@ -741,14 +741,14 @@ dialog p b { color: var(--gold); margin-right: .25em }
   border: 1px solid color-mix(in srgb, var(--gem) 55%, transparent);
   transition: translate .2s ease;
 }
-#blessings button:is(:hover, :focus-visible) {
+.reward-choices button:is(:hover, :focus-visible) {
   translate: 0 -5px;
   border-color: var(--gold);
   box-shadow: 0 0 18px color-mix(in srgb, var(--gem) 26%, transparent);
 }
-#blessings svg { width: 96px; height: 96px; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--gem) 40%, transparent)) }
-#blessings b { font: 700 19px var(--display); color: var(--cream) }
-#blessings small { font-size: 15px; color: #d6eded }
+.reward-choices svg { width: 96px; height: 96px; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--gem) 40%, transparent)) }
+.reward-choices b { font: 700 19px var(--display); color: var(--cream) }
+.reward-choices small { font-size: 15px; color: #d6eded }
 
 @media (max-width: 1179px) {
   :root { --gap: 14px }
@@ -806,9 +806,9 @@ dialog p b { color: var(--gold); margin-right: .25em }
   #inspect dd { font-size: 13px }
   #inspect dt { font-size: 11px }
   #inspect .tool { min-width: 24px }
-  #blessings { gap: 8px }
-  #blessings button { padding: 14px 10px }
-  #blessings b { font-size: 16px }
+  .reward-choices { gap: 8px }
+  .reward-choices button { padding: 14px 10px }
+  .reward-choices b { font-size: 16px }
 }
 @media (max-width: 700px) and (min-height: 501px) {
   .wave {
@@ -842,14 +842,14 @@ dialog p b { color: var(--gold); margin-right: .25em }
   #intel { left: 50%; max-height: calc(100dvh - 265px); overflow-y: auto; touch-action: pan-y }
   #tip { bottom: calc(100% + 110px) }
   #hud:has(#intel:not([hidden]), #tip:not(:empty)) .gates { visibility: hidden }
-  #blessings { grid-template-columns: 1fr }
-  #blessings button {
+  .reward-choices { grid-template-columns: 1fr }
+  .reward-choices button {
     display: grid;
     text-align: left;
   }
-  #blessings b { align-self: end }
-  #blessings small { align-self: start; font-size: 14px }
-  #blessings svg { grid-row: span 2; width: 60px; height: 60px }
+  .reward-choices b { align-self: end }
+  .reward-choices small { align-self: start; font-size: 14px }
+  .reward-choices svg { grid-row: span 2; width: 60px; height: 60px }
   dialog p { font-size: 14px }
 }
 @media (max-width: 395px) {
@@ -871,9 +871,9 @@ dialog p b { color: var(--gold); margin-right: .25em }
   #hud dialog { padding: 16px }
   #hud #dialogTitle { font-size: 25px; margin-bottom: 6px }
   #hud dialog > button { min-height: 42px; margin-top: 4px }
-  #blessings svg { width: 60px; height: 60px }
-  #blessings button { gap: 6px }
-  #blessings small { font-size: 13px }
+  .reward-choices svg { width: 60px; height: 60px }
+  .reward-choices button { gap: 6px }
+  .reward-choices small { font-size: 13px }
   #intel { padding: 12px; max-height: calc(100dvh - 130px); overflow-y: auto; touch-action: pan-y }
   #intel p { font-size: 13px; margin: 8px 0 }
   #intel .matchup { margin-bottom: 8px }
@@ -1032,9 +1032,9 @@ dialog p b { color: var(--gold); margin-right: .25em }
   @keyframes glint { to { background-position: 0 0, 100% 50% } }
   .portrait img { transition: scale .2s ease, translate .2s ease }
   .card:is(:hover,:focus-visible):enabled img, .card[aria-pressed='true'] img { scale: 1.09; translate: 0 -3px }
-  #blessings button { animation: surface .35s ease-out backwards }
-  #blessings button:nth-child(2) { animation-delay: .07s }
-  #blessings button:nth-child(3) { animation-delay: .14s }
+  .reward-choices button { animation: surface .35s ease-out backwards }
+  .reward-choices button:nth-child(2) { animation-delay: .07s }
+  .reward-choices button:nth-child(3) { animation-delay: .14s }
   .wave:has(.surge:not([hidden])) { animation: energize .65s ease-out }
   @keyframes energize { from { box-shadow: inset 0 -10px 30px #ffb44c73, 0 0 30px #ff9d5777 } }
 }

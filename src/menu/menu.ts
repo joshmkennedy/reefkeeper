@@ -11,7 +11,7 @@ import { enabled, remember } from './preferences.ts'
 import './atlas.css'
 
 type MenuActions = {
-  enter: (action: 'new-expedition' | 'continue-expedition') => void
+  enter: (action: 'new-expedition' | 'continue-expedition' | 'visit-shop') => void
   getExpedition: () => Expedition | null
   getLineage: () => Lineage
   unlockCatalyst: (id: string) => Promise<boolean>
@@ -62,7 +62,9 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     sound = soundEnabled
     newExpedition.hidden = !expedition
     selected = route[expedition?.index ?? 0]
-    const status = !expedition ? `${route.length} reefs` : expedition.evolution ? 'Evolution' : `Wave ${expedition.game.wave}`
+    const status = !expedition ? `${route.length} reefs` : expedition.evolution ? 'Evolution'
+      : expedition.shop && expedition.index > 0 ? 'Reef map'
+      : expedition.game.phase === 'reward' ? 'Blessing' : `Wave ${expedition.game.wave}`
     play.querySelector('span')!.innerHTML =
       `${expedition ? 'Continue' : 'New expedition'}<small>${selected.name} · ${status}</small>`
     content.replaceChildren()
@@ -90,9 +92,9 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     panel.querySelector<HTMLButtonElement>('[data-menu="launch"]')!.focus({ preventScroll: true })
   }
 
-  function showMap() {
+  function showMap(arrival = false) {
     const expedition = actions.getExpedition()
-    open(play, reefMap(expedition))
+    open(play, reefMap(expedition, arrival))
     selectCurrent(expedition)
   }
 
@@ -155,6 +157,8 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
 
     if (id === 'play') {
       showMap()
+    } else if (id === 'visit-shop') {
+      actions.enter('visit-shop')
     } else if (id === 'reef') {
       const map = route.find((reef) => reef.id === button.dataset.reef)
       if (map) {
@@ -245,12 +249,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     const group = panel.hidden ? options : panel
     const buttons = Array.from(
       group.querySelectorAll<HTMLElement>(
-        horizontal ? '[data-reef]:enabled' : 'button:enabled:not([hidden]), .lineage-scroll',
+        horizontal ? '.waypoint:enabled' : 'button:enabled:not([hidden]), .lineage-scroll',
       ),
     ).filter(button => button.offsetWidth)
     const active = document.activeElement
     const index =
-      horizontal && !(active instanceof HTMLElement && active.dataset.reef)
+      horizontal && !(active instanceof HTMLElement && active.matches('.waypoint'))
         ? buttons.findIndex((button) => button.dataset.reef === selected.id)
         : buttons.findIndex(button => button === active)
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
