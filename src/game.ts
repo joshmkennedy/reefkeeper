@@ -906,9 +906,7 @@ export class Game {
         const prey = this.enemies.find(enemy => enemy.id === shot.toId && enemy.hp > 0)
         if (prey) {
           this.hit(prey, shot.kind, shot.blast, true)
-          const previous = prey.control
-          hold(prey, shot.kind, shot.level!)
-          if (prey.control && !previous) {
+          if (hold(prey, shot.kind, shot.level!)) {
             this.credit(shot.fromId)
             this.observe?.('control', { kind: shot.kind, victim: prey.id, from: shot.fromId })
           }
@@ -1198,6 +1196,9 @@ export class Game {
     } else if (kind === 'maw') {
       this.credit(turret.id)
       this.grip(turret, kind, target, damage)
+      if (this.combatVersion >= 2 && target.hp <= 0) {
+        this.fireAt.set(turret.id, this.elapsed + cooldown / 2)
+      }
     } else if (kind === 'orchid') {
       const pull = pullDistance(level)
       const partner = this.combatVersion >= 2 && gatherPair(target, inRange, pull)
@@ -1236,11 +1237,11 @@ export class Game {
   private grip(turret: Turret, kind: 'maw' | 'orchid', target: Enemy, damage: number, pull?: number) {
     const strike = this.trace(kind, turret, target)
     this.hit(target, kind, damage, true)
-    hold(target, kind, turret.level, pull)
-    if (target.control?.kind === 'maw') {
-      strike.duration = target.control.left
+    const caught = hold(target, kind, turret.level, pull)
+    if (kind === 'maw') {
+      strike.duration = caught?.left ?? (this.combatVersion >= 2 ? 0.2 : strike.duration)
     }
-    if (target.control?.kind === kind) {
+    if (caught) {
       if (kind === 'orchid') {
         this.credit(turret.id)
       }

@@ -110,11 +110,14 @@ export function rootedMotion(kind: Rooted, root: T.Group) {
   let turn = 0
   let previous = -Infinity
   let folded = 0
-  function fire(time: number, to: Point) {
+  let biteUntil = 0.65
+
+  function fire(time: number, to: Point, _charged = false, duration = 0.65) {
     if (time === started) {
       return []
     }
     started = time
+    biteUntil = duration
     yaw = actor.rotation.y
     const bearing = Math.atan2(to.x - root.position.x, to.z - root.position.z)
     const forward = kind === 'reed' || kind === 'orchid' ? Math.PI / 2 : 0
@@ -135,7 +138,9 @@ export function rootedMotion(kind: Rooted, root: T.Group) {
     actor.rotation.y = yaw + turn * aim
     const wind = T.MathUtils.smoothstep(age, 0, impact * 0.6)
     const snap = T.MathUtils.smoothstep(age, impact * 0.6, impact)
-    let relax = T.MathUtils.smoothstep(age, kind === 'maw' ? 0.65 : impact + 0.08, release)
+    let relax = kind === 'maw'
+      ? T.MathUtils.smoothstep(age, biteUntil, Math.min(release, biteUntil + 0.4))
+      : T.MathUtils.smoothstep(age, impact + 0.08, release)
     if (kind === 'clam') {
       // The mantle unfolds with the fresh cuttings. Ease the two seconds
       // gained by a nearby kill so the hinge never jumps between poses.

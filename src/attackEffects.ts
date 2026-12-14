@@ -490,7 +490,7 @@ export function attackEffects(scene: T.Object3D) {
   function launch(shot: Shot, time: number, turrets: Map<number, TurretActor>, hop: number) {
     const start = time - shot.age
     const motion = shot.fromTower ? turrets.get(shot.fromId)?.motion : undefined
-    const tips = motion?.fire(start, shot.to, shot.charged) ?? []
+    const tips = motion?.fire(start, shot.to, shot.charged, shot.duration) ?? []
     const from = shot.remote ?? shot.from
     const origin = new T.Vector3(from.x, shot.fromTower && !shot.remote ? 1.5 : 0.67, from.z)
     if (motion && shot.kind === 'clam') {

@@ -11,7 +11,7 @@ All figures are for growth stage 1. Reach and area use reef units. Interval is t
 | Species | Pearls | Reach | Interval | Time to impact | Damage | Area and effect |
 | --- | ---: | ---: | ---: | --- | ---: | --- |
 | [Cradle Clam](#cradle-clam) | 25 | 10 | 2–4 s | 0.4 s | 16 | Up to two downstream swimmers. Pin survivors for 1.4 s. |
-| [Reef Maw](#reef-maw) | 30 | 4.2 | 1.47 s | Immediate | 38 | One bite. Hold a survivor for 0.65 s. |
+| [Reef Maw](#reef-maw) | 30 | 4.2 | 1.47 s | Immediate | 38 | Hold a survivor for 0.65 s. A killing bite halves the next interval. |
 | [Venom Veil](#venom-veil) | 30 | 5.6 | 1.5 s | Sweep at 0.2 s | 4 × 6 | 100° fan. Poison every swimmer caught for 3 s. |
 | [Snapreed](#snapreed) | 35 | 9.2 | 1.08 s | 0.15 s, then 18 units/s | 16 | Straight wave 1.6 units wide. Pierce up to five swimmers. |
 | [Sunwell Sponge](#sunwell-sponge) | 20 | 5.8 | 1.5 s | Pulse at 0.2 s | 0 | Full circle. Mark each swimmer for one stronger hit within 2.4 s. |
@@ -74,7 +74,7 @@ Plant the nursery upstream of the stretch you want to cover. The dashed ring sho
 Leave the mouth open for the one swimmer that matters.
 
 - On contact within reach, the combs snap shut on one target. Deal the full bite immediately. A lethal bite swallows the victim. A survivor stays targetable at the bite point until release.
-- The next bite is ready about 1.47 s after the bite starts. At stage 1, a full grip leaves about 0.82 s of recovery. Other swimmers pass freely.
+- The next bite is ready about 1.47 s after the bite starts. A killing bite halves that wait to about 0.73 s. A survivor takes the full interval, even if another plant finishes it during the grip. Other swimmers pass freely.
 - **Tradeoff.** Set Strong near the exit of a bend to catch a heavy among survivors. Strong cannot reserve a bite for a crab that has yet to arrive. Put the jaws just off the route to avoid needless crossing damage.
 
 ### Venom Veil

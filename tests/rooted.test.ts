@@ -64,6 +64,58 @@ test('a Maw beside the lane can stop passing prey without taking crossing damage
   assert.equal(maw.hp, maw.maxHp)
 })
 
+test('a killing bite frees the jaws for a half-interval follow-up, including after resume', () => {
+  const first = swim(1, 38), next = swim(-1)
+  const game = battle(first, next)
+  const maw = plant(game, 'maw', 0, 2)
+  game.update(dt)
+  assert.equal(first.hp, 0)
+  assert.equal(first.control, undefined)
+  assert.equal(maw.effectCount, 1)
+  assert.ok(game.fired[0].duration <= 0.2)
+
+  const interval = game.stats('maw', 1).cooldown
+  const replay = new Game(map, undefined, { colony: structuredClone(game.colony!), encounters: [1] }, game.snapshot())
+  for (const run of [game, replay]) {
+    run.update(interval / 2 - dt)
+    assert.equal(run.enemies[0].hp, 100)
+    run.update(2 * dt)
+    assert.equal(run.enemies[0].hp, 62)
+    assert.equal(run.enemies[0].control?.kind, 'maw')
+    assert.equal(run.turrets[0].effectCount, 2)
+  }
+  assert.deepEqual(replay.snapshot(), game.snapshot())
+})
+
+test('only a killing bite shortens recovery and legacy Maws keep their original interval', () => {
+  for (const version of [1, 2] as const) {
+    const first = swim(1, version === 1 ? 38 : 39), next = swim(-1)
+    const game = field(version, first, next)
+    plant(game, 'maw', 0, 2)
+    game.update(dt)
+    game.update(game.stats('maw', 1).cooldown * 0.75)
+    assert.equal(next.hp, 100)
+    assert.equal(first.hp, version === 1 ? 0 : 1)
+    game.update(game.stats('maw', 1).cooldown * 0.3)
+    assert.equal(next.hp, 62)
+  }
+})
+
+test('Maw combs reopen after a short strike and remain closed through a long grip', () => {
+  for (const duration of [0.2, 0.85]) {
+    const model = createTurret('maw', 3)
+    const motion = turretMotion('maw', model.root)
+    const mesh = model.root.children[0].children[0] as Mesh
+    motion.fire(0, { x: 2, z: 1 }, false, duration)
+    motion.update(0.12)
+    close(mesh.morphTargetInfluences![2], 1)
+    motion.update(0.8)
+    close(mesh.morphTargetInfluences![2], duration < 0.8 ? 0 : 1)
+    motion.update(1.2)
+    close(mesh.morphTargetInfluences![2], 0)
+  }
+})
+
 test('Sunwell marks at release. One bite spends one mark and grips a survivor', () => {
   const first = swim(1), next = swim(-1)
   const game = battle(first, next)

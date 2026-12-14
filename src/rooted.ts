@@ -87,6 +87,7 @@ export function hold(enemy: Enemy, kind: 'maw' | 'clam' | 'orchid', level: numbe
     const left = kind === 'clam' ? 1.4 + 0.2 * (level - 1) : 0.65 + 0.1 * (level - 1)
     enemy.control = { kind, left, speed: 0 }
   }
+  return enemy.control
 }
 
 // Pick another swimmer from this rim. Neither swimmer can be pushed
