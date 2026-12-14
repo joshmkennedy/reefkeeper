@@ -5,6 +5,7 @@ import { replay } from '../tools/agent/experiments.ts'
 import { expeditionAttempt, expeditionReport, type ExpeditionRecord } from '../tools/agent/studies/expeditionStudy.ts'
 import { preferred } from '../tools/agent/studies/reference.ts'
 import { layouts, summarizeTeams, trios } from '../tools/agent/studies/rosterStudy.ts'
+import { playRoster, readExamples, summarizeRosters } from '../tools/agent/studies/rosterReplay.ts'
 
 test('the same bank, upgrade and planting permutations are available to every three-species team', () => {
   const teams = [...trios()]
@@ -61,4 +62,34 @@ test('campaign policies play through both shops, spend real pearls and replay ev
     assert.ok(group.wonAsPlanted <= group.planted && group.planted <= group.assembled)
   }
   assert.throws(() => expeditionReport([...attempts, attempts[0]]), /Duplicate/)
+})
+
+test('a fresh draft offers four paired Ember retries on the same earned wallet', () => {
+  const rows = [...trios()].map(team => ({ team, rules: 'current', plan: [...layouts(team)][0] }))
+  assert.throws(() => readExamples(rows.slice(1), 2), /complete roster/)
+  assert.throws(() => readExamples([...rows, rows[0]], 2), /Duplicate team/)
+  const examples = readExamples(rows, 2)
+  const row = playRoster(106, 2, 'trio', examples)
+  assert.ok(row.arrival)
+  assert.equal(row.arrival.roster.length, 4)
+  assert.deepEqual(row.options.map(o => o.omit), row.arrival.roster)
+  assert.equal(row.prefix.filter(a => a.startsWith('buy ')).length, 1)
+  const arrival = replay(row.setup, row.prefix).run.colony
+  assert.equal(arrival.pearls, row.arrival.pearls)
+  assert.deepEqual(arrival.roster, row.arrival.roster)
+
+  for (const option of row.options) {
+    const result = replay(row.setup, [...row.prefix, ...option.actions]).summary()
+    assert.equal(result.status, option.won ? 'won' : 'lost')
+    assert.equal(result.health, option.health)
+    assert.ok(!option.actions.some(a => a.startsWith('plant ' + option.omit + ' ')))
+  }
+
+  // A victory before all three are bought counts separately.
+  const options = row.options.map((o, i) => ({ ...o, planted: i !== 1, won: i !== 3 }))
+  const report = summarizeRosters([{ ...row, options }])
+  assert.deepEqual(report.choices, [0, 0, 1, 0, 0])
+  assert.equal(report.rescued, 1)
+  assert.equal(report.unfinishedBuildWins, 1)
+  assert.throws(() => summarizeRosters([row, row]), /unique draws/)
 })

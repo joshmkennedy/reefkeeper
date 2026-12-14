@@ -49,6 +49,24 @@ For a paired browser check, open `/?practice=ember&seed=106&pearls=155&health=10
 
 Use `--dry-run` to check the maximum number of calls including the rating. When comparing conditions, keep the model, effort, starting state and strategy constant. Check how often the agent changed its mind during combat and whether it had enough time to do so. See [the Ember strategy study](research/ember-strategy.md) for the internal experiments.
 
+### Test what a different investment could have saved
+
+The internal roster tests use the game simulation without a model or browser. Keep their example builds and placements out of player-facing text. These are long sweeps. Store the output outside the checkout.
+
+```sh
+study=tools/agent/studies
+out=$(mktemp -d)
+node --experimental-strip-types "$study/rosterStudy.ts" classic,current 155 6 > "$out/trios.jsonl"
+node --experimental-strip-types "$study/rosterStudy.ts" report "$out/trios.jsonl"
+node --experimental-strip-types "$study/rosterReplay.ts" "$out/trios.jsonl" 1 96 trio > "$out/before.jsonl"
+node --experimental-strip-types "$study/rosterReplay.ts" "$out/trios.jsonl" 2 "$out/before.jsonl" trio > "$out/after.jsonl"
+node --experimental-strip-types "$study/rosterReplay.ts" report "$out/before.jsonl" "$out/after.jsonl"
+```
+
+The first pass selects a placement and upgrade plan for each trio on four schools, then tries four other schools, shifted placements and one disabled species at a time. The second pass takes the first recruit at each evolution and buys the first recruit at the first shop. It plays through Kelp on three sites (`trio`) or four (`wide`). It repeats that legal history for each Ember investment, including the earned wallet and health. Each replay stores its common `prefix` plus the option's `actions`.
+
+`choices` counts draws with zero through four successful trios. A trio must be fully planted to count. `keep` counts wins when keeping the Kelp trio, including early wins. `rescued` counts losses with that plan where switching to a different trio would have worked. This measures alternatives available in hindsight. Each agent or human gets one attempt in a real expedition.
+
 ## Read and replay the evidence
 
 Each job prints a local file under `~/.local/share/reefkeeper/agents/<session>/results.json`. The runner checkpoints after model decisions. Keep the evidence with the build under test. The file contains starting conditions, requested model and effort, seed, accepted moves, turn summaries, rejected commands and wave outcomes. Automated agent runs stay separate from campaign reports. Only the game observations and play instructions are needed by the model. Keep private information out of strategies.

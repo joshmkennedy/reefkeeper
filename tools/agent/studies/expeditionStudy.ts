@@ -13,7 +13,7 @@ export type Approach = typeof approaches[number]
 
 // Open three or four sites, then spread upgrades across the whole board as
 // soon as the pearls come in. Kelp spending sets the next reef's wallet.
-function spreadKelp(trial: Trial, partners: Species[], approach: 'wide' | 'trio') {
+export function spreadKelp(trial: Trial, partners: Species[], approach: 'wide' | 'trio') {
   const { game } = trial.run
   const first = partners[0] ?? 'coral'
   const second = partners[1] ?? 'coral'
@@ -153,6 +153,16 @@ export function expeditionReport(records: ExpeditionRecord[]) {
   }))
 }
 
+export function studySeeds(countOrFile: string) {
+  const seeds = /^\d+$/.test(countOrFile)
+    ? Array.from({ length: Number(countOrFile) }, () => crypto.getRandomValues(new Uint32Array(1))[0])
+    : [...new Set<number>(readFileSync(countOrFile, 'utf8').trim().split('\n').map(line => JSON.parse(line).setup.seed))]
+  if (!seeds.length || !seeds.every(seed => Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff)) {
+    throw new Error('Choose at least one valid draw.')
+  }
+  return seeds
+}
+
 if (import.meta.main && process.argv[2] === 'report') {
   const records = process.argv.slice(3).flatMap(file =>
     readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line) as ExpeditionRecord))
@@ -165,12 +175,7 @@ if (import.meta.main && process.argv[2] === 'report') {
       (only && !preferred.has(only))) {
     throw new Error('Use a draw count or previous JSONL, starter, partner, trio or wide, a refresh limit and an optional team name.')
   }
-  const seeds = /^\d+$/.test(countOrFile)
-    ? Array.from({ length: Number(countOrFile) }, () => crypto.getRandomValues(new Uint32Array(1))[0])
-    : [...new Set<number>(readFileSync(countOrFile, 'utf8').trim().split('\n').map(line => JSON.parse(line).setup.seed))]
-  if (!seeds.length) {
-    throw new Error('Choose at least one draw.')
-  }
+  const seeds = studySeeds(countOrFile)
   for (const [index, seed] of seeds.entries()) {
     for (const [name, plan] of preferred) {
       if (only && name !== only) {
