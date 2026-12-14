@@ -62,6 +62,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - [Expedition implementation research](docs/research/run-implementation.md)
 - [24 mutation and ability specifications](docs/research/mutation-specs.md)
 - [Interface research and design rationale](docs/ui-research.md)
+- [Desktop UI review · approved screens, capture shortcuts and judge procedure](docs/ui-review.md)
 - [Lighting study and performance targets](docs/lighting.md)
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)

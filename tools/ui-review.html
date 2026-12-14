@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Reefkeeper desktop review</title>
+<style>
+  body { color-scheme: dark; background: #061622; color: ivory; font: 16px/1.5 system-ui; max-width: 44rem; margin: 12vh auto; }
+  button { font: inherit; padding: .5rem 1rem; cursor: pointer; margin: 0 .5rem .5rem 0; }
+</style>
+<h1>Reefkeeper desktop review</h1>
+<p>Choose a scene to replace this review expedition. Reopen this URL to switch scenes. For won and lost, resume the paused wave.</p>
+<div id="scenes"></div>
+<p role="status"></p>
+<script type="module">
+  import { scenes, reviewSnapshot } from './ui-review.ts'
+  import { openSave } from '../src/save.ts'
+
+  const status = document.querySelector('[role=status]')
+  const buttons = document.querySelector('#scenes')
+  const marker = 'reefkeeper.ui-review'
+  async function openScene(scene) {
+    if (location.origin !== 'http://127.0.0.1:4197') {
+      throw new Error('Use the dedicated review origin at http://127.0.0.1:4197/tools/ui-review.html')
+    }
+
+    const saves = await openSave()
+    try {
+      const { active, revision, profile } = saves.current
+      const previous = localStorage.getItem(marker)
+      if (saves.temporary || profile.legacyDefended || (revision && !previous) || (active && active.id !== previous)) {
+        throw new Error('Existing player data or temporary storage. Use a fresh browser profile for review.')
+      }
+
+      const saved = reviewSnapshot(scene)
+      await saves.write(saved)
+      localStorage.setItem(marker, saved.id)
+      history.replaceState({ reefArrival: saved.id, reefRevision: saves.current.revision }, '', '/?check')
+      location.reload()
+    } finally {
+      saves.close()
+    }
+  }
+
+  for (const scene of scenes) {
+    const button = document.createElement('button')
+    button.textContent = scene
+    button.onclick = async () => {
+      buttons.inert = true
+      try {
+        await openScene(scene)
+      } catch (error) {
+        status.textContent = error.message
+        buttons.inert = false
+      }
+    }
+    buttons.append(button)
+  }
+</script>
+</html>

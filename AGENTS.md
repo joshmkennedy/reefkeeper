@@ -7,3 +7,5 @@ Always use braces and a multiline block for conditional returns. Never write `if
 Use blank lines to separate distinct ideas or logical steps in code when it improves readability.
 
 Reefkeeper must be playable in a web browser. Read README.md for the concept and current scope. Distinguish confirmed requirements from proposed design choices.
+
+For new or revised screens, see [the desktop UI review guide](docs/ui-review.md) for visual references and reproducible captures. When asked to run the council, send judges only the [blind brief](docs/ui-judge-brief.md), current screenshots and score-free review context. Keep the coordinator's scoring rules private.
