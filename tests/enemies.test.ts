@@ -50,9 +50,9 @@ test('an eel disables an exposed turret on contact, and the turret resumes firin
   assert.equal(game.shots[0].kind, 'spore')
 })
 
-test('manta speed boosts do not stack and end as soon as the escorts are gone', () => {
+test('canopy coverage does not change swimming speed and ends when the mantas leave', () => {
   const game = encounter(4, 12.6)
-  const jelly = game.enemies.find((e) => e.kind === 'jelly' && e.boosted)!
+  const jelly = game.enemies.find((e) => e.kind === 'jelly' && e.shelteredBy)!
   assert.ok(jelly)
   const mantas = game.enemies.filter((e) => e.kind === 'manta')
   assert.ok(mantas.length >= 2)
@@ -61,11 +61,11 @@ test('manta speed boosts do not stack and end as soon as the escorts are gone', 
   }
   const before = jelly.distance
   game.update(0.2)
-  assert.ok(mantas.every((manta) => !manta.boosted))
-  assert.ok(Math.abs(jelly.distance - before - jelly.speed * 1.3 * 0.2) < 1e-8)
+  assert.ok(mantas.every((manta) => !manta.shelteredBy))
+  assert.ok(Math.abs(jelly.distance - before - jelly.speed * 0.2) < 1e-8)
   game.enemies = game.enemies.filter((e) => e.kind !== 'manta')
   game.update(1 / 60)
-  assert.equal(jelly.boosted, false)
+  assert.equal(jelly.shelteredBy, undefined)
 })
 
 test('all new creatures share templates and animate independently in both sizes', () => {

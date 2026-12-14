@@ -38,7 +38,8 @@ export type Enemy = Point & Effects & {
   maxHp: number
   slow: number
   surge: number
-  boosted: boolean
+  boosted?: boolean // Legacy save field.
+  shelteredBy?: number
   routeIndex: number
   distance: number
 }
@@ -125,7 +126,7 @@ export const sporeRadius = 3.8
 export const burstRadius = 2.5
 export const relayLifetime = 6
 export const stunTime = 1.6
-export const mantaBonus = 0.3
+export const canopyShare = 0.25
 export const mantaRadius = 4.5
 export const surgeDuration = 1.2
 export const counterBonus = 0.2
@@ -140,7 +141,7 @@ export const counters: Record<EnemyKind, Species> = {
 }
 
 export function speedBoosted(enemy: Enemy) {
-  return enemy.boosted || (enemy.surge > 0 && enemy.surge <= surgeDuration)
+  return enemy.surge > 0 && enemy.surge <= surgeDuration
 }
 
 // Resolve each impact separately. A speed burst replaces area resistance,
@@ -663,7 +664,6 @@ export class Game {
       })
     }
 
-    this.updateBoosts()
     // Stop moving on defeat, but still remove all swimmers that reached the seed.
     let retained = 0
     for (const enemy of this.enemies) {
@@ -684,6 +684,7 @@ export class Game {
 
     // A swimmer on a shorter fork can be closer to the seed despite spawning later.
     this.enemies.sort(this.closestToSeed)
+    this.updateCanopies()
     for (const enemy of this.enemies) {
       tickPoison(enemy, step, this.hit)
     }
@@ -754,23 +755,22 @@ export class Game {
 
   private readonly closestToSeed = (a: Enemy, b: Enemy) => this.distanceToSeed(a) - this.distanceToSeed(b)
 
-  private updateBoosts() {
-    // Snapshot the current before movement so the boost is independent of enemy order.
+  private updateCanopies() {
     this.mantas.length = 0
     for (const enemy of this.enemies) {
-      if (enemy.kind === 'manta') {
+      if (enemy.kind === 'manta' && enemy.hp > 0) {
         this.mantas.push(enemy)
       }
     }
     for (const enemy of this.enemies) {
-      enemy.boosted = false
-      if (enemy.kind === 'manta') {
-        continue
-      }
+      delete enemy.shelteredBy
+      if (enemy.kind === 'manta') continue
+      let nearest = mantaRadius ** 2
       for (const manta of this.mantas) {
-        if (distanceSquared(manta, enemy) <= mantaRadius ** 2) {
-          enemy.boosted = true
-          break
+        const distance = distanceSquared(manta, enemy)
+        if (distance <= nearest) {
+          enemy.shelteredBy = manta.id
+          nearest = distance
         }
       }
     }
@@ -855,9 +855,6 @@ export class Game {
       speed *= enemy.surge > surgeDuration ? 0.45 : 1.8
       enemy.surge = Math.max(0, enemy.surge - step)
     }
-    if (enemy.boosted) {
-      speed *= 1 + mantaBonus
-    }
     enemy.distance = advanceEffects(enemy, step, step * speed * (enemy.slow > 0 ? 1 - slowFraction : 1))
     enemy.slow = Math.max(0, enemy.slow - step)
     if (this.distanceToSeed(enemy) <= 0) {
@@ -899,11 +896,25 @@ export class Game {
       return
     }
     const damage = (direct ? directDamage(enemy, baseDamage) : baseDamage) * damageFactor(enemy, kind)
+    // Intercept a quarter of the resolved blow once, capped by the
+    // protector's remaining health. No second resistance or mark check.
+    const guard = enemy.shelteredBy && this.mantas.find(manta => manta.id === enemy.shelteredBy)
+    const shared = guard ? Math.min(guard.hp, damage * canopyShare) : 0
+    if (guard && shared > 0) {
+      this.injure(guard, shared)
+    }
+    this.injure(enemy, damage - shared)
+  }
+
+  private injure(enemy: Enemy, damage: number) {
     if (enemy.kind === 'puffer' && enemy.hp === enemy.maxHp && damage < enemy.hp) {
       enemy.surge = inflateTime + surgeDuration
     }
     enemy.hp -= damage
     if (enemy.hp <= 0) {
+      if (enemy.kind === 'manta') {
+        this.updateCanopies()
+      }
       this.pearls++
       this.kills.push({ x: enemy.x, z: enemy.z })
       for (const turret of this.turrets) {

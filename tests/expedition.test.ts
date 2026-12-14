@@ -103,7 +103,7 @@ test('three reefs, two free recruits and two shops can reach victory on the norm
   const balance = ember.colony.pearls
   play(ember)
   assert.equal(ember.result?.reason, 'victory')
-  assert.equal(ember.result?.pearls, balance + 37 + 60)
+  assert.equal(ember.result?.pearls, balance + 35 + 60) // Two swimmers escape the canopy encounter.
   assert.equal(ember.evolution, null)
   assert.equal(ember.snapshot(), null)
   assert.equal(ember.start(), false)

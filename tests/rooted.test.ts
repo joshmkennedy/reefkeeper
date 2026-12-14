@@ -191,3 +191,16 @@ test('a practice retry restores the budget, all nine species and the same school
   assert.equal(retry.colony.roster.length, 9)
   assert.deepEqual(retry.game.encounters, run.game.encounters)
 })
+
+test('overlapping mantas share a single hit once, then release the remaining damage on death', () => {
+  const dart = swim(1), guard = swim(-1, 4), far = swim(-2)
+  guard.kind = far.kind = 'manta'
+  const game = battle(dart, guard, far)
+  plant(game, 'maw', 2, 1)
+  game.update(dt)
+  assert.equal(guard.hp, 0)
+  assert.equal(far.hp, 100)
+  assert.equal(dart.hp, 66)
+  assert.equal(dart.shelteredBy, far.id)
+  assert.equal(game.kills.length, 1)
+})

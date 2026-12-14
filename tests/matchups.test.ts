@@ -67,7 +67,7 @@ test('a blast checks puffer resistance and dash vulnerability separately at impa
   checkDamage(dart, 23)
 })
 
-test('manta speed boosts replace area resistance and species bonuses for pulses and blasts', () => {
+test('canopy redirects resolved damage once per sheltered swimmer without replacing resistance', () => {
   for (const kind of ['spore', 'anemone'] as const) {
     const {
       game,
@@ -76,8 +76,9 @@ test('manta speed boosts replace area resistance and species bonuses for pulses 
     game.update(0.4)
     assert.equal(speedBoosted(manta), false)
     const base = kind === 'spore' ? 23 : 4
-    checkDamage(manta, kind === 'spore' ? base * 1.2 : base)
-    checkDamage(puffer, base * 1.4)
-    checkDamage(jelly, base * 1.4)
+    const ordinary = kind === 'spore' ? base * 1.2 : base
+    checkDamage(manta, ordinary + (ordinary + base * 0.6) * 0.25)
+    checkDamage(puffer, base * 0.6 * 0.75)
+    checkDamage(jelly, ordinary * 0.75)
   }
 })

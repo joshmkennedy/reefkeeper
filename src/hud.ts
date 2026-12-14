@@ -2,7 +2,7 @@ import {
   areaModifier,
   counterBonus,
   counters,
-  mantaBonus,
+  canopyShare,
   mantaRadius,
   slowFraction,
   species,
@@ -46,7 +46,7 @@ const traits = {
   jelly: 'Jellies swim in tight groups. One blast can hit the whole pack.',
   puffer: `Puffers resist ${areaPercent} area damage. Their first hit triggers a ${surgeDuration}-second dash.`,
   eel: `Eels stun turrets they cross for ${stunTime} seconds.`,
-  manta: `Mantas speed up other swimmers within ${mantaRadius} units by ${Math.round(mantaBonus * 100)}%. Each manta costs 2 seed health.`,
+  manta: `Mantas absorb ${canopyShare * 100}% of damage to other swimmers within ${mantaRadius} units. Protection never stacks. Each manta costs 2 seed health.`,
 }
 
 function counterEffect(kind: Species) {
@@ -102,8 +102,8 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
       <p>Speed is in units per second. Hit is damage per crossing. Large swimmers have pale markings.</p></details>
     </section>`
   }).join('')
-  const boost = preview.some(({ kind }) => kind === 'puffer' || kind === 'manta')
-    ? `<div class="boost"><strong>${icon('surge')} Boosted</strong><span>During a dash or speed boost, blue chevrons signal <b>+${areaPercent} area damage</b> from pods and anemones. This replaces resistance.</span></div>`
+  const boost = preview.some(({ kind }) => kind === 'puffer')
+    ? `<div class="boost"><strong>${icon('surge')} Boosted</strong><span>During a dash, blue chevrons signal <b>+${areaPercent} area damage</b> from blasts, pulses, poison and pressure waves. This replaces resistance.</span></div>`
     : ''
   const traffic = game.map.routes.length < 2 ? '' : routeForecast(game, photos)
   return `<div class="roster" tabindex="0" aria-label="Enemy stats and counters">${traffic}${rows}${boost}</div>

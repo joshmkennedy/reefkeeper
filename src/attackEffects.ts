@@ -421,6 +421,23 @@ export function attackEffects(scene: T.Object3D) {
       if (swimmer && (enemy.control || enemy.mark || enemy.poison)) {
         status(enemy, swimmer.root, time)
       }
+      if (enemy.shelteredBy) {
+        const guard = swimmers.get(enemy.shelteredBy)
+        if (guard && swimmer) {
+          const y = swimmer.root.position.y + 1.5
+          for (let i = 0; i <= 8; i++) {
+            const a = PI * i / 8
+            next.set(enemy.x + 0.54 * cos(a), y + 0.24 * sin(a), enemy.z - 0.22 * sin(a))
+            if (i) segment(prev, next, electric, 0.027)
+            prev.copy(next)
+          }
+          first.copy(guard.root.position)
+          first.y += 1.38
+          other.set(enemy.x, y, enemy.z)
+          point.lerpVectors(other, first, (time * 0.76 + enemy.id * 0.19) % 1)
+          mote(point, 0.057, electric, 1.5)
+        }
+      }
       if (enemy.bud) {
         point.set(enemy.x, 0.7, enemy.z)
         follow(point, swimmers.get(enemy.id))

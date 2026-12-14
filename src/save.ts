@@ -340,7 +340,8 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(point(enemy) && Number.isFinite(enemy.heading) && nonnegative(enemy.distance))
     usable(Number.isFinite(enemy.speed) && enemy.speed > 0)
     usable(integer(enemy.maxHp, 1) && Number.isFinite(enemy.hp) && enemy.hp > 0 && enemy.hp <= enemy.maxHp)
-    usable(nonnegative(enemy.slow) && nonnegative(enemy.surge) && typeof enemy.boosted === 'boolean')
+    usable(nonnegative(enemy.slow) && nonnegative(enemy.surge) && (enemy.boosted === undefined || typeof enemy.boosted === 'boolean')
+      && (enemy.shelteredBy === undefined || validId(enemy.shelteredBy)))
     usable(unique(enemy.crossed) && enemy.crossed.every(validId))
     if (enemy.mark !== undefined) {
       usable(nonnegative(enemy.mark.bonus) && nonnegative(enemy.mark.left) && enemy.mark.left <= 2.4)
