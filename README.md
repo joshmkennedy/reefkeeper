@@ -44,6 +44,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 
 ## Research and build notes
 
+- [State of play · December 13, 2026](docs/state-of-play.md) and [proposed turret attributes](docs/turret-attributes.md)
 - [Shared vocabulary](CONTEXT.md) and [expedition rules and design decisions](docs/expedition-rules.md)
 - [Enemies and waves · design decisions](docs/enemies-and-waves.md) and [current enemy attributes](docs/enemy-attributes.md)
 - [Reef geography and replayability](docs/geography.md) and [design workbook](docs/research/geography-workbook.md)

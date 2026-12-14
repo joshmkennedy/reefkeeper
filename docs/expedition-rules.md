@@ -16,6 +16,8 @@ Victory, defeat or abandonment ends the expedition. The next expedition starts a
 
 **Agreed targets.** A successful expedition should take **20–35 minutes** from the first reef through the last. Aim for the average new player to earn their first victory on their **third to fifth expedition**, including the winning expedition in that count. Both targets need playtesting.
 
+**First defeats.** On the proposed five-reef route, a first defeat on reef 2, reef 3, reef 4 or the final reef is a valid outcome. Track where players lose and what they learned. There is no target distribution across those reefs.
+
 **Difficulty direction to test.** Winning on the first attempt should be exceptional. The final reef should challenge players to use what they learned on previous expeditions and reward the [Catalysts](#catalysts) they bought with Essence. Try balancing for a first victory with one or two Catalysts while leaving an exceptional defense capable of winning without them. No purchase requirement has been decided.
 
 With the current 12 entries, discovering and integrating every entry can earn at most **36 Essence before the first victory**. The other 36 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
