@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Expedition } from '../src/expedition.ts'
 import { recorder, type Batch } from '../src/recordPlay.ts'
-import { summarize, type Evidence } from '../src/playtestReport.ts'
+import { recordedWaves, summarize, type Evidence } from '../src/playtestReport.ts'
+import { combatCsv, summarizeCombat } from '../src/combatStats.ts'
 import { reefReport } from '../tools/reefReport.ts'
 
 function event(type: string, fields: Partial<Evidence> = {}): Evidence {
@@ -109,6 +110,7 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
     for (const record of batch.events) events.push(event(String(record.type), { ...record, run: batch.run, seed: batch.seed }))
   }
   let run = new Expedition({ seed: 106 })
+  run.trackCombat()
   let log = recorder(write)
   log.begin(run, 'new')
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
@@ -139,6 +141,12 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
   assert.ok(run.buy('stowaway'))
   log.action('buy', { choice: 'stowaway' })
 
+  const savedWaves = recordedWaves(events)
+  assert.deepEqual(savedWaves.map(wave => wave.wave), [1, 2])
+  assert.equal(summarizeCombat(savedWaves).totals.kills, 27)
+  assert.equal(combatCsv(savedWaves), combatCsv(run.game.report!.waves))
+  assert.equal(events.filter(e => e.combat).length, 2)
+
   const report = summarize(events)
   assert.equal(report.runs, 1)
   assert.equal(events.filter(e => e.type === 'spawn').length, 27)
@@ -150,6 +158,44 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
   assert.deepEqual(report.effects.find(row => row.mutation === 'Stowaway'),
     { mutation: 'Stowaway', owned: 1, offered: 1, triggered: 0, activations: 0 })
   assert.equal(report.reefs[1].started, 0)
+})
+
+test('a losing wave retains unused marks after leaving and never estimates totals from old logs', () => {
+  const events: Evidence[] = []
+  const run = new Expedition({ seed: 106 })
+  run.trackCombat()
+  run.colony.roster.push('sponge')
+  run.colony.health = 1
+  const log = recorder(batch => {
+    for (const record of batch.events) {
+      events.push(event(String(record.type), record))
+    }
+  })
+  log.begin(run, 'new')
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'sponge'))
+  assert.ok(run.start())
+  log.start()
+  log.tick(run.update(180))
+  assert.equal(run.result?.outcome, 'lost')
+
+  const end = events.find(e => e.type === 'end')!
+  const combat = end.combat!
+  const archived = recordedWaves([...events, end])
+  assert.equal(archived.length, 1)
+  assert.deepEqual(archived, run.game.report!.waves)
+  assert.notEqual(archived[0].plants, run.game.report!.waves[0].plants)
+  const { totals } = summarizeCombat(archived)
+  assert.equal(totals.marks, events.filter(e => e.type === 'mark').length)
+  assert.ok(totals.marks! > 0)
+  assert.equal(totals.effects, 0)
+  assert.equal(totals.damage, 0)
+  assert.deepEqual(recordedWaves([
+    { ...end, combat: undefined },
+    { ...end, reef: 'kelp' },
+    { ...end, wave: 2 },
+    { ...end, type: 'start' },
+    { ...end, combat: { ...combat, plants: [{ ...combat.plants[0], kills: -1 }] } },
+  ]), [])
 })
 
 test('the local store deduplicates retries, skips broken lines and rejects malformed batches', async t => {
@@ -195,7 +241,9 @@ test('the browser overview isolates sources and builds and keeps repeated fire o
   t.after(() => rm(dir, { recursive: true, force: true }))
   const batch = { schema: 1, id: crypto.randomUUID(), run: crypto.randomUUID(), mode: 'campaign',
     seed: 15, build: 'next', events: [event('start'), event('frame'), event('fire', { kind: 'reed' }),
-      event('fire', { kind: 'reed' }), event('end', { result: 'victory' })] }
+      event('fire', { kind: 'reed' }), event('end', {
+        result: 'victory', reef: 'ember', combat: { reef: 'ember', wave: 3, plants: [] },
+      })] }
   await appendBatch(batch, dir)
   await appendBatch({ ...batch, id: crypto.randomUUID(), mode: 'check' }, dir)
   await appendBatch({ ...batch, id: crypto.randomUUID(), build: 'previous' }, dir)
@@ -203,5 +251,8 @@ test('the browser overview isolates sources and builds and keeps repeated fire o
   const overview: Evidence[] = await readEvents(dir, { ...filters, overview: true })
   assert.deepEqual(overview.map(e => e.type), ['start', 'fire', 'end'])
   assert.equal(summarize(overview).wins, 1)
-  assert.equal((await readEvents(dir, { ...filters, run: batch.run })).length, 5)
+  assert.equal(recordedWaves(overview).length, 0)
+  const full = await readEvents(dir, { ...filters, run: batch.run })
+  assert.equal(full.length, 5)
+  assert.equal(recordedWaves(full).length, 1)
 })

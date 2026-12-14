@@ -1,8 +1,5 @@
 /* Scallop engraving and a layered patina carry through the smaller instruments. */
 :root {
-  --shells: url('./menu/engraving.svg');
-  --enamel: var(--shells), radial-gradient(ellipse at top, #115460ba, transparent 80%),
-    linear-gradient(165deg, #0b303ffa, #031423fc);
   --metal: inset 0 1px #ffefbb, inset 0 -2px #af783d, inset 0 0 0 3px #795639,
     inset 0 0 0 5px #08222a, inset 0 0 0 6px #cdb8838c, inset 0 0 28px #00091ebb, 0 12px 40px #0007;
 }
@@ -446,10 +443,6 @@ dl { align-items: start }
 /* Use the same stamp for small hardware and larger menu plates. */
 :root {
   --plate: url('./menu/plate.svg') 35 / var(--bevel, 17px);
-  --slate: url('./menu/slate.svg') 20 / 12px;
-  --notches: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px),
-    calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
-  --glaze: linear-gradient(#9fe5cc30 0, transparent 39%, #0003 54%, #12415170), var(--shells), #052233;
 }
 #expedition-panel .expedition-menu,
 #expedition-panel .expedition-buttons button,

@@ -1,4 +1,5 @@
-import { summarize, type Evidence } from './playtestReport.ts'
+import { recordedWaves, summarize, type Evidence } from './playtestReport.ts'
+import { createCombatReport } from './combatReport.ts'
 import { species, isSpecies } from './species.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
 import { gifts } from './rewards.ts'
@@ -83,7 +84,9 @@ export async function showHistory() {
     <p id="summary">Reading local records…</p>
     <section id="replay" hidden>
       <div><select aria-label="Run"></select><canvas width="1050" height="560" aria-label="Recorded turret and swimmer positions"></canvas>
-        <div class="transport"><button>Play</button><input type="range" min="0" value="0" aria-label="Position in replay"></div>
+        <div class="transport"><button>Play</button><input type="range" min="0" value="0" aria-label="Position in replay">
+          <button hidden aria-haspopup="dialog">Turret report</button>
+        </div>
         <output></output><p id="legend"></p></div>
       <div><h2>Decisions & events</h2><div id="timeline"></div></div>
     </section>
@@ -91,7 +94,8 @@ export async function showHistory() {
     <p>Stored on this computer. Press F on the reef to mark a frustrating moment. Replays sample the board twice per simulation second. Time between waves is condensed.</p>
     </main>`
   const [source, build, run] = document.querySelectorAll('select')
-  const [download, play] = document.querySelectorAll('button')
+  const [download, play, review] = document.querySelectorAll<HTMLButtonElement>('main button')
+  const report = createCombatReport({}, true)
   const results = document.querySelector('#results')!
   const summary = document.querySelector('#summary')!
   const replay = document.querySelector<HTMLElement>('#replay')!
@@ -128,6 +132,8 @@ export async function showHistory() {
   let request = 0
   async function showRun() {
     stop()
+    review.hidden = true
+    review.onclick = null
     timeline.replaceChildren()
     const current = ++request
     replay.hidden = !run.value
@@ -156,6 +162,15 @@ export async function showHistory() {
     if (replay.hidden) {
       return
     }
+    const waves = recordedWaves(log)
+    if (waves.length) {
+      review.hidden = false
+      review.onclick = () => {
+        stop()
+        void report.review(waves, log[0].seed)
+      }
+    }
+
     slider.max = String(frames.length - 1)
     slider.value = '0'
     function seek(index: number) {

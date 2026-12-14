@@ -1,4 +1,4 @@
-import { combatCsv, effectNames, outcomes, summarizeCombat, type PlantSummary, type SpeciesSummary, type Totals } from './combatStats.ts'
+import { combatCsv, effectNames, outcomes, summarizeCombat, type PlantSummary, type SpeciesSummary, type Totals, type WaveReport } from './combatStats.ts'
 import type { Expedition } from './expedition.ts'
 import { expeditionRoute, type ReefId } from './expeditionTypes.ts'
 import { battleMap, chartImage } from './layout.ts'
@@ -96,7 +96,7 @@ function groupRow(group: SpeciesSummary, total: number, photos: Record<string, s
   }).join('')
   return `<details style="--tint:${colors[kind]}" data-species="${kind}" ${expanded ? 'open' : ''}>
     <summary class="report-row">
-      <span class="family"><i aria-hidden="true"></i><img alt="" src="${photos[kind]}">
+      <span class="family"><i aria-hidden="true"></i>${photos[kind] ? `<img alt="" src="${photos[kind]}">` : ''}
         <span><b>${name}</b><small>${plants.length} ${plants.length === 1 ? 'turret' : 'turrets'}</small></span>
       </span>
       ${metrics(kind, group, total)}
@@ -146,20 +146,21 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
     }
   })
 
-  // Keep the underlying choice (or the running battle) intact while inspecting.
-  function show(expedition: Expedition, selected: number, canLocate: boolean) {
-    const { game } = expedition
-    const waves = game.report?.waves ?? []
-    const current = expedition.route[expedition.index]
+  // Archived waves use the same counters and filters without a running game.
+  function display(waves: WaveReport[], seed: number, current: ReefId, battle?: {
+    selected: number
+    focused?: Species
+    live: ReadonlySet<number>
+    finished: boolean
+  }) {
     const visited = expeditionRoute.filter(id => id === current || waves.some(w => w.reef === id))
-    const live = new Set(canLocate ? game.turrets.map(t => t.id) : [])
-    const focused = game.turrets.find(t => t.id === selected)
+    const { selected = -1, live = new Set<number>(), focused, finished = true } = battle ?? {}
     const currentStarted = waves.some(w => w.reef === current)
-    let reef: ReefId | undefined = (expedition.result || !currentStarted) && visited.length > 1 ? undefined : current
+    let reef: ReefId | undefined = (finished || !currentStarted) && visited.length > 1 ? undefined : current
     let wave: number | undefined
     const expanded = new Set<Species>()
     if (focused) {
-      expanded.add(focused.kind)
+      expanded.add(focused)
     }
     function draw() {
       const { totals, species: groups, partial } = summarizeCombat(waves, reef, wave)
@@ -167,7 +168,7 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
       const reefs = visited.map(id =>
         `<button data-reef="${id}" aria-pressed="${reef === id}">${battleMap(id).name}</button>`).join('')
       const scopes = visited.length === 1
-        ? `<b>${game.map.name}</b>`
+        ? `<b>${battleMap(current, waves[0]?.previous).name}</b>`
         : `<div role="group" aria-label="Reef"><button data-reef="all" aria-pressed="${!reef}">Expedition</button>${reefs}</div>`
       const picker = rounds.length > 1
         ? `<div role="group" aria-label="Wave">
@@ -177,7 +178,8 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
       const rows = groups.map(group =>
         groupRow(group, totals.damage, photos, current, selected, live, expanded.has(group.kind))).join('')
       const note = groups.some(group => group.kind === 'sponge') ? ' Sunwell earns the extra damage from its marks.' : ''
-      const help = partial ? 'Partial report · Some counters started on resume.' : 'Damage excludes overkill.' + note
+      const context = battle ? '' : 'Recorded waves only. '
+      const help = partial ? 'Partial report · Some counters started on resume.' : context + 'Damage excludes overkill.' + note
       dialog.innerHTML = `<div class="report-header">
           <div class="report-title"><img src="/shell.svg" alt=""><h2 id="report-title">Turret report</h2></div>
           <div class="report-totals" aria-live="polite">
@@ -222,7 +224,7 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
         const csv = new Blob([combatCsv(waves, reef, wave)], { type: 'text/csv;charset=utf-8' })
         const link = document.createElement('a')
         link.href = URL.createObjectURL(csv)
-        link.download = `reefkeeper-${expedition.seed}-${reef ?? 'expedition'}${wave ? '-wave-' + wave : ''}.csv`
+        link.download = `reefkeeper-${seed}-${reef ?? 'expedition'}${wave ? '-wave-' + wave : ''}.csv`
         link.click()
         setTimeout(() => URL.revokeObjectURL(link.href), 1000)
         return
@@ -250,5 +252,22 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
     return new Promise<number | undefined>(resolve => { done = resolve })
   }
 
-  return { dialog, show }
+  function show(expedition: Expedition, selected: number, canLocate: boolean) {
+    const { game, seed } = expedition
+    return display(game.report?.waves ?? [], seed, expedition.route[expedition.index], {
+      selected,
+      focused: game.turrets.find(t => t.id === selected)?.kind,
+      live: new Set(canLocate ? game.turrets.map(t => t.id) : []),
+      finished: !!expedition.result,
+    })
+  }
+
+  function review(waves: WaveReport[], seed: number) {
+    const last = waves.at(-1)
+    if (last) {
+      return display(waves, seed, last.reef)
+    }
+  }
+
+  return { dialog, show, review }
 }

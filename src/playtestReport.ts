@@ -1,3 +1,4 @@
+import { readableReport, type WaveReport } from './combatStats.ts'
 import { mutations } from './mutations.ts'
 import { species, speciesIds, type Species } from './species.ts'
 
@@ -26,6 +27,7 @@ export type Evidence = {
   shop?: boolean
   freshBoard?: boolean
   result?: string
+  combat?: WaveReport
   reason?: string
   enemy?: string
   route?: number
@@ -37,6 +39,18 @@ export type Evidence = {
   slow?: boolean
   swimmers?: [number, string, number, number, number, number][]
   routes?: [number, number][][]
+}
+
+// Work from the selected run. Old journals do not contain the placements
+// needed to attribute each hit. Leave them out instead of guessing.
+export function recordedWaves(events: Evidence[]) {
+  const waves = new Map<string, WaveReport>()
+  for (const { type, combat, reef, wave } of events) {
+    if (type === 'end' && combat && combat.reef === reef && combat.wave === wave && readableReport([combat])) {
+      waves.set(reef + '/' + wave, combat)
+    }
+  }
+  return [...waves.values()]
 }
 
 function groupBy(events: Evidence[], key: (event: Evidence) => string) {

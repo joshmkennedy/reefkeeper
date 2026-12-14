@@ -4,14 +4,14 @@ body.logbook {
   color: #daeeeb; font: 500 15px/1.6 var(--body);
 }
 .logbook main { margin: auto; max-width: 1250px; padding: 3vw 4vw }
-.logbook :is(h1,h2) { font: 700 34px var(--display); color: var(--cream); margin: 28px 0 6px }
-.logbook h2 { font-size: 20px }
-.logbook p { color: #a8c9ce; margin: 0 0 18px }
+.logbook main :is(h1,h2) { font: 700 34px var(--display); color: var(--cream); margin: 28px 0 6px }
+.logbook main h2 { font-size: 20px }
+.logbook main p { color: #a8c9ce; margin: 0 0 18px }
 .logbook .log-head,.logbook .transport { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
 .logbook .log-head span { margin-right: auto }
 .logbook :is(a,output) { color: var(--mint); text-decoration: none }
-.logbook :is(button,select) { font: 650 14px var(--body); background: #082938; border: 1px solid #326069; border-radius: 7px; padding: 9px 13px; color: var(--cream); cursor: pointer; min-height: 38px }
-.logbook button:hover { background: #12535e }
+.logbook main :is(button,select) { font: 650 14px var(--body); background: #082938; border: 1px solid #326069; border-radius: 7px; padding: 9px 13px; color: var(--cream); cursor: pointer; min-height: 38px }
+.logbook main button:hover { background: #12535e }
 .logbook #replay { display: grid; grid-template-columns: 1.65fr 1fr; gap: 24px; padding: 20px; background: #02131caa; border: 1px solid #335861; border-radius: 14px }
 .logbook #replay[hidden] { display: none }
 .logbook #replay h2 { margin: 5px 0 14px }

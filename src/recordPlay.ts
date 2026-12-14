@@ -105,7 +105,13 @@ export function recorder(write: (batch: Batch) => void) {
         swimmers: swimmers() })
     }
     if (settled) {
-      action('end', { result: run.result?.reason ?? (run.evolution ? 'reclaimed' : 'cleared') })
+      // Capture one settled wave, before the next build phase can retire a
+      // placement. The local history stays useful after the save is cleared.
+      const combat = game.report?.waves.at(-1)
+      action('end', {
+        result: run.result?.reason ?? (run.evolution ? 'reclaimed' : 'cleared'),
+        ...(combat && combat.reef === game.map.id && combat.wave === wave && { combat: structuredClone(combat) }),
+      })
       wave = game.wave
       if (game.phase === 'build') elapsed = 0
     }

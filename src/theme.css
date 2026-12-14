@@ -11,6 +11,13 @@
   --accent: #ffc97b;
   --line: #9ddcd750;
   --dark: #031722f5;
+  --shells: url('./menu/engraving.svg');
+  --enamel: var(--shells), radial-gradient(ellipse at top, #115460ba, transparent 80%),
+    linear-gradient(165deg, #0b303ffa, #031423fc);
+  --slate: url('./menu/slate.svg') 20 / 12px;
+  --notches: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px),
+    calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
+  --glaze: linear-gradient(#9fe5cc30 0, transparent 39%, #0003 54%, #12415170), var(--shells), #052233;
   --rim: linear-gradient(122deg, #a26738, #ffe5a7 20%, #91603c 40%, #d3ad71 74%, #805133);
   --gradient: linear-gradient(120deg, #c37a38, #ffe69c 30%, #edac56 75%, #ffd492);
   font-family: var(--body);

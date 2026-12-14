@@ -13,6 +13,10 @@ Use this throughout development to investigate a claim about the game. The local
 
 ## Review a recording
 
+Select a game and choose **Turret report** beside the replay slider. It pauses playback and shows recorded results through the end of each completed wave, including the wave that cost the seed. The replay slider does not change those totals. Expand a species to compare placements. **Save CSV** exports one row per turret per wave for the selected scope.
+
+The local journal stores that wave's counters once at its end. A build filter limits the report to waves that ended on that build. Older recordings and interrupted waves may have no such record. Use **T** during a live wave to inspect it before it ends.
+
 The timeline records decisions, flags, rejected placements, destroyed turrets, leaks, first mutation activations in each wave and results. Click an event to jump to the board at or just before it. Mint markers are turrets, orange markers are swimmers and the star is the seed. Playback uses sampled positions about twice per simulation second and condenses planning time. It omits the camera, audio, animation and exact input timing. Export JSON downloads all events for the selected source and build, including repeated activations.
 
 The expedition ID survives a reload and a change of reef. The seed can repeat across expeditions. A wave is counted once per expedition, reef and wave number with a recorded start. A started wave without a recorded end stays unfinished, including restarts and interrupted sessions. A loss from running out of affordable defenses is attributed to the preceding battle. If a run spans builds, a build filter shows only the events that happened on that build. Inspect the entire run before drawing conclusions from a partial record. Existing saves can be continued, but missing earlier waves cannot be reconstructed.

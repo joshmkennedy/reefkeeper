@@ -32,6 +32,7 @@ export async function readEvents(folder = directory, { mode, build, run, overvie
             }
             delete event.swimmers
             delete event.routes
+            delete event.combat
           }
           events.push({ ...event, build: batch.build, mode: batch.mode, run: batch.run, seed: batch.seed })
         }

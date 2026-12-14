@@ -17,6 +17,8 @@ Open the local URL printed by Vite. Choose **New expedition** and then **Defend 
 
 Local development and preview builds record your games on this computer. Press **F** on the reef to flag a moment. Open **Settings → Open local play history** to review placements, decisions, leaks, wave results and mutation activations. See [playtest history](docs/playtesting.md) for reports and storage. For a fixed practice reef with all nine species and a separate budget, open `/?practice=kelp`.
 
+Select a recorded game and choose **Turret report** beside the replay slider to compare completed waves, including losses. Earlier recordings without turret counters still have their replay.
+
 ### Test balance with agents
 
 Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run arena -- codex --models=gpt-6.1-terra --efforts=high` for a fresh random expedition without a browser. See [agent playtesting](docs/agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
