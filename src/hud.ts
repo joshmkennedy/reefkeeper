@@ -18,6 +18,7 @@ import {
   type Turret,
 } from './game.ts'
 import { markBonus } from './rooted.ts'
+import { rosterResponse } from './waveGuide.ts'
 import { blessing, medallion } from './blessings.ts'
 import { waveBounty } from './rewards.ts'
 import { inspectorControl, nextControl } from './focus.ts'
@@ -54,7 +55,7 @@ const roles = {
   coral: 'Chain damage', anemone: `${slowPercent} slow`, spore: 'Area damage' }
 const details: Partial<Record<Species, string>> = {
   coral:
-    'Lightning hits up to four different enemies for 100%, 25%, 15% and 10% damage. Every third consecutive hit on the same primary target charges the chain.',
+    'The first bolt hits directly. Lightning jumps to 3 more swimmers for 25%, 15% and 10% damage. Every third consecutive hit on the same primary target charges the chain.',
   anemone: `Slows all enemies in range by ${slowPercent} for 1 second. The pulse deals light damage.`,
   spore: `Spores burst after 0.35 seconds within ${sporeRadius} units of the target’s original position.`,
 }
@@ -64,7 +65,8 @@ function turretDescription(game: Game, kind: Species) {
     return `Bursts at the target’s original position after 0.35s. Full damage within ${sporeCore} units, fading to ${sporeEdge * 100}% at ${sporeRadius}.`
   }
   if (kind === 'sponge') {
-    return game.speciesNotes.sponge + ' Blasts, pulses and damage over time leave the mark intact.'
+    const bonus = markBonus(1, game.combatVersion)
+    return `Marks nearby swimmers for 2.4s. The next direct hit deals 40% more damage plus ${bonus}. Blasts, pulses and damage over time leave the mark intact.`
   }
   if (kind === 'clam' && game.combatVersion >= 2) {
     return 'Amber dots show where the Clam can pin up to 2 swimmers for 1.4s. Cuttings regrow in 4s. Each kill inside the dashed ring saves 2s.'
@@ -113,8 +115,11 @@ function routeForecast(game: Game, photos: Record<string, string>) {
 function waveDetails(game: Game, photos: Record<string, string>, roster: Species[]) {
   const preview = game.preview
   const rows = preview.map(({ kind, count, large }) => {
-    const turret = counters[kind]
-    const recruited = roster.includes(turret)
+    const counter = counters[kind]
+    const response = rosterResponse(kind, roster, game.combatVersion)
+    const turret = response?.kind ?? counter
+    const effect = response?.effect ?? (roster.includes(counter) ? counterEffect(counter) : 'Not recruited')
+    const bonus = response ? `<p>${species[counter].name} · ${counterEffect(counter)} (not recruited)</p>` : ''
     const variants = (['standard', 'large'] as const).map((variant) => {
       const number = variant === 'large' ? large : count - large
       if (!number) {
@@ -131,10 +136,10 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
       <div class="pair">
         <img src="${photos[kind]}" alt=""><b>${count} ${enemyNames[kind]}</b>
         <span class="versus"><i>vs</i></span>
-        <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${recruited ? counterEffect(turret) : 'Not recruited'}</strong></div>
+        <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${effect}</strong></div>
       </div>
       <p>${traits[kind]}</p>
-      <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}
+      <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}${bonus}
       <p>Speed is in units per second. Hit is damage per crossing. Standard swimmers drop ${killPearls.standard} pearl. Large swimmers have pale markings and drop ${killPearls.large} pearls.</p></details>
     </section>`
   }).join('')
@@ -268,13 +273,25 @@ function preparation(tray: HTMLElement, photos: Record<string, string>) {
   }
 }
 
+function damageLabel(game: Game, kind: Species) {
+  if (kind === 'veil') {
+    return 'Per tick'
+  }
+  if (game.combatVersion === 1) {
+    return 'Damage'
+  }
+  if (kind === 'spore') {
+    return 'Center hit'
+  }
+  return kind === 'anemone' ? 'Pulse' : 'Direct hit'
+}
+
 function metrics(game: Game, k: Species, level: number, compare = false) {
   const stats = game.stats(k, level)
   const next = compare && level < 3 ? game.stats(k, level + 1) : undefined
   const values = [
     k === 'sponge' ? ['Mark', '+' + markBonus(level, game.combatVersion), next && '+' + markBonus(level + 1, game.combatVersion)]
-      : [k === 'veil' ? 'Per tick' : k === 'spore' && game.combatVersion >= 2 ? 'Center hit' : 'Damage',
-        +stats.damage.toFixed(1), next && +next.damage.toFixed(1)],
+      : [damageLabel(game, k), +stats.damage.toFixed(1), next && +next.damage.toFixed(1)],
     [k === 'clam' && game.combatVersion >= 2 ? 'Min interval' : 'Interval',
       +stats.cooldown.toFixed(2) + 's', next && +next.cooldown.toFixed(2) + 's'],
     ['Range', +stats.range.toFixed(2), next && +next.range.toFixed(2)],
@@ -840,7 +857,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       return
     }
     const title: Record<string, string> = {
-      scout: 'Wave counters',
+      scout: 'Wave matchups',
       collection: 'Colony effects',
       reward: 'Choose a blessing',
       help: 'How to play',

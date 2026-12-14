@@ -7,6 +7,7 @@ import { battleMap, type Point } from '../../src/layout.ts'
 import { catalystIds, type CatalystId } from '../../src/lineage.ts'
 import { mutationInfo, supportInfo } from '../../src/mutations.ts'
 import { species, rosterLimit, isSpecies, tallyNames, type Species } from '../../src/species.ts'
+import { rosterResponse } from '../../src/waveGuide.ts'
 
 export type Setup = {
   seed: number
@@ -268,6 +269,7 @@ export class Trial {
     const forecast = {
       routes: game.routePreview.map(route => Object.fromEntries(route)),
       school: game.preview.map(pack => ({ ...pack, counter: counters[pack.kind],
+        rosterResponse: rosterResponse(pack.kind, colony.roster, game.combatVersion),
         ...game.enemyStats(pack.kind, 'standard'), largeStats: pack.large ? game.enemyStats(pack.kind, 'large') : undefined })),
     }
     if (phase === 'reward') {

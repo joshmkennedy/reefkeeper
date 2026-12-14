@@ -28,6 +28,7 @@ L2/L3 damage scales to 1.85/3.2 times base. Each upgrade adds 0.65 range. Use tu
 New plants receive IDs in order starting at nextId. E.g. ["plant coral X Z","upgrade ID","go"] with numbers in place of X Z ID.
 Sales refund the full price during preparation. You can sell and reposition. Surviving turrets heal after a wave.
 First targets the swimmer nearest the seed. The counter field gives a species with bonus damage or slow.
+If you lack that species, rosterResponse describes an ordinary ability on your roster. It gives no extra bonus.
 Choose a list of commands for this decision. In build, end with go to resolve the whole wave. A reward, shop or evolution needs a new decision.
 A blessing lasts one reef or pays instantly. Pick one free evolution. Shop purchases are optional. End shopping with enter.
 Replant from scratch on each reef. Pearls, health, mutations and roster carry over. Four species max including coral.

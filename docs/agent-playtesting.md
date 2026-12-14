@@ -43,7 +43,7 @@ With `--rate`, the same thread gets one extra call after victory or defeat. It r
 
 ### Compare combat rules
 
-Use `--combat=1` for the original uniform Spore blast, older recruit rules and first Ember blessing after wave one. Version 2 is the default. On Ember it offers an opening blessing with both forecasts before any planting. A move list must start with `bless power`, `bless reach` or `bless harvest` after entry. The next blessing follows wave two. A recording stores the rules in `setup.combatVersion`. Recordings made before that field existed replay as version 1.
+Use `--combat=1` for the original uniform Spore blast, older recruit rules and first Ember blessing after wave one. Version 2 is the default. It pays 125 pearls on clearing Kelp. On Ember it offers an opening blessing with both forecasts before any planting. A move list must start with `bless power`, `bless reach` or `bless harvest` after entry. Long Fronds grants 3 range on Ember and 1.3 on other reefs. The next blessing follows wave two. A recording stores the rules in `setup.combatVersion`. Recordings made before that field existed replay as version 1.
 
 For a paired browser check, open `/?practice=ember&seed=106&pearls=155&health=10&roster=coral,reed,maw,sponge` on a preview build. Add `&combat=1` to compare the same school under the earlier rules. Practice accepts a comma-separated list of mutation IDs in `mutations`. Keep Arc Coral first and use at most three other species for an expedition-sized roster. Omitting the roster opens the unrestricted practice tray. Reset repeats the school. Practice leaves campaign saves and Lineage alone.
 
@@ -111,6 +111,8 @@ npm run -s arena -- board --moves="plant coral -4 -1; start; wait 3"
 ```
 
 The board shows current commands, prices, forecast, effects and optional safe bank coordinates. Paths are sampled in swim order as `[x,z]`. Use any legal coordinates. Route crossings can destroy a turret. `go` resolves the rest of a wave and stops at the next decision. A model command list stops at the first rejected command or phase change. Successful earlier actions stand. The scripted board command instead accepts a whole sequence across phases.
+
+For each incoming family, `counter` identifies the species with an actual damage or slow bonus. When that species is missing, `rosterResponse` describes one available ability, just as the Wave Matchups panel does. The ordinary ability adds no matchup bonus.
 
 When a reef feels too hard, compare arrivals from real expeditions to the controlled setup. Check wallet, remaining health, effective roster and activation opportunities before changing enemy strength. A plan that clears every school can still be hard to discover. Two players independently finding the same compact layout is a reason to investigate placement incentives.
 

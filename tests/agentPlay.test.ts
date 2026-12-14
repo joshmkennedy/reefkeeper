@@ -71,6 +71,18 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
   }
 })
 
+test('the player sees an available response and the separate innate counter before starting Ember', () => {
+  const trial = new Trial({ ...setup, reef: 'ember', pearls: 155, roster: ['coral', 'reed', 'clam', 'sponge'] })
+  const view = trial.view()
+  assert.ok('school' in view && view.school)
+  const eel = view.school.find(s => s.kind === 'eel')
+  assert.equal(eel?.counter, 'anemone')
+  assert.deepEqual(eel?.rosterResponse, { kind: 'clam', effect: 'Pins up to 2' })
+  const crab = view.school.find(s => s.kind === 'crab')
+  assert.equal(crab?.counter, 'coral')
+  assert.equal(crab?.rosterResponse, undefined)
+})
+
 test('each live attempt uses the game draw once, keeps it private and records it for replay', t => {
   const draws = [0, 0xffffffff]
   const fill = crypto.getRandomValues.bind(crypto)

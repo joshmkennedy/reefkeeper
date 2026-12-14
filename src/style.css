@@ -1050,15 +1050,11 @@ dialog p b { color: var(--gold); margin-right: .25em }
 }
 .intel-title { display: flex; gap: 9px; align-items: center }
 .intel-title img { width: 45px; margin-block: -8px; filter: drop-shadow(0 0 7px var(--glow)) }
-#deck:has(#intel.coral:not([hidden])) .specimen.coral,
-#deck:has(#intel.anemone:not([hidden])) .specimen.anemone,
-#deck:has(#intel.spore:not([hidden])) .specimen.spore {
+#deck:has(#intel:not([hidden])) .specimen:has(.tool[aria-expanded=true]) {
   border-color: var(--edge);
   box-shadow: inset 0 0 16px var(--glow), 0 0 0 1px var(--edge);
 }
 @media (min-width: 975px) and (min-height: 521px) {
-  #intel.coral { left: 24% }
-  #intel.spore { left: 76% }
   #intel::after {
     content: '';
     position: absolute;

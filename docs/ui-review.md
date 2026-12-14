@@ -65,6 +65,7 @@ Add the relevant states to the same set for both judges. A new screen needs a fi
 | Recaps and Lineage | **won** and **lost** open just before the result. Resume to see each recap. The loss fixture deliberately exposes a one-health seed. Compare Lineage during an expedition and from a completed recap. Check the last row after scrolling. |
 | Secondary menus | Title → Settings, How to play and New expedition confirmation. Cancel and verify return focus. Inspect the longest text and the smallest utility controls. |
 | Combat panels | [Kelp practice](http://127.0.0.1:4197/?practice=kelp&check) → crab beside the wave → expand an enemy. Check a species info panel, plant and inspect a turret, then preview an upgrade. Practice has all species and a separate budget. |
+| Four-species deck | [Ember practice](http://127.0.0.1:4197/?practice=ember&seed=106&pearls=155&roster=coral,reed,clam,sponge) → Long Fronds → crab beside the wave. Check the Clam's pin against eels, Coral's damage bonus against crabs and the unowned slow bonus under Enemy stats. Open each card's info and check that the panel points to the selected card. |
 
 Spot-check changed layouts at 1280 × 720, 1366 × 768, 1024 × 768 and 1440 × 900. Watch for cropped footers, overlapping prices, clipped focus rings, long labels and accidental horizontal scroll. Keep mobile as a separate review when requested.
 

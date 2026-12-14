@@ -1,8 +1,13 @@
 /* Keep short rosters centered above the reserve. */
 #hud #deck:has(#preparation:not([hidden])) #choices { justify-content: center }
 #hud #deck:has(#inspect:not([hidden]), #intel:not([hidden])) #preparation { display: none }
-@media (min-width: 975px) {
-  #hud #deck:has(.specimen[hidden]) #intel { left: 50% }
+@media (min-width: 975px) and (min-height: 521px) {
+  #hud .specimen:has(.tool[aria-expanded=true]) { anchor-name: --active-specimen }
+  #hud #deck #intel {
+    left: 50%;
+    position-anchor: --active-specimen;
+    left: anchor(center, 50%);
+  }
 }
 #preparation {
   display: flex;

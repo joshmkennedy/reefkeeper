@@ -2,6 +2,22 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Game, speedBoosted, type Enemy, type EnemyKind, type Species } from '../src/game.ts'
 import { route } from '../src/layout.ts'
+import { rosterResponse } from '../src/waveGuide.ts'
+
+test('the wave guide keeps real bonuses distinct from ordinary abilities on the roster', () => {
+  assert.equal(rosterResponse('eel', ['coral', 'clam', 'anemone'], 2), undefined)
+  assert.equal(rosterResponse('manta', ['coral', 'reed', 'spore'], 2), undefined)
+  assert.equal(rosterResponse('puffer', ['coral', 'orchid'], 2), undefined)
+  assert.equal(rosterResponse('eel', ['coral', 'clam'], 1), undefined)
+
+  assert.deepEqual(rosterResponse('eel', ['coral', 'reed', 'clam'], 2), { kind: 'clam', effect: 'Pins up to 2' })
+  assert.deepEqual(rosterResponse('manta', ['coral', 'reed', 'clam'], 2), { kind: 'reed', effect: 'Pierces up to 5' })
+  assert.equal(rosterResponse('dart', ['coral', 'maw', 'orchid'], 2)?.kind, 'maw')
+  assert.equal(rosterResponse('dart', ['coral', 'orchid', 'maw'], 2)?.kind, 'orchid')
+  assert.equal(rosterResponse('jelly', ['coral', 'veil'], 2)?.kind, 'veil')
+  assert.equal(rosterResponse('manta', ['coral', 'sponge'], 2)?.kind, 'sponge')
+  assert.equal(rosterResponse('dart', ['coral'], 2)?.kind, 'coral')
+})
 
 // Hold a mixed group together at the gate so each attack hits the same targets.
 function group(turret: Species, ...kinds: EnemyKind[]) {
