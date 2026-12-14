@@ -1,7 +1,7 @@
 import './expeditionPanels.css'
 import { species, type Game } from './game.ts'
 import { availableEssence, earnedEssence, entryIds, milestoneCount, milestones, type Lineage } from './lineage.ts'
-import { speciesNotes } from './species.ts'
+import { rosterLimit, speciesNotes } from './species.ts'
 import { mutationInfo } from './mutations.ts'
 import { reefBounty, type Expedition } from './expedition.ts'
 import type { Evolution, Offer, ExpeditionResult, Visit } from './expeditionTypes.ts'
@@ -10,6 +10,14 @@ import { enemyNames, icon, menuIcon, offerArt } from './ui.ts'
 type Photos = Record<string, string>
 
 const pearl = '<i class="pearl" aria-hidden="true"></i>'
+
+function rosterStatus(expedition: Expedition) {
+  const count = expedition.colony.roster.length
+  if (count > rosterLimit) {
+    return `Roster full · ${count} species`
+  }
+  return `Roster${count === rosterLimit ? ' full' : ''} ${count}/${rosterLimit}`
+}
 
 function balance(expedition: Expedition) {
   const { pearls, health, maxHealth } = expedition.colony
@@ -77,7 +85,7 @@ function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Ph
   const heal = evolution.healed ? ` · +${evolution.healed} seed health` : ''
   const survivors = expedition.game.turrets.length + expedition.colony.reserve.length
   const carry = survivors === 1 ? '1 turret redeploys free' : `${survivors} turrets redeploy free`
-  return `<div class="expedition-tag">${expedition.game.map.name} reclaimed</div>
+  return `<div class="expedition-tag">${expedition.game.map.name} reclaimed · ${rosterStatus(expedition)}</div>
     <h2 id="expedition-title">Choose a free evolution</h2>
     <div class="expedition-ledger">
       <strong>Reef bounty +${evolution.bounty} pearls${heal}</strong>
@@ -114,7 +122,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
     alerts.add(refresh)
   }
 
-  return `<div class="expedition-tag">${expedition.game.map.name} · Reef ${expedition.index + 1} of ${expedition.route.length}</div>
+  return `<div class="expedition-tag">${expedition.game.map.name} · Reef ${expedition.index + 1} of ${expedition.route.length} · ${rosterStatus(expedition)}</div>
     <h2 id="expedition-title">Reef shop</h2>
     <div class="expedition-ledger">
       <strong>Open until you start the wave</strong>

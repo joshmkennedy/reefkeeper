@@ -4,7 +4,7 @@ import { battleMap, type Point } from './layout.ts'
 import { catalystEffects, type CatalystId } from './lineage.ts'
 import {
   canBuy, fallbackPearls, evolutionOffers, isEligibleEvolution, openShop,
-  refreshCost, refreshShop, shopWave, validOffer, type Context,
+  reconcileRosterOffers, refreshCost, refreshShop, shopWave, validOffer, type Context,
 } from './offers.ts'
 import { expeditionRoute, type Colony, type Evolution, type TurretRecord, type ReefId, type ExpeditionResult, type ExpeditionSnapshot, type Visit } from './expeditionTypes.ts'
 
@@ -71,6 +71,11 @@ export class Expedition {
     this.evolution = state?.growth ?? null
     this.shop = state?.shop ?? null
     this.game = board(this.route[this.index], this.colony, this.seed, onRock, state)
+
+    const selection = this.evolution ?? this.shop
+    if (selection) {
+      selection.offers = reconcileRosterOffers(this.context(), selection)
+    }
   }
 
   snapshot(): ExpeditionSnapshot | null {

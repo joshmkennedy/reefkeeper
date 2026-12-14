@@ -1,7 +1,7 @@
-import { species, speciesIds, speciesNotes, type Species } from './species.ts'
+import { rosterLimit, species, speciesIds, speciesNotes, type Species } from './species.ts'
 import { mutationInfo, mutations, supportInfo, supports } from './mutations.ts'
 import { seeded32 } from './random.ts'
-import { expeditionRoute, type Offer, type Visit } from './expeditionTypes.ts'
+import { expeditionRoute, type Evolution, type Offer, type Visit } from './expeditionTypes.ts'
 
 export type { Offer, Visit }
 
@@ -90,6 +90,13 @@ function randomFor({ seed, index, wave }: Context, purpose: 'evolution' | 'shop'
 const mutationIds = Object.keys(mutations).sort()
 const supportIds = Object.keys(supports).sort()
 
+function availableRecruits(ctx: Context) {
+  if (ctx.roster.length >= rosterLimit) {
+    return []
+  }
+  return recruits.filter(kind => !ctx.roster.includes(kind))
+}
+
 function availableMutations(ctx: Context) {
   return mutationIds.filter((id) =>
     !ctx.mutations.includes(id) &&
@@ -105,7 +112,7 @@ function draw(pool: string[], random: () => number) {
 
 export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
   const random = randomFor(ctx, 'evolution', 0)
-  const recruitsLeft = recruits.filter(kind => !ctx.roster.includes(kind))
+  const recruitsLeft = availableRecruits(ctx)
   const effects = availableMutations(ctx)
   const ids: string[] = []
   const recruitCount = ctx.index === 0 ? 2 : 1
@@ -126,12 +133,12 @@ export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
 export function isEligibleEvolution(ctx: Context, id: string) {
   const recruit = recruits.find(kind => kind === id)
   if (recruit) {
-    return !ctx.roster.includes(recruit)
+    return availableRecruits(ctx).includes(recruit)
   }
 
   const effects = availableMutations(ctx)
   if (id === fallback.id) {
-    return !effects.length && recruits.every(kind => ctx.roster.includes(kind))
+    return !effects.length && !availableRecruits(ctx).length
   }
   return effects.includes(id)
 }
@@ -146,7 +153,10 @@ export function visitId({ seed, index, wave }: Pick<Context, 'seed' | 'index' | 
 }
 
 function shopRecruits(ctx: Context, sold: string[]) {
-  return recruits.filter(kind => ctx.index > 0 && !ctx.roster.includes(kind) && !sold.includes(kind))
+  if (ctx.index === 0) {
+    return []
+  }
+  return availableRecruits(ctx).filter(kind => !sold.includes(kind))
 }
 
 function shopAbilities(ctx: Context, sold: string[]) {
@@ -176,6 +186,31 @@ export function canBuy(ctx: Context, visit: Visit, id: string) {
   return visit.id === visitId(ctx) &&
     visit.offers.some((card) => card.id === id && validOffer(card, 'shop')) &&
     (shopRecruits(ctx, visit.sold).some(kind => kind === id) || shopAbilities(ctx, visit.sold).includes(id))
+}
+
+// Older saves can already be at or above the limit. Keep the team, any
+// existing choices and all purchase receipts. Replace only open recruit slots.
+export function reconcileRosterOffers(ctx: Context, selection: Evolution | Visit) {
+  const cards = selection.offers
+  const visit = 'sold' in selection ? selection : null
+  const needsReplacement = (card: Offer) => card.type === 'recruit' && !visit?.sold.includes(card.id)
+  if (ctx.roster.length < rosterLimit || !cards.some(needsReplacement)) {
+    return cards
+  }
+
+  const stage = visit ? 'shop' : 'evolution'
+  const random = randomFor(ctx, stage, visit?.roll ?? 0)
+  const pool = visit ? shopAbilities(ctx, visit.sold) : availableMutations(ctx)
+  const unused = pool.filter(id => !cards.some(card => card.id === id))
+  const next: Offer[] = []
+  for (const card of cards) {
+    if (!needsReplacement(card)) {
+      next.push(card)
+    } else if (unused.length) {
+      next.push(offer(draw(unused, random), stage)!)
+    }
+  }
+  return next.length ? next : [{ ...fallback }]
 }
 
 function stock(ctx: Context, roll: number, sold: string[], previous: Offer[]) {

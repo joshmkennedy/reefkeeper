@@ -143,6 +143,33 @@ test('sold slots and repair persist across refresh, and Temple reserves future C
   assert.ok(ids(evolutionOffers({ ...kelp, wave: 3, coralPair: false })).includes('forkedDischarge'))
 })
 
+test('four species close recruitment in free drafts, shops and refreshes, including stale offers', () => {
+  const ctx: Context = { ...temple, index: 1, wave: 1, roster: ['coral', 'anemone', 'spore'] }
+  const visit = openShop(ctx)
+  const recruit = visit.offers.find(card => card.type === 'recruit')!
+  assert.ok(canBuy(ctx, visit, recruit.id))
+  assert.ok(isEligibleEvolution(ctx, recruit.id))
+
+  const fourth = recruit.id === 'sponge' ? 'maw' : 'sponge'
+  const full: Context = { ...ctx, roster: [...ctx.roster, fourth] }
+  assert.equal(canBuy(full, visit, recruit.id), false)
+  assert.equal(isEligibleEvolution(full, recruit.id), false)
+  const draft = evolutionOffers({ ...full, wave: 3 }, 4)
+  assert.equal(draft.length, 4)
+  assert.ok(draft.every(card => card.type === 'mutation' && isEligibleEvolution(full, card.id)))
+
+  const shop = openShop(full)
+  const refreshed = refreshShop(full, shop)!
+  for (const hand of [shop, refreshed]) {
+    assert.equal(hand.offers.length, 3)
+    assert.ok(hand.offers.every(card => card.type !== 'recruit' && canBuy(full, hand, card.id)))
+  }
+
+  const exhausted = { ...full, mutations: Object.keys(mutations) }
+  assert.deepEqual(ids(evolutionOffers(exhausted)), ['pearls'])
+  assert.ok(isEligibleEvolution(exhausted, 'pearls'))
+})
+
 test('the full roster unlocks Pressure Bloom and a refresh can replace just the last unsold card', () => {
   const ember: Context = {
     seed: 73, index: 2, wave: 1,

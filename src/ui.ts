@@ -1,5 +1,6 @@
 import { expeditionEncounters } from './encounters.ts'
 import { expeditionRoute } from './expeditionTypes.ts'
+import { rosterLimit } from './species.ts'
 import { relicArt } from './relics.ts'
 import type { Reef } from './layout.ts'
 
@@ -92,7 +93,7 @@ export function howToPlay(photos: Record<string, string>, map?: Reef) {
     {
       picture: routeArt(`<image href="${photos.jelly}" x="3" y="20" width="50" height="50"/><image href="${photos.spore}" x="67" width="52" height="52"/><path d="M77 25Q53-5 35 32" fill="none" stroke="#c5f279" stroke-width="3" stroke-dasharray="3 4"/>`),
       title: 'Choose an evolution',
-      text: 'Between reefs, choose one free evolution. Recruit a new species or mutate one on your roster. Mutations affect all its turrets for the rest of the expedition.',
+      text: `Between reefs, recruit a species or choose a lasting mutation for free. Your roster holds ${rosterLimit} species including Arc Coral. Recruitment stops when it fills.`,
     },
     {
       picture: `<svg viewBox="0 0 120 76" aria-hidden="true">

@@ -32,7 +32,8 @@ After arrival, show portraits and counts at each visible gate before every wave.
 
 ## What the player keeps between reefs
 
-- **Roster.** Recruitment makes a species available for the rest of the expedition. Planting each new turret costs pearls. Losing every turret of a species leaves that species on the roster.
+- **Roster.** An expedition can have four species, including the starting Arc Coral. Each recruitment uses one of the three remaining slots, whether free or purchased. Planting each new turret costs pearls. Selling or losing every turret of a species leaves that species on the roster.
+- **Full roster.** Free evolutions offer eligible mutations until those run out, then the existing 20-pearl cache. Shops and refreshes offer mutations and temporary support. Older saves retain all recruited species and purchases. Unclaimed recruit offers on full rosters are replaced without a refresh fee. Practice keeps all nine species.
 - **Upgrades.** Spending pearls to upgrade a turret raises only that turret’s level and advances its growth stage.
 - **Mutations.** A mutation applies to every current and future turret of the affected species for the rest of the expedition. Individual upgrade levels stay intact.
 - **Pearls.** Unspent pearls carry forward. Planting, upgrading, restoring and shopping all draw on this balance. Saving for the next shop can mean defending the current reef with fewer turrets.

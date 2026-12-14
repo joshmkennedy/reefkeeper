@@ -49,6 +49,56 @@ test('a paid recruit joins the roster immediately and costs extra to plant', () 
   assert.equal(resumed.buy(paid.id), false)
 })
 
+test('free and paid recruits share three slots and purchased cards survive a full-roster refresh', () => {
+  const run = reclaimTemple()
+  assert.ok(run.choose('spore'))
+  assert.ok(run.buy('veil'))
+  assert.ok(run.refresh())
+  assert.ok(run.buy('clam'))
+  assert.deepEqual(run.colony.roster, ['coral', 'spore', 'veil', 'clam'])
+
+  const resumed = new Expedition({ saved: run.snapshot() })
+  assert.ok(resumed.refresh())
+  const visit = resumed.shop!
+  assert.deepEqual(visit.sold, ['veil', 'clam'])
+  assert.ok(visit.offers.every(card => card.type !== 'recruit' || visit.sold.includes(card.id)))
+  assert.ok(resumed.game.plant({ x: -8, z: -5 }, 'clam'))
+  assert.ok(resumed.sell(resumed.game.turrets[0].id))
+  assert.deepEqual(resumed.colony.roster, run.colony.roster)
+})
+
+test('old full shops keep paid slots and replace only the pending recruit without a refresh', () => {
+  const run = reclaimTemple()
+  assert.ok(run.choose('spore'))
+  assert.ok(run.buy('veil'))
+  assert.ok(run.refresh())
+  const saved = run.snapshot()!
+  saved.colony.roster.push('maw')
+  const resumed = new Expedition({ saved })
+  assert.deepEqual(resumed.colony, saved.colony)
+  const visit = resumed.shop!
+  assert.deepEqual(visit, new Expedition({ saved }).shop)
+  assert.equal(visit.roll, saved.shop!.roll)
+  assert.deepEqual(visit.sold, ['veil'])
+  assert.deepEqual(visit.offers.slice(0, 2), saved.shop!.offers.slice(0, 2))
+  assert.equal(saved.shop!.offers[2].id, 'clam')
+  assert.notEqual(visit.offers[2].type, 'recruit')
+  assert.ok(resumed.buy(visit.offers[2].id))
+})
+
+test('an older oversized roster keeps its species and can complete its free evolution', () => {
+  const saved = reclaimTemple().snapshot()!
+  saved.colony.roster.push('maw', 'sponge', 'veil', 'reed')
+  const resumed = new Expedition({ saved })
+  const offers = resumed.evolution!.offers
+  assert.ok(offers.every(card => card.type === 'mutation'))
+  assert.equal(new Set(offers.map(card => card.id)).size, 3)
+  assert.equal(resumed.choose('spore'), false)
+  assert.ok(resumed.choose('longArc'))
+  assert.deepEqual(resumed.colony.roster, saved.colony.roster)
+  assert.ok(resumed.shop!.offers.every(card => card.type !== 'recruit'))
+})
+
 test('a recruit can lower the pearl reserve for planting the first turret, but cannot strand the player', () => {
   const run = reclaimTemple()
   run.colony.pearls = 15 + species.anemone.cost

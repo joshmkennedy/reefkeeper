@@ -24,6 +24,8 @@ export const speciesNotes: Record<Species, string> = {
 
 export type Species = keyof typeof species
 export const speciesIds = Object.keys(species) as Species[]
+// Distinct species per expedition, including the starting Arc Coral.
+export const rosterLimit = 4
 
 export function isSpecies(id: string): id is Species {
   return Object.hasOwn(species, id)
