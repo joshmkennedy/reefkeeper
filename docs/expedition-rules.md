@@ -1,0 +1,99 @@
+# Expedition rules
+
+Use the [glossary](../CONTEXT.md) for terminology and [Play locally](../README.md#play-locally) for controls. The rules below distinguish the agreed design from the current browser build and proposed tuning.
+
+## Agreed expedition flow
+
+1. Start at the first reef with one basic species on the roster. Pausing, leaving and resuming continue the same expedition.
+2. Protect the local seed. Each reef has its own seed, and they share one life force. The seeds recover some health between reefs. Any remaining damage carries forward. Zero seed health ends the expedition in defeat.
+3. Reclaim the reef when its seed has survived every wave. Earn a reef bounty in addition to pearls from defeated enemies. Reclaiming the final reef wins the expedition.
+4. Otherwise, unlock the next reef for this expedition and choose one free evolution from a random selection. Recruit a species or mutate one already on the roster. Keep the next reef’s forecast hidden during this choice.
+5. Visit the shop if the map shows a stop, then defend the next reef.
+
+Victory, defeat or abandonment ends the expedition. The next expedition starts at the first reef with a fresh roster and budget. Pearls, turrets, upgrades, mutations and temporary support belong to the expedition. Permanent progress is described under [Lineage](#lineage-and-essence).
+
+## Expedition length and first victory
+
+**Agreed targets.** A successful expedition should take **20–35 minutes** from the first reef through the last. Aim for the average new player to earn their first victory on their **third to fifth expedition**, including the winning expedition in that count. Both targets need playtesting.
+
+**Difficulty direction to test.** Winning on the first attempt should be exceptional. The final reef should challenge players to use what they learned on previous expeditions and reward the [Catalysts](#catalysts) they bought with Essence. Try balancing for a first victory with one or two Catalysts while leaving an exceptional defense capable of winning without them. No purchase requirement has been decided.
+
+With the current 12 entries, discovering and integrating every entry can earn at most **36 Essence before the first victory**. The other 36 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
+
+## Agreed reef planning
+
+Each reef keeps its ecological theme across expeditions. The [enemy and wave design](enemies-and-waves.md) describes how the population varies and how the final wave brings the reef’s threats together.
+
+After arrival, show portraits and counts at each visible gate before every wave. Let the player start each wave. Within a reef, selling and replanting should cost a few pearls even in preparation. The amount is open. Deploy surviving turrets freely on a new reef. See [reef geography](geography.md) for the reasoning and first playtest.
+
+## What the player keeps between reefs
+
+- **Roster.** Recruitment makes a species available for the rest of the expedition. Planting each new turret costs pearls. Losing every turret of a species leaves that species on the roster.
+- **Upgrades.** Spending pearls to upgrade a turret raises only that turret’s level and advances its growth stage.
+- **Mutations.** A mutation applies to every current and future turret of the affected species for the rest of the expedition. Individual upgrade levels stay intact.
+- **Pearls.** Unspent pearls carry forward. Planting, upgrading, restoring and shopping all draw on this balance. Saving for the next shop can mean defending the current reef with fewer turrets.
+
+## Agreed shop design
+
+Mark shops on the expedition map between selected reefs. Keep the shop closed throughout a reef, including breaks between waves. On the five-reef route, place stops after reefs 1, 3 and 4.
+
+Show three initial offers for free. Players can spend pearls to refresh the selection, buy additional evolutions including recruitments and mutations, purchase temporary support or repair seed health. The free evolution is independent of the shop.
+
+## Current browser build
+
+The playable route has three reefs. The table shows starting values before Catalysts and where the current build differs from the design.
+
+| Feature | Playable behavior |
+| --- | --- |
+| Route | Sunken Temple has two waves, Kelp Chasm has three and Ember Atoll has three. |
+| Waves | Temple starts with 10 and 17 swimmers. Kelp has 17, 17 and 27. Ember has 21, 31 and 37. Kelp and Ember each draw one of two authored schools per wave from the expedition seed. The evolution panel hides the next forecast. Ember shows portraits and counts for both rims during planning. |
+| Sale | Preparation refunds the full resale basis. During combat the refund is 70% rounded to the nearest pearl. |
+| Opening | Arc Coral, 60 pearls and 10 shared seed health. |
+| Income | Each enemy defeated pays 1 pearl. Surviving an intermediate wave pays 20. Reclaiming a reef pays 60, including on the final reef. |
+| Recovery | Recover up to 2 shared health between reefs, capped at 10. |
+| Evolution | Choose after Temple and Kelp. The roster and owned mutations influence the offers. Three species, nine mutations and four temporary supports are playable. |
+| Shop timing | The shop opens before Temple’s second wave and before the opening waves of Kelp and Ember. The Temple stop is still between waves. |
+| Shop inventory | Paid offers include mutations and temporary support. Recruitment is currently available only through free evolutions. |
+| Shop services | Refresh costs 5 pearls, then 10, increasing by 5 each time during a visit. Sold slots stay sold. One repair per visit restores up to 2 health at 10 pearls per point. |
+
+Surviving turrets move into reserve between reefs with their levels and targeting intact. Deploy them for free. A destroyed turret can be restored only during the next preparation, including across a reef transition. Pay half its normal cost including upgrades, rounded up. It returns to reserve with the restoration price as its new resale basis.
+
+Poor placement can cost the entire defense. After rewards, an expedition ends in defeat if the player has no turrets left to field and cannot afford to plant or restore one. There is no emergency pearl grant.
+
+See the [expedition controller](../src/expedition.ts), [offers](../src/offers.ts) and [controller tests](../tests/expedition.test.ts) for implementation details.
+
+## Lineage and Essence
+
+Each turret species and mutation has a permanent Lineage Entry. Enemies are excluded. Reaching a milestone advances the Lineage and awards Essence once for that entry.
+
+| Milestone | First qualifying event | Essence |
+| --- | --- | ---: |
+| Discovered | See the species or mutation, including in a free selection, in the shop or after a refresh. Passing it up still counts. | 1 |
+| Integrated | Recruit the species or acquire the mutation through a free evolution or purchase. The effect need never trigger. | 2 |
+| Flourished | Win an expedition with the species on the roster or the mutation acquired. | 3 |
+
+Arc Coral earns Discovered and Integrated when the first expedition starts. Opening the main menu alone earns nothing. Shop stock counts only once the player opens the shop. Temporary support and pearl offers have no Lineage entries.
+
+For example, seeing Stowaway in the shop and passing it up earns 1 Essence. Seeing it again earns nothing. Buying it later earns 2 more. Winning with it earns the final 3, even if it never triggered.
+
+All three milestones complete an entry. Completing every entry completes the Lineage. With three species and nine mutations, the initial collection has 12 entries and 36 milestones. Each entry awards 6 Essence, for a finite total of **72 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
+
+Older saves carry forward the current expedition, recorded discoveries, owned species and mutations, and the most recent saved result. The game can only credit milestones supported by those records. Previously passed offers that were never stored cannot be recovered.
+
+## Catalysts
+
+Spend Essence between expeditions to unlock Catalysts. The player can view Lineage while an expedition is active. All purchased effects apply together to every future expedition. The following prices and effects are implemented for playtesting.
+
+| Catalyst | Essence | Effect |
+| --- | ---: | --- |
+| Tidal Shift | 10 | The first successful shop refresh each expedition is free. The next refresh in that shop costs 5 pearls. |
+| Nutrient Upwelling | 12 | Start with 70 pearls. |
+| Resilience | 14 | Start with 11 seed health and raise maximum health to 11. |
+| Regenerative Bloom | 16 | Recover up to 3 health between reefs. Shop repairs still restore at most 2. |
+| Adaptive Radiation | 20 | See up to four distinct free evolution options when eligible. Choose one. |
+
+Unlocking all five costs 72 Essence and requires a complete initial Lineage. Acquiring every current Catalyst completes the game. Players can continue exploring builds voluntarily. Selectable Catalysts remain a possible later experiment.
+
+## Achievements
+
+**Planned.** Achievements celebrate feats independently of Lineage. Seeing every enemy type or reclaiming a reef with a single turret could earn an achievement. Achievements grant no pearls, Essence, Lineage progress or gameplay advantages.

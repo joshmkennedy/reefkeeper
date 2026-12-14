@@ -1,6 +1,10 @@
 # Reefkeeper game design
 
+> These notes describe the original five-reef campaign and its simulation fixtures. See [How an expedition works](../README.md#how-an-expedition-works) for the playable three-reef route, the current combat economy and the draft and shop rules.
+
 The [brief](../README.md) calls for beautiful underwater tower defense in a browser. Players can plant defenses freely across a large 3D arena, including on the route itself. The enemy mix, prices, rewards, and difficulty below are choices for the first playable. See the [simulation](../src/game.ts) and [map](../src/layout.ts) for the rules.
+
+See [reef geography](geography.md) for current layout decisions and the next comparison on Ember.
 
 ## Five reefs to playtest
 

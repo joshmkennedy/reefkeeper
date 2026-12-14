@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reefkeeper · Six directions</title>
+  <style>
+    @font-face {
+      font-family: Cinzel;
+      src: url('../../node_modules/@fontsource-variable/cinzel/files/cinzel-latin-wght-normal.woff2');
+    }
+    @font-face {
+      font-family: Manrope;
+      src: url('../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2');
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background:
+        linear-gradient(120deg, #00111fe8, #001324c9),
+        url('../../src/menu/current.webp') center/cover fixed,
+        #021324;
+      color: #eaf4f5;
+      font:
+        540 16px/1.55 Manrope,
+        sans-serif;
+    }
+    main {
+      max-width: 1260px;
+      margin: auto;
+      padding: 28px 4%;
+    }
+    header,
+    footer,
+    nav,
+    .meta,
+    .choices {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header {
+      margin-bottom: 26px;
+      justify-content: space-between;
+    }
+    header strong {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #ffdfa3;
+      font:
+        720 22px Cinzel,
+        serif;
+    }
+    header img {
+      width: 105px;
+    }
+    small,
+    .meta,
+    h3,
+    footer {
+      font:
+        bold 12px/1.55 Manrope,
+        sans-serif;
+      text-transform: uppercase;
+      color: #8fe3d8;
+      letter-spacing: 0.14em;
+    }
+    section {
+      display: grid;
+      grid-template-columns: 23% minmax(0, 1fr);
+      gap: 4%;
+    }
+    nav {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+    }
+    nav a {
+      display: flex;
+      align-items: center;
+      padding: 15px 11px;
+      gap: 12px;
+      text-decoration: none;
+      color: #bfd7da;
+      font:
+        650 16px Cinzel,
+        serif;
+      border-bottom: 1px solid #77dbcc25;
+    }
+    nav b {
+      color: #cda878;
+      font: 650 13px Manrope;
+    }
+    nav a:hover,
+    nav a[aria-current] {
+      color: #ffecbe;
+      background: linear-gradient(100deg, #18576b, #07334377);
+      border-image: url('../../src/menu/plate.svg') 35 / 13px;
+      padding-left: 16px;
+    }
+    aside p {
+      font-size: 14px;
+      color: #b4cacf;
+      margin-top: 25px;
+      padding: 0 11px;
+    }
+    .hero {
+      padding: 24px 35px;
+      background:
+        linear-gradient(90deg, #010f1ffa 6%, #021423e8 36%, #01132322),
+        url('../../src/menu/reefs.webp') center/cover;
+      border-image: url('../../src/menu/bronze.svg') 90 / 44px;
+      box-shadow: 0 10px 50px #010918ab;
+    }
+    h1,
+    h2 {
+      font:
+        670 38px/1.2 Cinzel,
+        serif;
+      margin: 6px 0;
+      color: #fff0c9;
+    }
+    .hero p {
+      margin: 5px 0;
+      max-width: 520px;
+      color: #f2fbfe;
+      font-size: 17px;
+      text-shadow: 0 2px 4px #000;
+    }
+    h3 {
+      margin: 0 0 6px;
+    }
+    .meta {
+      flex-wrap: wrap;
+      color: #efd394;
+      letter-spacing: 0.1em;
+      margin: 18px 0;
+    }
+    p {
+      margin: 0;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 4%;
+    }
+    article {
+      border-image: url('../../src/menu/plate.svg') 35 / 20px;
+      background: url('../../src/menu/engraving.svg'), linear-gradient(110deg, #13425080, #031727);
+      padding: 22px 26px;
+      margin: 22px 0;
+    }
+    h2 {
+      font-size: 22px;
+    }
+    .choices {
+      align-items: stretch;
+      gap: 4%;
+      margin-top: 14px;
+    }
+    .choices p {
+      flex: 1;
+      padding-left: 14px;
+      border-left: 2px solid #85e2d7;
+      color: #cbdee5;
+    }
+    .choices p + p {
+      border-color: #d59d5d;
+    }
+    .choices b {
+      display: block;
+      color: #fff0c9;
+      margin-bottom: 3px;
+    }
+    button {
+      font:
+        750 14px Cinzel,
+        serif;
+      color: #221506;
+      background: linear-gradient(#ffe6a7, #e2a962);
+      box-shadow:
+        inset 0 0 0 2px #5b3620,
+        inset 0 0 0 3px #ffeabe;
+      border: 1px solid #fae5b4;
+      border-radius: 8px;
+      padding: 11px 21px;
+      cursor: pointer;
+    }
+    button:hover {
+      filter: brightness(1.12);
+    }
+    footer {
+      margin-top: 20px;
+      justify-content: space-between;
+    }
+    #risk {
+      border-top: 1px solid #99cbc944;
+      margin-top: 14px;
+      padding-top: 12px;
+      color: #d9b78b;
+      font-size: 14px;
+    }
+    #hook,
+    #bend,
+    details p {
+      color: #c6dee2;
+    }
+    details {
+      margin-top: 18px;
+      border-top: 1px solid #99cbc944;
+      padding-top: 14px;
+    }
+    summary {
+      cursor: pointer;
+      color: #ffdfa3;
+      font-weight: 750;
+    }
+    details p {
+      margin: 10px 0;
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 8px 5px;
+      border-bottom: 1px solid #77dbcc33;
+    }
+    th:first-child {
+      text-align: left;
+    }
+    thead {
+      color: #8fe3d8;
+    }
+    @media (max-width: 900px) {
+      section {
+        display: block;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      nav a {
+        padding: 8px;
+        font-size: 14px;
+      }
+      aside p {
+        margin: 10px 0;
+      }
+    }
+    @media (max-width: 600px) {
+      .pair, nav {
+        grid-template-columns: 1fr;
+      }
+      .choices, header {
+        flex-direction: column;
+        gap: 14px;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      .hero, article {
+        padding: 18px;
+      }
+      table {
+        font-size: 12px;
+      }
+    }
+  </style>
+<body>
+  <main>
+    <header>
+      <strong><img src="../../src/menu/crest.svg" alt="" />Reefkeeper</strong
+      ><small>Six directions · Desktop design study</small>
+    </header>
+    <section>
+      <aside>
+        <nav aria-label="Pitches"></nav>
+        <p>Start with <b>Hatching Grounds</b>. Then try <b>Living Reef</b> on the same encounter.</p>
+        <p>
+          Each proposal has three situations. Chance describes what changes before you commit. Shots stay predictable. A retry keeps the same forecast.
+        </p>
+      </aside>
+      <div>
+        <div class="hero">
+          <small id="label"></small>
+          <h1></h1>
+          <p id="promise"></p>
+        </div>
+        <div class="meta"></div>
+        <div class="pair">
+          <div>
+            <h3>In combat</h3>
+            <p id="micro"></p>
+          </div>
+          <div>
+            <h3>On the campaign map</h3>
+            <p id="macro"></p>
+          </div>
+        </div>
+        <article>
+          <div aria-live="polite">
+            <h3 id="case"></h3>
+            <h2></h2>
+            <div class="choices"></div>
+          </div>
+          <footer><button>Another situation</button><span id="count"></span></footer>
+        </article>
+        <div class="pair">
+          <div>
+            <h3>Why build farther along?</h3>
+            <p id="bend"></p>
+          </div>
+          <div>
+            <h3>What changes on a fresh run?</h3>
+            <p id="hook"></p>
+          </div>
+        </div>
+        <p id="risk"></p>
+        <details id="study">
+          <summary>See the simulation · Five ways to play Kelp wave three</summary>
+          <p>
+            Start with 42 pearls, three plants, Deep Current and Spring Tide. Move the last four jellies
+            65% down the route. Everything else about the wave stays fixed. Cells show seed health out of
+            ten and elapsed seconds at 1×. Pearls are cash left after the hatch wave, before the next blessing.
+          </p>
+          <table aria-label="Kelp Chasm scripted simulation results">
+            <thead>
+              <tr><th scope="col">Plan</th><th scope="col">Original</th><th scope="col">Hatch</th><th scope="col">Pearls</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Keep the gate stack</th><td>10 · 21.9s</td><td>6 · 29.1s</td><td>51</td></tr>
+              <tr><th scope="row">Move the Pod</th><td>10 · 84.5s</td><td>10 · 26.8s</td><td>55</td></tr>
+              <tr><th scope="row">Move all three</th><td>10 · 84.3s</td><td>10 · 84.3s</td><td>55</td></tr>
+              <tr><th scope="row">Move the Coral</th><td>10 · 84.8s</td><td>10 · 83.3s</td><td>55</td></tr>
+              <tr><th scope="row">Buy a second Pod</th><td>10 · 25.1s</td><td>10 · 23.9s</td><td>44</td></tr>
+            </tbody>
+          </table>
+          <p>
+            All plans upgrade the Coral except the last, which buys a Pod instead. Single moves and the
+            second Pod use (18, 7). Use the gate and far sites in level-design.md for the two clusters.
+            Preparation refunds are full, so the extra Pod ties up 11 more pearls only while you keep it.
+          </p>
+          <p>
+            These are scripted runs at ee14380. To test the fun, alternate the two versions for six players.
+            Ask what they expect before launch, then offer a free replay. Look for four who notice the hatch
+            unaided and at least two different successful responses. Listen for what they want to try next.
+          </p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <script>
+    const ideas = [
+      [
+        'living',
+        'Living Reef',
+        'Build a fighting style',
+        'Choose how your organisms evolve. By wave five, someone watching should be able to tell what kind of keeper you are.',
+        'Medium',
+        'Medium',
+        'Slow a school for a second blast, trade chain lightning for rapid shots at a giant, or poison the leaders and let them swim.',
+        'Before the next reef, choose which mutation to put in your draft. Bring poison that spreads on death for crowds or a Coral that consumes poison on a short route. After wave one, choose your fighting style.',
+        'Red Tide deals damage over three seconds. A second dose cannot stack, so place the next Pod where the first wears off. With rapid fire, hunt giants up front and station a second Coral downstream for escapees.',
+        'Each later hand offers a shuffled specialist upgrade, a shared effect and a reliable recovery pick. Take a slow that adds a poison tick or spend the pick on pearls to cover a second lane.',
+        'Try the three styles with fixed offers first. If every one still wants the same rock, more cards will just disguise the problem.',
+        [
+          [
+            'Ember Atoll',
+            'Twelve jellies and five puffers approach the fork.',
+            'Undertow',
+            'Slow the pack inside a Pod’s blast. Slowed targets trigger one half-strength echo 0.8 seconds later.',
+            'Needle Reef',
+            'Trade both chain jumps for 75% more shots at one target. Set one Coral to Strong for the puffers and a second to First for escapees.',
+          ],
+          [
+            'Kelp Chasm',
+            'Red Tide lasts three seconds. A standard jelly swims nearly twelve units in that time.',
+            'Let it travel',
+            'Tag the lead jelly and take the mutation that spreads poison once on death. Put your next Pod past the expiration point.',
+            'Cash it in',
+            'Pick the coral that consumes remaining poison instantly. Plant it just past the first Pod to kill the lead swimmer before it reaches the slow field.',
+          ],
+          [
+            'Mirror Shoals',
+            'You have an echo build, a damaged seed and two arrivals three seconds apart.',
+            'Double down',
+            'Take a wider echo. Slow the faster school upstream so both reach the blast together.',
+            'Pivot',
+            'Take the heal and pearls. Fund a separate interceptor on the fast arm instead of gambling on the merge.',
+          ],
+        ],
+      ],
+      [
+        'hatch',
+        'Hatching Grounds',
+        'Read the living map',
+        'Look for a glow in the kelp. While your entrance towers are firing, something else is about to hatch behind them.',
+        'Low–medium',
+        'Medium',
+        'Four jellies stir behind your entrance defenses. Replant the Pod for a full refund before launch, or leave it there and keep 35 pearls ready to plant another as the eggs open.',
+        'After Ember, push on to Mirror or revisit Kelp for an optional migration. A successful return grows luminous kelp on your map. Skipping it never puts a defended reef at risk.',
+        'The hatchlings bypass the entrance. Keeping Coral and Tide at the gate handles the crabs immediately. Move everything back and you wait for both groups to swim to you.',
+        'A fresh run draws a visible cove and school. An eel breach invites a slow. Packed jellies invite splash. Retry the same forecast to see if one interceptor can replace a whole second line.',
+        'If every player parks at the seed or feels obliged to buy the same Pod, try an optional vent with a reward for an early interception.',
+        [
+          [
+            'Kelp Chasm',
+            'Four of the seven jellies hatch 65% down the channel.',
+            'Split the reef',
+            'Leave Coral and Tide at the entrance. Replant the Pod at the far bend. In simulation this saved all ten health in 26.8 seconds.',
+            'Make a last stand',
+            'Move the whole cluster downstream. The same investment also saved all ten health, but the wave took 84.3 seconds.',
+          ],
+          [
+            'Sunken Temple',
+            'Two small jellies stir under a broken arch.',
+            'Set a trap',
+            'Plant a Pod where the ruin and the main lane pass one another. Its splash can reach both.',
+            'Trust the seed',
+            'Accept two possible leaks. Upgrade the opening coral to preserve its advantage against the next crab pack.',
+          ],
+          [
+            'Ember Atoll',
+            'You can open one of two vents for an optional challenge.',
+            'Take the risk',
+            'Open the long rim. Catch the school with slow and splash before the merge to earn a blessing redraw.',
+            'Hold the exit',
+            'Keep the vents closed. Spend on the seed bend and take the next three choices as dealt.',
+          ],
+        ],
+      ],
+      [
+        'pearls',
+        'Pearl Divers',
+        'Bet on your opening',
+        'Do you want a fourth defense later or the money to buy it just when the crabs arrive?',
+        'Medium',
+        'Low–medium',
+        'Spend on the opening or keep a rescue in reserve. An optional oyster bed can advance ten pearls from a later payout if your defenses hit enough swimmers in its marked stretch.',
+        'Keep 60 pearls on the teaching reef. After Ember, choose 90 starting pearls or 60 plus one emergency transplant for a reef with multiple fronts. Pick again on each attempt.',
+        'One contract needs hits at two distant beds. A gate stack misses the second. A seed stack misses the first. Take the advance to buy two upgrades before the crabs arrive, or skip it and keep a faster clear.',
+        'Rotate the bed locations and the next threat. Open with two Corals covering separate gates, or pair slow and splash at one gate and transplant your best plant when the other breaks.',
+        'In the Crown simulation with 90 pearls, one extra Coral won 33 of 81 blessing sequences near the seed and 23 forward. Both scripts ran short of funds 16 times. The contract and transplant remain untested.',
+        [
+          [
+            'Mirror Shoals',
+            'You have 90 pearls and two active gates.',
+            'Work both banks',
+            'Buy two corals and one slow for 80. Cover each entry, then slow the faster lane. Keep ten pearls.',
+            'Build a fortress',
+            'Spend 85 on all three species together at the merge. Hold the line with overlaps but give up the upstream oyster.',
+          ],
+          [
+            'Crown Trench',
+            'The west bed pays early. The east approach has a fast eel pack.',
+            'Take the cash',
+            'Invest your extra Coral in the west and leave the regular pair east. Put the advance toward an upgrade before the next wave.',
+            'Take the transplant',
+            'Start with 60. Strike three swimmers at the bed, then move the same Coral east once for free.',
+          ],
+          [
+            'Kelp Chasm',
+            'Hit three different swimmers in each of two distant stretches this wave.',
+            'Expand early',
+            'Move the Pod downstream. Earning ten early takes a perfect opening from 42 to 52 after wave two, enough for both first damage upgrades.',
+            'Keep the cluster',
+            'Take the fast clear and buy only one upgrade. The withheld ten arrive on schedule next wave.',
+          ],
+        ],
+      ],
+      [
+        'current',
+        'Ride the Current',
+        'Conduct the wave',
+        'Use the ocean against the invaders. The same manta that endangers your seed can turn a puffer into a perfect blast target.',
+        'High',
+        'Medium',
+        'Kill the manta before it speeds up six puffers, or let it lead them into a blast. A base Pod deals 13.8 to a cruising puffer and 32.2 to a boosted one under today’s rules.',
+        'Choose a kelp curtain for the next reef. Bring one long delay to gather two schools for a Pod, or two short delays to give rapid Corals time to finish one group at a time.',
+        'Place the first slow on just one approach. Put the Pod where the escort finally catches the school. At the gate they are still apart. At the seed the boost may have ended.',
+        'Draw a complete formation and reveal its arrival times before spending. A different escort or a reversed lane can turn yesterday’s perfect collision into a reason to separate the packs.',
+        'Retiming five finales raised the count of manta-boosted puffers from 0 of 30 to 28 of 30 in simulation. Early clusters still won. Let players set the delay in preparation and preview the result.',
+        [
+          [
+            'Ember Atoll',
+            'Two mantas are about to overtake six puffers.',
+            'Keep the escort alive',
+            'Leave the entrance open. Put the Pod on the next bend where the puffers should be under the blue chevrons.',
+            'Break the convoy',
+            'Kill the manta before the fork. Lose the bonus damage but give the second line more time to shoot.',
+          ],
+          [
+            'Mirror Shoals',
+            'West crabs and east eels will arrive at the narrows together.',
+            'Separate the waves',
+            'Delay the crabs so a Coral can finish the eels before the heavy targets arrive.',
+            'Keep the collision',
+            'Leave both arms alone. Hold both packs at the merge in the overlap of two Pods.',
+          ],
+          [
+            'Crown Trench',
+            'The inner school arrives early. One curtain remains.',
+            'Catch up',
+            'Delay the inner group so all three lanes feed the same slow field.',
+            'Let it through',
+            'Pick off the leaders immediately and hold the rear school while a heavy hitter recovers.',
+          ],
+        ],
+      ],
+      [
+        'symbiosis',
+        'Symbiosis',
+        'Grow a chain reaction',
+        'The first tower starts a process that the last tower finishes. The distance between them becomes part of the build.',
+        'High',
+        'Medium–high',
+        'A Pod tags a jelly. Three seconds later its spores can burst. Let a Coral hit the ripe carrier in the middle of the school, or hold it in a slow field until the spores mature.',
+        'After each reef, choose a new interaction to cultivate. Grow a passing spore to seed both arms of a fork, or a smaller burst on death to rescue carriers that die early.',
+        'The swimmer is the fuse. A Coral beside the Pod can kill it too soon. Downstream, the same shot sets off the entire school. A faster carrier pushes the ideal spot farther along.',
+        'Deal compatible ways to mark, carry and burst. Keep one complete combination available. Try changing target priority to let a small carrier through, then replay with a giant as your host.',
+        'Start with one visible timer. Drop the chain if players cannot tell which hit set it off or if only one spacing ever works.',
+        [
+          [
+            'Kelp Chasm',
+            'A jelly takes about three seconds to swim twelve units.',
+            'Grow a fuse',
+            'Tag it at the first bend. A Coral near the next bend bursts mature spores across the school.',
+            'Build a nursery',
+            'Slow the carrier in place and add the mutation that releases one seed on each slow pulse.',
+          ],
+          [
+            'Ember Atoll',
+            'A marked swimmer is about to split from its pack.',
+            'Seed both arms',
+            'Take a trait that passes marks to nearby swimmers at the fork. Use modest finishers on both sides.',
+            'Back one carrier',
+            'Concentrate the marks on a single large host and cash them out as a shock at the shared exit.',
+          ],
+          [
+            'Mirror Shoals',
+            'Your carrier keeps dying before the burst.',
+            'Change priority',
+            'Switch the nearer coral to Strong. Let small infected targets pass to a distant finisher.',
+            'Change biology',
+            'Draft a weaker death burst that fires early. Keep concentrated fire and trade potential damage for reliability.',
+          ],
+        ],
+      ],
+      [
+        'voyage',
+        'The Deep Expedition',
+        'Carry a story home',
+        'After defending the reefs, chart a two-stop expedition. Carry one extraordinary trait forward, then choose how much of the run to risk.',
+        'Medium–high',
+        'High',
+        'Migrant eels enter behind the gate. Spend on a slow near the breach, or trust rapid fire by the seed and keep the main group fighting up front.',
+        'After Crown, try two reefs in a row. Bank the first specimen or risk it for a rarer bloom. Choose one of two forecast destinations and one trait to carry. Local pearls reset. Your garden and campaign stay safe.',
+        'The destination changes the value of distance. On the long route, tag migrants early and renew poison downstream. On a short breach, catch them with slow and splash just before the seed.',
+        'Roll the destination pair, guest school and reward. Carry an echo into swarms or rapid fire into giants. Replay the same route to rethink the pairing, or draw a new one for your garden.',
+        'Try one optional migration before building a two-reef mode. Watch whether players voluntarily return to a familiar reef with a new plan.',
+        [
+          [
+            'Returning to Kelp',
+            'Choose between a breach full of eels in Kelp and a convoy at Mirror Shoals.',
+            'Hunt the migrants',
+            'Carry the slowing mutation back to Kelp. Intercept the migrants to grow a luminous frond on your campaign map.',
+            'Meet the convoy',
+            'Bring a blast echo into Mirror. Delay one approach so the two schools arrive together.',
+          ],
+          [
+            'Between dives',
+            'Keep one trait. The next reef offers either swarms or isolated large targets.',
+            'Take the swarm route',
+            'Keep the echo. Rebuild around an early anemone and a delayed blast.',
+            'Hunt giants',
+            'Keep rapid fire. Spend the new starting allowance on a second single-target coral.',
+          ],
+          [
+            'After the first clear',
+            'Bank a blue fan coral or risk it for a rare crown bloom.',
+            'Bank the find',
+            'End this expedition with a permanent garden change. Start a new route with a different opening trait.',
+            'Risk the find',
+            'Enter Crown with your poison spread. The forecast promises clustered carriers but three approaches to watch.',
+          ],
+        ],
+      ],
+    ]
+    const find = (s) => document.querySelector(s)
+    const nav = find('nav')
+    const numbers = (i) => String(i + 1).padStart(2, '0')
+    nav.innerHTML = ideas
+      .map(([id, title], i) => `<a href="#${id}"><b>${numbers(i)}</b>${title}</a>`)
+      .join('')
+    let index = 0
+    const cases = ideas.map(() => 0)
+    function example() {
+      const situations = ideas[index].at(-1)
+      const [where, question, first, a, second, b] = situations[cases[index]]
+      find('#case').textContent = where
+      find('h2').textContent = question
+      find('.choices').innerHTML = `<p><b>${first}</b>${a}</p><p><b>${second}</b>${b}</p>`
+      find('#count').textContent = 'Situation ' + (cases[index] + 1) + ' of ' + situations.length
+    }
+    function show() {
+      index = Math.max(
+        0,
+        ideas.findIndex((row) => row[0] === (location.hash.slice(1) || 'hatch')),
+      )
+      const [, name, tag, promise, complexity, chance, micro, macro, bend, hook, risk] = ideas[index]
+      for (const [i, a] of Array.from(nav.children).entries()) {
+        if (i === index) {
+          a.setAttribute('aria-current', 'page')
+        } else {
+          a.removeAttribute('aria-current')
+        }
+      }
+      find('h1').textContent = name
+      find('#label').textContent = numbers(index) + ' / ' + tag
+      find('.hero').style.backgroundPosition =
+        'center, center ' + ['61%', '23%', '39%', '74%', '87%', '54%'][index]
+      find('.meta').textContent = 'Complexity · ' + complexity + '    /    Chance · ' + chance
+      for (const [id, text] of Object.entries({ promise, micro, macro, bend, hook, risk })) {
+        find('#' + id).textContent = text
+      }
+      find('#study').hidden = ideas[index][0] !== 'hatch'
+      example()
+    }
+    find('button').onclick = () => {
+      cases[index] = (cases[index] + 1) % ideas[index].at(-1).length
+      example()
+    }
+    window.onhashchange = show
+    show()
+  </script>
+</body>
+</html>

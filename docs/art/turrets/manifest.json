@@ -1,0 +1,100 @@
+{
+  "status": "Draft concept art awaiting visual review",
+  "created": "2026-12-13",
+  "generation": "Built-in image_gen",
+  "selectedSheets": [
+    {
+      "filename": "00-roster-overview-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2570186,
+      "sha256": "8e4db9c6d68613ede3e71cfd9af5764ef5afc2d5cbf7c9a205be46bda7e254cb"
+    },
+    {
+      "filename": "venom-fan-sheet-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2471689,
+      "sha256": "645aefbc89a5ae0c9046e381da7ec4513b73de07e25e9f4bcb3e52e013d47270"
+    },
+    {
+      "filename": "pistol-shrimp-sheet-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2428410,
+      "sha256": "1ee7103235f882de65154a03a548d2f47707f33ad50ca7b3e9495379a30c95c5"
+    },
+    {
+      "filename": "lantern-sponge-sheet-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2413666,
+      "sha256": "7879a08c69a577ea41d3e3628894460f523b03f0c057fee08d060c081d5cd477"
+    },
+    {
+      "filename": "nursery-clam-sheet-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2554111,
+      "sha256": "65087b2bc94fefb47363c1f56d36d2b284acb457661685cbf64ccbaa8833851e"
+    },
+    {
+      "filename": "cleaner-wrasse-sheet-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2243221,
+      "sha256": "04bc002cd51690e16821ea45215f0e69bc3fef6ba60769720d151c932f5c46d5"
+    },
+    {
+      "filename": "urchin-bed-sheet-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2534832,
+      "sha256": "641ae600a47e1f330a0b64da1a5e25fd1f22bb22ec103193ca6c18b5137cf757"
+    },
+    {
+      "filename": "pearl-oyster-sheet-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2495589,
+      "sha256": "5bfb82f785f244fe5596c724c9d7f080efc284403c2be6b53010c15cc09fc987"
+    },
+    {
+      "filename": "lurefish-sheet-v2.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2181485,
+      "sha256": "b663bc26316d1957e3b383eedf18c4b93e0635f44bb877bff7c2cd8a8e3d8b44"
+    },
+    {
+      "filename": "arc-coral-sheet-v2.png",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2083826,
+      "sha256": "9265b0b797a418590757e09f0faa4342774821ace13e8a32139064b122360b42"
+    }
+  ],
+  "supersededDrafts": [
+    "arc-coral-sheet-v1.png",
+    "lurefish-sheet-v1.png"
+  ],
+  "notes": [
+    "venom-fan.md",
+    "pistol-shrimp.md",
+    "lantern-sponge.md",
+    "nursery-clam.md",
+    "cleaner-wrasse.md",
+    "urchin-bed.md",
+    "pearl-oyster.md",
+    "lurefish.md",
+    "arc-coral.md"
+  ],
+  "validation": {
+    "pngSignatures": "passed",
+    "minimumShortEdge": 1024,
+    "selectedImageCount": 10,
+    "modelNoteCount": 9,
+    "browserValidation": "not performed",
+    "humanApproval": "pending"
+  }
+}

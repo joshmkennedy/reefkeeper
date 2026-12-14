@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Growth stages · Reefkeeper</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: linear-gradient(165deg, #093442, #021621 580px) fixed;
+      color: #ecf4ee;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(1100px, 93%);
+      margin: 0 auto;
+      padding-bottom: 55px;
+    }
+    header {
+      padding: 32px 0 15px;
+    }
+    small,
+    b {
+      font:
+        600 12px/1.4 system-ui,
+        sans-serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #84d9d0;
+    }
+    h1,
+    h2 {
+      margin: 0;
+      font:
+        400 clamp(40px, 5vw, 66px) / 1.16 Georgia,
+        serif;
+      color: #ffe5ae;
+    }
+    h1 {
+      margin: 6px 0 8px;
+    }
+    p {
+      margin: 0;
+      color: #c8e1e3;
+    }
+    nav,
+    figcaption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      background: #031923f5;
+      z-index: 2;
+      padding: 11px 0;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #2b5462;
+    }
+    button,
+    a {
+      font: inherit;
+      color: #bddcdd;
+      cursor: pointer;
+    }
+    button {
+      border-radius: 50px;
+      border: 1px solid #406a73;
+      background: none;
+      padding: 7px 16px;
+      font-size: 14px;
+    }
+    button[aria-pressed='true'] {
+      background: #ffdf9c;
+      color: #031923;
+      border-color: #ffdf9c;
+    }
+    button:hover {
+      border-color: #ffdf9c;
+    }
+    a {
+      text-underline-offset: 4px;
+      font-size: 14px;
+    }
+    a:hover {
+      color: white;
+    }
+    figure {
+      margin: 24px 0 18px;
+      min-width: 0;
+      scroll-margin-top: 90px;
+    }
+    figcaption {
+      padding: 0 0 10px;
+    }
+    h2 {
+      color: #fff4de;
+      font-size: clamp(25px, 3vw, 34px);
+    }
+    h2 small {
+      margin-right: 14px;
+      color: var(--tone);
+    }
+    .art {
+      display: block;
+      overflow: hidden;
+      border-radius: 8px 8px 0 0;
+      position: relative;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .key {
+      display: grid;
+      grid-template-columns: var(--a) calc(var(--b) - var(--a)) 1fr;
+      background: #0b2b38;
+      border-radius: 0 0 8px 8px;
+    }
+    span {
+      text-align: center;
+      padding: 13px 4px;
+      font-size: 15px;
+      color: #deebec;
+    }
+    b {
+      display: block;
+      color: var(--tone);
+      margin-bottom: 3px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .grid h2 {
+      font-size: 23px;
+    }
+    .grid figcaption a {
+      display: none;
+    }
+    .grid .art {
+      background: #062533; aspect-ratio: var(--frame);
+    }
+    .grid img {
+      position: absolute;
+      max-width: none;
+      height: auto;
+      width: var(--width);
+      left: 50%;
+      top: 50%;
+      transform: translate(var(--center), var(--baseline));
+    }
+    .grid .key {
+      display: block;
+    }
+    .grid span {
+      display: block;
+    }
+    .grid span[hidden] {
+      display: none;
+    }
+    .grid figure {
+      margin-bottom: 0;
+    }
+    @media (max-width: 870px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid h2 {
+        font-size: 20px;
+      }
+      span {
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 590px) {
+      header {
+        padding: 18px 0 12px;
+      }
+      nav a,
+      .grid h2 small {
+        display: none;
+      }
+      nav div {
+        display: flex;
+        gap: 4px;
+        width: 100%;
+      }
+      button {
+        padding: 7px 3px;
+        flex: 1;
+        font-size: 13px;
+      }
+      button:first-child {
+        flex: 1.35;
+      }
+      p {
+        font-size: 14px;
+      }
+      .grid {
+        gap: 10px;
+      }
+      .grid h2 {
+        font-size: 18px;
+      }
+      span {
+        font-size: 12px;
+        padding: 10px 4px;
+      }
+      b {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <small>Reefkeeper · Turret concept art</small>
+      <h1>Growth stages</h1>
+      <p>
+        Young, established and mature forms appear from left to right. Select a stage to compare all six
+        species.
+      </p>
+    </header>
+    <nav aria-label="Compare growth stages">
+      <div>
+        <button aria-pressed="true">All stages</button>
+        <button aria-pressed="false">Stage 1</button>
+        <button aria-pressed="false">Stage 2</button>
+        <button aria-pressed="false">Stage 3</button>
+      </div>
+      <a href="prompts.json">Art prompts</a>
+    </nav>
+    <section>
+      <figure id="cradle-clam" style="--a: 26%; --b: 58%; --tone: #72edc7">
+        <figcaption>
+          <h2><small>01</small>Cradle Clam</h2>
+          <a href="cradle-clam.png" download>Save PNG ↓</a>
+        </figcaption>
+        <a class="art" href="cradle-clam.png" aria-label="Open the full Cradle Clam painting"
+          ><img
+            width="1942"
+            height="809"
+            src="cradle-clam.png"
+            alt="Cradle Clam grows from left to right. A single cutting. A sheltered nursery. Twin staghorn fans."
+        /></a>
+        <div class="key">
+          <span><b>Stage 1</b>A single cutting</span><span><b>Stage 2</b>A sheltered nursery</span
+          ><span><b>Stage 3</b>Twin staghorn fans</span>
+        </div>
+      </figure>
+      <figure id="reef-maw" style="--a: 23%; --b: 52.5%; --tone: #c1ef89">
+        <figcaption>
+          <h2><small>02</small>Reef Maw</h2>
+          <a href="reef-maw.png" download>Save PNG ↓</a>
+        </figcaption>
+        <a class="art" href="reef-maw.png" aria-label="Open the full Reef Maw painting"
+          ><img
+            width="1944"
+            height="809"
+            src="reef-maw.png"
+            alt="Reef Maw grows from left to right. A bud with four feelers. Two cupped jaws. A star of outer leaves."
+        /></a>
+        <div class="key">
+          <span><b>Stage 1</b>A bud with four feelers</span><span><b>Stage 2</b>Two cupped jaws</span
+          ><span><b>Stage 3</b>A star of outer leaves</span>
+        </div>
+      </figure>
+      <figure id="venom-veil" style="--a: 25.5%; --b: 59%; --tone: #e0a1ff">
+        <figcaption>
+          <h2><small>03</small>Venom Veil</h2>
+          <a href="venom-veil.png" download>Save PNG ↓</a>
+        </figcaption>
+        <a class="art" href="venom-veil.png" aria-label="Open the full Venom Veil painting"
+          ><img
+            width="1942"
+            height="809"
+            src="venom-veil.png"
+            alt="Venom Veil grows from left to right. A narrow fan. A sweeping veil. Two tiers of lace."
+        /></a>
+        <div class="key">
+          <span><b>Stage 1</b>A narrow fan</span><span><b>Stage 2</b>A sweeping veil</span
+          ><span><b>Stage 3</b>Two tiers of lace</span>
+        </div>
+      </figure>
+      <figure id="snapreed" style="--a: 25%; --b: 55.5%; --tone: #71d9ff">
+        <figcaption>
+          <h2><small>04</small>Snapreed</h2>
+          <a href="snapreed.png" download>Save PNG ↓</a>
+        </figcaption>
+        <a class="art" href="snapreed.png" aria-label="Open the full Snapreed painting"
+          ><img
+            width="1942"
+            height="809"
+            src="snapreed.png"
+            alt="Snapreed grows from left to right. Two opposing blades. A pleated fan. Long curling fronds."
+        /></a>
+        <div class="key">
+          <span><b>Stage 1</b>Two opposing blades</span><span><b>Stage 2</b>A pleated fan</span
+          ><span><b>Stage 3</b>Long curling fronds</span>
+        </div>
+      </figure>
+      <figure id="sunwell-sponge" style="--a: 26%; --b: 58.5%; --tone: #f8be55">
+        <figcaption>
+          <h2><small>05</small>Sunwell Sponge</h2>
+          <a href="sunwell-sponge.png" download>Save PNG ↓</a>
+        </figcaption>
+        <a class="art" href="sunwell-sponge.png" aria-label="Open the full Sunwell Sponge painting"
+          ><img
+            width="1944"
+            height="809"
+            src="sunwell-sponge.png"
+            alt="Sunwell Sponge grows from left to right. A squat cup. Spiraling gills. A crown of trumpets."
+        /></a>
+        <div class="key">
+          <span><b>Stage 1</b>A squat cup</span><span><b>Stage 2</b>Spiraling gills</span
+          ><span><b>Stage 3</b>A crown of trumpets</span>
+        </div>
+      </figure>
+      <figure id="mirage-orchid" style="--a: 25%; --b: 58%; --tone: #ff98b6">
+        <figcaption>
+          <h2><small>06</small>Mirage Orchid</h2>
+          <a href="mirage-orchid.png" download>Save PNG ↓</a>
+        </figcaption>
+        <a class="art" href="mirage-orchid.png" aria-label="Open the full Mirage Orchid painting"
+          ><img
+            width="1942"
+            height="809"
+            src="mirage-orchid.png"
+            alt="Mirage Orchid grows from left to right. A short hook. A high arch. Two petals shelter the lure."
+        /></a>
+        <div class="key">
+          <span><b>Stage 1</b>A short hook</span><span><b>Stage 2</b>A high arch</span
+          ><span><b>Stage 3</b>Two petals shelter the lure</span>
+        </div>
+      </figure>
+    </section>
+  </main>
+  <script>
+    const section = document.querySelector('section')
+    const buttons = [...document.querySelectorAll('button')]
+    buttons.forEach((button, index) => {
+      button.onclick = () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
+        section.classList.toggle('grid', index > 0)
+        for (const row of section.children) {
+          const a = parseFloat(row.style.getPropertyValue('--a'))
+          const b = parseFloat(row.style.getPropertyValue('--b'))
+          const start = [0, 0, a, b][index]
+          const end = [100, a, b, 100][index]
+          if (index) {
+            const width = end - start
+            const frame = [0, 0.9, 0.89, 1.06][index]
+            const fraction = (width * 2.4) / (100 * frame)
+            const middle = index === 1 ? 0.66 : index === 2 ? 0.55 : fraction / 2 + 0.012
+            const focus = fraction >= 1 ? 0.5 : Math.min(1 - fraction / 2, Math.max(fraction / 2, middle))
+            row.style.setProperty('--frame', frame)
+            row.style.setProperty('--width', 10000 / width + '%')
+            row.style.setProperty('--center', -(start + end) / 2 + '%')
+            row.style.setProperty('--baseline', -100 * focus + '%')
+          }
+          row.querySelectorAll('span').forEach((span, i) => {
+            span.hidden = index > 0 && i !== index - 1
+          })
+        }
+        window.scrollTo(0, 0)
+      }
+    })
+  </script>
+</html>

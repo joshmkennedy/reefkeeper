@@ -1,0 +1,52 @@
+# Enemies and waves
+
+**Design decisions · December 13, 2026.** Use this page for the intended game and [enemy attributes](enemy-attributes.md) for the current browser build. See the [glossary](../CONTEXT.md#enemies) for shared terms.
+
+## What players can learn
+
+Each reef has a permanent ecological theme. A returning player should recognize the threats they prepared for and still have a reason to reconsider where to plant. The particular families present and their numbers can change between expeditions.
+
+Swimmers interact through their natural behavior. A manta shelters other swimmers. A jelly can leave a gap in the defense just as a school of darts arrives. Players can exploit those relationships through placement and targeting. Show the cause and effect in the water so they can learn what happened.
+
+Some effects last only while swimmers are together. Others persist for the rest of a swimmer’s journey, such as a crab losing its shell. Reserve a complete transformation into a different threat for a future exceptional case.
+
+## Enemy growth
+
+The reef determines the growth stage of each family present. Standard and large variants at the same stage share their abilities. Each family has a fixed identity across expeditions. It can gain **at most one specialized ability**, which persists at later stages. The dart stays simple throughout.
+
+The behaviors below are agreed. The first appearances are the proposed rollout for playtesting. The five growth stages already have [named forms](enemy-attributes.md#growth-stages), though the playable expedition currently reaches only stage 3.
+
+| Family | Innate behavior | Specialized ability | First appearance to test |
+| --- | --- | --- | --- |
+| Dart | Fast swimmers that threaten in numbers and exploit gaps in a defense. | None | — |
+| Jelly | Travels in close schools. | **Discharge** briefly disables turrets near the spot where the jelly dies. A distant turret can attack safely if it stays outside the pulse. | 3 · Ember Crown |
+| Puffer | Inflates after a hit it survives, then dashes. | **Overinflation** makes it swell visibly larger and slow further before a faster, longer dash. The swelling gives the player time to see the danger coming. | 4 · Shardback |
+| Crab | A slow, durable swimmer protected by its shell. | **Shell Molt** sheds the shell at low health. The exposed crab loses protection and moves faster for the rest of its journey. | 4 · Thornback |
+| Eel | Briefly stuns a turret it crosses. | **Chain Shock** jumps from that turret to nearby turrets. Each successive stun is shorter. Spacing can break the chain. | 5 · Stormcoil |
+| Manta | **Protective Canopy** transfers some damage from swimmers beneath its wings to the manta. | **Schooling Instinct** gathers nearby swimmers under its wings. They adjust their speed to join it and stay together, then resume independent movement when it dies. | 5 · Night Choir |
+
+**Manta protection replaces the speed boost at every stage.** A swimmer can enter or leave the canopy. Only swimmers under the wings share damage, and protection ends when the manta dies. Speed matching belongs to Schooling Instinct alone. Area attacks can put the manta at risk by hitting several sheltered swimmers together.
+
+**Crossings.** Every turret planted in a route impedes swimmers that pass over or around it. They lose some speed and the turret risks crossing damage. Some turret species can cause a greater delay. Keep local detours small enough that the route remains readable. The exact movement and delay are open for testing.
+
+Swimmers pursue the seed and may interact opportunistically with nearby turrets. Save more disruptive interactions for mature forms. Contamination, briefly clogging a turret and opportunistic predation remain ideas for later families. Leave parasitism out.
+
+## Wave composition
+
+Generate waves within each reef’s theme. Vary the mix and counts of swimmers, their grouping and timing. Successive waves build on the same theme. The **final wave serves as the boss encounter** through the difficulty of the combined schools. A separate boss or exceptional size tier is outside the current scope.
+
+All swimmers arrive through visible gates. Choose an evolution before seeing the next reef’s forecast. Once there, show portraits and counts before each wave and let the player decide when to start. Leave the timing of interactions and potential solutions for the player to discover. See [reef geography](geography.md) and [expedition rules](expedition-rules.md).
+
+**Example for testing.** A reef could introduce mature jellies with room to observe Discharge. A later wave could send darts through the opening a pulse creates. The final wave might pressure both rims at once. On replay, different counts or supporting families could change which rim merits a distant turret. This example does not assign a permanent theme to any reef.
+
+## Open for playtesting
+
+- **Reef populations.** Choose each reef’s signature families, possible supporting families and population ranges. A difficulty budget for combinations is one option. Check pearl income alongside difficulty because every defeat currently pays one pearl.
+- **Manta.** Try transferring 25% of damage. Decide how to handle overlapping canopies, which swimmers join a school and how many can fit. The old area damage bonus for a speed boost needs review when removing the manta current.
+- **Other families.** Try refreshing the Discharge timer on repeated pulses. Compare a 1.5-second inflation and 2.4-second dash with the [current puffer](enemy-attributes.md#damage-and-speed). Try molting at 30% health and limiting Chain Shock to three additional jumps. These are starting points for separate tests.
+
+## Current browser build
+
+The [encounter selection](../src/encounters.ts) uses fixed waves on Sunken Temple. Kelp Chasm and Ember Atoll each draw from two authored alternatives per wave. The alternatives preserve total headcount while allowing different families, counts per family, timing or routes. The expedition seed determines the selection. See the [layout and wave comparisons](research/reef-playtests.md) for simulated results.
+
+In [combat](../src/game.ts), mantas still accelerate nearby swimmers, crabs have health without a separate armor value, and crossings damage turrets without a general slowdown. [Enemy forms](../src/enemies/progression.ts) change name and appearance with the reef. The specialized abilities above are pending implementation.

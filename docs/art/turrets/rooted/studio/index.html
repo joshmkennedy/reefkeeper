@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reefkeeper · Living defenses</title>
+<style>
+*{box-sizing:border-box}
+body{background:#01121e;color:#eef8f5;margin:0;font:15px/1.45 system-ui,sans-serif}
+main{display:grid;grid-template-columns:260px 1fr;max-width:1900px;min-height:100svh;margin:auto}
+aside{padding:36px 20px;background:linear-gradient(160deg,#0c303a,#021522 70%);border-right:1px solid #99e6e322;z-index:1}
+h1,h2{font-family:Georgia,serif;font-weight:400;color:#ffe4ab;margin:0}
+h1{font-size:30px;letter-spacing:.01em}
+small,summary{font-size:11px;color:#83d8c9;text-transform:uppercase;font-weight:650;letter-spacing:.15em}
+nav{margin:44px 0 26px;display:grid;gap:6px}
+button,a,summary{cursor:pointer}
+button,a{background:none;color:inherit;font:inherit;border:none;text-decoration:none}
+nav button{text-align:left;padding:14px 8px;border:1px solid transparent;color:#cce2e1;border-radius:8px;display:flex;align-items:center;font:18px Georgia,serif;gap:14px}
+nav i{width:9px;height:9px;border-radius:50%;background:var(--tone);box-shadow:0 0 12px var(--tone)}
+nav button[aria-pressed=true]{color:#ffe3a9;background:linear-gradient(100deg,#22626a8c,#081f2c);border-color:#8dd4bf55}
+button:hover,a:hover,summary:hover{color:white;background:#76afbf25}
+a{display:block;font-size:14px;color:#ffe4ab;padding:10px 0}
+section{min-width:0;position:relative;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(170deg,#065366,#042b3b 40%,#03111c 80%)}
+header{padding:32px 5% 12px;pointer-events:none;z-index:1}
+h2{font-size:clamp(34px,4vw,58px);line-height:1.17}
+header p{max-width:56ch;margin:8px 0;color:#c8e3e5}
+#water{position:relative;min-height:350px;flex:1 1 auto;overflow:hidden}
+canvas{position:absolute;inset:0;cursor:grab;touch-action:none;display:block}
+canvas:active{cursor:grabbing}
+footer{padding:15px 5% 28px;background:#031522}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row button{font-size:14px;border:1px solid #78baba4d;border-radius:30px;padding:7px 15px}
+.row button[aria-pressed=true]{background:#ffdf9a;border-color:#ffdf9a;color:#12202b}
+#play{min-width:78px}
+.spacer{flex:1}
+input{width:100%;margin:16px 0 2px;accent-color:#ffdf9a;cursor:pointer}
+.hint{font-size:12px;color:#9cbbbf;margin-top:6px}
+#clock{font-variant-numeric:tabular-nums;color:#ffdf9a}
+table{font-size:12px;width:100%;text-align:right;margin-top:12px;border-collapse:collapse}
+th,td{padding:4px 1px;border-bottom:1px solid #b2ebfa24}
+th:first-child,td:first-child{text-align:left}
+details p{font-size:12px;color:#a7c8cc}
+#notice{position:absolute;inset:40% 10%;text-align:center}
+@media(max-width:800px){
+ main{display:flex;flex-direction:column}
+ aside{padding:12px 16px}
+ h1{font-size:21px;display:inline;margin-right:8px}
+ nav{margin:10px 0;grid-template-columns:repeat(3,1fr);gap:3px}
+ nav button{font-size:14px;padding:7px 4px;gap:6px}
+ nav i{width:5px;height:5px}
+ section{flex:1}
+ header{padding:14px 5% 0}
+ header p{font-size:13px}
+ #water{min-height:310px}
+ .row{gap:5px}
+ .row button{font-size:12px;padding:7px 10px}
+ footer{padding:12px}
+ a{display:inline-block;margin-right:12px;padding:0}
+ details{margin-top:6px}
+}
+</style>
+</head>
+<body>
+<main>
+<aside>
+<h1>Reefkeeper</h1><small>Living defenses</small>
+<nav aria-label="Species"></nav>
+<a id="download" download>↓ Animated GLB</a>
+<details>
+<summary>Council rankings</summary>
+<table><thead><tr><th>Species</th><th>A</th><th>G</th><th>Lead</th><th>Σ</th></tr></thead><tbody></tbody></table>
+<p>A · GPT-6.3 Astra High<br>G · Gemini 4 Neon High<br>Lead · Studio selection<br>Lower rank totals win. Equal totals share a place.</p>
+</details>
+</aside>
+<section>
+<header><small id="role"></small><h2></h2><p id="description"></p></header>
+<div id="water"><div id="notice">Preparing the reef…</div></div>
+<footer>
+<div class="row">
+<button id="play">Pause</button><button id="idle">Idle</button><button id="ability">Ability</button><button id="slow">½ speed</button>
+<div class="spacer"></div><button id="above">Overhead</button><button id="home">Reset view</button>
+</div>
+<input type="range" min="0" max="1000" step="1" value="0" aria-label="Animation timeline">
+<div class="row hint"><span id="clock"></span><span class="spacer"></span>Drag to orbit · Scroll or pinch to zoom</div>
+</footer>
+</section>
+</main>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>

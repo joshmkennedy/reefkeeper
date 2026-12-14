@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reefkeeper · The next bend</title>
+<style>
+@font-face{font-family:Cinzel;src:url(../../node_modules/@fontsource-variable/cinzel/files/cinzel-latin-wght-normal.woff2)}
+@font-face{font-family:Manrope;src:url(../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(105deg,#02182af7,#022132de 55%,#031829ba),url(../../src/menu/reefs.webp) center/cover fixed,#071f2b;color:#e5f2f2;font:530 16px/1.52 Manrope,system-ui,sans-serif;min-height:100vh}
+main{width:min(1100px,92%);margin:auto;padding:26px 0 38px}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header,footer{padding:0 0 16px;border-bottom:1px solid #aed9d52b}
+.brand,h1,h2,.name{font-family:Cinzel,Georgia,serif;color:#ffe3a5;font-weight:680}
+.brand{display:flex;align-items:center;gap:14px;font-size:21px}
+.brand img{width:78px}
+small,.tag{font:800 12px/1.5 Manrope,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8ce3d7}
+h1{font-size:clamp(29px,4.5vw,53px);margin:6px 0;line-height:1.14}
+h2{font-size:25px;margin:6px 0}
+p{margin:8px 0 14px;max-width:78ch}
+#page{padding-top:25px}
+#page:focus{outline:none}
+.money{color:#ffdc91;font-weight:780;white-space:nowrap}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}
+button,a{color:#c7f5ee;font:inherit;cursor:pointer}
+button{background:transparent;border:1px solid #72b6ba75;border-radius:8px;padding:9px 16px}
+button:hover,button:focus-visible{border-color:#ffdd99;background-color:#154654}
+:focus-visible{outline:3px solid #ffdb99;outline-offset:4px}
+.choice{display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:left;padding:22px;color:#ecf5f5;background:linear-gradient(160deg,#103d4ad9,#032033f5);border-top:2px solid var(--ink);border-radius:14px}
+.choice:hover{background:linear-gradient(145deg,#195261,#092b3d)}
+.name{font-size:clamp(19px,2.1vw,25px);color:var(--ink)}
+.choice .tag{color:var(--ink)}
+.choice .pick{margin-top:auto;padding-top:15px;font-weight:770;color:var(--ink)}
+.symbol{display:block;width:100%;height:86px;color:var(--ink);filter:drop-shadow(0 0 10px currentColor)}
+.detail{background:#021f30dc;padding:24px;margin:20px 0;border-left:3px solid #eabd78}
+footer{font-size:14px;margin-top:26px;border-top:1px solid #aed9d52b;border-bottom:none;padding-top:16px;color:#b8cfda}
+footer nav{justify-content:flex-start}
+@media(max-width:750px){.choices{grid-template-columns:1fr}.choice{padding:17px;gap:6px}.symbol{width:70px;height:52px;align-self:flex-start}.name{font-size:22px}.choice .pick{padding-top:6px}main{padding-top:14px}.brand img{width:47px}}
+</style>
+<main>
+<header><span class="brand"><img src="../../src/menu/crest.svg" alt="">Reefkeeper</span><small>Design study · Two choices</small></header>
+<section id="page" tabindex="-1"></section>
+<footer><span>Illustrative prices and encounters. No combat simulation.</span>
+<nav><a href="mutation-ideas.md">Field notes</a><a href="mutation-references.md">Research</a></nav></footer>
+</main>
+<script>
+const entries = [
+  {
+    name:'Storm Relay', color:'#ffd38a', type:'Mutate Arc Coral', cost:0,
+    icon:'<path d="M24 67V39L14 29V19M24 47L36 35V22M96 67V39L86 29V19M96 47L108 35V22M55 17L43 42H60L54 65L77 33H60L68 17Z"/>',
+    effect:'Link two Corals. Each third strike on the same swimmer sends a spark to the partner. Its next direct hit spends the spark for bonus damage.',
+    plan:'Link the entrance Coral to a second one on the far bend. A spark lasts six seconds. Only the latest one waits.',
+    buys:[
+      ['Forked Current',25,'The receiving Coral can spend its spark on a chain jump instead, restoring that jump to full damage.','Aim at the largest crab so a jump can catch a nearby jelly. A lone giant gives you no second target.'],
+      ['Hold Fast',10,'Once this reef, preserve the waiting spark until the next shot, even across a wave break.','Send the spark before the hatch opens. The far Coral can ambush the first jelly even if the inlet battle ends early.']
+    ],
+    save:'Upgrade the upstream Coral for 24 and keep 36. A faster kill can mean fewer third hits. Watch whether the second Coral still gets a spark.'
+  },
+  {
+    name:'Tide Anemone', color:'#85ead6', type:'Recruit · Control', cost:20,
+    icon:'<path d="M34 62Q60 76 86 62M38 56Q17 38 26 23M46 58Q31 30 42 14M54 57Q48 32 55 10M63 57Q74 32 65 12M73 58Q89 39 81 17M81 56Q104 44 98 23"/><circle cx="55" cy="10" r="3"/><circle cx="81" cy="17" r="3"/><circle cx="26" cy="23" r="3"/>',
+    effect:'Slow a school at a bend. Give Coral time for its third hit, or delay the leaders so the rest catch up.',
+    plan:'Plant Tide at the far bend with a Coral. It can catch the hatchlings, but the upstream Coral will face the crabs alone.',
+    buys:[
+      ['Tripwire',25,'The first eel stun each wave triggers an immediate extra Tide pulse if the plant survives. The stun still applies.','Plant on the edge of the path after the first Coral. Too early and the whole eel pack can destroy Tide. Too far back and it might never fire the extra pulse.'],
+      ['Borrowed Tide',10,'Move one pulse to a chosen bend this wave. Tide skips that pulse at home.','Leave Tide upstream with the crab hunter. Borrow its next pulse when the far hatch opens, accepting a gap in the inlet defense.']
+    ],
+    save:'Buy a second Anemone for 20 and keep 20. Cover both positions, but each Coral must still finish its school alone.'
+  },
+  {
+    name:'Spore Pod', color:'#ffc0b7', type:'Recruit · Blast', cost:35,
+    icon:'<path d="M60 69V49Q32 49 34 27Q35 11 60 11Q85 11 86 27Q88 49 60 49M60 64Q43 66 30 48Q48 46 60 64M60 59Q73 43 92 44Q82 60 60 59"/><circle cx="49" cy="27" r="4"/><circle cx="69" cy="23" r="5"/><circle cx="61" cy="38" r="3"/>',
+    effect:'Lob a delayed blast into a crowded stretch. A Pod at the hatch can clear the school before it scatters.',
+    plan:'Leave both Corals on the main approach and plant the Pod near the hatch. You have just enough for one expensive mutation.',
+    buys:[
+      ['Stowaway',25,'One survivor of each blast carries a bud. The next direct Coral hit bursts it in a small area.','Move one Coral beyond the Pod. Let the marked leader reach the trailing group at the bend. A blast that kills everyone leaves no bud.'],
+      ['Early Bloom',10,'Choose the landing point of the next Pod shot before the wave. It fires as the first swimmer enters that patch.','Cover the hatch mouth even if a passing crab would normally draw the shot away. If the crater stays empty, you have tied up your Pod.']
+    ],
+    save:'Spend 24 upgrading a Coral and keep one pearl. Try two independent defenses and trust the Pod to handle the hatch alone.'
+  }
+]
+const page = document.querySelector('#page')
+function show(markup) {
+  page.innerHTML = markup
+  page.focus({preventScroll:true})
+  window.scrollTo(0,0)
+}
+function card(i, label, title, detail, action, art) {
+  const symbol = art ? '<svg aria-hidden="true" class="symbol" viewBox="0 0 120 80" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none">'+art+'</svg>' : ''
+  return '<button class="choice" style="--ink:'+entries[i].color+'" data-choice="'+i+'"><span class="tag">'+label+'</span>'+symbol+'<span class="name">'+title+'</span><span>'+detail+'</span><span class="pick">'+action+' →</span></button>'
+}
+function heading(stage, balance, title, detail) {
+  return '<div class="row"><small>'+stage+'</small><span class="money">◉ '+balance+' pearls</span></div><h1>'+title+'</h1><p>'+detail+'</p>'
+}
+function render() {
+  const [choice, buy] = location.hash.slice(1).split('/')
+  const branch = entries[Number(choice)]
+  if (!choice || !branch) {
+    show(heading('01 / Sunken Temple cleared',60,'What grows next?','Two level-one Corals survived. Your clear bounty gives you 60 pearls. Next up in Kelp Chasm, crabs enter at the inlet while four jellies hatch far downstream. Choose one free reward.')+
+      '<div class="choices">'+entries.map((entry,i)=>card(i,entry.type,entry.name,entry.effect,entry.cost?'Recruit & plant for '+entry.cost:'Link your Corals',entry.icon)).join('')+'</div><p>Recruitment unlocks the species for this run. This example plants one copy immediately at its normal price.</p>')
+    return
+  }
+
+  const cash = 60 - branch.cost
+  const options = [...branch.buys,['Keep the pearls',0,'Skip the shop. Put your money toward more plants or upgrades on the reef.',branch.save]]
+  const item = options[Number(buy)]
+  if (item) {
+    show(heading('03 / Kelp Chasm · Before planting',cash-item[1],item[0],branch.name+' · '+item[2])+
+      '<div class="detail"><small>Try this layout</small><h2>Defend the far hatch</h2><p>'+item[3]+'</p></div><nav><a href="#'+choice+'">Compare shop choices</a><a href="#">Try another reward ↻</a></nav>')
+    return
+  }
+
+  show(heading('02 / Kelp Chasm · Shop',cash,branch.name,branch.plan)+
+    '<div class="choices">'+options.map(([title, cost, detail],i)=>card(i,['Run mutation','Single use','Save for the reef'][i],title,detail,cost?'Spend '+cost+' · Keep '+(cash-cost):'Keep '+cash)).join('')+'</div><a href="#">Change the free reward</a>')
+}
+page.addEventListener('click',event=>{
+  const picked = event.target.closest('[data-choice]')
+  if (picked) {
+    const previous = location.hash.match(/^#([0-2])$/)
+    location.hash = (previous ? previous[1]+'/' : '') + picked.dataset.choice
+  }
+})
+window.addEventListener('hashchange',render)
+render()
+</script>
+</html>
