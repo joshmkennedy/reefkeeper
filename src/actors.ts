@@ -1,5 +1,6 @@
 import { isSpecies, speciesIds } from './species.ts'
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { attackEffects } from './attackEffects.ts'
 import { turretMotion } from './turretMotion.ts'
 import { createEnemy, createTurret, type Living, type SwimmerModel } from './creatures.ts'
@@ -157,6 +158,7 @@ function healthBar(className: string) {
   bar.append(fill)
   document.querySelector('#bars')!.append(bar)
   let previous = 1
+  let lastX = NaN, lastY = NaN
   const screen = { x: 0, y: 0 }
   function update(p: Point, height: number, camera: T.Camera, fraction: number, turret = false) {
     const visible =
@@ -174,7 +176,11 @@ function healthBar(className: string) {
     }
     const x = Math.round(screen.x) - (turret ? 0 : 19)
     const y = Math.round(screen.y) + (turret ? 10 : -10)
-    bar.style.transform = `translate(${x}px,${y}px)`
+    if (x !== lastX || y !== lastY) {
+      bar.style.transform = `translate(${x}px,${y}px)`
+      lastX = x
+      lastY = y
+    }
     if (fraction !== previous) {
       fill.style.transform = `scaleX(${fraction})`
       previous = fraction
@@ -233,7 +239,12 @@ function rootCrest() {
 }
 
 // A paired arc under each swimmer separates its silhouette from bright sand.
-const wake = new T.RingGeometry(0.705, 0.755, 48, 1, 0.65, Math.PI - 1.3).rotateX(-Math.PI / 2)
+function pairedWake() {
+  const arc = new T.RingGeometry(0.705, 0.755, 48, 1, 0.65, Math.PI - 1.3).rotateX(-Math.PI / 2)
+  return mergeGeometries([arc, arc.clone().rotateY(Math.PI)])
+}
+
+const wake = pairedWake()
 const wakeMaterial = new T.MeshBasicMaterial({
   color: 0xffac79, transparent: true, opacity: 0.65, depthWrite: false,
 })
@@ -245,9 +256,6 @@ function swimmer(enemy: Enemy, map: Reef) {
   actor.root.scale.setScalar(scale)
   const shade = shadow(2.2, 2.2)
   const marker = new T.Mesh(wake, wakeMaterial)
-  const opposite = marker.clone()
-  opposite.rotation.y = Math.PI
-  marker.add(opposite)
   marker.scale.setScalar(variantScale(enemy.variant) / 2.2)
   marker.position.y = 0.01
   shade.add(marker)

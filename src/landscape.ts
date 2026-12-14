@@ -62,7 +62,8 @@ export function mobileLandscape() {
         await orientation.lock('landscape')
       }
     } catch {
-      // Browser policy or device settings may require a manual turn.
+      // Leave the gesture available if the platform denied either request.
+      lockButton.hidden = false
     }
   }
 

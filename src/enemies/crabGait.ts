@@ -172,12 +172,30 @@ export function walkingRig(root: T.Group, k: Stage, route: Point[], enemy?: Enem
     out.z = rest.z * cos(turn) - rest.x * sin(turn) + (dz * cos(yaw) + dx * sin(yaw)) / size
   }
 
+  let lastSize = 0
+  let lastDistance: number | undefined
+  let lastX: number | undefined
+  let lastZ: number | undefined
+  let lastHeading: number | undefined
+
   function walk(actor: T.Object3D) {
     // The HUD enlarges gameplay swimmers after the rig is created.
     const size = root.scale.x * (root.parent?.scale.x ?? 1)
     const step = stride * size
     const cycles = (enemy?.distance ?? 0) / step + index * 0.273
     const beat = tau * cycles
+    const grounded = !!enemy && (root.parent?.position.y ?? 0) < 0.03
+    if (grounded === contacts.visible && size === lastSize && enemy?.distance === lastDistance &&
+        enemy?.x === lastX && enemy?.z === lastZ && enemy?.heading === lastHeading) {
+      return beat
+    }
+    contacts.visible = grounded
+    lastSize = size
+    lastDistance = enemy?.distance
+    lastX = enemy?.x
+    lastZ = enemy?.z
+    lastHeading = enemy?.heading
+
     actor.position.set(0.024 * sin(beat - 0.41), 0.014 * cos(beat * 2 - 0.61), 0.01 * sin(beat * 2))
     actor.rotation.set(0.016 * cos(beat * 2), 0.034 * sin(beat + 0.58), 0.031 * sin(beat))
     if (compact) {
@@ -216,12 +234,16 @@ export function walkingRig(root: T.Group, k: Stage, route: Point[], enemy?: Enem
       setLink(id, hip, knee)
       setLink(id + 1, knee, ankle)
       setLink(id + 2, ankle, toe)
+      if (!grounded) {
+        continue
+      }
       const radius = (k === 3 ? 0.207 : 0.155) * (1 - 0.94 * lift)
       matrix.makeScale(radius, 1, radius * 1.43).setPosition(toe.x, home.y + 0.013, toe.z)
       contacts.setMatrixAt(j, matrix)
     }
-    contacts.visible = !!enemy && (root.parent?.position.y ?? 0) < 0.03
-    contacts.instanceMatrix.needsUpdate = true
+    if (grounded) {
+      contacts.instanceMatrix.needsUpdate = true
+    }
     return beat
   }
   function dispose() {

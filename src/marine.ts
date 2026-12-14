@@ -136,12 +136,13 @@ export class Surface {
   sweep(rings: Ring[], sides = 8, finish?: Finish, vertical = false) {
     const centers = rings.map(([p]) => new THREE.Vector3(...p))
     const axis = new THREE.Vector3(1, 0, 0)
+    const tangent = new THREE.Vector3()
+    const cross = new THREE.Vector3()
     const vertex = new THREE.Vector3()
     const color = new THREE.Color()
 
     rings.forEach(([, radius, hex, emission = 0.1, depth = radius], i) => {
-      const tangent = centers[Math.min(i + 1, rings.length - 1)]
-        .clone()
+      tangent.copy(centers[Math.min(i + 1, rings.length - 1)])
         .sub(centers[Math.max(0, i - 1)])
         .normalize()
 
@@ -149,10 +150,14 @@ export class Surface {
         tangent.set(0, 1, 0)
       }
       if (Math.abs(axis.dot(tangent)) > 0.995) {
-        axis.set(0, 1, 0)
+        if (Math.abs(tangent.y) > 0.995) {
+          axis.set(1, 0, 0)
+        } else {
+          axis.set(0, 1, 0)
+        }
       }
       axis.projectOnPlane(tangent).normalize()
-      const cross = tangent.clone().cross(axis)
+      cross.crossVectors(tangent, axis)
       const base = this.positions.length / 3
 
       for (let j = 0; j < sides; j++) {

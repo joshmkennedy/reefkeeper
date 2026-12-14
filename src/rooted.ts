@@ -169,7 +169,8 @@ export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number,
     if (offset < -1e-9 || offset > relative + 1e-9) {
       continue
     }
-    const fraction = Math.max(0, Math.min(1, offset / relative))
+    // Matching speeds only reach this point when prey and crest coincide.
+    const fraction = relative === 0 ? 0 : Math.max(0, Math.min(1, offset / relative))
     const at = along - before * fraction
     const x = dx + ((enemy.previousX ?? enemy.x) - enemy.x) * fraction
     const z = dz + ((enemy.previousZ ?? enemy.z) - enemy.z) * fraction

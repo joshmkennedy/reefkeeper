@@ -120,20 +120,22 @@ header {
 #tip,
 #drop {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
   padding: 7px 13px;
   font-size: 13px;
   line-height: 1.3;
   text-align: center;
 }
 #tip {
+  left: 50%;
+  transform: translateX(-50%);
   bottom: calc(100% + 13px);
 }
 #tip:empty {
   display: none;
 }
 #drop {
+  top: 0;
+  left: 0;
   pointer-events: none;
   z-index: 1;
   width: max-content;
@@ -987,10 +989,10 @@ dialog p b { color: var(--gold); margin-right: .25em }
 .surge i {
   display: block;
   height: 100%;
-  width: var(--left);
+  transform-origin: left;
   background: linear-gradient(90deg,#e77936,#ffdf8b);
   box-shadow: 0 0 8px #f69646;
-  transition: width .3s ease;
+  transition: transform .3s ease;
 }
 .tutorial {
   position: absolute;

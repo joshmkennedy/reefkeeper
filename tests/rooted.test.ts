@@ -1,3 +1,4 @@
+import { crestSpeed, pierce, rootedAttacks } from '../src/rooted.ts'
 import { summarize, type Evidence } from '../src/playtestReport.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -208,4 +209,19 @@ test('overlapping mantas share a single hit once, then release the remaining dam
   assert.equal(dart.hp, 66)
   assert.equal(dart.shelteredBy, far.id)
   assert.equal(game.kills.length, 1)
+})
+
+test('a swimmer moving with the Snapreed crest takes one hit at contact', () => {
+  const swimmer = swim(1)
+  swimmer.previousX = 0
+  const dt = 1 / crestSpeed
+  const shot = {
+    id: 1, kind: 'reed' as const, contacts: [], age: rootedAttacks.reed.duration + dt, radius: 9,
+    from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, fromId: 3, toId: 0, fromTower: true, duration: 1,
+  }
+  let hits = 0
+  for (let i = 0; i < 2; i++) {
+    pierce(shot, [swimmer], dt, 16, () => { hits++ })
+  }
+  assert.equal(hits, 1)
 })

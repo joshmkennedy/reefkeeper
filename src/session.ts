@@ -111,7 +111,7 @@ async function flush() {
     const expedition = pending
     pending = undefined
     try {
-      await saves.write(expedition.snapshot(), expedition.result, lineage)
+      await saves.checkpoint(expedition, lineage)
       blocked = false
     } catch (error) {
       blocked = true
@@ -129,7 +129,10 @@ export function checkpoint(expedition: Expedition, reload = false) {
   }
   // Apply progress before coalescing writes. A quick restart can replace a
   // winning snapshot, but it must never replace the milestones it earned.
-  lineage = advanceLineage(lineage, expedition.colony, expedition.result?.outcome === 'won')
+  // Recruitment and mutation choices happen during preparation or between reefs.
+  if (expedition.game.phase !== 'wave') {
+    lineage = advanceLineage(lineage, expedition.colony, expedition.result?.outcome === 'won')
+  }
   pending = expedition
   writing ??= flush().finally(() => {
     writing = undefined
@@ -179,19 +182,22 @@ export async function purchaseCatalyst(id: string): Promise<boolean> {
 }
 
 export async function verifyCurrent() {
-  if (changingReef || blocked) {
+  if (practice) {
     return
   }
-  try {
-    await saves.check()
-  } catch (error) {
-    if (practice || blocked || changingReef) {
+  while (!changingReef && !blocked) {
+    try {
+      await saves.check()
       return
-    }
-    blocked = true
-    if (await recover(error)) {
+    } catch (error) {
+      if (blocked || changingReef) {
+        return
+      }
+      blocked = true
+      if (!(await recover(error))) {
+        return
+      }
       blocked = false
-      await verifyCurrent()
     }
   }
 }

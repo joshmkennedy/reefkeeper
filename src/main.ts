@@ -25,7 +25,6 @@ import { species, type Target, type Species } from './game.ts'
 import { initHud } from './hud.ts'
 import { speciesIds } from './species.ts'
 import './ornaments.css'
-import './victory.css'
 import './landscape.css'
 
 const canvas = document.querySelector('canvas')!
@@ -96,7 +95,7 @@ function ensureAudio() {
 }
 
 function chime(...notes: number[]) {
-  if (!sound || !audio) {
+  if (!sound || audio?.state !== 'running') {
     return
   }
   const ctx = audio
@@ -114,7 +113,7 @@ function chime(...notes: number[]) {
   })
 }
 function attackNote(kind: Species) {
-  if (!sound || !audio) {
+  if (!sound || audio?.state !== 'running') {
     return
   }
 
@@ -192,8 +191,15 @@ canvas.addEventListener('webglcontextrestored', () => {
 window.addEventListener('resize', resize)
 resize()
 
-let cursor: { x: number; y: number } | undefined
-let drag: { id: number; x: number; y: number; kind: Species; reserve?: number; moving: boolean } | undefined
+type ScreenPoint = { x: number; y: number }
+let cursor: ScreenPoint | undefined
+let drag: (ScreenPoint & {
+  id: number
+  kind: Species
+  reserve?: number
+  moving: boolean
+  pending?: ScreenPoint
+}) | undefined
 let click: { x: number; y: number; id: number } | undefined
 
 if (practice) {
@@ -509,8 +515,7 @@ deck.addEventListener('pointermove', (e) => {
     redraw()
   }
   if (drag.moving) {
-    cursor = document.elementFromPoint(e.clientX, e.clientY) === canvas
-      ? { x: e.clientX, y: e.clientY } : undefined
+    drag.pending = { x: e.clientX, y: e.clientY }
   }
 })
 deck.addEventListener('pointerup', (e) => {
@@ -620,6 +625,9 @@ canvas.addEventListener('pointerup', (e) => {
 })
 hud.dialog.addEventListener('cancel', (e) => {
   e.preventDefault()
+  if (blocked || changingReef) {
+    return
+  }
   modal = ''
   redraw()
 })
@@ -705,10 +713,11 @@ renderer.setAnimationLoop((ms) => {
     return
   }
 
+  const panning = (!modal || modal === 'explore') && nav.panning()
   const active =
     (!modal && game.phase === 'wave') ||
     ms < interactiveUntil ||
-    ((!modal || modal === 'explore') && (nav.panning() || drag?.moving))
+    panning || !!drag?.moving
   // Let the final volley finish behind the reward dialog before suspending rendering.
   const still =
     (modal === 'menu' && menu.onMap) ||
@@ -717,6 +726,14 @@ renderer.setAnimationLoop((ms) => {
   const dt = frames.tick(ms, still ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
     return
+  }
+
+  // Only the latest drag position can be drawn. The release handler still
+  // tests its own coordinates, even if it arrives before this frame.
+  if (drag?.pending) {
+    const { x, y } = drag.pending
+    cursor = document.elementFromPoint(x, y) === canvas ? drag.pending : undefined
+    drag.pending = undefined
   }
 
   gameplay.visible = modal !== 'menu'
@@ -783,7 +800,7 @@ renderer.setAnimationLoop((ms) => {
       T.MathUtils.clamp((v - limit + 40) / 40, 0, 1) - T.MathUtils.clamp((40 - v) / 40, 0, 1)
     nav.move(edge(cursor.x, innerWidth) * dt * 11, edge(cursor.y, innerHeight) * dt * 11)
   }
-  const distance = nav.update(dt, game)
+  const distance = nav.update(dt, game, panning, modal !== 'explore')
   updateWorld(time, distance)
   updateTemple(time)
   garden.update(

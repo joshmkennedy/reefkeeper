@@ -771,16 +771,17 @@ export class Game {
       }
     }
     for (const enemy of this.enemies) {
-      delete enemy.shelteredBy
       if (enemy.kind === 'manta') continue
+      let protector: number | undefined
       let nearest = mantaRadius ** 2
       for (const manta of this.mantas) {
         const distance = distanceSquared(manta, enemy)
         if (distance <= nearest) {
-          enemy.shelteredBy = manta.id
+          protector = manta.id
           nearest = distance
         }
       }
+      if (enemy.shelteredBy !== protector) enemy.shelteredBy = protector
     }
   }
 

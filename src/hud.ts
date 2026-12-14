@@ -15,6 +15,7 @@ import {
   type Turret,
 } from './game.ts'
 import { markBonus } from './rooted.ts'
+import { inspectorControl, nextControl } from './focus.ts'
 import { speciesIds, speciesNotes } from './species.ts'
 import { enemyForm } from './enemies/progression.ts'
 import type { Reef } from './layout.ts'
@@ -27,6 +28,20 @@ import { enemyNames, howToPlay, icon, menuIcon, offerArt } from './ui.ts'
 import './expeditionHud.css'
 
 const pearl = '<i class="pearl"></i>'
+const dialogViews = new Set(['help', 'scout', 'collection', 'pause'])
+
+function sameIds(a: readonly string[], b: readonly string[]) {
+  if (a.length !== b.length) {
+    return false
+  }
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      return false
+    }
+  }
+  return true
+}
+
 const slowPercent = Math.round(slowFraction * 100) + '%'
 const roles = {
   sponge: 'Mark targets', maw: 'Bite & hold', veil: 'Poison fan',
@@ -286,15 +301,19 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   let stunned: boolean | undefined
   let target: Turret['target'] | undefined
   let pricePhase: Game['phase'] | undefined
+  let lastCharge: number | undefined
+  let lastRole = ''
 
   function update() {
     if (charge) {
-      const relay = game.relay
+      const count = (kind === 'clam' ? turret.food : turret.charge) ?? 0
+      const relay = kind === 'coral' ? game.relay : null
       const role = relay?.sender === turret ? ' · Sender'
         : relay?.receiver === turret ? (relay.seconds > 0 ? ' · +50%' : ' · Receiver') : ''
-      const status = turret.kind === 'clam' ? `Food ${turret.food ?? 0}/2` : `Charge ${turret.charge ?? 0}/3${role}`
-      if (charge.textContent !== status) {
-        charge.textContent = status
+      if (lastCharge !== count || lastRole !== role) {
+        lastCharge = count
+        lastRole = role
+        charge.textContent = kind === 'clam' ? `Food ${count}/2` : `Charge ${count}/3${role}`
       }
     }
     if (health !== turret.hp) {
@@ -439,10 +458,10 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     }
 
     event.preventDefault()
-    const buttons = Array.from(dialog.querySelectorAll('button'))
+    const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:enabled:not([hidden])'))
     const index = buttons.findIndex((button) => button === document.activeElement)
     const delta = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1
-    buttons[(index + delta + buttons.length) % buttons.length].focus()
+    nextControl(buttons, index, delta)?.focus()
   })
 
   const collection = el('[data-action=collection]')
@@ -450,11 +469,14 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   const healthTrack = el('#hpTrack')
   const damage = el('#damage')
   const pearls = el('#pearls')
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  let pearlPulse: Animation | undefined
   const waveLabel = el('.count span')
   const totalLabel = el('.count small')
   const drawPreparation = preparation(el('#preparation'), photos)
   const tutorial = el('.tutorial')
   const progress = el('.surge')
+  const progressFill = el('.surge i')
   const wavePips = el('#pips')
   const incoming = el('#incoming')
   const remaining = document.createTextNode('')
@@ -485,9 +507,11 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   let balance: number | undefined
   let wave: number | undefined
   let previousGame: Game | undefined
-  let lastRoster = ''
-  let lastEffects = ''
-  let lastTide = ''
+  let lastRoster: Species[] = []
+  let lastMutations: string[] = []
+  let lastSupports: string[] = []
+  let lastTide: number | undefined
+  let lastAiming = false
   let running: boolean | undefined
   let waveSize = 0
   let count: number | undefined
@@ -534,13 +558,10 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     }
     const left = Math.max(110, Math.min(innerWidth - 110, x))
     const top = y < 120 ? y + 38 : y - 76
-    if (dropX !== left) {
+    if (dropX !== left || dropY !== top) {
       dropX = left
-      drop.style.left = left + 'px'
-    }
-    if (dropY !== top) {
       dropY = top
-      drop.style.top = top + 'px'
+      drop.style.transform = `translate(${left}px, ${top}px) translateX(-50%)`
     }
   }
 
@@ -589,10 +610,9 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     const { colony } = expedition
     const fresh = previousGame !== game
     previousGame = game
-    const roster = colony.roster.join(',')
-    const rosterChanged = fresh || lastRoster !== roster
+    const rosterChanged = fresh || !sameIds(lastRoster, colony.roster)
     if (rosterChanged) {
-      lastRoster = roster
+      lastRoster = colony.roster.slice()
       choices.dataset.count = String(colony.roster.length)
       for (const { kind, item, key } of cards) {
         const index = colony.roster.indexOf(kind)
@@ -605,10 +625,10 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     }
     drawPreparation(expedition, reserveId)
 
-    const effects = colony.mutations.join(',') + '|' + colony.supports.join(',')
-    const effectsChanged = fresh || effects !== lastEffects
+    const effectsChanged = fresh || !sameIds(lastMutations, colony.mutations) || !sameIds(lastSupports, colony.supports)
     if (effectsChanged) {
-      lastEffects = effects
+      lastMutations = colony.mutations.slice()
+      lastSupports = colony.supports.slice()
       const active = abilities(colony)
       collection.hidden = !active.length
       collection.innerHTML = icon('flower') + `<b>${active.length}</b>`
@@ -677,7 +697,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     if (active && count !== game.remaining) {
       count = game.remaining
       incoming.setAttribute('role', 'img')
-      progress.style.setProperty('--left', (count / waveSize) * 100 + '%')
+      progressFill.style.transform = `scaleX(${count / waveSize})`
       remaining.data = count + ' remaining'
       incoming.setAttribute('aria-label', remaining.data)
     }
@@ -696,8 +716,13 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     if (rosterChanged || balance !== game.pearls) {
       balance = game.pearls
       pearls.textContent = String(balance)
-      if (!fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        pearls.animate([{ color: '#95ffe0', scale: '1.25' }, { scale: '1' }], { duration: 330 })
+      if (fresh || reducedMotion.matches) {
+        pearlPulse?.cancel()
+      } else if (pearlPulse) {
+        pearlPulse.currentTime = 0
+        pearlPulse.play()
+      } else {
+        pearlPulse = pearls.animate([{ color: '#95ffe0', scale: '1.25' }, { scale: '1' }], { duration: 330 })
       }
       for (const { card, kind } of cards) {
         const disabled = balance < species[kind].cost
@@ -737,12 +762,22 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     if (!turret) {
       inspector = undefined
     } else {
-      const tide = `${game.tideOrder?.towerId}/${aimingTide}`
-      if (inspector?.turret !== turret || inspector.level !== turret.level || waveChanged || effectsChanged || phaseChanged || lastTide !== tide) {
+      const tide = game.tideOrder?.towerId
+      const tideChanged = lastTide !== tide || lastAiming !== aimingTide
+      let action: string | undefined
+      if (inspector?.turret !== turret || inspector.level !== turret.level || waveChanged || effectsChanged || phaseChanged || tideChanged) {
         lastTide = tide
+        lastAiming = aimingTide
+        const focus = document.activeElement
+        if (inspector?.turret === turret && focus instanceof HTMLButtonElement && inspect.contains(focus)) {
+          action = focus.dataset.action
+        }
         inspector = inspectTurret(inspect, expedition, turret, photos[turret.kind], aimingTide)
       }
       inspector.update()
+      if (action) {
+        inspectorControl(Array.from(inspect.querySelectorAll('button')), action)?.focus({ preventScroll: true })
+      }
     }
 
     const explore = modal === 'explore'
@@ -752,7 +787,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       hud.classList.toggle('exploring', explore)
     }
 
-    const view = ['help', 'scout', 'collection', 'pause'].includes(modal) ? modal : ''
+    const view = dialogViews.has(modal) ? modal : ''
     if (view === 'pause' && view === modalKey) {
       const audio = dialog.querySelector('[data-action=sound]')!
       if (audio.getAttribute('aria-pressed') !== String(sound)) {
@@ -794,7 +829,11 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     }
     dialog.dataset.view = view
     dialog.innerHTML = `<img class="crown" src="${crest}" alt=""><div class="eyebrow">Reef ${expedition.index + 1} of ${expedition.route.length} · ${game.map.name} · Wave ${game.wave} of ${game.waveCount}</div><h1 id="dialogTitle">${title[view]}</h1>${body}`
-    dialog.showModal()
+    if (!dialog.open) {
+      dialog.showModal()
+    } else {
+      dialog.querySelector<HTMLButtonElement>('button:enabled')?.focus({ preventScroll: true })
+    }
     dialog.scrollTop = 0
   }
   function previewUpgrade() {

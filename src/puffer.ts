@@ -55,18 +55,26 @@ function body(k: Stage, puff: number) {
     flare = new T.Color(light)
   const cream = new T.Color(0xffedbd)
   const adult = new T.Color()
-  const profile: Ring[] = list(rows + 1, (t) => {
-    const r = section(k, -cos(t * PI), puff)
-    return [[0, r.y, r.z], r.w, flank, 0.13, r.h]
+  const profile = list(rows + 1, (_, j) => {
+    const r = section(k, -cos((j * PI) / rows), puff)
+    return [[0, r.y, r.z], r.w, flank, 0.13, r.h] satisfies Ring
   })
   m.sweep(
     profile,
     116,
-    (_p, c, a, j) => {
-      const u = -cos((j * PI) / rows),
-        h = sin(a),
-        x = abs(cos(a))
-      _p.copy(skinPoint(k, u, a, puff))
+    (p, c, a, j) => {
+      const row = profile[j]
+      const h = sin(a)
+      p.set(row[1] * cos(a), row[0][1] + row[4] * h, row[0][2])
+
+      // Inflation only uses positions and normals. Consume the same noise
+      // sample for both poses so their spines still line up vertex-for-vertex.
+      const speckle = random()
+      if (puff !== 0) {
+        return
+      }
+      const u = -cos((j * PI) / rows)
+      const x = abs(cos(a))
       c.lerp(colorBack, 0.86 * smooth(h, -0.12, 1)).lerp(colorBelly, 1 - smooth(h, -0.66, -0.12))
       const band = 6 * u + 0.17 * sin(a * 4)
       const stripe = cos(3 * band + 0.77 * sin(5 * h) + h)
@@ -105,9 +113,9 @@ function body(k: Stage, puff: number) {
         c.lerp(ink, 0.265 * smooth(fleck, 0.65, 0.95))
         c.lerp(border, 0.18 * (1 - smooth(fleck, 0, 0.24)))
       }
-      c.multiplyScalar(0.79 + 0.38 * random() + 0.067 * sin(23 * a))
+      c.multiplyScalar(0.79 + 0.38 * speckle + 0.067 * sin(23 * a))
       // Paint the mature shoulder band in body coordinates so it follows the swell.
-      if (puff === 0 && h > -0.32) {
+      if (h > -0.32) {
         const d = abs(u - 0.25 + 0.33 * x * x)
         adult.copy(c).lerp(ink, 1 - smooth(d, 0.17, 0.23))
         m.mark(adult.lerp(cream, 1 - smooth(d, 0.085, 0.14)))
@@ -437,14 +445,6 @@ function build(k: Stage) {
   return [inflate(k), tail, eyes, eyes.clone(), paddle, paddle.clone(), top, bottom, ...face(k)]
 }
 
-function motion(age: number) {
-  const d = age - inflateTime
-  const fill = 0.53 * smooth(age, 0, 0.221) + 0.47 * smooth(age, 0.18, 0.461)
-  const puff = fill * (1 - smooth(d, 0.035, 0.503))
-  const dash = smooth(d, -0.062, 0.083) * (1 - smooth(d, surgeDuration - 0.24, surgeDuration))
-  const gulp = sin(PI * smooth(age, 0.005, 0.225)) + 0.83 * sin(PI * smooth(age, 0.22, 0.471))
-  return { puff, dash, gulp }
-}
 export function createPuffer(k: Stage, variant: Variant, formScale: number, enemy?: Enemy): Living {
   const { root, actor, size } = scaledFish('puffer' + k, variant, () => build(k))
   actor.scale.multiplyScalar(formScale)
@@ -453,6 +453,7 @@ export function createPuffer(k: Stage, variant: Variant, formScale: number, enem
   const faceY = 0.023
   const eyes = [left, right]
   const fins = [lfin, rfin]
+  const verticalFins = [top, bottom]
   const mounts = sides.map((s) =>
     [0, 1].map((amount) => skinPoint(k, 0.698, s === 1 ? 0.44 : PI - 0.44, amount)),
   )
@@ -462,14 +463,20 @@ export function createPuffer(k: Stage, variant: Variant, formScale: number, enem
   function animate(time: number) {
     // The simulation clock drives the windup and release, even at double speed.
     const age = enemy && enemy.surge > 0 ? inflateTime + surgeDuration - enemy.surge : -1
-    const { puff, dash, gulp } = motion(age)
+    const release = age - inflateTime
+    const fill = 0.53 * smooth(age, 0, 0.221) + 0.47 * smooth(age, 0.18, 0.461)
+    const puff = fill * (1 - smooth(release, 0.035, 0.503))
+    const dash = smooth(release, -0.062, 0.083) * (1 - smooth(release, surgeDuration - 0.24, surgeDuration))
+    const gulp = sin(PI * smooth(age, 0.005, 0.225)) + 0.83 * sin(PI * smooth(age, 0.22, 0.471))
+
     const t = time + id * 0.725
-    const d = Math.max(0, age - inflateTime)
+    const d = Math.max(0, release)
     const effort = smooth(d, 0, 0.256)
     const beat = 14 * t + tau * effort
     const tailbeat = 8.5 * t + 2 * tau * smooth(d, 0, surgeDuration)
     body.morphTargetInfluences![0] = puff
-    for (const [i, side] of sides.entries()) {
+    for (let i = 0; i < sides.length; i++) {
+      const side = sides[i]
       const eye = eyes[i]
       eye.position.copy(mounts[i][0]).lerp(mounts[i][1], puff)
       eye.rotation.set(
@@ -493,9 +500,10 @@ export function createPuffer(k: Stage, variant: Variant, formScale: number, enem
     tail.rotation.x = 0.08 * cos(3 * t) + 0.17 * puff
     tail.morphTargetInfluences![0] = cos(tailbeat)
     tail.morphTargetInfluences![1] = sin(tailbeat)
-    for (const [i, part] of [top, bottom].entries()) {
+    const { h, z, y } = section(k, -0.68, puff)
+    for (let i = 0; i < verticalFins.length; i++) {
+      const part = verticalFins[i]
       const s = i === 0 ? 1 : -1
-      const { h, z, y } = section(k, -0.68, puff)
       part.position.set(0, y + s * h * 0.87, z)
       part.rotation.set(s * (0.83 - 0.46 * puff - 0.22 * dash), 0.31 * sin(beat - 0.45), s * 0.3 * cos(beat))
       part.scale.set(1, 0.72, i === 0 ? 1.02 : 0.76)

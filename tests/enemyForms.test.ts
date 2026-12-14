@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Mesh, SkinnedMesh, type Group } from 'three'
+import { InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Mesh, SkinnedMesh, type Group } from 'three'
 import { createEnemy } from '../src/creatures.ts'
 import { enemyForm } from '../src/enemies/progression.ts'
 import { Game } from '../src/game.ts'
 import { reefMaps } from '../src/layout.ts'
-import { lightSwimmer, variantScale } from '../src/marine.ts'
+import { lightSwimmer, Surface, variantScale } from '../src/marine.ts'
 
 const families = ['dart', 'crab', 'manta', 'jelly', 'puffer', 'eel'] as const
 
@@ -89,15 +89,45 @@ test('a crab only advances its leg cycle as it travels along its route', () => {
     const model = createEnemy(crab.kind, crab.variant, map, crab)
     const legs = meshes(model.root).find((part) => part instanceof SkinnedMesh)
     assert.ok(legs)
+    const feet = meshes(model.root).find((part) => part instanceof InstancedMesh)!
+    const initialUpload = feet.instanceMatrix.version
     const pose = () => legs.skeleton.bones.map((bone) => bone.quaternion.toArray())
     const planted = pose()
     model.animate(0.5)
     assert.deepEqual(pose(), planted)
+    assert.equal(feet.instanceMatrix.version, initialUpload)
     game.update(0.05)
     model.animate(0.55)
     assert.notDeepEqual(pose(), planted)
+    assert.ok(feet.instanceMatrix.version > initialUpload)
     assert.ok(pose().flat().every(Number.isFinite))
+
+    const grounded = feet.instanceMatrix.version
+    model.root.position.y = 1
+    game.update(0.05)
+    model.animate(0.6)
+    assert.equal(feet.visible, false)
+    assert.equal(feet.instanceMatrix.version, grounded)
+    model.root.position.y = 0
+    model.animate(0.65)
+    assert.equal(feet.visible, true)
+    assert.ok(feet.instanceMatrix.version > grounded)
     model.dispose?.()
+  }
+})
+
+test('the four Watcher eyes share a single morph geometry across distinct poses', () => {
+  const crown = reefMaps.find(map => map.id === 'crown')!
+  const model = createEnemy('jelly', 'standard', crown)
+  const eyes = meshes(model.root).filter(part => part.name === 'socket')
+  assert.equal(eyes.length, 4)
+  assert.equal(new Set(eyes.map(eye => eye.geometry)).size, 1)
+  assert.equal(new Set(eyes.map(eye => eye.rotation.y)).size, 4)
+  const before = eyes[0].morphTargetInfluences!.slice()
+  model.animate(0.55)
+  for (const eye of eyes) {
+    assert.notDeepEqual(eye.morphTargetInfluences, before)
+    assert.deepEqual(eye.morphTargetInfluences, eyes[0].morphTargetInfluences)
   }
 })
 
@@ -105,7 +135,9 @@ test('the jelly bell contracts, refills and glides while the tentacles keep movi
   for (const map of reefMaps) {
     const jelly = createEnemy('jelly', 'standard', map)
     const bell = jelly.root.getObjectByName('bell') as Mesh
-    const train = meshes(jelly.root).find((part) => part.morphTargetInfluences?.length === 6)!
+    const trains = meshes(jelly.root).filter((part) => part.morphTargetInfluences?.length === 6)
+    assert.equal(trains.length, 1)
+    const [train] = trains
     const poses = Array.from({ length: 121 }, (_, i) => {
       jelly.animate(i / 40)
       return { squeeze: bell.morphTargetInfluences![0], drift: train.morphTargetInfluences![4] }
@@ -164,7 +196,13 @@ test('Stormcoil arcs follow their own swimmer and release their buffers with the
   assert.notDeepEqual(arc(a).getAttribute('start').array, original)
   assert.deepEqual(arc(b).getAttribute('start').array, original)
   for (const key of ['start', 'finish', 'power']) {
-    assert.ok(arc(a).getAttribute(key).array.every(Number.isFinite))
+    const geo = arc(a)
+    assert.ok(geo instanceof InstancedBufferGeometry)
+    const stream = geo.getAttribute(key)
+    assert.ok(stream instanceof InstancedBufferAttribute)
+    assert.ok(stream.array.every(Number.isFinite))
+    assert.ok(geo.instanceCount > 0 && geo.instanceCount <= stream.count)
+    assert.deepEqual(stream.updateRanges, [{ start: 0, count: geo.instanceCount * stream.itemSize }])
   }
 
   let disposed = false
@@ -176,6 +214,16 @@ test('Stormcoil arcs follow their own swimmer and release their buffers with the
   assert.equal(disposed, true)
   assert.equal(skin.skeleton.boneTexture, null)
   b.dispose?.()
+})
+
+test('a transported tube frame keeps its radius through an abrupt turn toward vertical', () => {
+  const surface = new Surface()
+  surface.sweep([[[0, 0, 0], 1, 0], [[1, 0, 0], 1, 0], [[0, 1, 0], 1, 0]], 8)
+  const positions = surface.mesh().geometry.getAttribute('position')
+  for (let i = 8; i < 16; i++) {
+    const radius = Math.hypot(positions.getX(i) - 1, positions.getZ(i))
+    assert.ok(Math.abs(radius - 1) < 1e-6)
+  }
 })
 
 test('the HUD keeps the original portraits when combat adds rim lighting to marked swimmers', () => {

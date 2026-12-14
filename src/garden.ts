@@ -16,19 +16,26 @@ class Reef {
   private positions: number[] = []
   private colors: number[] = []
   private currents: number[] = []
-  private roots: number[] = []
+  private roots?: number[]
   private indices: number[] = []
 
   root = new Vector3()
   germination = -1
 
   vertex(p: V, tint: THREE.Color, sway = 0, glow = 0) {
+    const index = this.positions.length / 3
     this.positions.push(p.x, p.y, p.z)
     this.colors.push(tint.r, tint.g, tint.b)
     this.currents.push(sway, glow)
-    this.roots.push(this.root.x, this.root.y, this.root.z, this.germination)
 
-    return this.positions.length / 3 - 1
+    // Only mixed tiles need per-vertex roots. Earlier vertices in this tile
+    // were fully grown at startup, indicated by a negative germination time.
+    if (this.germination >= 0 || this.roots) {
+      this.roots ??= new Array<number>(index * 4).fill(-1)
+      this.roots.push(this.root.x, this.root.y, this.root.z, this.germination)
+    }
+
+    return index
   }
 
   join(a: Ring, b: Ring, close = true) {
@@ -48,7 +55,9 @@ class Reef {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
     geo.setAttribute('current', new THREE.Float32BufferAttribute(this.currents, 2))
-    geo.setAttribute('colony', new THREE.Float32BufferAttribute(this.roots, 4))
+    if (this.roots) {
+      geo.setAttribute('colony', new THREE.Float32BufferAttribute(this.roots, 4))
+    }
     geo.computeVertexNormals()
 
     return geo
@@ -1142,15 +1151,22 @@ export function createGarden(scene: THREE.Scene) {
     shader.vertexShader =
       `
       uniform float reefTime;
-      uniform float reefGrowth;
       attribute vec2 current;
-      attribute vec4 colony;
+      #ifdef REEF_GROWTH
+        uniform float reefGrowth;
+        attribute vec4 colony;
+      #endif
     ` +
       shader.vertexShader.replace('#include <color_pars_vertex>', reefVaryings).replace(
         '#include <begin_vertex>',
         `
-      float age = smoothstep(colony.w, colony.w + 0.20, reefGrowth);
-      vec3 transformed = mix(colony.xyz, position, age);
+      #ifdef REEF_GROWTH
+        float age = smoothstep(colony.w, colony.w + 0.20, reefGrowth);
+        vec3 transformed = mix(colony.xyz, position, age);
+      #else
+        float age = 1.;
+        vec3 transformed = position;
+      #endif
       float flow = reefTime * 1.09 + position.x * 0.67 + position.z * .85;
       transformed.xz += age * current.x * vec2(sin(flow) + .22 * sin(2.1 * flow), .54 * cos(flow * .73));
       reefPosition = position;
@@ -1203,6 +1219,11 @@ export function createGarden(scene: THREE.Scene) {
         )
   }
 
+  // Both variants retain the current, glow, mineral tint and shadow reception.
+  const growing = material.clone()
+  growing.onBeforeCompile = material.onBeforeCompile
+  growing.defines = { ...material.defines, REEF_GROWTH: 1 }
+
   // The sun's static shadow map is baked on startup. Exclude future growth.
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
   depth.onBeforeCompile = (shader) => {
@@ -1216,11 +1237,14 @@ export function createGarden(scene: THREE.Scene) {
   const contacts = new Contacts()
   const rocks = rockFootprints()
   for (const geometry of populate(contacts, rocks)) {
-    const garden = new THREE.Mesh(geometry, material)
+    const grows = geometry.hasAttribute('colony')
+    const garden = new THREE.Mesh(geometry, grows ? growing : material)
     garden.name = 'Living reef'
     garden.receiveShadow = true
     garden.castShadow = true
-    garden.customDepthMaterial = depth
+    if (grows) {
+      garden.customDepthMaterial = depth
+    }
     geometry.computeBoundingSphere()
     geometry.boundingSphere!.radius += temple ? 0.65 : 0.8
     scene.add(garden)

@@ -72,10 +72,9 @@ function masonry(root: THREE.Group) {
           positions.setXYZ(i, x + wear, y + wear * Math.sin(8 * z + 3 * x), z + wear * Math.sin(12 * y))
           const stain = 0.89 + 0.17 * Math.sin(3.2 * x + y + z) - 0.43 * Math.max(0, 1 - y * 1.7)
           const moss = Math.max(0, normals.getY(i)) * (0.62 + 0.36 * Math.sin(5 * x + 4 * z))
-          colors.set(
-            [tint.r * stain * (1 - moss * 0.5), tint.g * stain, tint.b * stain * (1 - moss * 0.4)],
-            i * 3,
-          )
+          colors[i * 3] = tint.r * stain * (1 - moss * 0.5)
+          colors[i * 3 + 1] = tint.g * stain
+          colors[i * 3 + 2] = tint.b * stain * (1 - moss * 0.4)
         } else {
           tint.toArray(colors, i * 3)
         }
@@ -168,6 +167,7 @@ function limestone() {
 
   for (let n = 4; n <= size; n *= 2) {
     const samples = Float32Array.from({ length: n * n }, random)
+    const amplitude = (4 / n) ** 0.61
     for (let i = 0; i < field.length; i++) {
       const x = ((i % size) * n) / size,
         y = (Math.floor(i / size) * n) / size
@@ -178,7 +178,7 @@ function limestone() {
       const left = samples[a + n * b] * (1 - t) + samples[a + n * ((b + 1) % n)] * t
       const right =
         samples[((a + 1) % n) + n * b] * (1 - t) + samples[((a + 1) % n) + n * ((b + 1) % n)] * t
-      field[i] += ((1 - s) * left + s * right - 0.5) * (4 / n) ** 0.61
+      field[i] += ((1 - s) * left + s * right - 0.5) * amplitude
     }
   }
 
@@ -189,15 +189,10 @@ function limestone() {
     const gap = Math.abs(v + 0.16) < 0.021 ? 0.46 : 0
     const shade = Math.max(0.08, 0.7 + grain * 0.23 + 0.26 * v - gap)
     relief[i] = Math.min(255, shade * 205)
-    color.set(
-      [
-        210 * shade * (1 - 0.73 * moss),
-        226 * shade * (1 - 0.32 * moss),
-        206 * shade * (1 - 0.68 * moss),
-        255,
-      ],
-      i * 4,
-    )
+    color[i * 4] = 210 * shade * (1 - 0.73 * moss)
+    color[i * 4 + 1] = 226 * shade * (1 - 0.32 * moss)
+    color[i * 4 + 2] = 206 * shade * (1 - 0.68 * moss)
+    color[i * 4 + 3] = 255
   }
 
   const map = new THREE.DataTexture(color, size, size)

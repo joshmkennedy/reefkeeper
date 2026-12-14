@@ -232,7 +232,9 @@ function atmosphere(scene: T.Scene) {
   const count = Math.round(6700 * areaScale ** 0.7)
   const positions = new Float32Array(count * 3)
   for (let i = 0; i < positions.length; i += 3) {
-    positions.set([(Math.random() - 0.5) * width, Math.random() * 8, (Math.random() - 0.5) * depth], i)
+    positions[i] = (Math.random() - 0.5) * width
+    positions[i + 1] = Math.random() * 8
+    positions[i + 2] = (Math.random() - 0.5) * depth
   }
   const dust = new T.BufferGeometry()
   dust.setAttribute('position', new T.BufferAttribute(positions, 3))
@@ -263,11 +265,13 @@ function atmosphere(scene: T.Scene) {
         float visibility = smoothstep(2., 7., depth) * smoothstep(.45, 2.7, size);
         float shimmer = .24+.075*sin(phase+p.y+elapsed*.79);
         light = shimmer * sin(p.y*.3927) * visibility;
-        gl_Position = projectionMatrix * mv;
+        // A zero-alpha mote would still rasterize at least a 3-by-3 square.
+        gl_Position = visibility == 0. ? vec4(0.,0.,2.,1.) : projectionMatrix * mv;
       }`,
       fragmentShader: `varying float light;
       void main(){
         float radius=length(gl_PointCoord-.5);
+        if(radius>=.5) discard;
         float softness=1.-smoothstep(.02,.5,radius);
         gl_FragColor=vec4(.38,.91,1.,light*softness);
       }`,

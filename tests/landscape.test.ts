@@ -85,3 +85,16 @@ test('reef navigation defers fullscreen until a fresh gesture', async () => {
   assert.deepEqual(events, ['fullscreen', 'landscape'])
   assert.equal(lockButton.hidden, true)
 })
+
+test('a denied orientation lock allows a second gesture', async () => {
+  let attempts = 0
+  const { controller, lockButton } = device(true, true, async () => {
+    if (++attempts === 1) throw new Error('Gesture required')
+  })
+  await controller.enter()
+  assert.equal(lockButton.hidden, false)
+  lockButton.dispatchEvent(new Event('click'))
+  await Promise.resolve()
+  assert.equal(attempts, 2)
+  assert.equal(lockButton.hidden, true)
+})

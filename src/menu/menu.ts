@@ -1,4 +1,5 @@
 import { local } from '../playtest.ts'
+import { nextControl } from '../focus.ts'
 import crest from './crest.svg'
 import './menu.css'
 import type { Expedition } from '../expedition.ts'
@@ -69,7 +70,9 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     dialog.setAttribute('aria-labelledby', 'game-title')
     options.hidden = false
     panel.hidden = true
-    dialog.showModal()
+    if (!dialog.open) {
+      dialog.showModal()
+    }
     play.focus()
   }
 
@@ -91,6 +94,11 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     const expedition = actions.getExpedition()
     open(play, reefMap(expedition))
     selectCurrent(expedition)
+  }
+
+  // Only the play button opens the map. Reuse panel state on the render loop.
+  function onMap() {
+    return !panel.hidden && opener === play
   }
 
   function showLineage() {
@@ -229,8 +237,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       manual.scrollBy(0, event.key.endsWith('Down') ? step : -step)
       return
     }
-    const horizontal =
-      !panel.hidden && content.querySelector('.campaign') && ['ArrowLeft', 'ArrowRight'].includes(event.key)
+    const horizontal = onMap() && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
     if (!horizontal && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return
     }
@@ -241,13 +248,16 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
         horizontal ? '[data-reef]:enabled' : 'button:enabled:not([hidden]), .lineage-scroll',
       ),
     ).filter(button => button.offsetWidth)
-    const active = document.activeElement as HTMLElement
+    const active = document.activeElement
     const index =
-      horizontal && !active.dataset.reef
+      horizontal && !(active instanceof HTMLElement && active.dataset.reef)
         ? buttons.findIndex((button) => button.dataset.reef === selected.id)
-        : buttons.indexOf(active)
+        : buttons.findIndex(button => button === active)
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
-    const next = buttons[(index + step + buttons.length) % buttons.length]
+    const next = nextControl(buttons, index, step)
+    if (!next) {
+      return
+    }
     next.focus()
     if (next.dataset.reef) {
       next.click()
@@ -259,7 +269,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     showMap,
     showLineage,
     get onMap() {
-      return !panel.hidden && !!content.querySelector('.campaign')
+      return onMap()
     },
     get markers() {
       return markers

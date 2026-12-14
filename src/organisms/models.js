@@ -60,7 +60,7 @@ function sprig(parent, scale = 1) {
   return group
 }
 
-function clam(scene, stage) {
+function clam(scene, stage, effects) {
   const root = stage === 2 ? scene : joint(scene)
   if (stage === 1) {
     root.scale.set(0.73, 0.77, 0.73)
@@ -170,7 +170,7 @@ function clam(scene, stage) {
     hinges.push(twig)
   }
 
-  const fire = scene.userData.combat ? () => {} : staghorn(scene)
+  const fire = effects?.staghorn(scene)
   return (t, active) => {
     const a = active ? t : 0
     const inhale = pulse(a, 0.03, 0.204, 0.213, 0.273)
@@ -196,7 +196,7 @@ function clam(scene, stage) {
           : 0.14 * sin(i + tau * t) - 0.32 * inhale - 0.23 * rebound * sin(i)
       twig.position.y = 0.11 + 0.032 * sin(i * 1.6 + tau * t) + 0.13 * inhale
     })
-    fire(a)
+    fire?.(a)
   }
 }
 
@@ -325,7 +325,7 @@ function maw(root, stage) {
   }
 }
 
-function veil(root, stage) {
+function veil(root, stage, effects) {
   holdfast(root, 0x32154e, 0xd153c9)
   const pivot = joint(root, 0, 0.12, 0)
   const fringe = []
@@ -413,7 +413,7 @@ function veil(root, stage) {
     growFan(low, 12, 11)
     layers.push(high, low)
   }
-  const poison = root.userData.combat ? () => {} : veilSpray(root, fringe)
+  const poison = effects?.veilSpray(root, fringe)
   return (t, active) => {
     const lash = active ? pulse(t, 0.26, 0.437, 0.485, 0.73) : 0
     const wind = active ? pulse(t, 0.035, 0.23, 0.26, 0.42) : 0
@@ -431,11 +431,11 @@ function veil(root, stage) {
         1 - (active ? 0.76 * pulse(t, 0.35 + i * 0.008, 0.46 + i * 0.008, 0.57, 0.84 + i * 0.015) : 0),
       )
     }
-    poison(active ? t : 0)
+    poison?.(active ? t : 0)
   }
 }
 
-function snapreed(root, stage) {
+function snapreed(root, stage, effects) {
   holdfast(root, 0x123071, 0x54f9fb)
   const stem = joint(root)
   stalk(
@@ -485,7 +485,7 @@ function snapreed(root, stage) {
     })
     plume.rotation.x = sign * 0.14
   }
-  const fire = root.userData.combat ? () => {} : pressureWave(root)
+  const fire = effects?.pressureWave(root)
   return (t, active) => {
     const prep = active ? pulse(t, 0.06, 0.27, 0.31, 0.39) : 0
     const snap = active ? pulse(t, 0.305, 0.39, 0.45, 0.67) : 0
@@ -499,11 +499,11 @@ function snapreed(root, stage) {
       hinge.rotation.z = sign * (0.458 + 0.032 * sin(t * tau + i) + 0.244 * prep - 0.492 * snap + 0.11 * back)
       pad.scale.y = 1 - 0.86 * snap
     }
-    fire(active ? t : 0)
+    fire?.(active ? t : 0)
   }
 }
 
-function sunwell(root, stage) {
+function sunwell(root, stage, effects) {
   holdfast(root, 0x090e49, 0xf5a342)
   const crown = stage === 3 ? trumpetCrown(root) : null
   const ribs = []
@@ -555,7 +555,7 @@ function sunwell(root, stage) {
       pore.rotation.y = -Math.atan2(pt.z, pt.x)
     }
   }
-  const pulseWater = root.userData.combat ? () => {} : sunPulse(root)
+  const pulseWater = effects?.sunPulse(root)
   return (t, active) => {
     const a = active ? t : 0
     const compress = pulse(a, 0.033, 0.274, 0.315, 0.424)
@@ -573,11 +573,11 @@ function sunwell(root, stage) {
         pipe.scale.y = 1 + 0.14 * compress - 0.14 * release
       })
     }
-    pulseWater(a)
+    pulseWater?.(a)
   }
 }
 
-function orchid(root, stage) {
+function orchid(root, stage, effects) {
   holdfast(root, 0x66184c, 0xf54a8b)
   const petals = []
   const count = stage === 1 ? 7 : 15
@@ -663,7 +663,7 @@ function orchid(root, stage) {
       0xff6322,
     )
   }
-  const open = root.userData.combat ? () => {} : bloom(lure)
+  const open = effects?.bloom(lure)
   return (t, active) => {
     const a = active ? t : 0
     const reach = beckon(a)
@@ -679,7 +679,7 @@ function orchid(root, stage) {
     })
     lure.rotation.z = -bend.rotation.z + 0.15 * sin(2 * tau * t)
     lure.scale.y = 1 + 0.16 * reach
-    open(a)
+    open?.(a)
     petals.forEach((p, i) => {
       const front = Math.max(0, -sin(2.4 * i))
       const fold = i < 9 ? 1.09 + 0.17 * sin(i * 2) - 0.41 * front : 0.66 - 0.37 * front
@@ -733,15 +733,26 @@ export const species = [
   ],
 ]
 
+// Combat supplies its own projectile effects. Only the studio entry point
+// references the demonstration effects so the game bundle can omit them.
+export function createCombatModel(index, stage) {
+  return buildModel(index, stage)
+}
+
 export function createModel(index, combat = false, stage = 2) {
+  const effects = combat ? undefined : { staghorn, veilSpray, pressureWave, sunPulse, bloom }
+  return buildModel(index, stage, effects)
+}
+
+function buildModel(index, stage, effects) {
   if (![1, 2, 3].includes(stage)) {
     throw new RangeError('Unknown growth stage')
   }
   const root = new T.Group()
   const [name, role, description, build, height] = species[index]
   root.name = name.replaceAll(' ', '')
-  root.userData.combat = combat
-  const pose = build(root, stage)
+  root.userData.combat = !effects
+  const pose = build(root, stage, effects)
   pose(0, false)
   return { root, pose, height, name, role, description }
 }

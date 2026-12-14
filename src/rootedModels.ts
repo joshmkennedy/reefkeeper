@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { createModel } from './organisms/models.js'
+import { createCombatModel } from './organisms/models.js'
 import { instance, skin } from './marine.ts'
 import type { Rooted } from './species.ts'
 import type { Point } from './layout.ts'
@@ -19,7 +19,7 @@ tissue.side = T.DoubleSide
 
 function bake(kind: Rooted, level: number) {
   const form = forms[kind]
-  const { root, pose } = createModel(form.index, true, level)
+  const { root, pose } = createCombatModel(form.index, level)
   const parts: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = []
   root.traverse(node => {
     if (node instanceof T.Mesh) {

@@ -1,5 +1,6 @@
 // This module is used before loading a reef. Its runtime dependencies must be scene-independent.
-import { expeditionRoute, type TurretRecord, type ExpeditionResult, type ExpeditionSnapshot } from './expeditionTypes.ts'
+import type { Expedition } from './expedition.ts'
+import { expeditionRoute, type ReefId, type TurretRecord, type ExpeditionResult, type ExpeditionSnapshot } from './expeditionTypes.ts'
 import { expeditionEncounters, reefEncounters } from './encounters.ts'
 import {
   advanceLineage, catalystEffects, discover, emptyLineage, includesProgress,
@@ -26,6 +27,7 @@ type LegacySave = Omit<Save, 'schema' | 'profile'> & {
 export type ExpeditionSave = {
   readonly current: Save
   readonly temporary: boolean
+  checkpoint(expedition: Expedition, lineage: Lineage): Promise<void>
   write(active: ExpeditionSnapshot | null, lastResult?: ExpeditionResult | null, lineage?: Lineage): Promise<void>
   unlock(id: string): Promise<boolean>
   check(): Promise<void>
@@ -96,9 +98,9 @@ function database(): Promise<IDBDatabase> {
 // Check the revision and replace the record in the same transaction.
 type Update = (stored: Save | LegacySave | undefined) => Save
 
-function transact(db: IDBDatabase, update: Update): Promise<Save> {
+function transact(db: IDBDatabase, update: Update, mode: 'readonly' | 'readwrite'): Promise<Save> {
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(store, 'readwrite')
+    const transaction = db.transaction(store, mode)
     const records = transaction.objectStore(store)
     const request = records.get(key)
     let result: Save
@@ -145,10 +147,11 @@ function usingTemporarySave() {
 // A tab-only expedition must keep using its own record even if durable storage becomes available again.
 export async function openSave(temporary = false): Promise<ExpeditionSave> {
   const db = temporary || usingTemporarySave() ? null : await database()
-  const access = (update: Update) => db ? transact(db, update) : inTab(update)
+  const access = (update: Update, mode: 'readonly' | 'readwrite') => db ? transact(db, update, mode) : inTab(update)
   let current: Save
   try {
-    current = await access(stored => stored === undefined ? initialSave() : validateSave(stored))
+    // Opening may initialize or migrate the record, even before the first command.
+    current = await access(stored => stored === undefined ? initialSave() : validateSave(stored), 'readwrite')
   } catch (error) {
     db?.close()
     throw error
@@ -168,11 +171,23 @@ export async function openSave(temporary = false): Promise<ExpeditionSave> {
           return stored
         }
         return validateSave({ ...next, revision: stored.revision + 1 })
-      })
+      }, update ? 'readwrite' : 'readonly')
     })
     // Keep the queue usable for an explicit retry. The caller still sees the original error.
     pending = task.catch(() => {})
     return task
+  }
+
+  function commit(checkpoint: Pick<Save, 'active' | 'lastResult'> & { lineage?: Lineage }) {
+    return enqueue(stored => {
+      const previous = stored.profile.lineage
+      const next = checkpoint.lineage ?? previous
+      // Only unlock() can spend Essence. A late checkpoint cannot undo a purchase or a milestone.
+      usable(validLineage(next) && includesProgress(next, previous) &&
+        next.catalysts.length === previous.catalysts.length && previous.catalysts.every(id => next.catalysts.includes(id)))
+      const profile = { ...stored.profile, lineage: earned(next, checkpoint) }
+      return { ...stored, active: checkpoint.active, lastResult: checkpoint.lastResult, profile }
+    })
   }
 
   return {
@@ -180,18 +195,15 @@ export async function openSave(temporary = false): Promise<ExpeditionSave> {
       return current
     },
     temporary: !db,
+    async checkpoint(expedition, lineage) {
+      // snapshot() already detached every battle and colony object. Capture the
+      // remaining state now, before the writer waits behind earlier commands.
+      const active = expedition.snapshot()
+      await commit({ active, ...structuredClone({ lastResult: expedition.result, lineage }) })
+    },
     async write(active, lastResult = null, lineage) {
-      // Capture before awaiting earlier writes, while this exact frame is still available.
-      const checkpoint = structuredClone({ active, lastResult, lineage })
-      await enqueue(stored => {
-        const previous = stored.profile.lineage
-        const next = checkpoint.lineage ?? previous
-        // Only unlock() can spend Essence. A late checkpoint cannot undo a purchase or a milestone.
-        usable(validLineage(next) && includesProgress(next, previous) &&
-          next.catalysts.length === previous.catalysts.length && previous.catalysts.every(id => next.catalysts.includes(id)))
-        const profile = { ...stored.profile, lineage: earned(next, checkpoint) }
-        return { ...stored, active: checkpoint.active, lastResult: checkpoint.lastResult, profile }
-      })
+      // A caller supplying its own snapshot may keep mutating it after write().
+      await commit(structuredClone({ active, lastResult, lineage }))
     },
     async unlock(id) {
       let purchased = false
@@ -309,6 +321,10 @@ function checkTurrets({ colony, game }: ExpeditionSnapshot) {
   game.towers.forEach(checkTurret)
 }
 
+// Both chart versions currently have the same route counts. Keep validation
+// independent of layout.ts, which constructs the selected scene on import.
+const routeCounts: Record<ReefId, number> = { temple: 1, kelp: 1, ember: 2 }
+
 function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
   usable(integer(game.nextId, 1) && nonnegative(game.elapsed) && nonnegative(game.sparkUntil))
   usable(nonnegative(game.remainder) && game.remainder < 1 / 60)
@@ -329,7 +345,7 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(turret.primaryId === undefined || validId(turret.primaryId))
   }
 
-  const lastRoute = expeditionRoute[index] === 'ember' ? 1 : 0
+  const lastRoute = routeCounts[expeditionRoute[index]] - 1
   for (const swimmer of [...game.queue, ...game.enemies]) {
     usable(['dart', 'jelly', 'puffer', 'crab', 'eel', 'manta'].includes(swimmer.kind))
     usable(['standard', 'large'].includes(swimmer.variant) && integer(swimmer.routeIndex, 0, lastRoute))

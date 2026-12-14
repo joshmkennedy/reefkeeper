@@ -77,12 +77,13 @@ export function stormcoilArcs(bones: T.Bone[], hinge: number, span: number) {
   const start = stream('start', 3),
     finish = stream('finish', 3),
     power = stream('power', 2)
+  const streams = [start, finish, power]
   const mesh = new T.Mesh(geo, material)
   mesh.name = 'discharge'
   mesh.frustumCulled = false
   let n = 0
   function line(a: T.Vector3, b: T.Vector3, r: number, light: number) {
-    if (light < 0.006) {
+    if (light < 0.006 || n >= maxLines) {
       return
     }
     start.setXYZ(n, a.x, a.y, a.z)
@@ -192,7 +193,15 @@ export function stormcoilArcs(bones: T.Bone[], hinge: number, span: number) {
       bolt(t, i, i % 2 ? 1 : -1, true)
     }
     geo.instanceCount = n
-    for (const attr of [start, finish, power]) {
+    if (!n) {
+      return
+    }
+
+    for (const attr of streams) {
+      // An offscreen frame may still have a pending range. All active lines
+      // are regenerated from the current pose, so replace the old range.
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0, n * attr.itemSize)
       attr.needsUpdate = true
     }
   }

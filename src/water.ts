@@ -72,45 +72,60 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
       uniform vec2 extent;
       uniform float clock;
       ${noiseGLSL(0.1031)}
-      void main(){
-        vec3 c=texture2D(source,vUv).rgb;
+      // All inputs are single-level textures. Explicit LOD keeps sampling
+      // independent of derivatives where the sky borders solid geometry.
+      vec3 litReef(vec3 world, vec3 normal){
+        vec3 c=textureLod(source,vUv,0.).rgb;
         // Limit isolated bright pixels on moving silhouettes. A continuous
         // luminous edge still has a bright neighbor and retains its color.
         if(max(c.r,max(c.g,c.b))>.05){
           vec2 d=1./vec2(textureSize(source,0));
-          vec3 horizontal=max(texture2D(source,vUv+vec2(d.x,0.)).rgb,texture2D(source,vUv-vec2(d.x,0.)).rgb);
-          vec3 vertical=max(texture2D(source,vUv+vec2(0.,d.y)).rgb,texture2D(source,vUv-vec2(0.,d.y)).rgb);
+          vec3 horizontal=max(textureLod(source,vUv+vec2(d.x,0.),0.).rgb,textureLod(source,vUv-vec2(d.x,0.),0.).rgb);
+          vec3 vertical=max(textureLod(source,vUv+vec2(0.,d.y),0.).rgb,textureLod(source,vUv-vec2(0.,d.y),0.).rgb);
           c=min(c,max(horizontal,vertical)+.04);
         }
-        vec3 bloom=.14*texture2D(blur0,vUv).rgb+.23*texture2D(blur1,vUv).rgb+
-          .34*texture2D(blur2,vUv).rgb+.47*texture2D(blur3,vUv).rgb+.62*texture2D(blur4,vUv).rgb;
+        vec3 bloom=.14*textureLod(blur0,vUv,0.).rgb+.23*textureLod(blur1,vUv,0.).rgb+
+          .34*textureLod(blur2,vUv,0.).rgb+.47*textureLod(blur3,vUv,0.).rgb+.62*textureLod(blur4,vUv,0.).rgb;
         c+=bloom*${hdr ? '.36' : '.6'};
+        normal*=inversesqrt(max(dot(normal,normal),1e-14));
+        vec2 uv=.5+.5*(world.xz+.45*normal.xz)/extent;
+        vec3 spill=textureLod(irradiance,uv,0.).rgb;
+        float height=1.-smoothstep(.55,2.8,abs(world.y-.8));
+        float reflectance=sqrt(dot(min(c,1.),vec3(.25,.55,.20)));
+        c+=spill*height*(.075+.65*reflectance+.24*min(c,1.));
+        // Roll off only the highlights to preserve color in glowing tips.
+        c=min(c,.68)+.32*(1.-exp(-max(vec3(0.),c-.68)*3.125));
+        return c;
+      }
+      void main(){
+        // Keep derivatives outside the depth branch for silhouette normals.
         float z=texture2D(depth,vUv).x;
         vec4 eye=projectionInverse*vec4(vUv*2.-1.,z*2.-1.,1.);
         vec3 world=(cameraWorld*vec4(eye.xyz/eye.w,1.)).xyz;
         // Sample toward the facing side of each surface so ledges catch more
         // light on the side nearest the colony. Preserve contact shadows.
         vec3 normal=cross(dFdx(world),dFdy(world));
-        normal*=inversesqrt(max(dot(normal,normal),1e-14));
-        vec2 uv=.5+.5*(world.xz+.45*normal.xz)/extent;
-        vec3 spill=texture2D(irradiance,uv).rgb;
-        float height=1.-smoothstep(.55,2.8,abs(world.y-.8));
-        float reflectance=sqrt(dot(min(c,1.),vec3(.25,.55,.20)));
-        c+=spill*height*(.075+.65*reflectance+.24*min(c,1.));
-        // Roll off only the highlights to preserve color in glowing tips.
-        c=min(c,.68)+.32*(1.-exp(-max(vec3(0.),c-.68)*3.125));
-        vec2 delta=abs(world.xz)-extent;
-        float outside=length(max(delta,0.))+min(max(delta.x,delta.y),0.);
-        float vapor=.68*reefNoise(world.xz*.24+clock*vec2(.014,.008))+.32*reefNoise(world.xz*.63-clock*.012);
-        float overhead=smoothstep(33.,60.,cameraWorld[3].y);
-        float edge=outside+(vapor-.5)*(1.35+overhead*5.);
-        float fade=1.-smoothstep(-3.8,2.05,edge);
-        vec3 fog=vec3(.001,.024,.069)*(.5+vapor);
-        float darkness=1.-smoothstep(-2.65-overhead*2.,1.35+overhead*2.,edge);
-        // The overhead camera sees beyond the terrain. Continue the water
-        // column out to the edges, using screen space past the depth buffer.
-        float coverage=z>=.999999 ? 0. : darkness*darkness;
-        c=mix(fog,c,fade)*coverage;
+        float coverage=0.;
+        vec3 c=vec3(0.);
+        if(z<.999999){
+          c=litReef(world,normal);
+          coverage=1.;
+          vec2 delta=abs(world.xz)-extent;
+          float outside=length(max(delta,0.))+min(max(delta.x,delta.y),0.);
+          // The most intrusive edge is 4.65 units in plus up to 3.175
+          // units of noise displacement. Both fades are flat beyond 8.
+          if(outside> -8.){
+            float vapor=.68*reefNoise(world.xz*.24+clock*vec2(.014,.008))+.32*reefNoise(world.xz*.63-clock*.012);
+            float overhead=smoothstep(33.,60.,cameraWorld[3].y);
+            float edge=outside+(vapor-.5)*(1.35+overhead*5.);
+            float fade=1.-smoothstep(-3.8,2.05,edge);
+            vec3 fog=vec3(.001,.024,.069)*(.5+vapor);
+            float darkness=1.-smoothstep(-2.65-overhead*2.,1.35+overhead*2.,edge);
+            coverage=darkness*darkness;
+            c=mix(fog,c,fade)*coverage;
+          }
+        }
+        // Continue the water column beyond the terrain in screen space.
         if(coverage<1.){
           vec2 p=vUv-.5;
           float mist=reefNoise(p*7.+clock*.007);

@@ -137,3 +137,24 @@ test('overview projects every lane and the seed, then clears when returning to t
   nav.update(0, game)
   assert.equal(overview.hidden, true)
 })
+
+test('a stationary view leaves bounds and matrices alone until camera input', async t => {
+  const { nav, camera, game } = await setup(t)
+  nav.update(0, game)
+  const update = camera.updateMatrixWorld.bind(camera)
+  let writes = 0
+  camera.updateMatrixWorld = force => {
+    writes++
+    update(force)
+  }
+  const distance = nav.update(0, game)
+  for (let frame = 0; frame < 60; frame++) nav.update(1 / 60, game)
+  assert.equal(writes, 0)
+
+  nav.zoom(0.8)
+  assert.ok(nav.update(0, game) < distance)
+  assert.ok(writes > 0)
+  camera.position.x += 1000
+  nav.update(0, game)
+  assert.ok(camera.position.x < 200)
+})

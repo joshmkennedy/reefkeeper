@@ -61,9 +61,8 @@ adultBell.onBeforeCompile = (shader, renderer) => {
 function build(k: Stage) {
   const glass = new Surface(),
     ribs = new Surface(),
-    skirt = new Surface(),
-    lace = new Surface()
-  const eyes: T.Mesh[] = []
+    train = new Surface()
+  let eye: T.Mesh | undefined
   const random = seeded(2410 + k)
   const [base, vein, lip, arm, light, shade] = colors[k]
   const radius = [0.47, 0.56, 0.43, 0.39, 0.57][k]
@@ -313,15 +312,9 @@ function build(k: Stage) {
       const r = 0.022 + 0.011 * cos(3 * a)
       socket.oval([pos[0], 0.163 + pos[2] * 0.95, 0.585], [r, r, r], light, 1.2, 8)
     }
-    for (let i = 0; i < 4; i++) {
-      const part = socket.mesh(scales)
-      part.rotation.y = (i * PI) / 2
-      if (i > 0) {
-        part.scale.set(0.67, 0.67, 0.94)
-        part.position.y = 0.034
-      }
-      eyes.push(part)
-    }
+    eye = socket.mesh(scales)
+    eye.name = 'socket'
+
     for (let i = 0; i < 12; i++) {
       const a = ((i + 0.5) * tau) / 12
       const high = i % 3 === 1
@@ -369,7 +362,7 @@ function build(k: Stage) {
         (0.94 + 0.2 * fold)
       return [p, w, j % 8 < 3 ? vein : arm, 0.27, w * 0.48]
     })
-    skirt.sweep(rings, 7, (_p, c, b) => {
+    train.sweep(rings, 7, (_p, c, b) => {
       if (sin(b) > 0.64) {
         c.lerp(new T.Color(kelp ? light : lip), 0.62)
       }
@@ -417,7 +410,7 @@ function build(k: Stage) {
           return [x + s * 0.054 * cos(b), y, z + s * 0.054 * sin(b)]
         })
         tube(
-          lace,
+          train,
           streamer,
           list(n, (t) => 0.015 * (1 - 0.78 * t)),
           s === 1 ? vein : 0x9981ff,
@@ -426,7 +419,7 @@ function build(k: Stage) {
         )
       }
       tube(
-        skirt,
+        train,
         path,
         list(n, (t) => 0.035 * (1 - t ** 3)),
         arm,
@@ -435,16 +428,16 @@ function build(k: Stage) {
         0.45,
       )
       const p = path[n - 1]
-      thorn(lace, path[n - 5], p, [p[0], p[1] - 0.134, p[2] - 0.083], 0.049, vein, 0xffffff, 1.41)
+      thorn(train, path[n - 5], p, [p[0], p[1] - 0.134, p[2] - 0.083], 0.049, vein, 0xffffff, 1.41)
     } else if (abyss && main) {
-      skirt.sweep(
+      train.sweep(
         path.map((p, j) => [p, 0.06 * (1 - (0.79 * j) / n), j % 5 === 0 ? arm : shade, 0.21]),
         9,
       )
       for (let j = 4; j < n - 2; j += 3) {
         const r = 0.031 * (1 - (j / n) * 0.76)
         const p = path[j]
-        lace.oval(
+        train.oval(
           [p[0] + sin(a) * r * 1.86, p[1], p[2] + cos(a) * r * 1.86],
           [r, r, r],
           j % 2 ? lip : light,
@@ -454,7 +447,7 @@ function build(k: Stage) {
       }
       const p = path[n - 1]
       thorn(
-        lace,
+        train,
         path[n - 4],
         p,
         [p[0] - 0.047 * sin(a), p[1] + 0.129, p[2] - 0.052 * cos(a)],
@@ -479,7 +472,7 @@ function build(k: Stage) {
               ? 0xd82175
               : 0xf94c54
       tube(
-        lace,
+        train,
         path,
         list(n, (t) => w * (1 - 0.83 * t)),
         c,
@@ -489,7 +482,7 @@ function build(k: Stage) {
       if (ember || (kelp && main) || abyss) {
         for (let j = 4; j < n; j += ember ? 4 : 7) {
           const r = (ember ? 0.024 : 0.013) * (0.56 + 0.52 * random()) * (1 - (0.35 * j) / n)
-          lace.oval(path[j], [r, r * 1.28, r], j % 3 ? c : light, 1.47, 6)
+          train.oval(path[j], [r, r * 1.28, r], j % 3 ? c : light, 1.47, 6)
         }
       }
     }
@@ -497,7 +490,7 @@ function build(k: Stage) {
 
   // The innermost tentacles collect in loose bundles. Each has a common
   // current, a few coiled branches and long fishing threads with free ends.
-  const firstThread = lace.vertexCount
+  const firstThread = train.vertexCount
   const strands: { end: number; lag: number; flutter: number; group: number }[] = []
   const extra = [14, 30, 45, 72, 70][k]
   const longest = [1.05, 1.48, 1.83, 2.42, 2.81][k]
@@ -550,24 +543,22 @@ function build(k: Stage) {
         (leader ? 0.91 : coiled ? 0.55 : 0.35) + 0.67 * stings,
       ]
     })
-    lace.sweep(rings, leader ? 5 : 4)
-    strands.push({ end: lace.vertexCount, lag: phase, flutter, group })
+    train.sweep(rings, leader ? 5 : 4)
+    strands.push({ end: train.vertexCount, lag: phase, flutter, group })
   }
 
   const body = new T.Group()
-  const parts = [
-    ribs.mesh(scales),
-    skirt.vertexCount ? skirt.mesh(scales) : null,
-    lace.mesh(scales),
-    glass.mesh(membrane),
-    ...eyes,
-  ]
-  parts[3]!.name = 'bell'
-  for (const part of parts) {
+  // Skirt and strands use the same opaque material and six synchronized morphs.
+  const tentacles = train.mesh(scales)
+  const dome = glass.mesh(membrane)
+  dome.name = 'bell'
+  const flex = [0.287, 0.312, 0.244, 0.212, 0.184][k]
+
+  for (const part of [ribs.mesh(scales), tentacles, dome, eye]) {
     if (!part) {
       continue
     }
-    const trailing = part === parts[1] || part === parts[2]
+    const trailing = part === tentacles
     const geometry = part.geometry
     const p = geometry.getAttribute('position')
     const targets = Array.from(
@@ -581,7 +572,6 @@ function build(k: Stage) {
         z = p.getZ(i)
       const d = trailing ? max(0, -y - 0.063) : 0
       const base = 1 - smooth(y, 0, tall)
-      const flex = [0.287, 0.312, 0.244, 0.212, 0.184][k]
       const tip = (1 - smooth(y, 0, 0.38 * tall)) * (1 - smooth(d, 0, 0.57))
       const canopy = (0.135 + 0.865 * base) * (1 - smooth(d, 0, 0.86))
       // A short power stroke cups the dome. The flexible rim follows a
@@ -594,7 +584,7 @@ function build(k: Stage) {
         continue
       }
 
-      const silkThread = part === parts[2] && i >= firstThread
+      const silkThread = i >= firstThread
       if (silkThread && i >= strands[thread].end) {
         thread++
       }
@@ -625,6 +615,17 @@ function build(k: Stage) {
     part.updateMorphTargets()
     body.add(part)
   }
+
+  // Clone only after baking the eye so the sockets share their morph buffers.
+  if (eye) {
+    for (let i = 1; i < 4; i++) {
+      const side = eye.clone()
+      side.rotation.y = (i * PI) / 2
+      side.scale.set(0.67, 0.67, 0.94)
+      side.position.y = 0.034
+      body.add(side)
+    }
+  }
   return body.children
 }
 
@@ -639,17 +640,20 @@ export function createJelly(k: Stage, variant: Variant, formScale: number, id = 
     bell.material = adultBell
   }
 
+  const driftSpeed = [1.54, 1.48, 1.71, 1.24, 1.07][k]
+  const period = [1.61, 1.89, 1.52, 2.14, 2.48][k]
+  const stroke = [0.233, 0.247, 0.216, 0.204, 0.255][k]
+  const cycle = (phase: number) => phase - Math.floor(phase)
+  function close(phase: number) {
+    const u = cycle(phase)
+    return smooth(u, 0, stroke) * (1 - smooth(u, stroke, 0.749))
+  }
+
   function animate(t: number) {
-    const drift = t * [1.54, 1.48, 1.71, 1.24, 1.07][k] + id * 2.9
-    const beat = t / [1.61, 1.89, 1.52, 2.14, 2.48][k] + id * 0.293 + 0.021 * sin(drift * 0.69)
-    const cycle = (phase: number) => phase - Math.floor(phase)
-    const stroke = [0.233, 0.247, 0.216, 0.204, 0.255][k]
-    function close(delay: number) {
-      const u = cycle(beat - delay)
-      return smooth(u, 0, stroke) * (1 - smooth(u, stroke, 0.749))
-    }
-    const squeeze = close(0),
-      rim = close(0.066)
+    const drift = t * driftSpeed + id * 2.9
+    const beat = t / period + id * 0.293 + 0.021 * sin(drift * 0.69)
+    const squeeze = close(beat),
+      rim = close(beat - 0.066)
     const refill = cycle(beat - 0.23)
     const flick = smooth(refill, 0, 0.24) * (1 - smooth(refill, 0.24, 0.56))
     const coast = cycle(beat - 0.071)

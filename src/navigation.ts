@@ -29,6 +29,8 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   const hit = new T.Vector3()
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const map = document.querySelector<HTMLCanvasElement>('#map')!
+  const chartToggle = document.querySelector<HTMLButtonElement>('[data-chart]')!
+  const compact = window.matchMedia?.('(max-width: 974px), (max-height: 500px)')
   const pins = document.querySelectorAll<HTMLElement>('.gate-pin')
   const overlay = document.querySelector<HTMLElement>('#overview')!
   const objective = overlay.querySelector('img')!
@@ -54,6 +56,10 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   }
 
   let overview: ReturnType<typeof framedOverview> | undefined
+  // OrbitControls handles input immediately. With damping and auto-rotate
+  // both off, idle frames need no extra orbit integration or bounds pass.
+  const boundedPosition = new T.Vector3()
+  const boundedTarget = new T.Vector3()
   function center(p: Point) {
     const tilt = controls.getPolarAngle()
     const yaw = controls.getAzimuthalAngle()
@@ -75,8 +81,13 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     controls.target.set(target.x, 0, target.z)
     camera.position.add(controls.target)
     camera.updateMatrixWorld()
+    boundedPosition.copy(camera.position)
+    boundedTarget.copy(controls.target)
   }
   function move(dx: number, dz: number) {
+    if (!dx && !dz) {
+      return
+    }
     const a = controls.getAzimuthalAngle()
     center({
       x: controls.target.x + dx * Math.cos(a) + dz * Math.sin(a),
@@ -224,16 +235,19 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   const corners = Array.from({ length: 4 }, () => ({ x: 0, z: 0 }))
   let lastCount = -1
   let lastDraw = 0
-  function update(dt: number, game: Game) {
-    controls.update()
-    if (panning()) {
+  let chartWasVisible = false
+  function update(dt: number, game: Game, pan = panning(), showChart = true) {
+    const changed = !camera.position.equals(boundedPosition) || !controls.target.equals(boundedTarget)
+    if (changed) {
+      controls.update()
+      center(controls.target)
+    }
+    if (pan) {
       const step = controls.getDistance() * 0.63 * dt
       move(
         (pressed('d', 'arrowright') - pressed('a', 'arrowleft')) * step,
         (pressed('s', 'arrowdown') - pressed('w', 'arrowup')) * step,
       )
-    } else {
-      center(controls.target)
     }
     const now = performance.now()
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -274,11 +288,12 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
         }
       })
     }
-    if (
-      moved ||
-      game.turrets.length !== lastCount ||
+    if (moved) lastCamera.copy(view)
+    const visible = showChart && (!compact?.matches || chartToggle.getAttribute('aria-expanded') === 'true')
+    if (visible && (
+      !chartWasVisible || moved || game.turrets.length !== lastCount ||
       now - lastDraw > (game.enemies.length ? 50 : 400)
-    ) {
+    )) {
       const w = innerWidth,
         h = innerHeight
       const valid =
@@ -287,10 +302,10 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
         unproject(w, h, corners[2]) &&
         unproject(0, h, corners[3])
       drawChart(game, valid ? corners : undefined)
-      lastCamera.copy(view)
       lastCount = game.turrets.length
       lastDraw = now
     }
+    chartWasVisible = visible
     return controls.getDistance()
   }
   return { update, reset, resize, zoom, locateSeed, locateEntry, move, unproject, panning }

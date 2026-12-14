@@ -10,6 +10,7 @@ const sides = [-1, 1]
 const hinge = 1.16
 const span = 3.61
 const count = 42
+const bendAmplitude = list(count + 1, u => 0.159 + 0.91 * pow(u, 0.91))
 const bone = 0xe4cc9e,
   shade = 0x87744e,
   ivory = 0xf6e5c6
@@ -654,11 +655,14 @@ export function createEel(k: Stage, variant: Variant, formScale: number, id = 0)
   if (charge) {
     actor.add(charge.mesh)
   }
+  const speed = [5.65, 4.97, 4.72, 4.48, 5.42][k]
+  const frequency = [1.11, 1.27, 1.045, 1.09, 1.215][k] * tau
+  const restAngle = [0.037, 0.124, 0.26, 0.245, 0.196][k]
+  const gape = [0.078, 0.185, 0.26, 0.31, 0.295][k]
+
   function animate(seconds: number) {
     const t = seconds + 0.726 * id
-
-    const phase = t * [5.65, 4.97, 4.72, 4.48, 5.42][k]
-    const frequency = [1.11, 1.27, 1.045, 1.09, 1.215][k] * tau
+    const phase = t * speed
     let x = 0.065 * sin(phase),
       y = 0,
       z = hinge
@@ -667,7 +671,7 @@ export function createEel(k: Stage, variant: Variant, formScale: number, id = 0)
     for (let j = 0; j <= count; j++) {
       const u = j / count
       const a = phase - frequency * u
-      const angle = (0.159 + 0.91 * pow(u, 0.91)) * cos(a) - 0.128 * sin(a)
+      const angle = bendAmplitude[j] * cos(a) - 0.128 * sin(a)
       const pitch = 0.096 * sin(a - 0.71) + 0.067 * sin(t * 2.83 - u * 4)
       if (j) {
         const bend = (angle + prev) * 0.5
@@ -683,7 +687,7 @@ export function createEel(k: Stage, variant: Variant, formScale: number, id = 0)
     }
     charge?.animate(t)
     const breath = 0.5 - 0.5 * cos(t * 3.89 + 0.31 * sin(2 * t))
-    jaw.rotation.x = [0.037, 0.124, 0.26, 0.245, 0.196][k] + [0.078, 0.185, 0.26, 0.31, 0.295][k] * breath
+    jaw.rotation.x = restAngle + gape * breath
     actor.position.set(
       -0.06 * actor.scale.x * sin(phase),
       size * (0.81 + 0.045 * k + 0.046 * sin(2.37 * t)),

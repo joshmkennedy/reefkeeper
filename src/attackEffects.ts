@@ -20,6 +20,7 @@ type Strike = {
 const { sin, cos, PI } = Math
 const smooth = T.MathUtils.smoothstep
 const up = new T.Vector3(0, 1, 0)
+const sides = [-1, 1] as const
 const pink = new T.Color(0xff62de)
 const gold = new T.Color(0xff9432)
 const lime = new T.Color(0xadff33)
@@ -296,7 +297,7 @@ export function attackEffects(scene: T.Object3D) {
       const u = age / shot.duration
       point.lerpVectors(origin, target, u)
       point.y += 1.3 * sin(PI * u)
-      for (const side of [-1, 1]) {
+      for (const side of sides) {
         next.set(point.x + dx * 0.26 - dz * side * 0.16, point.y + 0.09, point.z + dz * 0.26 + dx * side * 0.16)
         segment(point, next, mint, 0.066)
       }
@@ -346,7 +347,7 @@ export function attackEffects(scene: T.Object3D) {
         first.set(center.x + 0.33 * cos(a), 0.12, center.z + 0.33 * sin(a))
         other.set(center.x + 0.67 * cos(a), y * strength, center.z + 0.67 * sin(a))
         segment(first, other, color, 0.052)
-        for (const side of [-1, 1]) {
+        for (const side of sides) {
           point.set(center.x + 0.41 * cos(a + side * 0.44), (y + 0.35) * strength, center.z + 0.41 * sin(a + side * 0.44))
           segment(other, point, color, 0.034)
         }
@@ -483,6 +484,7 @@ export function attackEffects(scene: T.Object3D) {
     game.fired.length = 0
     for (const turret of turrets.values()) turret.motion.update(time)
 
+    const previousFlashes = activeFlashes
     activeFlashes = 0
     arcs.mesh.count = particles.mesh.count = halos.mesh.count = 0
     const relay = game.relay
@@ -508,7 +510,7 @@ export function attackEffects(scene: T.Object3D) {
       }
     }
     strikes.length = active
-    for (let i = activeFlashes; i < flashes.length; i++) {
+    for (let i = activeFlashes; i < previousFlashes; i++) {
       flashes[i].visible = false
     }
     halos.flush()

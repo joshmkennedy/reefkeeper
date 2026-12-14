@@ -482,11 +482,12 @@ export function buildDart(rank: number) {
 
 export function dartMotion(fish: T.Group, rank: number) {
   const [skin, web, mandible] = fish.children
+  const gape = [0, 0.012, 0.145, 0.234, 0.293][rank]
   return (t: number, attack: number) => {
     const phase = t * (rank === 3 ? 9.2 : rank === 4 ? 8.4 : 13.1) + attack * 1.5
     wave(skin, phase)
     wave(web, phase)
-    mandible.rotation.x = 0.025 + 0.023 * sin(t * 3.8) + [0, 0.012, 0.145, 0.234, 0.293][rank] * attack
+    mandible.rotation.x = 0.025 + 0.023 * sin(t * 3.8) + gape * attack
     fish.rotation.y = 0.052 * sin(phase + 1.3)
     fish.rotation.x = 0.038 * cos(t * 3) - 0.072 * attack
     fish.rotation.z = 0.049 * sin(t * 4.5) + 0.039 * sin(phase)
