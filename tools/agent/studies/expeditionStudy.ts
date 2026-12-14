@@ -154,9 +154,23 @@ export function expeditionReport(records: ExpeditionRecord[]) {
 }
 
 export function studySeeds(countOrFile: string) {
-  const seeds = /^\d+$/.test(countOrFile)
-    ? Array.from({ length: Number(countOrFile) }, () => crypto.getRandomValues(new Uint32Array(1))[0])
-    : [...new Set<number>(readFileSync(countOrFile, 'utf8').trim().split('\n').map(line => JSON.parse(line).setup.seed))]
+  let seeds: number[]
+  if (/^\d+$/.test(countOrFile)) {
+    const count = Number(countOrFile)
+    if (count > 0x100000000) {
+      throw new Error('There are only 2^32 possible draws.')
+    }
+    const draws = new Set<number>()
+    while (draws.size < count) {
+      draws.add(crypto.getRandomValues(new Uint32Array(1))[0])
+    }
+    seeds = [...draws]
+  } else {
+    const source = readFileSync(countOrFile, 'utf8').trim()
+    const draws = source.startsWith('[') ? JSON.parse(source)
+      : source.split('\n').map(line => JSON.parse(line).setup.seed)
+    seeds = [...new Set<number>(draws)]
+  }
   if (!seeds.length || !seeds.every(seed => Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff)) {
     throw new Error('Choose at least one valid draw.')
   }

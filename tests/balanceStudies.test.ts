@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { speciesIds } from '../src/species.ts'
 import { replay } from '../tools/agent/experiments.ts'
-import { expeditionAttempt, expeditionReport, type ExpeditionRecord } from '../tools/agent/studies/expeditionStudy.ts'
+import { expeditionAttempt, expeditionReport, studySeeds, type ExpeditionRecord } from '../tools/agent/studies/expeditionStudy.ts'
+import { openingPlans, openingReport, playOpening } from '../tools/agent/studies/openingReplay.ts'
 import { preferred } from '../tools/agent/studies/reference.ts'
 import { layouts, summarizeTeams, trios } from '../tools/agent/studies/rosterStudy.ts'
 import { playRoster, readExamples, summarizeRosters } from '../tools/agent/studies/rosterReplay.ts'
@@ -92,4 +93,43 @@ test('a fresh draft offers four paired Ember retries on the same earned wallet',
   assert.equal(report.rescued, 1)
   assert.equal(report.unfinishedBuildWins, 1)
   assert.throws(() => summarizeRosters([row, row]), /unique draws/)
+})
+
+test('the opening study picks one available team before comparing gifts and paying at the second shop', () => {
+  const rows = [...trios()].map((team, i) => ({
+    team, plan: [...layouts(team)][0], rules: 'current' as const, pearls: 155, openings: i,
+    training: { wins: 3, health: 22, kills: 145, perfect: 0, complete: 4 },
+  }))
+  const select = openingPlans(rows)
+  assert.throws(() => openingPlans([...rows.slice(1), { ...rows[0], pearls: 145 }]), /budget/)
+  const row = playOpening(106, 'wide', select)
+  assert.ok(row.arrival)
+  assert.deepEqual(row.arrival.team, rows.findLast(r => r.team.every(k => row.arrival!.roster.includes(k)))!.team)
+  assert.equal(replay(row.setup, row.prefix).phase, 'shop')
+  assert.equal(row.options.length, 6)
+  const firstSites = new Set<string>()
+  for (const option of row.options) {
+    assert.equal(option.pearls < row.arrival.pearls, !!option.purchase)
+    assert.equal(option.actions[option.purchase ? 2 : 1], 'bless ' + option.gift)
+    const result = replay(row.setup, [...row.prefix, ...option.actions]).summary()
+    assert.equal(result.status, option.won ? 'won' : 'lost')
+    assert.equal(result.health, option.health)
+    firstSites.add(option.actions.find(a => a.startsWith('plant '))!)
+  }
+  assert.equal(firstSites.size, 1)
+
+  const options = row.options.map(o => ({ ...o, planted: o.gift !== 'harvest', won: !o.purchase && o.gift !== 'reach' }))
+  const [save, buy] = openingReport([{ ...row, options }])
+  assert.deepEqual(save.gifts.map(g => g.onlyWin), [1, 0, 0])
+  assert.equal(save.unfinishedBuildWins, 1)
+  assert.equal(buy.lossesWithEveryGift, 1)
+  assert.throws(() => openingReport([row, row]), /distinct/)
+})
+
+test('a shared draw list can reproduce the comparisons without keeping every action log', () => {
+  const draws = studySeeds('docs/research/ember-draws.json')
+  assert.equal(draws.length, 256)
+  assert.equal(draws[0], 3773327920)
+  assert.throws(() => studySeeds('0'), /at least one/)
+  assert.throws(() => studySeeds('4294967297'), /possible draws/)
 })

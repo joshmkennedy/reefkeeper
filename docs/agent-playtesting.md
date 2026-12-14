@@ -67,6 +67,22 @@ The first pass selects a placement and upgrade plan for each trio on four school
 
 `choices` counts draws with zero through four successful trios. A trio must be fully planted to count. `keep` counts wins when keeping the Kelp trio, including early wins. `rescued` counts losses with that plan where switching to a different trio would have worked. This measures alternatives available in hindsight. Each agent or human gets one attempt in a real expedition.
 
+### Is there a reason to choose a different opening blessing?
+
+Keep the `study`, `out` and `trios.jsonl` from the previous commands. The [256 archived draws](research/ember-draws.json) came from randomly drawn scripted expeditions with no player data. Use a count in place of the file to generate fresh draws. The replay tools also accept a previous replay file as a source of draws.
+
+```sh
+for policy in trio wide
+do
+  node --experimental-strip-types "$study/openingReplay.ts" "$out/trios.jsonl" docs/research/ember-draws.json "$policy" > "$out/gifts-$policy.jsonl"
+done
+node --experimental-strip-types "$study/openingReplay.ts" report "$out"/gifts-*.jsonl
+```
+
+Each draft commits to one available team before entering Ember. It ranks plans by wins on the four training schools, then by the number of successful layouts, remaining health and kills. It replays the same purchases and placement offsets with each opening blessing, always taking Spring Tide after wave two. It repeats the comparison after buying the first affordable mutation, falling back to a support if needed. The script never activates a support manually.
+
+`onlyWin` counts boards where just one gift won with all three plants. `firstWaveLosses` includes defeats before all three were affordable. `unfinishedBuildWins` keeps a lucky clear with an incomplete build out of the gift win counts. Each row stores the starting draw, the shared moves through the second evolution and the individual moves from the shop onward. These scripts measure tactical options under fixed decisions. They cannot predict which options a human will find.
+
 ## Read and replay the evidence
 
 Each job prints a local file under `~/.local/share/reefkeeper/agents/<session>/results.json`. The runner checkpoints after model decisions. Keep the evidence with the build under test. The file contains starting conditions, requested model and effort, seed, accepted moves, turn summaries, rejected commands and wave outcomes. Automated agent runs stay separate from campaign reports. Only the game observations and play instructions are needed by the model. Keep private information out of strategies.

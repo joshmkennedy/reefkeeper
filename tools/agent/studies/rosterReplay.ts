@@ -13,7 +13,7 @@ import { defendEmber, type Plan } from './strategyStudy.ts'
 import { nearby } from './toleranceStudy.ts'
 
 type Example = { team: Team; rules: string; plan: Plan }
-type Policy = 'trio' | 'wide'
+export type Policy = 'trio' | 'wide'
 
 function key(kinds: Species[]) {
   return kinds.slice().sort().join('/')
@@ -47,7 +47,9 @@ function recruitFirst(t: Trial, shop: boolean) {
   t.act((shop ? 'buy ' : 'evolve ') + recruit.id)
 }
 
-export function playRoster(seed: number, combatVersion: CombatVersion, policy: Policy, plans: Map<string, Plan>) {
+// Stop at the second shop. Replays can compare either the next investment
+// or the cost of buying here without granting a free recruit or extra cash.
+export function draft(seed: number, combatVersion: CombatVersion, policy: Policy) {
   const t = new Trial({ seed, combatVersion, catalysts: [] })
   for (const command of templeMoves) {
     t.act(command)
@@ -56,11 +58,17 @@ export function playRoster(seed: number, combatVersion: CombatVersion, policy: P
   recruitFirst(t, true)
   t.act('enter')
   spreadKelp(t, t.run.colony.roster.slice(1), policy)
+  if (t.phase !== 'lost') {
+    recruitFirst(t, false)
+  }
+  return t
+}
 
+export function playRoster(seed: number, combatVersion: CombatVersion, policy: Policy, plans: Map<string, Plan>) {
+  const t = draft(seed, combatVersion, policy)
   if (t.phase === 'lost') {
     return { setup: t.setup, policy, prefix: t.actions, arrival: undefined, options: [] }
   }
-  recruitFirst(t, false)
   t.act('enter')
   const { pearls, health, roster } = t.run.colony
 
