@@ -85,7 +85,7 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
   check(run.choose('anemone') && run.shop, 'Ember shop')
   if (scene === 'reserve') {
     // Deliberately exercise the minimum planting budget.
-    run.colony.pearls = 40
+    run.colony.pearls = 30
   }
   if (scene !== 'won') {
     return snapshot(run)

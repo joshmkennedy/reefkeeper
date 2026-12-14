@@ -39,6 +39,7 @@ export type Visit = {
   offers: Offer[]
   sold: string[]
   repaired: boolean
+  lastReefPrices?: true
 }
 
 export type Evolution = {

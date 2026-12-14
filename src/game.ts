@@ -894,9 +894,15 @@ export class Game {
         }
       }
       if (shot.kind === 'reed' && shot.age >= windup - 1e-9) {
-        const before = shot.contacts!.length
-        pierce(shot, this.enemies, step, shot.blast, this.hit, this.combatVersion)
-        this.credit(shot.fromId, shot.contacts!.length - before)
+        const contacts = shot.contacts!
+        const before = contacts.length
+        pierce(shot, this.enemies, step, shot.blast, this.hit, this.combatVersion, shot.charged)
+        if (shot.charged && this.observe) {
+          for (let i = Math.max(1, before); i < contacts.length; i++) {
+            this.observe('trigger', { ability: 'risingCrest', victim: contacts[i] })
+          }
+        }
+        this.credit(shot.fromId, contacts.length - before)
       }
       if (shot.age + 1e-9 < shot.duration) {
         this.shots[active++] = shot
@@ -912,6 +918,9 @@ export class Game {
       } else if (shot.kind === 'clam') {
         const prey = this.enemies.find(enemy => enemy.id === shot.toId && enemy.hp > 0)
         if (prey) {
+          if (shot.charged) {
+            this.observe?.('trigger', { ability: 'pearlFeast', victim: prey.id })
+          }
           this.hit(prey, shot.kind, shot.blast, true)
           if (hold(prey, shot.kind, shot.level!)) {
             this.credit(shot.fromId)
@@ -1026,7 +1035,11 @@ export class Game {
       this.credit(markedBy)
       this.spentMarks.push({ x: enemy.x, z: enemy.z, victim: enemy.id })
     }
-    const damage = (direct ? directDamage(enemy, baseDamage) : baseDamage) * damageFactor(enemy, kind)
+    const twin = marked && this.hasMutation('twinSuns')
+    if (twin && enemy.mark?.spentOnce) {
+      this.observe?.('trigger', { ability: 'twinSuns', victim: enemy.id })
+    }
+    const damage = (direct ? directDamage(enemy, baseDamage, twin) : baseDamage) * damageFactor(enemy, kind)
     // Intercept a quarter of the resolved blow once, capped by the
     // protector's remaining health. No second resistance or mark check.
     const guard = enemy.shelteredBy && this.mantas.find(manta => manta.id === enemy.shelteredBy)
@@ -1217,19 +1230,22 @@ export class Game {
         this.grip(turret, kind, target, damage)
       }
     } else if (kind === 'clam') {
+      const charged = !!turret.food && this.hasMutation('pearlFeast')
+      const volley = { blast: charged ? 2 * damage : damage, charged }
       turret.food = 0
-      this.trace(kind, turret, target, { blast: damage }).level = level
+      this.trace(kind, turret, target, volley).level = level
       if (this.combatVersion >= 2) {
         turret.regrowAt = this.elapsed + clamRegrowth
         const other = inRange[0] === target ? inRange[1] : inRange[0]
         if (other) {
-          this.trace(kind, turret, other, { blast: damage }).level = level
+          this.trace(kind, turret, other, volley).level = level
         }
       }
     } else if (kind === 'reed' || kind === 'veil' || kind === 'sponge') {
       const radius = this.range(kind, level)
       const blast = kind === 'sponge' ? markBonus(level, this.combatVersion) : damage
-      const shot = this.trace(kind, turret, target, { blast, radius })
+      const charged = kind === 'reed' && this.hasMutation('risingCrest')
+      const shot = this.trace(kind, turret, target, { blast, radius, charged })
       if (kind === 'reed') {
         shot.contacts = []
         shot.duration += radius / crestSpeed
@@ -1242,8 +1258,14 @@ export class Game {
   }
 
   private grip(turret: Turret, kind: 'maw' | 'orchid', target: Enemy, damage: number, pull?: number) {
-    const strike = this.trace(kind, turret, target)
-    this.hit(target, kind, damage, true)
+    const giant = kind === 'maw' && target.variant === 'large' && this.hasMutation('giantBite')
+    const solo = kind === 'orchid' && pull === undefined && this.hasMutation('soloBloom')
+    const strike = this.trace(kind, turret, target, { charged: giant || solo })
+    if (giant || solo) {
+      this.observe?.('trigger', { ability: giant ? 'giantBite' : 'soloBloom', victim: target.id })
+    }
+    const scale = giant ? 1.5 : solo ? 2.5 : 1
+    this.hit(target, kind, damage * scale, true)
     const caught = hold(target, kind, turret.level, pull)
     if (kind === 'maw') {
       strike.duration = caught?.left ?? (this.combatVersion >= 2 ? 0.2 : strike.duration)

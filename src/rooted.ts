@@ -19,19 +19,23 @@ export const harvestRadius = (version: CombatVersion) => version === 1 ? 4 : 6
 export const pullDistance = (level: number) => 2.8 + 0.8 * (level - 1)
 export const markBonus = (level: number, version: CombatVersion) => [0, 8, 14.8, 25.6][level] * (version === 1 ? 1 : 2)
 export type Effects = {
-  mark?: { bonus: number; left: number; fromId?: number }
+  mark?: { bonus: number; left: number; fromId?: number; spentOnce?: boolean }
   poison?: { damage: number; left: number; next: number }
   control?: { kind: 'maw' | 'clam' | 'orchid'; left: number; speed: number }
   immune?: number
   lured?: boolean
 }
 
-export function directDamage(enemy: Enemy, damage: number) {
+export function directDamage(enemy: Enemy, damage: number, twin = false) {
   if (!enemy.mark) {
     return damage
   }
   const bonus = enemy.mark.bonus
-  delete enemy.mark
+  if (twin && !enemy.mark.spentOnce) {
+    enemy.mark.spentOnce = true
+  } else {
+    delete enemy.mark
+  }
   return damage * 1.4 + bonus
 }
 
@@ -184,7 +188,7 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
 
 // Sweep the moving front against the swimmer's own movement over this step.
 // Tracking IDs prevents a pulled swimmer from taking a second hit.
-export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number, hit: Hit, version: CombatVersion) {
+export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number, hit: Hit, version: CombatVersion, rising = false) {
   const contacts = shot.contacts!
   if (contacts.length >= 5) {
     return
@@ -218,7 +222,8 @@ export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number,
   }
   candidates.sort((a, b) => a.at - b.at)
   for (const { enemy } of candidates.slice(0, 5 - contacts.length)) {
+    const scale = rising ? 1 + 0.25 * contacts.length : 1
     contacts.push(enemy.id)
-    hit(enemy, 'reed', damage, true)
+    hit(enemy, 'reed', damage * scale, true)
   }
 }

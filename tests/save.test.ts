@@ -5,10 +5,61 @@ import { Expedition } from '../src/expedition.ts'
 import type { ExpeditionResult } from '../src/expeditionTypes.ts'
 import { advanceLineage, availableEssence, catalystIds, discover, emptyLineage } from '../src/lineage.ts'
 import { mutations } from '../src/mutations.ts'
+import { openShop } from '../src/offers.ts'
 import { openSave, StaleSaveError } from '../src/save.ts'
 import { reviewSnapshot } from '../tools/ui-review.ts'
 
 const key = 'reefkeeper.temporary.v1'
+
+test('a spent mark, growing crest and fed volley retain their effects across combat checkpoints', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const saved = reviewSnapshot('map')
+  saved.shop = null
+  saved.colony.roster = ['coral', 'sponge', 'reed', 'clam']
+  const pending = new Set(['twinSuns', 'risingCrest', 'pearlFeast'] as const)
+  saved.colony.mutations = [...pending]
+  const run = new Expedition({ saved })
+  assert.ok(run.chooseBlessing(0))
+  assert.ok(run.game.plant({ x: -25, z: 0 }, 'sponge'))
+  assert.ok(run.game.plant({ x: -27, z: 2 }, 'reed'))
+  assert.ok(run.game.plant({ x: -28, z: 0 }, 'clam'))
+  assert.ok(run.game.plant({ x: -26, z: 1 }, 'coral'))
+  assert.ok(run.start())
+
+  const checkpoints: Expedition[] = []
+  for (let frame = 0; frame < 300 && pending.size; frame++) {
+    run.update(0.05)
+    for (const resumed of checkpoints) {
+      resumed.update(0.05)
+    }
+
+    const inFlight = {
+      twinSuns: run.game.enemies.some(e => e.mark?.spentOnce),
+      risingCrest: run.game.shots.some(s => s.kind === 'reed' && s.charged && s.contacts?.length),
+      pearlFeast: run.game.shots.some(s => s.kind === 'clam' && s.charged),
+    }
+    for (const id of pending) {
+      if (!inFlight[id]) {
+        continue
+      }
+
+      const invalid = run.snapshot()!
+      invalid.colony.mutations = invalid.colony.mutations.filter(m => m !== id)
+      await assert.rejects(store.write(invalid), /incomplete data/)
+
+      await store.write(run.snapshot())
+      checkpoints.push(new Expedition({ saved: store.current.active }))
+      pending.delete(id)
+    }
+  }
+  assert.deepEqual([...pending], [])
+  assert.ok(run.update(180))
+  for (const resumed of checkpoints) {
+    assert.ok(resumed.update(180))
+    assert.deepEqual(resumed.snapshot(), run.snapshot())
+  }
+})
 
 test('Long Fronds covers the wider Ember rims and keeps its actual bonus across a checkpoint', async t => {
   tab(t)
@@ -111,6 +162,8 @@ test('an existing Ember checkpoint keeps the original prices, speed and blessing
   const legacy = reviewSnapshot('map')
   delete legacy.game.combatVersion
   legacy.game.phase = 'build'
+  legacy.shop = openShop({ seed: legacy.seed, index: legacy.index, wave: 1, combatVersion: 1,
+    roster: legacy.colony.roster, mutations: legacy.colony.mutations })
   await store.write(legacy)
   const run = new Expedition({ saved: store.current.active })
   assert.equal(run.game.combatVersion, 1)
@@ -128,6 +181,40 @@ test('an existing Ember checkpoint keeps the original prices, speed and blessing
   assert.ok(run.chooseBlessing(1))
   assert.equal(run.game.wave, 2)
   assert.equal(run.game.range('coral', 1), before + 1.3)
+})
+
+test('a final shop preserves its quoted prices, including old visits, through purchase and refresh', async t => {
+  tab(t)
+  const store = await openSave(true)
+  for (const old of [true, false]) {
+    const snapshot = reviewSnapshot('map')
+    if (old) {
+      snapshot.shop = openShop({ seed: snapshot.seed, index: snapshot.index, wave: 1, combatVersion: 1,
+        roster: snapshot.colony.roster, mutations: snapshot.colony.mutations })
+    }
+    const mutation = snapshot.shop!.offers.find(card => card.type === 'mutation')!
+    const wrong = structuredClone(snapshot)
+    wrong.shop!.offers.find(card => card.id === mutation.id)!.price = old ? 10 : 30
+    await assert.rejects(store.write(wrong), /incomplete data/)
+
+    await store.write(snapshot)
+    const run = new Expedition({ saved: store.current.active })
+    const pearls = run.colony.pearls
+    const price = old ? 30 : 10
+    assert.ok(run.buy(mutation.id))
+    assert.equal(run.colony.pearls, pearls - price)
+    assert.ok(run.refresh())
+    await store.write(run.snapshot())
+    const next = new Expedition({ saved: store.current.active })
+    assert.equal(next.colony.pearls, pearls - price - 5)
+    assert.equal(next.buy(mutation.id), false)
+    assert.ok(next.shop!.offers.some(o => o.id === mutation.id && o.price === price))
+    for (const card of next.shop!.offers) {
+      if (card.type === 'support') {
+        assert.equal(card.price, old ? 15 : 5)
+      }
+    }
+  }
 })
 
 const victory: ExpeditionResult = {
@@ -437,9 +524,9 @@ test('Catalyst purchases serialize with checkpoints and cannot double-spend afte
 test('all five Catalysts survive a reload with one free refresh, three health recovered and four offers', async t => {
   tab(t)
   const saves = await openSave(true)
-  const complete = advanceLineage(emptyLineage(), {
-    roster: ['coral', 'anemone', 'spore'], mutations: Object.keys(mutations),
-  }, true)
+  const roster = ['coral', 'anemone', 'spore']
+  const earned = Object.entries(mutations).filter(([, ability]) => ability.requires.every(k => roster.includes(k)))
+  const complete = advanceLineage(emptyLineage(), { roster, mutations: earned.map(([id]) => id) }, true)
   await saves.write(null, victory, complete)
   for (const id of catalystIds) {
     assert.equal(await saves.unlock(id), true)

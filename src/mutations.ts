@@ -63,6 +63,36 @@ export const mutations = {
     kind: 'spore',
     requires: ['coral', 'spore'],
   },
+  twinSuns: {
+    name: 'Twin Suns',
+    description: 'Each Sunwell Sponge mark empowers two direct hits within its original 2.4 seconds.',
+    kind: 'sponge',
+    requires: ['sponge'],
+  },
+  giantBite: {
+    name: 'Giant Bite',
+    description: 'Reef Maw bites deal 50% more damage to large swimmers.',
+    kind: 'maw',
+    requires: ['maw'],
+  },
+  risingCrest: {
+    name: 'Rising Crest',
+    description: 'Snapreed waves gain 25% of their starting damage per swimmer hit, up to double damage on the fifth.',
+    kind: 'reed',
+    requires: ['reed'],
+  },
+  pearlFeast: {
+    name: 'Pearl Feast',
+    description: 'A kill within 6 units of Cradle Clam doubles the damage of its next volley.',
+    kind: 'clam',
+    requires: ['clam'],
+  },
+  soloBloom: {
+    name: 'Solo Bloom',
+    description: 'When Mirage Orchid draws in just one swimmer, its strike deals 2.5× damage.',
+    kind: 'orchid',
+    requires: ['orchid'],
+  },
 } as const satisfies Record<string, Ability>
 
 export const supports = {

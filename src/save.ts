@@ -299,10 +299,12 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
     usable((opening ? choosingFirst : game.phase === 'build') && game.wave === shopWave(index) &&
       shop.id === visitId({ seed, index, wave: game.wave }))
     usable(integer(shop.roll) && typeof shop.repaired === 'boolean' && unique(shop.sold))
+    usable(shop.lastReefPrices === undefined || (shop.lastReefPrices === true &&
+      index === expeditionRoute.length - 1 && game.combatVersion === 2))
     usable(Array.isArray(shop.offers) && shop.offers.length === 3 && unique(shop.offers.map(offer => offer.id)))
     usable(shop.sold.every(id => shop.offers.some(offer => offer.id === id)))
     for (const offer of shop.offers) {
-      usable(validOffer(offer, 'shop'))
+      usable(validOffer(offer, 'shop', shop.lastReefPrices))
       const sold = shop.sold.includes(offer.id)
       if (offer.type === 'recruit') {
         usable(index > 0 && colony.roster.includes(offer.kind!) === sold)
@@ -389,6 +391,7 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     if (enemy.mark !== undefined) {
       usable(nonnegative(enemy.mark.bonus) && nonnegative(enemy.mark.left) && enemy.mark.left <= 2.4)
       usable(enemy.mark.fromId === undefined || validId(enemy.mark.fromId))
+      usable(enemy.mark.spentOnce === undefined || (enemy.mark.spentOnce === true && colony.mutations.includes('twinSuns')))
     }
     if (enemy.poison !== undefined) {
       usable(nonnegative(enemy.poison.damage) && nonnegative(enemy.poison.left) && enemy.poison.left <= 3 &&
@@ -412,12 +415,14 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     if (shot.kind === 'reed') {
       usable(Array.isArray(shot.contacts) && shot.contacts.length <= 5 &&
         unique(shot.contacts) && shot.contacts.every(validId))
+      usable(!!shot.charged === colony.mutations.includes('risingCrest'))
     }
     if (shot.kind === 'sponge' || shot.kind === 'veil' || shot.kind === 'reed') {
       usable(shot.radius !== undefined && nonnegative(shot.radius))
     }
     if (shot.kind === 'clam') {
       usable(shot.level !== undefined && integer(shot.level, 1, 3))
+      usable(!shot.charged || colony.mutations.includes('pearlFeast'))
     }
     usable(shot.remote === undefined || point(shot.remote))
     usable([shot.charged, shot.spark, shot.burst].every(flag => flag === undefined || typeof flag === 'boolean'))

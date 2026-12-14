@@ -116,6 +116,7 @@ export class Expedition {
       seed: this.seed,
       index: this.index,
       wave: this.game.wave,
+      combatVersion: this.game.combatVersion,
       roster,
       mutations,
       pearls: pearls - refreshPrice,

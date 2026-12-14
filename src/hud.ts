@@ -61,17 +61,31 @@ const details: Partial<Record<Species, string>> = {
 }
 
 function turretDescription(game: Game, kind: Species) {
+  const mutations = game.colony?.mutations
+  if (kind === 'reed' && mutations?.includes('risingCrest')) {
+    return 'Fires a straight wave 2.3 units wide. Each hit adds 25% of its starting damage, up to double damage on the fifth swimmer.'
+  }
+  if (kind === 'maw' && mutations?.includes('giantBite')) {
+    return 'Bites from beside the route and holds survivors for 0.65s. Large swimmers take 50% more bite damage. A kill halves the wait.'
+  }
   if (kind === 'spore' && game.combatVersion >= 2) {
     return `Bursts at the target’s original position after 0.35s. Full damage within ${sporeCore} units, fading to ${sporeEdge * 100}% at ${sporeRadius}.`
   }
   if (kind === 'sponge') {
     const bonus = markBonus(1, game.combatVersion)
-    return `Marks nearby swimmers for 2.4s. The next direct hit deals 40% more damage plus ${bonus}. Blasts, pulses and damage over time leave the mark intact.`
+    const hits = mutations?.includes('twinSuns') ? 'The next 2 direct hits each deal' : 'The next direct hit deals'
+    return `Marks nearby swimmers for 2.4s. ${hits} 40% more damage plus ${bonus}. Blasts, pulses and damage over time leave the mark intact.`
   }
   if (kind === 'clam' && game.combatVersion >= 2) {
+    if (mutations?.includes('pearlFeast')) {
+      return 'Pins up to 2 swimmers on the dotted stretch for 1.4s. Kills inside the ring cut 2s from the 4s regrowth and double the next volley’s damage.'
+    }
     return 'Amber dots show where the Clam can pin up to 2 swimmers for 1.4s. Cuttings regrow in 4s. Each kill inside the dashed ring saves 2s.'
   }
   if (kind === 'orchid' && game.combatVersion >= 2) {
+    if (mutations?.includes('soloBloom')) {
+      return 'Pulls up to 2 swimmers on the dotted stretch back up to 2.8 units. A solo pull deals 2.5× damage. Once per swimmer.'
+    }
     return 'Pulls up to 2 swimmers from the dotted stretch together, up to 2.8 units back on the same route. Once per swimmer.'
   }
   return details[kind] ?? game.speciesNotes[kind]

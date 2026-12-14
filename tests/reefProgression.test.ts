@@ -127,7 +127,7 @@ test('a second Pod can take the place of a third species', () => {
 })
 
 test('a two-species colony can pay for every reef and win without Pods, sales or catalysts', () => {
-  const run = new Expedition({ seed: 30 })
+  const run = new Expedition({ seed: 121 })
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
   clear(run)

@@ -20,6 +20,34 @@ const drawings = {
     <path d="M100 2L122 46L100 81L78 46ZM61 93L38 42L72 54L90 89ZM139 93L162 42L128 54L110 89Z"/>
     <path d="M100 2V81M38 42L90 89M162 42L110 89M48 83L100 103L152 83L100 94Z"/>
   </g>`,
+  twinSuns: `<g fill="url(#tide)" stroke-linejoin="round">
+    <path d="M76 7l7 19 18-8-8 19 19 6-19 7 8 18-18-8-7 19-7-19-18 8 8-18-19-7 19-6-8-19 18 8Z"/>
+    <path d="M124 33l7 19 18-8-8 19 19 6-19 7 8 18-18-8-7 19-7-19-18 8 8-18-19-7 19-6-8-19 18 8Z"/>
+    <g fill="#fffad1"><circle cx="76" cy="43" r="11"/><circle cx="124" cy="69" r="11"/></g>
+    <path d="M117 10q27 7 35 34-12-18-35-34ZM83 102Q56 95 48 68q12 18 35 34Z"/>
+  </g>`,
+  giantBite: `<g fill="url(#tide)" stroke-linejoin="round">
+    <path d="M42 39Q100-20 158 39L141 36Q145 58 124 69Q130 50 122 31L110 50L100 28L90 50L78 31Q70 50 76 69Q55 58 59 36Z"/>
+    <path d="M47 58Q100 105 153 58Q139 87 116 95L100 107 84 95Q61 87 47 58Z"/>
+    <path fill="#fff9d6" d="M78 79L88 59L96 85ZM104 85L112 59L122 79Z"/>
+  </g>`,
+  risingCrest: `<g fill="url(#tide)" stroke-linejoin="round">
+    <path d="M34 79C69 79 68 12 116 12Q150 11 158 45C137 25 122 40 131 55Q115 51 117 36C100 46 107 106 34 79Z"/>
+    <path d="M43 88Q85 99 109 67Q130 39 163 68Q136 56 119 80Q90 119 43 88Z"/>
+    <circle cx="78" cy="22" r="6"/><circle cx="59" cy="43" r="4"/>
+  </g>`,
+  pearlFeast: `<g fill="url(#tide)" stroke-linejoin="round">
+    <path d="M99 80C31 83 14 27 51 34Q61 9 83 21Q100-2 117 21Q139 9 149 34C186 27 169 83 101 80L124 102H76Z"/>
+    <path fill="none" d="M51 34Q63 64 100 80Q137 64 149 34M83 21Q82 61 100 80Q118 61 117 21"/>
+    <circle cx="100" cy="61" r="22" fill="#11435b"/><circle cx="100" cy="61" r="17" fill="#82e4da"/>
+    <circle cx="94" cy="55" r="8" stroke="none" fill="#ffffdf"/>
+  </g>`,
+  soloBloom: `<g fill="url(#tide)" stroke-linejoin="round">
+    <path d="M100 71C108 35 72 11 37 29Q43 68 86 73L55 80Q81 104 100 71Z"/>
+    <path d="M100 71C92 35 128 11 163 29Q157 68 114 73L145 80Q119 104 100 71Z"/>
+    <path d="M100 4C79 20 71 42 100 69C129 42 121 20 100 4ZM100 57C83 63 77 83 100 106C123 83 117 63 100 57Z"/>
+    <path fill="#fffadc" stroke="none" d="M100 37Q101 60 127 64Q101 68 100 90Q99 68 73 64Q99 60 100 37Z"/>
+  </g>`,
   relay: `<g fill="url(#tide)" stroke-linejoin="round">
     <path d="M48 63Q25 7 100 15L83 6Q148 3 152 51Q135 14 65 33L76 28Q56 31 48 63Z"/>
     <path d="M152 49Q175 105 100 97L117 106Q52 109 48 61Q65 98 135 79L124 84Q144 81 152 49Z"/>

@@ -181,9 +181,9 @@ test('four species close recruitment in free drafts, shops and refreshes, includ
   assert.ok(isEligibleEvolution(exhausted, 'pearls'))
 })
 
-test('the full roster unlocks Pressure Bloom and a refresh can replace just the last unsold card', () => {
+test('a legacy full roster keeps its Pressure Bloom draw and refresh can replace just the last unsold card', () => {
   const ember: Context = {
-    seed: 73, index: 2, wave: 1,
+    seed: 73, index: 2, wave: 1, combatVersion: 1,
     roster: speciesIds, mutations: ['longArc', 'giantBloom'],
   }
   const visit = openShop(ember)
@@ -200,6 +200,70 @@ test('the full roster unlocks Pressure Bloom and a refresh can replace just the 
   next.sold.push('forkedDischarge')
   assert.deepEqual(visit.sold, ['haste', 'reach'])
   assert.equal(refreshShop(ember, next), null)
+})
+
+test('recruits unlock their own mutations in evolutions and shops, without duplicate or pre-recruit offers', () => {
+  for (const id of ['twinSuns', 'giantBite', 'risingCrest', 'pearlFeast', 'soloBloom'] as const) {
+    const kind = mutations[id].kind
+    const ctx: Context = { ...temple, index: 1, wave: 1, roster: ['coral', kind] }
+    assert.equal(isEligibleEvolution(temple, id), false)
+    assert.equal(isEligibleEvolution({ ...ctx, combatVersion: 1 }, id), false)
+    assert.equal(isEligibleEvolution({ ...ctx, mutations: [id] }, id), false)
+    assert.ok(isEligibleEvolution(ctx, id))
+    const offers = Array.from({ length: 64 }, (_, seed) => ({ ...ctx, seed }))
+    assert.ok(offers.some(draw => evolutionOffers(draw).some(card => card.id === id && !card.price)))
+    assert.ok(offers.some(draw => {
+      const visit = openShop(draw)
+      return visit.offers.some(card => card.id === id && card.price === 30 && canBuy(draw, visit, id))
+    }))
+  }
+})
+
+test('the reserved mutation slot rolls by species and preserves the recruitment stream', () => {
+  let shopClams = 0
+  let freeClams = 0
+  for (let seed = 0; seed < 512; seed++) {
+    const shop: Context = { ...temple, seed, index: 1, wave: 1, roster: ['coral', 'clam'] }
+    const oldShop = openShop({ ...shop, combatVersion: 1 })
+    const visit = openShop(shop)
+    const recruit = (card: Offer) => card.type === 'recruit'
+    assert.equal(visit.offers.find(recruit)?.id, oldShop.offers.find(recruit)?.id)
+    if (visit.offers[0].kind === 'clam') {
+      shopClams++
+    }
+
+    const draft = { ...shop, wave: 3 }
+    const free = evolutionOffers(draft)
+    assert.equal(free[0].id, evolutionOffers({ ...draft, combatVersion: 1 })[0].id)
+    if (free[1].kind === 'clam') {
+      freeClams++
+    }
+  }
+
+  // Clam has one ability. Coral has several. Each should get about half the slots.
+  for (const count of [shopClams, freeClams]) {
+    assert.ok(count > 205 && count < 307, String(count))
+  }
+})
+
+test('only the last stop reduces mutation and support prices, including on refresh', () => {
+  const seen = new Set<string>()
+  for (const index of [1, 2]) {
+    const ctx: Context = { ...temple, index, wave: 1, roster: ['coral', 'reed'] }
+    const visit = openShop(ctx)
+    for (const stock of [visit, refreshShop(ctx, visit)!]) {
+      for (const card of stock.offers) {
+        const prices = index === 2 ? { mutation: 10, support: 5, recruit: 15 } : { mutation: 30, support: 15, recruit: 15 }
+        if (card.type === 'pearls') {
+          assert.fail('The pearl cache is only offered as a free evolution.')
+        }
+        assert.equal(card.price, prices[card.type])
+        assert.ok(canBuy(ctx, stock, card.id))
+        seen.add(card.type)
+      }
+    }
+  }
+  assert.deepEqual(seen, new Set(['mutation', 'support', 'recruit']))
 })
 
 test('an exhausted catalog grants a single cache, and edited prices and unknown IDs fail validation', () => {

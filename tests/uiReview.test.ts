@@ -22,8 +22,9 @@ test('review scenes resume at the intended decisions and endings', () => {
   assert.ok(visit.offers.every(offer => offer.type !== 'recruit' || visit.sold.includes(offer.id)))
 
   const reserve = new Expedition({ saved: reviewSnapshot('reserve') })
-  assert.match(reserve.buyError('giantBloom') ?? '', /Keep .* pearls/)
-  assert.ok(reserve.buy('clam'))
+  assert.match(reserve.buyError('clam') ?? '', /Keep 20 pearls/)
+  assert.ok(reserve.buy('patientHunter'))
+  assert.equal(reserve.colony.pearls, 20)
 
   for (const outcome of ['won', 'lost'] as const) {
     const run = new Expedition({ saved: reviewSnapshot(outcome) })

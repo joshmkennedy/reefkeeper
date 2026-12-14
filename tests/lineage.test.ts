@@ -30,13 +30,19 @@ test('passing an offer, taking it later and winning pay once at each milestone',
   assert.deepEqual(start, emptyLineage())
 })
 
-test('the expanded Lineage leaves 36 spare Essence after unlocking every Catalyst in any order', () => {
+test('recruits add five entries without changing Catalyst costs or previous earnings', () => {
+  const old = Object.keys(mutations).filter(id => !['twinSuns', 'giantBite', 'risingCrest', 'pearlFeast', 'soloBloom'].includes(id))
+  const previous = advanceLineage(emptyLineage(), { roster: speciesIds, mutations: old }, true)
+  assert.equal(milestoneCount(previous), 54)
+  assert.equal(availableEssence(previous), 108)
+  assert.ok(validLineage(previous))
+
   const owned = { roster: speciesIds, mutations: Object.keys(mutations) }
   const almost = advanceLineage(advanceLineage(emptyLineage(), owned),
     { ...owned, mutations: owned.mutations.slice(1) }, true)
-  assert.equal(milestoneCount(almost), 53)
-  assert.equal(availableEssence(almost), 105)
-  assert.equal(entryIds.length, 18)
+  assert.equal(milestoneCount(almost), 68)
+  assert.equal(availableEssence(almost), 135)
+  assert.equal(entryIds.length, 23)
   assert.equal(catalystIds.length, 5)
   assert.equal(catalystIds.reduce((cost, id) => cost + catalysts[id].cost, 0), 72)
 
@@ -49,11 +55,11 @@ test('the expanded Lineage leaves 36 spare Essence after unlocking every Catalys
     }
     assert.ok(canUnlock(lineage, last))
     const complete = advanceLineage(lineage, owned, true)
-    assert.equal(milestoneCount(complete), 54)
-    assert.equal(availableEssence(complete), catalysts[last].cost + 36)
+    assert.equal(milestoneCount(complete), 69)
+    assert.equal(availableEssence(complete), catalysts[last].cost + 66)
     const purchased = unlockCatalyst(complete, last)
-    assert.equal(earnedEssence(purchased), 108)
-    assert.equal(availableEssence(purchased), 36)
+    assert.equal(earnedEssence(purchased), 138)
+    assert.equal(availableEssence(purchased), 66)
     assert.ok(validLineage(purchased))
   }
 })

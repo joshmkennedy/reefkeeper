@@ -276,17 +276,18 @@ export function attackEffects(scene: T.Object3D) {
       }
       const y = T.MathUtils.lerp(origin.y, 0.78, smooth(front, 0, 2))
       const halfWidth = crestHalfWidth(version)
+      const strength = shot.charged ? Math.min(4, shot.contacts!.length) : 0
       for (let i = 0; i <= 12; i++) {
         const u = (i - 6) / 6
         const r = u * halfWidth
         const d = front - 0.224 * u * u
         next.set(shot.from.x + dx * d - dz * r, y + 0.17 * cos(0.8 * u * PI), shot.from.z + dz * d + dx * r)
         if (i) {
-          segment(prev, next, electric, 0.047)
+          segment(prev, next, electric, 0.047 + 0.007 * strength)
         }
         prev.copy(next)
         point.set(next.x - dx * 0.52, next.y - 0.07, next.z - dz * 0.52)
-        mote(point, 0.026, mint, 1.5)
+        mote(point, 0.026 + 0.004 * strength, strength ? cream : mint, 1.5)
       }
     } else if (kind === 'sponge' || kind === 'veil') {
       const u = smooth(age, 0.05, shot.duration + 0.06)
@@ -315,7 +316,7 @@ export function attackEffects(scene: T.Object3D) {
         next.set(point.x + dx * 0.26 - dz * side * 0.16, point.y + 0.09, point.z + dz * 0.26 + dx * side * 0.16)
         segment(point, next, mint, 0.066)
       }
-      glint(point, mint, 1.4, 0.7)
+      glint(point, shot.charged ? cream : mint, shot.charged ? 1.7 : 1.4, 0.7)
     } else if (kind === 'maw') {
       // A pair of hooked combs closes around the bite point, then folds back.
       const prey = swimmers.get(shot.toId)
@@ -335,7 +336,8 @@ export function attackEffects(scene: T.Object3D) {
           next.x -= dz * width
           next.z += dx * width
           next.y += 0.25 * extend * sin(PI * t)
-          segment(prev, next, i === 9 ? cream : scarlet, (0.065 - 0.035 * t) * extend)
+          const tip = i === 9 || (shot.charged && i > 5)
+          segment(prev, next, tip ? cream : scarlet, (0.065 - 0.035 * t) * extend)
           prev.copy(next)
         }
       }
@@ -350,16 +352,17 @@ export function attackEffects(scene: T.Object3D) {
         point.lerpVectors(target, origin, t)
         point.y += 0.37 * sin(t * PI)
         point.z += 0.14 * sin(i * 2.4)
-        mote(point, 0.06 * (1 - u), rose, 1.7)
+        const petal = shot.charged && i % 3 === 0
+        mote(point, (petal ? 0.09 : 0.06) * (1 - u), petal ? cream : rose, 1.7)
       }
     }
   }
 
-  function sunwell(x: number, y: number, z: number, time: number, closing = 0) {
+  function sunwell(x: number, y: number, z: number, time: number, closing = 0, rays = 5) {
     const size = 1 - closing
     const height = y - closing * 0.52
-    for (let i = 0; i < 5; i++) {
-      const a = time * 1.4 + i * 2 * PI / 5 + closing * 0.96
+    for (let i = 0; i < rays; i++) {
+      const a = time * 1.4 + i * 2 * PI / rays + closing * 0.96
       first.set(x + 0.53 * size * cos(a), height + 0.18, z + 0.53 * size * sin(a))
       other.set(x + 0.32 * size * cos(a + 0.2), height + 0.18 + 0.27 * size, z + 0.32 * size * sin(a + 0.2))
       segment(first, other, cream, 0.045 * size)
@@ -371,7 +374,7 @@ export function attackEffects(scene: T.Object3D) {
     const center = root.position
     const y = center.y + 0.92 * root.scale.y
     if (enemy.mark) {
-      sunwell(center.x, y, center.z, time)
+      sunwell(center.x, y, center.z, time, 0, enemy.mark.spentOnce ? 3 : 5)
     }
     if (enemy.poison) {
       const size = 0.052 + 0.045 * smooth(enemy.poison.next, 0.32, 0.5)

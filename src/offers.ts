@@ -1,4 +1,5 @@
-import { originalNotes, rosterLimit, species, speciesIds, speciesNotes, type Species } from './species.ts'
+import { originalNotes, rooted, rosterLimit, species, speciesIds, speciesNotes, type Species } from './species.ts'
+import type { CombatVersion } from './game.ts'
 import { mutationInfo, mutations, supportInfo, supports } from './mutations.ts'
 import { seeded32 } from './random.ts'
 import { expeditionRoute, type Evolution, type Offer, type Visit } from './expeditionTypes.ts'
@@ -13,9 +14,12 @@ export type Context = {
   mutations: readonly string[]
   pearls?: number
   coralPair?: boolean
+  combatVersion?: CombatVersion
 }
 
 const recruitPrice = 15
+const regularPrices = { mutation: 30, support: 15 }
+const closingPrices = { mutation: 10, support: 5 }
 const recruits = speciesIds.filter(kind => kind !== 'coral')
 
 // Earlier saves stored this wording on pending recruitment cards.
@@ -34,7 +38,7 @@ const fallback: Offer = {
   price: 0,
 }
 
-function offer(id: string, stage: 'evolution' | 'shop'): Offer | undefined {
+function offer(id: string, stage: 'evolution' | 'shop', lastReefPrices = false): Offer | undefined {
   if (stage === 'evolution' && id === fallback.id) {
     return { ...fallback }
   }
@@ -55,16 +59,17 @@ function offer(id: string, stage: 'evolution' | 'shop'): Offer | undefined {
 
   const { name, description, kind } = ability
   const type = mutation ? 'mutation' : 'support'
-  const price = stage === 'evolution' ? 0 : mutation ? 30 : 15
+  const prices = lastReefPrices ? closingPrices : regularPrices
+  const price = stage === 'evolution' ? 0 : prices[type]
   return { id, type, name, description, kind, price }
 }
 
-export function validOffer(value: unknown, stage: 'evolution' | 'shop'): value is Offer {
+export function validOffer(value: unknown, stage: 'evolution' | 'shop', lastReefPrices = false): value is Offer {
   if (!value || typeof value !== 'object' || !('id' in value) || typeof value.id !== 'string') {
     return false
   }
 
-  const expected = offer(value.id, stage)
+  const expected = offer(value.id, stage, lastReefPrices)
   const card = value as Partial<Offer>
   if (!expected || card.type !== expected.type || card.price !== expected.price ||
       card.name !== expected.name || card.kind !== expected.kind) {
@@ -105,16 +110,45 @@ function availableRecruits(ctx: Context) {
 }
 
 function availableMutations(ctx: Context) {
-  return mutationIds.filter((id) =>
-    !ctx.mutations.includes(id) &&
-    (id !== 'stormRelay' || ctx.coralPair) &&
-    mutationInfo(id)!.requires.every((kind) => ctx.roster.includes(kind)),
-  )
+  return mutationIds.filter(id => {
+    const mutation = mutationInfo(id)!
+    if (ctx.combatVersion === 1 && mutation.kind && rooted(mutation.kind)) {
+      return false
+    }
+    return !ctx.mutations.includes(id) && (id !== 'stormRelay' || ctx.coralPair) &&
+      mutation.requires.every(kind => ctx.roster.includes(kind))
+  })
 }
 
 function draw(pool: string[], random: () => number) {
   const index = Math.floor(random() * pool.length)
   return pool.splice(index, 1)[0]
+}
+
+// Make the reserved mutation slot equally likely to feature each eligible
+// species. Split a single roll so recruitment still draws from the same stream.
+function drawMutation(ctx: Context, pool: string[], random: () => number) {
+  if (ctx.combatVersion === 1) {
+    return draw(pool, random)
+  }
+
+  const bySpecies = new Map<Species | undefined, string[]>()
+  for (const id of pool) {
+    const kind = mutationInfo(id)!.kind
+    const ids = bySpecies.get(kind)
+    if (ids) {
+      ids.push(id)
+    } else {
+      bySpecies.set(kind, [id])
+    }
+  }
+
+  const groups = [...bySpecies.values()]
+  const roll = random() * groups.length
+  const group = groups[Math.floor(roll)]
+  const card = group[Math.floor((roll % 1) * group.length)]
+  pool.splice(pool.indexOf(card), 1)
+  return card
 }
 
 export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
@@ -127,7 +161,7 @@ export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
     ids.push(draw(recruitsLeft, random))
   }
   if (effects.length) {
-    ids.push(draw(effects, random))
+    ids.push(drawMutation(ctx, effects, random))
   }
 
   const remaining = [...recruitsLeft, ...effects].sort()
@@ -191,7 +225,7 @@ function shopAbilities(ctx: Context, sold: string[]) {
 
 export function canBuy(ctx: Context, visit: Visit, id: string) {
   return visit.id === visitId(ctx) &&
-    visit.offers.some((card) => card.id === id && validOffer(card, 'shop')) &&
+    visit.offers.some((card) => card.id === id && validOffer(card, 'shop', visit.lastReefPrices)) &&
     (shopRecruits(ctx, visit.sold).some(kind => kind === id) || shopAbilities(ctx, visit.sold).includes(id))
 }
 
@@ -214,13 +248,13 @@ export function reconcileRosterOffers(ctx: Context, selection: Evolution | Visit
     if (!needsReplacement(card)) {
       next.push(card)
     } else if (unused.length) {
-      next.push(offer(draw(unused, random), stage)!)
+      next.push(offer(draw(unused, random), stage, visit?.lastReefPrices)!)
     }
   }
   return next.length ? next : [{ ...fallback }]
 }
 
-function stock(ctx: Context, roll: number, sold: string[], previous: Offer[]) {
+function stock(ctx: Context, roll: number, sold: string[], previous: Offer[], lastReefPrices = false) {
   const slots = 3 - sold.length
   const random = randomFor(ctx, 'shop', roll)
   const pool = shopAbilities(ctx, sold)
@@ -233,14 +267,15 @@ function stock(ctx: Context, roll: number, sold: string[], previous: Offer[]) {
   // Reserve one slot for a new species and one for a mutation when possible.
   // Prefer a species the player can both recruit and plant right away.
   const ids: string[] = []
-  function reserve(options: string[]) {
+  function reserve(options: string[], mutation = false) {
     const unseen = options.filter(fresh)
-    ids.push(draw(unseen.length ? unseen : options, random))
+    const choices = unseen.length ? unseen : options
+    ids.push(mutation ? drawMutation(ctx, choices, random) : draw(choices, random))
   }
 
   const effects = pool.filter(id => mutationInfo(id))
   if (effects.length && !sold.some(id => mutationInfo(id)) && (slots > 1 || !candidates.length)) {
-    reserve(effects)
+    reserve(effects, true)
   }
   if (candidates.length) {
     const affordable = candidates.filter(kind => recruitPrice + species[kind].cost <= (ctx.pearls ?? Infinity))
@@ -265,7 +300,7 @@ function stock(ctx: Context, roll: number, sold: string[], previous: Offer[]) {
     return null
   }
 
-  const cards = ids.map((id) => offer(id, 'shop')!)
+  const cards = ids.map((id) => offer(id, 'shop', lastReefPrices)!)
   if (!previous.length) {
     return cards
   }
@@ -273,8 +308,14 @@ function stock(ctx: Context, roll: number, sold: string[], previous: Offer[]) {
 }
 
 export function openShop(ctx: Context): Visit {
-  const offers = stock(ctx, 0, [], [])!
-  return { id: visitId(ctx), roll: 0, offers, sold: [], repaired: false }
+  // Keep the quoted prices of an existing visit across reloads and refreshes.
+  const lastReefPrices = ctx.index === expeditionRoute.length - 1 && ctx.combatVersion !== 1
+  const offers = stock(ctx, 0, [], [], lastReefPrices)!
+  const visit: Visit = { id: visitId(ctx), roll: 0, offers, sold: [], repaired: false }
+  if (lastReefPrices) {
+    visit.lastReefPrices = true
+  }
+  return visit
 }
 
 export function refreshCost(visit: Visit, freeRefreshShop?: string) {
@@ -288,6 +329,6 @@ export function refreshShop(ctx: Context, visit: Visit): Visit | null {
     return null
   }
   const roll = visit.roll + 1
-  const offers = stock(ctx, roll, visit.sold, visit.offers)
+  const offers = stock(ctx, roll, visit.sold, visit.offers, visit.lastReefPrices)
   return offers ? { ...visit, roll, offers, sold: [...visit.sold] } : null
 }

@@ -45,6 +45,90 @@ function close(a: number, b: number) {
   assert.ok(Math.abs(a - b) < 1e-6, a + ' vs ' + b)
 }
 
+function mutationBattle(id: string, ...swimmers: Enemy[]) {
+  const game = battle(...swimmers)
+  game.colony!.mutations = [id]
+  const triggers: number[] = []
+  game.observe = (type, fields) => {
+    if (type === 'trigger' && fields.ability === id) {
+      triggers.push(Number(fields.victim))
+    }
+  }
+  return { game, triggers }
+}
+
+test('Twin Suns spends a mark twice without resetting its lifetime, even across a checkpoint', () => {
+  const prey = swim(1, 250)
+  const { game, triggers } = mutationBattle('twinSuns', prey)
+  const sponge = plant(game, 'sponge', 0, 2)
+  game.update(0.2 + dt)
+  const time = prey.mark!.left
+  plant(game, 'coral', -2, 2)
+  game.update(dt)
+  close(prey.hp, 250 - 27.2)
+  close(prey.mark!.left, time - dt)
+  assert.equal(triggers.length, 0)
+
+  const saved = game.snapshot()
+  const resumed = new Game(map, undefined, { colony: structuredClone(game.colony!), encounters: [1] }, saved)
+  game.update(0.6)
+  resumed.update(0.6)
+  close(prey.hp, 250 - 2 * 27.2)
+  assert.equal(prey.mark, undefined)
+  assert.equal(sponge.effectCount, 2)
+  assert.deepEqual(triggers, [prey.id])
+  assert.deepEqual(game.snapshot(), resumed.snapshot())
+})
+
+test('Rising Crest adds a quarter of base damage per earlier contact, ending at five swimmers', () => {
+  const prey = [1, 2, 3, 4, 5, 6].map(x => swim(x))
+  const { game, triggers } = mutationBattle('risingCrest', ...prey)
+  plant(game, 'reed', 0)
+  game.update(0.5)
+  assert.deepEqual(prey.map(e => e.hp), [84, 80, 76, 72, 68, 100])
+  assert.deepEqual(triggers, prey.slice(1, 5).map(e => e.id))
+})
+
+test('Giant Bite rewards aiming the Maw at large swimmers only', () => {
+  for (const variant of ['standard', 'large'] as const) {
+    const prey = swim(1)
+    prey.variant = variant
+    const { game, triggers } = mutationBattle('giantBite', prey)
+    plant(game, 'maw', 0, 2)
+    game.update(dt)
+    assert.equal(prey.hp, variant === 'large' ? 43 : 62)
+    assert.equal(triggers.length, variant === 'large' ? 1 : 0)
+  }
+})
+
+test('Pearl Feast carries the fed volley through flight and pays out only on contact', () => {
+  const prey = [2, 3].map(x => swim(x))
+  const { game, triggers } = mutationBattle('pearlFeast', ...prey)
+  const clam = plant(game, 'clam', 0, 1.5)
+  clam.food = 1
+  game.update(dt)
+  assert.equal(clam.food, 0)
+  assert.equal(triggers.length, 0)
+  const resumed = new Game(map, undefined, { colony: structuredClone(game.colony!), encounters: [1] }, game.snapshot())
+  game.update(0.5)
+  resumed.update(0.5)
+  assert.deepEqual(prey.map(e => e.hp), [68, 68])
+  assert.deepEqual(triggers, [prey[1].id, prey[0].id])
+  assert.deepEqual(game.snapshot(), resumed.snapshot())
+})
+
+test('Solo Bloom strengthens a solitary pull while a gathered pair takes ordinary damage', () => {
+  for (const count of [1, 2]) {
+    const prey = [2, 3].slice(0, count).map(x => swim(x))
+    const { game, triggers } = mutationBattle('soloBloom', ...prey)
+    plant(game, 'orchid', 0, 2)
+    game.update(dt)
+    assert.deepEqual(prey.map(e => e.hp), count === 1 ? [60] : [84, 84])
+    assert.equal(triggers.length, count === 1 ? 1 : 0)
+    assert.ok(prey.every(e => e.control?.kind === 'orchid'))
+  }
+})
+
 test('a Maw beside the lane can stop passing prey without taking crossing damage', () => {
   const swimmer = swim(-5, 100, 4)
   const game = battle(swimmer)
