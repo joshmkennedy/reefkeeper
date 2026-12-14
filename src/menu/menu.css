@@ -182,9 +182,9 @@ body:has(#title-menu[open]) #hud { display: none }
   text-align: center;
   margin: 0 0 22px;
 }
-.title-panel button[aria-pressed]:not([data-reef]) span { margin-right: auto }
-.title-panel button[aria-pressed]:not([data-reef]) svg { color: var(--gold) }
-.title-panel [aria-pressed]:not([data-reef]) {
+.title-panel button[aria-pressed]:not(.waypoint) span { margin-right: auto }
+.title-panel button[aria-pressed]:not(.waypoint) svg { color: var(--gold) }
+.title-panel [aria-pressed]:not(.waypoint) {
   justify-content: space-between;
   font: 700 16px var(--body);
   border-bottom: 1px solid var(--line);
