@@ -13,6 +13,9 @@ npm run arena -- bench
 # One fresh expedition with Terra making all decisions without a browser.
 npm run arena -- codex --models=gpt-6.1-terra --efforts=high
 
+# Let the same player respond during each wave, then rate the finished game.
+npm run arena -- codex --checkpoint=26 --rate
+
 # A short first-reef comparison at two reasoning efforts.
 npm run arena -- codex --models=gpt-6-luna --reef=temple --efforts=low,high --seeds=106
 
@@ -31,6 +34,14 @@ npm run arena -- codex --reef=kelp --seeds=schools --pearls=150 --roster=coral,s
 - **Matched trials** require an explicit seed or `--seeds=schools`. Each model × effort × strategy × seed × repeat uses a fresh SDK thread. Defaults are `gpt-6.3-astra`, `low`, self-directed play and one attempt. Models must be available OpenAI GPT models supporting the selected efforts. Runs are sequential. Expect one turn per decision plus retries, with a default `--limit=24` turns per attempt. A timeout, invalid response or turn limit is unfinished. A player can correct a rejected placement. The report includes errors and short stated intentions.
 - **School coverage** uses `--seeds=schools` for eight fixed seeds covering each Kelp schedule once and each Ember schedule once. This samples eight pairings of the two reefs. Temple has a fixed schedule. Use `--seeds=106,963` for targeted repeats. A fresh model decision can vary on the same seed.
 - **Strategy tests** can repeat `--strategy="Concentrate around one shared bend"` and `--strategy="Cover both rims separately"` in one invocation. Inspect the actual placements for compliance. Leave strategy unspecified to test discovery. Keep these instructions and internal combinations out of player-facing copy.
+
+### Measure tactical choices and enjoyment
+
+With `--checkpoint=26`, starting a wave advances 26 simulated seconds. If combat is still active, the player sees the moving school, health and earnings. It can plant, sell, upgrade, retarget or wait again. A short wave can finish before the checkpoint. Replays record ordinary `start` and `wait` actions. The default decision limit rises to 36 with a checkpoint. Use `--limit=60` for a full expedition if frequent short waits matter. The agent has unlimited thinking time on a paused simulation within each SDK request, a substantial advantage over real-time input.
+
+With `--rate`, the same thread gets one extra call after victory or defeat. It rates fun, agency, variety and interest in replaying from 1 to 10 and names a turning point, a frustration and a change. Check these comments against the action tape. A rating measures that model's reaction to the decisions it saw. It cannot assess the art, controls or a human's enjoyment. A missing evaluation never counts as a zero. Reporting keeps different checkpoint settings separate and includes the number of rated games. Offline scripts and sweeps do not generate ratings.
+
+Use `--dry-run` to check the maximum number of calls including the rating. When comparing conditions, keep the model, effort, starting state and strategy constant. Check how often the agent changed its mind during combat and whether it had enough time to do so. See [the Ember strategy study](research/ember-strategy.md) for the internal experiments.
 
 ## Read and replay the evidence
 

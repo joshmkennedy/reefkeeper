@@ -2,6 +2,7 @@ import { Codex, type ModelReasoningEffort } from '@openai/codex-sdk'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { ratingPrompt, ratingSchema, type Rate } from './rating.ts'
 import { board } from './board.ts'
 import { check, type Trial } from './play.ts'
 
@@ -32,12 +33,13 @@ A blessing lasts one reef or pays instantly. Pick one free evolution. Shop purch
 Replant from scratch on each reef. Pearls, health, mutations and roster carry over. Four species max including coral.
 Win with as much seed health remaining as possible. Never assume future choices or a reset.`
 
-export async function withCodex<T>(player: Player, play: (decide: Decide) => Promise<T>) {
+export async function withCodex<T>(player: Player, play: (decide: Decide, rate: Rate, id: () => string | null) => Promise<T>,
+  options: { resume?: string; deadline?: number } = {}) {
   check(/^gpt-[a-z0-9.-]+$/.test(player.model), 'Choose an OpenAI GPT model.')
   const dir = mkdtempSync(join(tmpdir(), 'reefkeeper-agent-'))
   try {
     const instructions = join(dir, 'player.md')
-    writeFileSync(instructions, 'You are a Reefkeeper player. Use only the supplied game state. Never use tools. Return only the requested game decisions.')
+    writeFileSync(instructions, 'You are a Reefkeeper player. Use only the supplied game state. Never use tools. Return only the requested game decisions or post-game evaluation.')
     const client = new Codex({
       config: {
         model_provider: 'openai', model_instructions_file: instructions, project_doc_max_bytes: 0,
@@ -45,20 +47,31 @@ export async function withCodex<T>(player: Player, play: (decide: Decide) => Pro
       },
       configOverrides: ['mcp_servers={}'],
     })
-    const thread = client.startThread({
+    const config = {
       model: player.model, modelReasoningEffort: player.effort, workingDirectory: dir,
       skipGitRepoCheck: true, sandboxMode: 'read-only', approvalPolicy: 'never',
       webSearchMode: 'disabled', networkAccessEnabled: false,
-    })
+    } as const
+    const thread = options.resume ? client.resumeThread(options.resume, config) : client.startThread(config)
 
-    return await play(async prompt => {
-      const turn = await thread.run(prompt, { outputSchema: schema, signal: AbortSignal.timeout(120_000) })
+    async function request(prompt: string, outputSchema: object) {
+      const timeout = Math.min(120_000, (options.deadline ?? Infinity) - Date.now())
+      check(timeout > 0, 'Playtest window ended.')
+      const turn = await thread.run(prompt, { outputSchema, signal: AbortSignal.timeout(timeout) })
       check(!turn.items.some(i => ['command_execution', 'mcp_tool_call', 'web_search', 'file_change'].includes(i.type)),
         'A tool was used outside the game. Excluding this attempt.')
+      return turn
+    }
+
+    return await play(async prompt => {
+      const turn = await request(prompt, schema)
       const decision = JSON.parse(turn.finalResponse)
       return { commands: decision.commands, intent: decision.intent,
         input: turn.usage?.input_tokens, output: turn.usage?.output_tokens }
-    })
+    }, async result => {
+      const turn = await request(ratingPrompt(result), ratingSchema)
+      return JSON.parse(turn.finalResponse)
+    }, () => thread.id)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -74,13 +87,17 @@ export type TurnLog = Decision & {
 }
 
 export async function playModel(trial: Trial, decide: Decide, limit: number, strategy: string, turns: TurnLog[],
-  onTurn?: (turn: TurnLog) => void) {
+  onTurn?: (turn: TurnLog) => void, checkpoint?: number) {
+  check(checkpoint === undefined || (Number.isFinite(checkpoint) && checkpoint > 0 && checkpoint < 180),
+    'Use a checkpoint between 0 and 180 seconds.')
+  const instructions = checkpoint ? rules.replace('resolve the whole wave',
+    'advance ' + checkpoint + ' seconds. If still in combat, you can spend earned pearls or adjust targets. End that decision with go to finish the wave') : rules
   let feedback = ''
   while (trial.phase !== 'won' && trial.phase !== 'lost') {
     check(turns.length < limit, 'Decision limit reached.')
     const { game } = trial.run
     const goal = trial.setup.reef ? 'Clear this single reef.' : 'Clear Temple, Kelp and Ember in order.'
-    const intro = turns.length ? '' : rules + '\n' + goal + '\nStrategy: ' + strategy + '\n'
+    const intro = turns.length ? '' : instructions + '\n' + goal + '\nStrategy: ' + strategy + '\n'
     const state = { ...board(trial), nextId: game.snapshot().nextId }
     const decision = await decide(intro + feedback + JSON.stringify(state))
     const { evolution, shop } = trial.run
@@ -93,7 +110,12 @@ export async function playModel(trial: Trial, decide: Decide, limit: number, str
       decision.commands.every(c => typeof c === 'string' && c.length <= 128), 'Invalid command list.')
     for (const command of decision.commands) {
       try {
-        trial.act(command)
+        if (checkpoint && log.phase === 'build' && ['go', 'start'].includes(command.trim())) {
+          trial.act('start')
+          trial.act('wait ' + checkpoint)
+        } else {
+          trial.act(command)
+        }
       } catch (error) {
         log.errors.push(command + ' — ' + (error as Error).message)
         break

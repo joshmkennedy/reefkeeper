@@ -109,6 +109,7 @@ export class Trial {
   run: Expedition
   actions: string[] = []
   waves: Wave[] = []
+  onEvent?: Game['observe']
 
   constructor(setup: TrialOptions) {
     this.run = initial(setup)
@@ -137,6 +138,7 @@ export class Trial {
     }
     this.waves.push(wave)
     game.observe = (event, fields) => {
+      this.onEvent?.(event, fields)
       if (event === 'leak') {
         count(wave.leaks, fields.route + '/' + fields.enemy)
       } else if (event === 'kill') {

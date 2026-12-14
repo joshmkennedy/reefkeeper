@@ -19,6 +19,8 @@ const help = `npm run arena -- COMMAND [options]
 Defaults for codex: one full expedition, fresh random draw, gpt-6.3-astra, low effort.
   --models=gpt-6.3-astra  --efforts=low,high  --strategy="..." (repeatable)
   --seeds=random, --seeds=106,963 or --seeds=schools  --repeat=1  --limit=24  --dry-run
+  --rate                 Ask the same player for a score after each win or loss
+  --checkpoint=26        Pause each wave at 26 seconds for another player decision
 For board and codex: --catalysts=resilience,tidalShift
 Isolated reef: --reef=ember --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
 Results: --json for machine-readable output. See docs/agent-playtesting.md.`
@@ -40,7 +42,8 @@ async function main() {
   check(live || inspect || input || command === 'bench', help)
 
   const setupOptions = { seeds: str, reef: str, pearls: str, health: str, roster: str, mutations: str, catalysts: str }
-  const modelOptions = { models: str, efforts: str, strategy: { ...str, multiple: true }, repeat: str, limit: str, 'dry-run': bool } as const
+  const modelOptions = { rate: bool, checkpoint: str, models: str, efforts: str,
+    strategy: { ...str, multiple: true }, repeat: str, limit: str, 'dry-run': bool } as const
   const { values, positionals } = parseArgs({ args, allowPositionals: input, options: {
     json: bool, moves: str, 'without-mutations': bool, ...setupOptions, ...modelOptions,
   } })
@@ -111,7 +114,9 @@ async function main() {
   }
 
   const repeats = Number(values.repeat ?? 1)
-  const limit = Number(values.limit ?? 24)
+  const checkpoint = values.checkpoint === undefined ? undefined : Number(values.checkpoint)
+  check(checkpoint === undefined || (checkpoint > 0 && checkpoint < 180), 'Use a checkpoint between 0 and 180 seconds.')
+  const limit = Number(values.limit ?? (checkpoint ? 36 : 24))
   check(Number.isSafeInteger(repeats) && repeats > 0 && Number.isSafeInteger(limit) && limit > 0, 'Use positive integer limits.')
   const players: Player[] = []
   if (live) {
@@ -125,7 +130,8 @@ async function main() {
   }
   const strategies = live ? values.strategy ?? ['Choose your own approach.'] : ['north', 'south']
   const count = repeats * setups.length * strategies.length * (players.length || 1)
-  const plan = { trials: count, maxModelCalls: live ? count * limit : 0, players, strategies, setups, repeats,
+  const plan = { trials: count, maxModelCalls: live ? count * (limit + Number(!!values.rate)) : 0,
+    rate: !!values.rate, checkpoint, players, strategies, setups, repeats,
     seedMode: selection === 'random' ? 'random' : 'fixed' }
   if (values['dry-run']) {
     print(plan)
@@ -147,7 +153,7 @@ async function main() {
     const trial = new Trial(options)
     const { setup } = trial
     const label = player ? player.model + '/' + player.effort : 'script'
-    const record: RecordOfPlay = { build, player: label, strategy, setup, turns: [], result: trial.summary() }
+    const record: RecordOfPlay = { build, player: label, strategy, setup, checkpoint, turns: [], result: trial.summary() }
     records.push(record)
     console.error(`[${records.length}/${count}] ${label} · ${setup.seed} · ${strategy}`)
 
@@ -160,7 +166,13 @@ async function main() {
     try {
       if (player) {
         save()
-        await withCodex(player, decide => playModel(trial, decide, limit, strategy, record.turns, progress))
+        await withCodex(player, async (decide, rate) => {
+          await playModel(trial, decide, limit, strategy, record.turns, progress, checkpoint)
+          if (values.rate) {
+            record.rating = await rate(trial.summary())
+            console.error('  Fun ' + record.rating.fun + '/10 · ' + record.rating.turningPoint)
+          }
+        })
       } else {
         guard(trial, strategy === 'north')
       }

@@ -1,5 +1,6 @@
 /// <reference lib="es2024.collection" />
 import { Trial, type Setup } from './play.ts'
+import type { Rating } from './rating.ts'
 import type { TurnLog } from './codex.ts'
 
 // Exactly one instance of each current schedule on BOTH Kelp and Ember.
@@ -13,6 +14,8 @@ export type RecordOfPlay = {
   turns: TurnLog[]
   result: ReturnType<Trial['summary']>
   error?: string
+  rating?: Rating
+  checkpoint?: number
 }
 
 export const ember: Omit<Setup, 'seed'> = {
@@ -51,18 +54,24 @@ export function report(records: RecordOfPlay[]) {
   const waves = []
   for (const group of Map.groupBy(records, r => {
     const { seed, ...conditions } = r.setup
-    return JSON.stringify([r.build, r.player, r.strategy, conditions])
+    return JSON.stringify([r.build, r.player, r.strategy, r.checkpoint, conditions])
   }).values()) {
-    const { build, player, strategy, setup } = group[0]
+    const { build, player, strategy, setup, checkpoint } = group[0]
     const { seed, ...conditions } = setup
     const finished = group.filter(r => r.result.status !== 'unfinished')
     const wins = finished.filter(r => r.result.status === 'won')
+    const ratings = finished.flatMap(r => r.rating ? [r.rating] : [])
+    const mean = (key: 'fun' | 'agency' | 'variety' | 'replay') =>
+      +(ratings.reduce((sum, rating) => sum + rating[key], 0) / ratings.length).toFixed(2)
     const id: number = summaries.length + 1
     summaries.push({
       id, build, player, strategy, setup: JSON.stringify(conditions), trials: group.length,
       wins: wins.length, losses: finished.length - wins.length, unfinished: group.length - finished.length,
       winRate: finished.length ? Math.round(100 * wins.length / finished.length) + '%' : '—',
       seeds: new Set(finished.map(r => r.setup.seed)).size,
+      ...(checkpoint && { checkpoint }),
+      ...(ratings.length && { rated: ratings.length, fun: mean('fun'), agency: mean('agency'),
+        variety: mean('variety'), replay: mean('replay') }),
     })
 
     for (const [wave, rows] of Map.groupBy(group.flatMap(r => r.result.waves), w => w.reef + ' ' + w.wave)) {
