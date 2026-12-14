@@ -5,7 +5,7 @@ import './menu.css'
 import type { Expedition } from '../expedition.ts'
 import type { Lineage } from '../lineage.ts'
 import { howToPlay, icon as symbol, menuIcon as icon } from '../ui.ts'
-import { reefMap, route, selectReef } from './atlas.ts'
+import { reefMap, route, selectStop } from './atlas.ts'
 import { lineageView, navigateLineage, selectLineagePage } from './lineage.ts'
 import { enabled, remember } from './preferences.ts'
 import './atlas.css'
@@ -55,13 +55,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   let sound = true
   let drift = enabled('drift') && !matchMedia('(prefers-reduced-motion: reduce)').matches
   let markers = enabled('markers')
-  let selected = route[0]
 
   function show(soundEnabled: boolean) {
     const expedition = actions.getExpedition()
     sound = soundEnabled
     newExpedition.hidden = !expedition
-    selected = route[expedition?.index ?? 0]
+    const selected = route[expedition?.index ?? 0]
     const status = !expedition ? `${route.length} reefs` : expedition.evolution ? 'Evolution'
       : expedition.shop && expedition.index > 0 ? 'Reef map'
       : expedition.game.phase === 'reward' ? 'Blessing' : `Wave ${expedition.game.wave}`
@@ -86,17 +85,33 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     opener.focus()
   }
 
-  function selectCurrent(expedition: Expedition | null) {
-    selected = route[expedition?.index ?? 0]
-    selectReef(panel, selected, expedition)
-    panel.querySelector<HTMLButtonElement>('[data-menu="launch"]')!.focus({ preventScroll: true })
+  function selectCurrent(expedition: Expedition | null, firstStop = false) {
+    const shop = firstStop && expedition?.shop && expedition.index > 0
+    selectStop(panel, shop ? 'shop' : route[expedition?.index ?? 0], expedition)
+    panel.querySelector<HTMLButtonElement>('.briefing .primary')!.focus({ preventScroll: true })
   }
 
   function showMap(arrival = false) {
     const expedition = actions.getExpedition()
     open(play, reefMap(expedition, arrival))
-    selectCurrent(expedition)
+    selectCurrent(expedition, true)
   }
+
+  function selectWaypoint(button: HTMLButtonElement) {
+    if (button.getAttribute('aria-pressed') === 'true') {
+      return
+    }
+    const stop = button.dataset.menu === 'shop' ? 'shop' : route.find(reef => reef.id === button.dataset.reef)
+    if (stop) {
+      selectStop(panel, stop, actions.getExpedition())
+    }
+  }
+
+  panel.addEventListener('focusin', event => {
+    if (event.target instanceof HTMLButtonElement && event.target.matches('.waypoint')) {
+      selectWaypoint(event.target)
+    }
+  })
 
   // Only the play button opens the map. Reuse panel state on the render loop.
   function onMap() {
@@ -159,12 +174,8 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       showMap()
     } else if (id === 'visit-shop') {
       actions.enter('visit-shop')
-    } else if (id === 'reef') {
-      const map = route.find((reef) => reef.id === button.dataset.reef)
-      if (map) {
-        selected = map
-        selectReef(panel, selected, actions.getExpedition())
-      }
+    } else if (id === 'reef' || id === 'shop') {
+      selectWaypoint(button)
     } else if (id === 'current') {
       selectCurrent(actions.getExpedition())
     } else if (id === 'launch' || id === 'confirm') {
@@ -255,7 +266,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     const active = document.activeElement
     const index =
       horizontal && !(active instanceof HTMLElement && active.matches('.waypoint'))
-        ? buttons.findIndex((button) => button.dataset.reef === selected.id)
+        ? buttons.findIndex(button => button.getAttribute('aria-pressed') === 'true')
         : buttons.findIndex(button => button === active)
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
     const next = nextControl(buttons, index, step)
@@ -263,14 +274,14 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       return
     }
     next.focus()
-    if (next.dataset.reef) {
-      next.click()
-    }
   })
 
   return {
     show,
     showMap,
+    leaveShop() {
+      selectCurrent(actions.getExpedition())
+    },
     showLineage,
     get onMap() {
       return onMap()

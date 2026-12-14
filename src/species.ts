@@ -15,7 +15,7 @@ export const speciesNotes: Record<Species, string> = {
   anemone: 'Pulses slow all swimmers in reach by 52% for one second.',
   spore: 'Spores burst after 0.35 seconds at the target’s original position.',
   sponge: 'Marks nearby swimmers for 2.4s. Their next direct hit gains 8 damage plus 40% of the hit.',
-  maw: 'Bites one swimmer at close range and holds a survivor for 0.65s.',
+  maw: 'Plant beside the route. Bites one swimmer and holds a survivor for 0.65s.',
   veil: 'Sweeps a 100° fan. Poison ticks every 0.5s for 3s. Another dose refreshes it.',
   reed: 'Fires a straight pressure wave through up to five swimmers.',
   clam: 'Two kills within 4 units feed a cutting. It pins one downstream survivor for 1.4s.',

@@ -16,6 +16,8 @@ const forms = {
 }
 const tissue = skin()
 tissue.side = T.DoubleSide
+// Veil and Clam use softer emissive pigments in their studio materials.
+const emissionGain = { sponge: 1.85, maw: 2.15, veil: 5, reed: 2.25, clam: 5, orchid: 2.1 }
 
 function bake(kind: Rooted, level: number) {
   const form = forms[kind]
@@ -58,7 +60,8 @@ function bake(kind: Rooted, level: number) {
       indices.push(offset + index)
     }
     const glow = material.emissive
-    const light = Math.max(glow.r, glow.g, glow.b)
+    const light = Math.max(glow.r, glow.g, glow.b) * material.emissiveIntensity
+    const emission = 0.08 + Math.min(2.9, light * emissionGain[kind])
     for (let i = 0; i < geo.attributes.position.count; i++, offset++) {
       color.copy(material.color)
       if (geo.attributes.color) {
@@ -67,7 +70,7 @@ function bake(kind: Rooted, level: number) {
       color.r += glow.r * 0.34
       color.g += glow.g * 0.34
       color.b += glow.b * 0.34
-      pigment.setXYZW(offset, color.r, color.g, color.b, 0.08 + light * 1.1)
+      pigment.setXYZW(offset, color.r, color.g, color.b, emission)
     }
   }
 

@@ -7,8 +7,8 @@ import {
   reconcileRosterOffers, refreshCost, refreshShop, shopWave, validOffer, type Context,
 } from './offers.ts'
 import { expeditionRoute, type Colony, type Evolution, type TurretRecord, type ReefId, type ExpeditionResult, type ExpeditionSnapshot, type Visit } from './expeditionTypes.ts'
+import { reefBounty } from './rewards.ts'
 
-export const reefBounty = 60
 const repairLimit = 2
 const repairRate = 10
 

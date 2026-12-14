@@ -40,6 +40,24 @@ function close(a: number, b: number) {
   assert.ok(Math.abs(a - b) < 1e-6, a + ' vs ' + b)
 }
 
+test('a Maw beside the lane can stop passing prey without taking crossing damage', () => {
+  const swimmer = swim(-5, 100, 4)
+  const game = battle(swimmer)
+  const maw = plant(game, 'maw', 0, 2.67)
+  assert.equal(maw.exposed, false)
+  game.update(0.5)
+  assert.equal(swimmer.hp, 100)
+  game.update(0.25)
+  assert.equal(swimmer.hp, 62)
+  assert.equal(swimmer.control?.kind, 'maw')
+  const caught = swimmer.distance
+  game.update(0.4)
+  close(swimmer.distance, caught)
+  game.update(1)
+  assert.ok(swimmer.distance > caught)
+  assert.equal(maw.hp, maw.maxHp)
+})
+
 test('Sunwell marks at release. One bite spends one mark and grips a survivor', () => {
   const first = swim(1), next = swim(-1)
   const game = battle(first, next)

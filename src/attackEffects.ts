@@ -302,19 +302,41 @@ export function attackEffects(scene: T.Object3D) {
         segment(point, next, mint, 0.066)
       }
       glint(point, mint, 1.4, 0.7)
-    } else if (kind === 'maw' || kind === 'orchid') {
+    } else if (kind === 'maw') {
+      // A pair of hooked combs closes around the bite point, then folds back.
+      const prey = swimmers.get(shot.toId)
+      const release = prey ? shot.duration : 0.2
+      const extend = smooth(age, 0, 0.09) * (1 - smooth(age, release, release + 0.18))
+      if (!strike.motion || !extend) {
+        return
+      }
+      follow(target, prey)
+      const spread = 0.32 + 0.42 * (1 - smooth(age, 0.08, 0.18))
+      for (const side of sides) {
+        prev.copy(origin)
+        for (let i = 1; i <= 9; i++) {
+          const t = i / 9
+          const width = side * extend * spread * sin(t * PI * 0.95)
+          next.lerpVectors(origin, target, extend * t)
+          next.x -= dz * width
+          next.z += dx * width
+          next.y += 0.25 * extend * sin(PI * t)
+          segment(prev, next, i === 9 ? cream : scarlet, (0.065 - 0.035 * t) * extend)
+          prev.copy(next)
+        }
+      }
+    } else if (kind === 'orchid') {
       const u = age / shot.duration
       if (u >= 1) {
         return
       }
       follow(target, swimmers.get(shot.toId))
-      const bloom = kind === 'orchid'
       for (let i = 0; i < 15; i++) {
         const t = (u + i / 15) % 1
         point.lerpVectors(target, origin, t)
-        point.y += 0.37 * sin(t * PI) * (bloom ? 1 : -1)
+        point.y += 0.37 * sin(t * PI)
         point.z += 0.14 * sin(i * 2.4)
-        mote(point, (bloom ? 0.06 : 0.09) * (1 - u), bloom ? rose : scarlet, 1.7)
+        mote(point, 0.06 * (1 - u), rose, 1.7)
       }
     }
   }

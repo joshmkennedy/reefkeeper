@@ -17,6 +17,7 @@ import {
 } from './game.ts'
 import { markBonus } from './rooted.ts'
 import { blessing, medallion } from './blessings.ts'
+import { waveBounty } from './rewards.ts'
 import { inspectorControl, nextControl } from './focus.ts'
 import { speciesIds, speciesNotes } from './species.ts'
 import { enemyForm } from './enemies/progression.ts'
@@ -837,7 +838,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         <button data-action="menu">${menuIcon('back')} Main menu</button>`
     }
     dialog.dataset.view = view
-    const payout = view === 'reward' ? `<div class="payout">${pearl} +20 Pearls</div>` : ''
+    const payout = view === 'reward' ? `<div class="payout">${pearl} +${waveBounty} Pearls</div>` : ''
     dialog.innerHTML = `<img class="crown" src="${crest}" alt=""><div class="eyebrow">Reef ${expedition.index + 1} of ${expedition.route.length} · ${game.map.name} · Wave ${game.wave} of ${game.waveCount}</div>${payout}<h1 id="dialogTitle">${title[view]}</h1>${body}`
     if (!dialog.open) {
       dialog.showModal()

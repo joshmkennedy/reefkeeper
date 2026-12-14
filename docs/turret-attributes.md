@@ -11,7 +11,7 @@ All figures are for growth stage 1. Reach and area use reef units. Interval is t
 | Species | Pearls | Reach | Interval | Time to impact | Damage | Area and effect |
 | --- | ---: | ---: | ---: | --- | ---: | --- |
 | [Cradle Clam](#cradle-clam) | 25 | 10 | 2.4 s plus food | 0.4 s | 10 | One downstream survivor. Root for 1.4 s. |
-| [Reef Maw](#reef-maw) | 30 | 2 | 2.2 s | Immediate | 38 | One bite. Hold a survivor for 0.65 s. |
+| [Reef Maw](#reef-maw) | 30 | 3.6 | 2.2 s | Immediate | 38 | One bite. Hold a survivor for 0.65 s. |
 | [Venom Veil](#venom-veil) | 30 | 5.6 | 1.8 s | Sweep at 0.2 s | 4 × 6 | 100° fan. Poison every swimmer caught for 3 s. |
 | [Snapreed](#snapreed) | 35 | 9.2 | 1.3 s | 0.15 s, then 18 units/s | 16 | Straight wave 1.6 units wide. Pierce up to five swimmers. |
 | [Sunwell Sponge](#sunwell-sponge) | 20 | 4.8 | 1.8 s | Pulse at 0.2 s | 0 | Full circle. Mark each swimmer for one stronger hit within 2.4 s. |

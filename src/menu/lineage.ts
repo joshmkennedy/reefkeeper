@@ -50,7 +50,7 @@ function catalyst(id: CatalystId, lineage: Lineage, active: boolean) {
   const { name, description, cost } = catalysts[id]
   const owned = lineage.catalysts.includes(id)
   const enabled = !active && canUnlock(lineage, id)
-  const label = owned ? 'Active' : enabled ? 'Unlock' : 'Cost'
+  const label = owned ? 'Active' : active ? 'Locked' : enabled ? 'Unlock' : 'Cost'
   return `<div class="lineage-catalyst" data-owned="${owned}">
     ${relicArt(emblems[id], 'catalyst-' + id)}
     <div><strong>${name}</strong>${description}</div>
@@ -86,8 +86,9 @@ export function lineageView(lineage: Lineage, photos: Record<string, string>, ac
       </div>
       <div class="lineage-catalysts">
         <h3>Catalysts <small>${lineage.catalysts.length} / ${catalystIds.length} active</small></h3>
-        <div>Spend Essence to unlock effects that apply together in every future expedition.</div>
-        ${active ? '<div class="lineage-locked">Unlock Catalysts between expeditions.</div>' : ''}
+        ${active
+          ? '<div class="lineage-locked">Expedition in progress. Spend Essence after victory or defeat, before starting again.</div>'
+          : '<div>Spend Essence to unlock permanent effects for future expeditions.</div>'}
         ${catalystIds.map(id => catalyst(id, lineage, active)).join('')}
       </div>
     </div>

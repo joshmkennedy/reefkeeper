@@ -134,7 +134,7 @@ function marker(map: Reef, i: number, reclaimed: number, reveal: boolean) {
 function shopMarker(x: number, y: number, open: boolean, reveal: boolean) {
   const position = `left:${x / 10}%;top:${y / 5}%`
   return `<button class="waypoint shop-stop ${reveal ? 'discovered' : ''}" style="${position}"
-    ${open ? 'data-menu="visit-shop" aria-label="Visit reef shop"' : 'disabled aria-label="Shop closed"'}>
+    ${open ? 'data-menu="shop" aria-label="Reef shop"' : 'disabled aria-label="Shop closed"'}>
     ${icon('shop')}${open ? '<strong>Reef shop</strong>' : ''}
   </button>`
 }
@@ -162,11 +162,28 @@ export function reefMap(expedition: Expedition | null, arrival: boolean) {
   </div>`
 }
 
-export function selectReef(panel: HTMLElement, map: Reef, expedition: Expedition | null) {
-  for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-reef]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.reef === map.id))
+export function selectStop(panel: HTMLElement, stop: Reef | 'shop', expedition: Expedition | null) {
+  for (const button of panel.querySelectorAll<HTMLButtonElement>('.waypoint:enabled')) {
+    const selected = stop === 'shop' ? button.dataset.menu === 'shop' : button.dataset.reef === stop.id
+    button.setAttribute('aria-pressed', String(selected))
   }
 
+  const briefing = panel.querySelector<HTMLElement>('.briefing')!
+  if (stop === 'shop') {
+    if (expedition?.shop) {
+      const next = route[expedition.index]
+      briefing.innerHTML = `<div class="course shop-emblem">${icon('shop')}</div>
+        <div>
+          <small>Before ${next.name}</small>
+          <h3>Reef shop</h3>
+          <p>${expedition.colony.pearls} pearls · Recruits, mutations &amp; repairs</p>
+        </div>
+        <button class="primary" data-menu="visit-shop">Visit shop</button>`
+    }
+    return
+  }
+
+  const map = stop
   const index = route.indexOf(map)
   const active = expedition?.index ?? 0
   const status = index > active ? 'Up next' : index < active || expedition?.evolution ? 'Reclaimed' : 'Current'
@@ -176,7 +193,6 @@ export function selectReef(panel: HTMLElement, map: Reef, expedition: Expedition
   const waves = expeditionEncounters[expeditionRoute[index]].length
   const gates = map.entries.length
   const routes = map.routes.length
-  const briefing = panel.querySelector<HTMLElement>('.briefing')!
   briefing.innerHTML = `<div class="course" style="color:${map.accent}">${chart(index === active && expedition ? expedition.game.map : map)}</div>
     <div>
       <small>Reef ${String(index + 1).padStart(2, '0')} · ${status}</small>

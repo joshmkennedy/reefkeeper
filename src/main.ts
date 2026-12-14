@@ -286,6 +286,8 @@ async function restart() {
 function shopAction(id: string) {
   if (id === 'expedition-close') {
     shopOpen = false
+    panels.close()
+    menu.leaveShop()
     return
   }
   const success = id === 'expedition-repair' ? expedition.repair()

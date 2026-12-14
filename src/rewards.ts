@@ -1,3 +1,6 @@
+export const waveBounty = 30
+export const reefBounty = 100
+
 export const gifts = {
   power: { id: 'power', name: 'Deep Current', description: 'All attacks deal 20% more damage.' },
   reach: { id: 'reach', name: 'Long Fronds', description: 'Every turret gains 1.3 range.' },

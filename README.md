@@ -19,11 +19,11 @@ Local development and preview builds record your games on this computer. Press *
 
 ### How an expedition works
 
-- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. You get 20 more for surviving an intermediate wave or a 60-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.
+- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. You get 30 more for surviving an intermediate wave or a 100-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.
 - **Choose a blessing between waves.** Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
-- **Visit the shop on the map.** Between reefs, the ink clears to reveal a shop. Buy recruits for 15 pearls, mutations, temporary support, a stock refresh or seed repairs. You can revisit or skip the shop until you enter the next reef.
+- **Visit the shop on the map.** Between reefs, the ink clears and the map selects the shop. Select the next reef on the map when you’re ready to defend it. Buy recruits for 15 pearls, mutations, temporary support, a stock refresh or seed repairs. You can revisit or skip the shop until you enter the next reef.
 - **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. Within a reef, restore a destroyed turret during the next preparation for half its normal price including upgrades, rounded up. Place it from reserve or sell it for the restoration cost.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef. The browser saves commands, wave transitions and periodic combat checkpoints locally. A resumed battle opens paused. Closing the browser abruptly can lose progress since the last checkpoint. When the seed falls or you cannot field a turret, the expedition ends. A new expedition always starts at Temple.
 

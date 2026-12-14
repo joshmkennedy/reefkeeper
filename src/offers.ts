@@ -18,10 +18,11 @@ export type Context = {
 const recruitPrice = 15
 const recruits = speciesIds.filter(kind => kind !== 'coral')
 
-// Earlier saves stored this wording on pending free cards.
+// Earlier saves stored this wording on pending recruitment cards.
 const legacyDescriptions: Partial<Record<Species, string>> = {
   anemone: 'Slow groups at a bend to give nearby Corals more time to strike.',
   spore: 'Launch delayed blasts into dense schools. Aim where routes meet.',
+  maw: 'Bites one swimmer at close range and holds a survivor for 0.65s.',
 }
 
 export const fallbackPearls = 20
@@ -71,7 +72,7 @@ export function validOffer(value: unknown, stage: 'evolution' | 'shop'): value i
   }
 
   return card.description === expected.description ||
-    (stage === 'evolution' && card.type === 'recruit' && !!card.kind && typeof card.description === 'string' &&
+    (card.type === 'recruit' && !!card.kind && (stage === 'evolution' || card.kind === 'maw') && typeof card.description === 'string' &&
       card.description === legacyDescriptions[card.kind])
 }
 

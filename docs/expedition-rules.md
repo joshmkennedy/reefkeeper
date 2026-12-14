@@ -54,11 +54,11 @@ The playable route has three reefs. The table shows starting values before Catal
 | Waves | Temple starts with 10 and 17 swimmers. Kelp has 17, 17 and 27. Ember has 21, 31 and 37. Kelp and Ember each draw one of two authored schools per wave from the expedition seed. The evolution panel hides the next forecast. Ember shows portraits and counts for both rims during planning. |
 | Sale | Preparation refunds the full resale basis. During combat the refund is 70% rounded to the nearest pearl. |
 | Opening | Arc Coral, 60 pearls and 10 shared seed health. |
-| Income | Standard swimmers drop 1 pearl. Large swimmers drop 2. Surviving an intermediate wave pays 20. Reclaiming a reef pays 60, including on the final reef. |
+| Income | Standard swimmers drop 1 pearl. Large swimmers drop 2. Surviving an intermediate wave pays 30. Reclaiming a reef pays 100, including on the final reef. |
 | Blessing | Choose one after each intermediate wave. Damage or speed increases by 20%, or range by 1.3, for the rest of this reef. Repeated damage bonuses multiply. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
 | Evolution | Choose after Temple and Kelp. The roster and owned mutations influence the offers. Nine species, nine mutations and four temporary supports are playable. |
-| Shop timing | Choosing an evolution reveals a separate shop on the map before Kelp and Ember. Reopen it with the same stock or skip it. Entering the reef closes that stop. |
+| Shop timing | Choosing an evolution reveals a separate shop on the map before Kelp and Ember. The map selects the shop first. Select a reef to skip the shop or reopen it with the same stock. Entering the reef closes that stop. |
 | Shop inventory | An extra recruit costs 15 pearls, a mutation costs 30 and temporary support costs 15. New plantings still cost pearls. |
 | Shop services | Refresh costs 5 pearls, then 10, increasing by 5 each time during a visit. Sold slots stay sold. One repair per visit restores up to 2 health at 10 pearls per point. |
 

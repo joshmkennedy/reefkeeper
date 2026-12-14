@@ -1,4 +1,4 @@
-import { blessingOffers, gifts, type Reward } from './rewards.ts'
+import { blessingOffers, gifts, waveBounty, type Reward } from './rewards.ts'
 import { allEncounters, encounter, schoolHealth, planWave, previewEncounter, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
@@ -744,7 +744,7 @@ export class Game {
       this.phase = 'won'
       return
     }
-    this.pearls += 20
+    this.pearls += waveBounty
     this.phase = 'reward'
     this.rewards = [...blessingOffers[this.wave - 1]]
   }
@@ -1077,9 +1077,12 @@ export class Game {
     if (kind === 'coral') {
       this.fireCoral(turret, target, damage)
     } else if (kind === 'maw' || kind === 'orchid') {
-      this.trace(kind, turret, target)
+      const strike = this.trace(kind, turret, target)
       this.hit(target, kind, damage, true)
       hold(target, kind, level)
+      if (target.control?.kind === 'maw') {
+        strike.duration = target.control.left
+      }
       if (target.control?.kind === kind) {
         this.observe?.('control', { kind, victim: target.id, poison: !!target.poison })
       }

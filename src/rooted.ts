@@ -4,7 +4,7 @@ import type { Species } from './species.ts'
 
 export const rootedAttacks = {
   sponge: { reach: 4.8, damage: 0, cooldown: 1.8, duration: 0.2 },
-  maw: { reach: 2, damage: 38, cooldown: 2.2, duration: 0.65 },
+  maw: { reach: 3.6, damage: 38, cooldown: 2.2, duration: 0.65 },
   veil: { reach: 5.6, damage: 4, cooldown: 1.8, duration: 0.2 },
   reed: { reach: 9.2, damage: 16, cooldown: 1.3, duration: 0.15 },
   clam: { reach: 10, damage: 10, cooldown: 2.4, duration: 0.4 },
