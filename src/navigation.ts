@@ -308,7 +308,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     chartWasVisible = visible
     return controls.getDistance()
   }
-  return { update, reset, resize, zoom, locateSeed, locateEntry, move, unproject, panning }
+  return { update, reset, resize, zoom, locate, locateSeed, locateEntry, move, unproject, panning }
 }
 
 function chart(canvas: HTMLCanvasElement) {

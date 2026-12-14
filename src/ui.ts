@@ -20,6 +20,8 @@ const icons = {
   flower: '<path d="M12 18Q4 10 12 2q8 8 0 16Zm0 2Q3 19 2 8q8 2 10 12Zm0 0q9-1 10-12-8 2-10 12Z"/>',
   shop: '<path d="M3 13Q0 7 5 7Q5 3 9 4Q12 0 15 4Q19 3 19 7Q24 7 21 13M5 7l2 3m2-6 1 3m5-3-1 3m5 0-2 3"/><circle cx="12" cy="13" r="3.5"/><path d="M2 15Q12 19 22 15Q12 27 2 15Z"/>',
   pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+  report: '<path d="M3 20h18M5 16V9m7 7V4m7 12v-5" stroke-width="2.6"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
   play: '<path d="M6 4v16L20 12z" fill="currentColor"/>',
   sound: '<path d="M3 9v6h4l5 5V4L7 9zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
   mute: '<path d="M3 9v6h4l5 5V4L7 9zM16 9l6 6m-6 0 6-6"/>',
@@ -122,6 +124,6 @@ export function howToPlay(photos: Record<string, string>, map?: Reef, crossingDr
       <div class="seal">${picture}</div><div><h3>${title}</h3><p>${text}</p></div>
     </section>`).join('')}
     ${fieldNotes}
-    <div class="bindings">${[['1–9', 'Plant'], ['Space', 'Start / pause'], ['WASD', 'Pan'], ['M', 'Overview'], ['R', 'Reset'], ['Esc', 'Cancel'], ['Right-drag', 'Orbit']].map(([key, action]) => `<span><b>${key}</b> ${action}</span>`).join('')}</div>
+    <div class="bindings">${[['1–9', 'Plant'], ['Space', 'Start / pause'], ['WASD', 'Pan'], ['M', 'Overview'], ['R', 'Reset'], ['T', 'Turret report'], ['Esc', 'Cancel'], ['Right-drag', 'Orbit']].map(([key, action]) => `<span><b>${key}</b> ${action}</span>`).join('')}</div>
   </div>`
 }

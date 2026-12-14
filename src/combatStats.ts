@@ -1,12 +1,18 @@
 import { expeditionRoute, type ReefId } from './expeditionTypes.ts'
 import type { Game, Turret } from './game.ts'
 import { mutationInfo, type MutationId } from './mutations.ts'
-import { isSpecies, rooted, type Rooted, type Species } from './species.ts'
+import { isSpecies, rooted, species, type Rooted, type Species } from './species.ts'
 
 export const recruitMutation = {
   veil: 'mirrorFan', reed: 'risingCrest', sponge: 'twinSuns',
   maw: 'giantBite', orchid: 'soloBloom', clam: 'pearlFeast',
 } as const satisfies Record<Rooted, MutationId>
+
+export const effectNames: Record<Species, string> = {
+  coral: 'Jumps', anemone: 'Slows', spore: 'Blast hits',
+  sponge: 'Marks used', maw: 'Holds', veil: 'Doses',
+  reed: 'Crest hits', clam: 'Pins', orchid: 'Pulls',
+}
 
 export type Totals = {
   damage: number
@@ -212,4 +218,41 @@ export function summarizeCombat(waves: WaveReport[], reef?: ReefId, wave?: numbe
     }
   }
   return { totals, partial, species: [...groups.values()].sort((a, b) => b.damage - a.damage) }
+}
+
+// Keep individual wave rows in the local export so upgrades and missed
+// opportunities can be compared without double-counting summary rows.
+export function combatCsv(waves: WaveReport[], reef?: ReefId, wave?: number) {
+  const rounds = waves.filter(w => (!reef || w.reef === reef) && (!wave || w.wave === wave))
+  const mutations = new Set<MutationId>()
+  for (const round of rounds) {
+    for (const plant of round.plants) {
+      for (const id of Object.keys(plant.triggers)) {
+        mutations.add(id as MutationId)
+      }
+    }
+  }
+
+  const abilities = [...mutations]
+  const rows: (string | number)[][] = [[
+    'Reef', 'Wave', 'Partial', 'Species', 'Turret', 'Level', 'X', 'Z', 'Retired',
+    'Damage', 'Kills', 'Attacks', 'Effect', 'Count', 'Charges',
+    ...abilities.map(id => mutationInfo(id)!.name),
+  ]]
+  for (const round of rounds) {
+    const summary = summarizeCombat(waves, round.reef, round.wave)
+    for (const group of summary.species) {
+      for (const plant of group.plants) {
+        rows.push([
+          plant.reef, round.wave, round.partial ? 'yes' : 'no', species[plant.kind].name,
+          plant.number, plant.level, plant.x, plant.z, plant.retired ?? '',
+          Number(plant.damage.toFixed(4)), plant.kills, plant.attacks, effectNames[plant.kind],
+          plant.effects, plant.kind === 'coral' ? plant.charges : '',
+          ...abilities.map(id => plant.triggers[id] ?? ''),
+        ])
+      }
+    }
+  }
+  return rows.map(row => row.map(value =>
+    typeof value === 'number' ? value : '"' + value.replaceAll('"', '""') + '"').join(',')).join('\r\n') + '\r\n'
 }

@@ -76,6 +76,7 @@ function effectText(offer: Offer, notes = speciesNotes) {
 
 const menuButton = `<button class="expedition-menu" data-expedition="menu">${menuIcon('back')} Main menu</button>`
 const exploreButton = `<button class="expedition-menu" data-expedition="explore">${icon('view')} View reef</button>`
+const reportButton = `<button class="expedition-menu" data-expedition="report" aria-haspopup="dialog" title="Turret report (T)">${icon('report')} Turret report</button>`
 
 const recruitColors = {
   coral: '#ff986d', anemone: '#fa9bff', spore: '#abf479', sponge: '#ffd274', maw: '#ff937b',
@@ -113,7 +114,7 @@ function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Ph
       ${evolution.offers.map((offer, index) => offerCard(photos, offer, index)).join('')}
     </div>
     <p class="evolution-summary">+${evolution.bounty} pearls${heal} · ${rosterStatus(expedition)}</p>
-    ${menuButton}${exploreButton}`
+    ${menuButton}${reportButton}${exploreButton}`
 }
 
 function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
@@ -184,6 +185,7 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
     <button data-expedition="again" class="primary">${menuIcon('restart')} New expedition</button>
     <div class="ending-buttons">
       ${menuButton}
+      ${reportButton}
       <button data-expedition="lineage" class="expedition-menu">${icon('flower')} Lineage</button>
       ${won ? exploreButton : ''}
     </div>`
@@ -213,6 +215,12 @@ export function createExpeditionPanels(
   })
   dialog.addEventListener('keydown', event => {
     event.stopPropagation()
+    if (!event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey &&
+        event.key.toLowerCase() === 't' && dialog.dataset.view !== 'shop') {
+      event.preventDefault()
+      action('expedition-report')
+      return
+    }
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault()
       return

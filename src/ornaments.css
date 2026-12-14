@@ -993,7 +993,7 @@ dl { align-items: start }
   .pause-map {
     display: flex;
     flex-direction: column;
-    grid-area: 1 / 1 / 7 / 2;
+    grid-area: 1 / 1 / 8 / 2;
     align-items: center;
     gap: 9px;
     color: var(--reef);

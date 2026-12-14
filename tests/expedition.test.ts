@@ -2,7 +2,7 @@ import { legacyShop } from './legacyShop.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Expedition } from '../src/expedition.ts'
-import { summarizeCombat } from '../src/combatStats.ts'
+import { combatCsv, summarizeCombat } from '../src/combatStats.ts'
 import type { Species } from '../src/game.ts'
 import { catalystIds, type CatalystId } from '../src/lineage.ts'
 
@@ -85,6 +85,26 @@ test('the browser report survives a mid-wave reload, upgrades and a reef change 
   assert.ok(pod.totals.damage > 0)
   assert.equal(summarizeCombat(waves).totals.kills, temple.totals.kills + pod.totals.kills)
   assert.equal(combatReport.length, 2)
+})
+
+test('local CSV keeps placement numbers, per-wave levels and zero mutation hits for owned abilities', () => {
+  const run = new Expedition({ seed: 106 })
+  run.trackCombat()
+  run.colony.mutations = ['longArc']
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+  play(run)
+  assert.ok(run.game.sell(run.game.turrets[0].id))
+  assert.ok(run.game.upgrade(run.game.turrets[0].id))
+  assert.ok(run.start())
+
+  const report = run.game.report!.waves
+  const lines = combatCsv(report).trim().split('\r\n')
+  assert.equal(lines.length, 4)
+  assert.match(lines[0], /"Charges","Long Arc"$/)
+  assert.match(lines[1], /"temple",1,"no","Arc Coral",1,1,-4,-1,"sold"/)
+  assert.match(lines[3], /"temple",2,"no","Arc Coral",2,2,8,0,"",0,0,0,"Jumps",0,0,0$/)
+  assert.deepEqual(combatCsv(report, 'temple', 2).trim().split('\r\n'), [lines[0], lines[3]])
 })
 
 test('older battles and unreadable optional stats resume with a partial report', () => {

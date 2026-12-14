@@ -238,6 +238,10 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   left: auto;
   right: 3vw;
 }
+#expedition-panel[data-view="evolution"] [data-expedition="report"] {
+  position: static;
+  margin-top: 14px;
+}
 @media (max-width: 920px) {
   #expedition-panel .reward-choices:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 290px)) }
 }

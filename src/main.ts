@@ -12,6 +12,7 @@ import {
   purchaseCatalyst, savedExpedition, verifyCurrent,
 } from './session.ts'
 import { createExpeditionPanels } from './expeditionPanels.ts'
+import { createCombatReport } from './combatReport.ts'
 import './encounters.css'
 import { createMenu } from './menu/menu.ts'
 import { enabled, remember } from './menu/preferences.ts'
@@ -136,6 +137,7 @@ function attackNote(kind: Species) {
 }
 
 const landscape = mobileLandscape()
+const report = createCombatReport(photos, local)
 const panels = createExpeditionPanels(photos, action, offers => {
   historyLog.offers(offers.map(offer => offer.id), shopOpen)
   discoverOffers(expedition, offers.map(offer => offer.id))
@@ -307,8 +309,55 @@ function shopAction(id: string) {
   }
 }
 
+async function showReport() {
+  if (report.dialog.open || drag || blocked || changingReef || landscape.waiting) {
+    return
+  }
+  click = undefined
+  const canLocate = (!modal || modal === 'pause') && game.canBuild && !expedition.result
+  const id = await report.show(expedition, selected, canLocate)
+  frames.reset()
+  if (blocked || changingReef || contextLost) {
+    return
+  }
+  const turret = game.turrets.find(t => t.id === id)
+  if (turret) {
+    // Locating a turret from Pause must not silently restart a wave.
+    if (modal === 'pause') {
+      action('explore')
+    } else {
+      deselect()
+    }
+    selected = turret.id
+    nav.locate(turret)
+    redraw()
+  }
+}
+
+async function practiceResult() {
+  const title = expedition.result?.outcome === 'lost' ? 'Seed lost' : 'Reef defended'
+  const text = 'Practice complete · ' + game.health + ' seed health left.'
+  while (true) {
+    const choice = await notice(title, text, ['Try again', 'Turret report', 'Exit practice'])
+    if (choice === 1) {
+      await showReport()
+      continue
+    }
+    if (choice === 0) {
+      newExpedition()
+    } else {
+      location.assign('./')
+    }
+    return
+  }
+}
+
 function action(id: string) {
   if (blocked || changingReef) {
+    return
+  }
+  if (id === 'report' || id === 'expedition-report') {
+    void showReport()
     return
   }
   if (modal === 'menu' && (id === 'new-expedition' || id === 'continue-expedition')) {
@@ -652,7 +701,15 @@ hud.dialog.addEventListener('cancel', (e) => {
   redraw()
 })
 document.addEventListener('keydown', (e) => {
-  if (blocked || changingReef || panels.dialog.open || landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
+  if (blocked || changingReef || report.dialog.open || landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
+    return
+  }
+  if (e.key.toLowerCase() === 't' && (!modal || modal === 'pause')) {
+    e.preventDefault()
+    void showReport()
+    return
+  }
+  if (panels.dialog.open) {
     return
   }
   if (local && e.key.toLowerCase() === 'f' && !modal) {
@@ -691,9 +748,11 @@ document.addEventListener('keydown', (e) => {
 function suspend() {
   frames.reset()
   if (game.phase === 'wave' && !modal) {
-    modal = 'pause'
-    deselect()
-    redraw()
+    if (!report.dialog.open) {
+      modal = 'pause'
+      deselect()
+      redraw()
+    }
     checkpoint(expedition)
   }
 }
@@ -729,7 +788,7 @@ window.addEventListener('pointermove', (event) => {
 })
 
 renderer.setAnimationLoop((ms) => {
-  if (blocked || changingReef || document.hidden || contextLost || !innerWidth || !innerHeight) {
+  if (blocked || changingReef || report.dialog.open || document.hidden || contextLost || !innerWidth || !innerHeight) {
     return
   }
 
@@ -815,9 +874,7 @@ renderer.setAnimationLoop((ms) => {
         hud.message(`Wave ${game.wave - 1} cleared · +${waveBounty} pearls`)
       }
       if (practice && (expedition.result || expedition.evolution)) {
-        const title = expedition.result?.outcome === 'lost' ? 'Seed lost' : 'Reef defended'
-        void notice(title, 'Practice complete · ' + game.health + ' seed health left.', ['Try again', 'Exit practice'])
-          .then(choice => choice === 0 ? newExpedition() : location.assign('./'))
+        void practiceResult()
       }
       if (expedition.result?.outcome === 'lost') {
         chime(330, 294, 220, 147)

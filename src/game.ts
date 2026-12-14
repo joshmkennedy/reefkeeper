@@ -443,7 +443,7 @@ export class Game {
     return this.queue.length + this.enemies.length
   }
 
-  private get canBuild() {
+  get canBuild() {
     return this.phase === 'build' || this.phase === 'wave'
   }
 

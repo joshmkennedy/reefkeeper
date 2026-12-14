@@ -487,6 +487,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     </div>
     <div class="utilities">
       ${button('help', 'How to play', icon('help'))}
+      ${button('report', 'Turret report (T)', icon('report'))}
       ${button('sound', 'Toggle sound', icon('sound'))}
       ${button('pause', 'Pause expedition', icon('pause'))}
     </div>
@@ -902,12 +903,14 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       pause: 'Expedition paused',
     }
     let body = ''
+    const report = `<button data-action="report" aria-haspopup="dialog" title="Turret report (T)">${icon('report')} Turret report</button>`
     if (view === 'reward') {
       const forecast = game.openingBlessing
         ? `<div class="opening-school" role="group" aria-label="Incoming swimmers">${routeForecast(game, photos)}</div>`
         : ''
       body = `<div id="blessings" class="reward-choices">${game.rewards.map(blessing).join('')}</div>
         ${forecast}
+        ${game.openingBlessing ? '' : report}
         <button data-action="explore">${icon('view')} View reef</button>
         <button data-action="menu">${menuIcon('back')} Main menu</button>`
     } else if (view === 'collection') {
@@ -923,6 +926,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
           <span>Wave ${game.wave} of ${game.waveCount}</span>
         </aside>
         <button class="primary" data-action="resume">${icon('play')} Resume</button>
+        ${report}
         <button data-action="explore">${icon('chart')} Explore reef</button>
         <button data-action="sound" aria-pressed="${sound}">${icon('sound')} Sound effects</button>
         <button data-action="restart">${menuIcon('restart')} Restart expedition</button>
