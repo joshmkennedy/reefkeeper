@@ -1,3 +1,4 @@
+import { modelFile } from './stages.js'
 import { writeFile, mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
@@ -15,8 +16,15 @@ globalThis.FileReader = class {
 }
 
 await mkdir('glb', { recursive: true })
-for (let i = 0; i < species.length; i++) {
-  const { root, pose, name } = createModel(i)
+const stages = process.argv.includes('--growth-only') ? [1, 3] : [1, 2, 3]
+for (const stage of stages) {
+  for (let i = 0; i < species.length; i++) {
+    await exportModel(i, stage)
+  }
+}
+
+async function exportModel(i, stage) {
+  const { root, pose, name } = createModel(i, false, stage)
   const animations = clipsFor(root, pose)
   const data = await new GLTFExporter().parseAsync(root, { binary: true, animations })
   const decoded = await new GLTFLoader().parseAsync(data, '')
@@ -57,7 +65,7 @@ for (let i = 0; i < species.length; i++) {
     }
     mixer.stopAllAction()
   }
-  const file = 'glb/' + name.toLowerCase().replaceAll(' ', '-') + '.glb'
+  const file = 'glb/' + modelFile(name, stage)
   await writeFile(file, new Uint8Array(data))
   console.log(
     file,

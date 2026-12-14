@@ -1,5 +1,9 @@
 # Reefkeeper · Living defenses
 
+**Six species · 18 animated models.** [Compare the rendered models](growth-stages.jpg) · [Download individual stages](growth-stages.md) · [Open the 3D viewer](offline.html)
+
+Choose a species and select growth stage 1, 2 or 3. Pause or drag the timeline, then switch stages to compare the same moment from the same angle. **Animated GLB** downloads the selected stage. The original reel below shows stage 2.
+
 [Watch all six attacks](six-attacks.mp4) · [Open the browser study](offline.html) · [New paintings, first trio](../08-blades.png) · [Second trio](../09-depths.png) · [Previous eight](../05-haze.png) · [Revised attacks](../06-snap-and-sweep.png) · [Revised nursery and sponge](../07-mark-and-root.png)
 
 Open **offline.html** directly in a WebGL 2 browser. Keep the **glb** directory beside it for downloads. Orbit by dragging, zoom with a pinch or wheel, choose an overhead view, or scrub an action at half speed. The viewer builds the same geometry and samples the same poses as the exports. The GLBs include the two animated clips and emissive tissue. The illuminated sand, water, camera, soft light scattering and particulate effects belong to the viewer.
@@ -62,7 +66,7 @@ Hollowbell compresses its pleats to produce a concussive pulse. Siphon Coral dra
 
 ## Production notes
 
-These are standalone procedural studies with articulated parts, deliberately separate from gameplay. The small effects and the cutting’s destination are staged. The crab and dart schools follow fixed animations. Targeting, damage and immobilization are design proposals. Three seconds for the ability and four for idle are review timings. These are detailed meshes for close inspection, approximately 16,000–91,000 triangles per species. Before using many together, simplify geometry, consolidate materials and draw calls, and test silhouettes, effects and frame time at gameplay zoom in actual haze.
+The studio and game share the [model source](../../../../../src/organisms/models.js) and [growth anatomy](../../../../../src/organisms/growth.js). Use `createModel(index, true, level)` for the lighter gameplay geometry. The second argument selects combat mode and the third accepts levels 1 through 3. Omitting the level preserves stage 2. The full studio exports range from 7,616 to 91,080 triangles. The crab and dart reactions and the cutting’s destination are staged. The four-second Idle and three-second Ability clips use review timings. Check visibility and frame time separately in a populated reef.
 
 The project’s installed Three.js provides the renderer, controls and glTF tools. Run the following from this folder inside the Reefkeeper checkout after changing geometry or timing. The viewer bundle imports the crab and dart models from the project source. The bundled offline page runs independently.
 
@@ -71,4 +75,4 @@ node export.mjs
 node bundle.mjs
 ```
 
-The export check reloads each GLB with GLTFLoader, validates track targets, finite geometry, closure and sampled bounds. The browser viewer is driven by the procedural source. The stage lighting is illustrative, and motion in an external editor may look different.
+Use `node export.mjs --growth-only` to regenerate just stages 1 and 3. The export check reloads each GLB with GLTFLoader, validates track targets, finite geometry, closure and sampled bounds. The browser viewer is driven by the procedural source. The stage lighting is illustrative, and motion in an external editor may look different.

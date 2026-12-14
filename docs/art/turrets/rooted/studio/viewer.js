@@ -3,6 +3,7 @@ import { stageCrab } from './crab-study.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createModel, species } from './models.js'
+import { modelFile } from './stages.js'
 import { votes } from './votes.js'
 
 const find = (s) => document.querySelector(s)
@@ -124,7 +125,9 @@ const particles = new T.Points(
 scene.add(particles)
 
 const tones = ['#57ffd9', '#eead42', '#b0f05d', '#42cbff', '#ffc350', '#ff547f']
-const models = species.map((_, i) => createModel(i))
+const models = new Map()
+let stage = 2
+let model
 // Keep the glow attached to the moving tissue. The exported models also have
 // emissive materials, independent of this viewer's soft optical scatter.
 const haze = document.createElement('canvas')
@@ -145,7 +148,13 @@ ctx.fillRect(0, 0, 128, 128)
 const texture = new T.CanvasTexture(haze)
 const poseCrab = stageCrab(scene, texture)
 const poseDarts = stageDarts(scene)
-for (const { root } of models) {
+function getModel(index, stage) {
+  const key = modelFile(species[index][0], stage)
+  if (models.has(key)) {
+    return models.get(key)
+  }
+  const entry = createModel(index, false, stage)
+  const { root } = entry
   const bulbs = []
   root.traverse((mesh) => {
     if (!mesh.isMesh) {
@@ -179,6 +188,8 @@ for (const { root } of models) {
   for (const [mesh, sprite] of bulbs) {
     mesh.add(sprite)
   }
+  models.set(key, entry)
+  return entry
 }
 let index = 0,
   playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -192,7 +203,8 @@ function resetView(top = false) {
   const fit = [1.77, 1.49, 1.59, 1.95, 1.68, 1.62][index]
   const scale = Math.max(1, fit / camera.aspect)
   const offset = [1.07, 0.54, 0.36, 1.61, 1.04, 0.91][index]
-  const h = models[index].height
+  // Use a common camera for all stages so an upgrade keeps its apparent size.
+  const h = model.height + [0.16, 0.12, 0.21, 0.13, 0.3, 0.17][index]
   control.target.set(offset, top ? 0.54 : h, [0, 0.08, 0.74, 0, 0, 0][index])
   const dir = top
     ? new T.Vector3(0, 1, 0.09)
@@ -203,7 +215,7 @@ function resetView(top = false) {
       )
   camera.position
     .copy(control.target)
-    .addScaledVector(dir.normalize(), (top ? 7 : [5.85, 5.55, 6.45, 6.35, 6.04, 5.99][index]) * scale)
+    .addScaledVector(dir.normalize(), (top ? 8.4 : [7.02, 6.66, 7.74, 7.62, 7.25, 7.19][index]) * scale)
   control.update()
   select(find('#above'), top)
 }
@@ -216,7 +228,7 @@ function resize() {
 new ResizeObserver(resize).observe(water)
 
 const slug = (s) => s.toLowerCase().replaceAll(' ', '-')
-const tabs = models.map(({ name }, i) => {
+const tabs = species.map(([name], i) => {
   const button = document.createElement('button')
   button.innerHTML = '<i></i>' + name
   button.style.setProperty('--tone', tones[i])
@@ -233,23 +245,40 @@ for (const { name, astra, gemini, lead, sum } of votes) {
   }
 }
 
-function choose() {
-  scene.remove(models[index].root)
+const stages = [...document.querySelectorAll('#stages button')]
+for (const button of stages) {
+  button.onclick = () => {
+    stage = Number(button.dataset.stage)
+    choose(true)
+  }
+}
+function choose(keepTime = false) {
+  if (model) {
+    scene.remove(model.root)
+  }
   index = Math.max(
     0,
-    models.findIndex(({ name }) => slug(name) === location.hash.slice(1)),
+    species.findIndex(([name]) => slug(name) === location.hash.slice(1)),
   )
-  const { root, name, role, description } = models[index]
+  model = getModel(index, stage)
+  const { root, name, role, description } = model
   scene.add(root)
   pool.color.set(tones[index])
-  phase = 0
+  if (!keepTime) {
+    phase = 0
+    slider.value = '0'
+  }
   tabs.forEach((b, i) => select(b, i === index))
+  stages.forEach((b) => select(b, Number(b.dataset.stage) === stage))
   find('h2').textContent = name
   find('#role').textContent = role
   find('#description').textContent = description
-  find('#download').href = 'glb/' + slug(name) + '.glb'
-  find('#download').download = slug(name) + '.glb'
-  resetView()
+  const file = modelFile(name, stage)
+  find('#download').href = 'glb/' + file
+  find('#download').download = file
+  if (!keepTime) {
+    resetView(overhead)
+  }
 }
 function buttons() {
   find('#play').textContent = playing ? 'Pause' : 'Play'
@@ -285,7 +314,7 @@ slider.oninput = () => {
   phase = slider.valueAsNumber / 1000
   buttons()
 }
-window.addEventListener('hashchange', choose)
+window.addEventListener('hashchange', () => choose())
 choose()
 resize()
 buttons()
@@ -299,7 +328,7 @@ function draw(now) {
     slider.value = String(Math.round(1000 * phase))
   }
   find('#clock').textContent = (phase * duration).toFixed(2) + ' / ' + duration + '.00 s'
-  models[index].pose(phase, active)
+  model.pose(phase, active)
   poseCrab(phase, active && [0, 1, 4].includes(index), index)
   poseDarts(phase, index, active)
   time.value = phase * Math.PI * 2

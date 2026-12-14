@@ -1,8 +1,21 @@
 # Growth stages for the six turret studies
 
-I’d use the [six animated studies](six-attacks.mp4) as **stage 2**. Each already has a clear silhouette and a readable attack. That gives us room to show a younger plant at level 1 and a distinctive mature form at level 3.
+Each species has three animated GLBs with emissive materials, an Idle loop and an Ability loop. The original [six animated studies](six-attacks.mp4) are **stage 2**. In the [interactive viewer](offline.html), pause an attack and change growth stage to compare poses. See the [glossary](../../../../../CONTEXT.md#growth-stages) for terminology.
 
-These are proposed art directions. The six studies each have one animated model today. The [glossary](../../../../../CONTEXT.md#growth-stages) explains how growth stages work for turrets and enemies.
+![All 18 GLBs rendered at three growth stages, young to mature](growth-stages.jpg)
+
+## Animated GLBs
+
+| Species | Young | Established | Mature |
+| --- | --- | --- | --- |
+| Cradle Clam | [Stage 1](glb/cradle-clam-stage-1.glb) | [Stage 2](glb/cradle-clam.glb) | [Stage 3](glb/cradle-clam-stage-3.glb) |
+| Reef Maw | [Stage 1](glb/reef-maw-stage-1.glb) | [Stage 2](glb/reef-maw.glb) | [Stage 3](glb/reef-maw-stage-3.glb) |
+| Venom Veil | [Stage 1](glb/venom-veil-stage-1.glb) | [Stage 2](glb/venom-veil.glb) | [Stage 3](glb/venom-veil-stage-3.glb) |
+| Snapreed | [Stage 1](glb/snapreed-stage-1.glb) | [Stage 2](glb/snapreed.glb) | [Stage 3](glb/snapreed-stage-3.glb) |
+| Sunwell Sponge | [Stage 1](glb/sunwell-sponge-stage-1.glb) | [Stage 2](glb/sunwell-sponge.glb) | [Stage 3](glb/sunwell-sponge-stage-3.glb) |
+| Mirage Orchid | [Stage 1](glb/mirage-orchid-stage-1.glb) | [Stage 2](glb/mirage-orchid.glb) | [Stage 3](glb/mirage-orchid-stage-3.glb) |
+
+## Silhouettes and movement
 
 | Species | Stage 1 · Level 1 | Stage 2 · Level 2 | Stage 3 · Level 3 |
 | --- | --- | --- | --- |

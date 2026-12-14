@@ -32,6 +32,9 @@ footer{padding:15px 5% 28px;background:#031522}
 .row button{font-size:14px;border:1px solid #78baba4d;border-radius:30px;padding:7px 15px}
 .row button[aria-pressed=true]{background:#ffdf9a;border-color:#ffdf9a;color:#12202b}
 #play{min-width:78px}
+#stages{margin:14px 0 8px;gap:5px}
+#stages button{padding:6px 12px}
+#stages small{flex-basis:100%;margin-bottom:3px}
 .spacer{flex:1}
 input{width:100%;margin:16px 0 2px;accent-color:#ffdf9a;cursor:pointer}
 .hint{font-size:12px;color:#9cbbbf;margin-top:6px}
@@ -48,6 +51,8 @@ details p{font-size:12px;color:#a7c8cc}
  nav{margin:10px 0;grid-template-columns:repeat(3,1fr);gap:3px}
  nav button{font-size:14px;padding:7px 4px;gap:6px}
  nav i{width:5px;height:5px}
+ #stages{display:inline-flex;margin:0 10px 0 0}
+ #stages small{flex-basis:auto;font-size:10px}
  section{flex:1}
  header{padding:14px 5% 0}
  header p{font-size:13px}
@@ -65,6 +70,10 @@ details p{font-size:12px;color:#a7c8cc}
 <aside>
 <h1>Reefkeeper</h1><small>Living defenses</small>
 <nav aria-label="Species"></nav>
+<div id="stages" class="row" role="group" aria-label="Growth stage">
+<small>Growth stage</small>
+<button data-stage="1">1</button><button data-stage="2">2</button><button data-stage="3">3</button>
+</div>
 <a id="download" download>↓ Animated GLB</a>
 <details>
 <summary>Council rankings</summary>
