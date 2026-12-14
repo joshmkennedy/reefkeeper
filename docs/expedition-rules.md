@@ -16,6 +16,8 @@ Victory, defeat or abandonment ends the expedition. The next expedition starts a
 
 **Agreed targets.** A successful expedition should take **20–35 minutes** from the first reef through the last. Aim for the average new player to earn their first victory on their **third to fifth expedition**, including the winning expedition in that count. Both targets need playtesting.
 
+Players learning the mechanics or experimenting with strategies may take considerably more than five expeditions to win. The target applies to the average across players.
+
 **First defeats.** On the proposed five-reef route, a first defeat on reef 2, reef 3, reef 4 or the final reef is a valid outcome. Track where players lose and what they learned. There is no target distribution across those reefs.
 
 **Difficulty direction to test.** Winning on the first attempt should be exceptional. The final reef should challenge players to use what they learned on previous expeditions and reward the [Catalysts](#catalysts) they bought with Essence. Try balancing for a first victory with one or two Catalysts while leaving an exceptional defense capable of winning without them. No purchase requirement has been decided.
@@ -82,7 +84,19 @@ All three milestones complete an entry. Completing every entry completes the Lin
 
 Older saves carry forward the current expedition, recorded discoveries, owned species and mutations, and the most recent saved result. The game can only credit milestones supported by those records. Previously passed offers that were never stored cannot be recovered.
 
-With nine species, the second free evolution can show three previously unseen offers. When at least one recruit repeats, the player can still integrate it by choosing it.
+### First expedition example
+
+A player starts with a fresh Lineage, leaves both shops unopened and reaches Ember Atoll. By then they have reclaimed two reefs and chosen two free evolutions.
+
+| Event | Essence gained | Total |
+| --- | ---: | ---: |
+| Start with Arc Coral, both Discovered and Integrated | 1 + 2 | 3 |
+| Reclaim Temple, see three new offers and take one | 3 + 2 | 8 |
+| Reclaim Kelp, see one to three new offers and take one | 1–3 + 2 | 11–13 |
+
+Kelp can repeat up to two offers the player passed over at Temple. Seeing a repeat earns no additional Essence for Discovered, but choosing it still earns 2 Essence for Integrated. If all three offers are new, the player reaches Ember with 13 Essence.
+
+Even a defeat on Ember leaves enough for Tidal Shift (10 Essence). Future expeditions award only new milestones, so reaching the same reef again can earn zero additional Essence.
 
 ## Catalysts
 
