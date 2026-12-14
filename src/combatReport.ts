@@ -110,7 +110,8 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
     const visited = expeditionRoute.filter(id => id === current || waves.some(w => w.reef === id))
     const live = new Set(canLocate ? game.turrets.map(t => t.id) : [])
     const focused = game.turrets.find(t => t.id === selected)
-    let reef: ReefId | undefined = expedition.result && visited.length > 1 ? undefined : current
+    const currentStarted = waves.some(w => w.reef === current)
+    let reef: ReefId | undefined = (expedition.result || !currentStarted) && visited.length > 1 ? undefined : current
     let wave: number | undefined
     const expanded = new Set<Species>()
     if (focused) {
