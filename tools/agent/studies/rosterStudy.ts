@@ -2,6 +2,7 @@
 // starting orders and same stretches of water for every team. Four schedules
 // select an example, then four others and shifted banks test that choice.
 import { readFileSync } from 'node:fs'
+import { parseArgs } from 'node:util'
 import { seeded32 } from '../../../src/random.ts'
 import { rooted, speciesIds, type Species } from '../../../src/species.ts'
 import { attempt, rules, type Comparison } from './emberBalance.ts'
@@ -10,6 +11,7 @@ import { nearby } from './toleranceStudy.ts'
 import type { Plan } from './strategyStudy.ts'
 
 export type Team = [Species, Species, Species]
+type Choices = { gift?: 'power' | 'reach' | 'harvest'; between?: boolean }
 
 export function* trios(): Generator<Team> {
   for (let a = 0; a < speciesIds.length - 2; a++) {
@@ -32,14 +34,15 @@ const stretches = {
 const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 const upgrades = [[3, 1, 2], [2, 2, 2]]
 
-export function* layouts(team: Team): Generator<Plan> {
+export function* layouts(team: Team, { gift = 'power', between = false }: Choices = {}): Generator<Plan> {
   for (const [name, places] of Object.entries(stretches)) {
     for (const levels of upgrades) {
       for (const order of orders) {
         yield {
           name,
           plants: places.map(([x, z], i) => [team[order[i % 3]], x, z, levels[i] ?? 3]),
-          inCombat: true,
+          inCombat: !between,
+          blessings: [gift, 'haste'],
         }
       }
     }
@@ -77,13 +80,13 @@ function better(a: Score, b: Score) {
 
 // Save each result as it finishes so a later version can be tested on the
 // same examples. Never select the best plan using a held-out score.
-export function compare(team: Team, pearls: number, rules: Comparison, samples: number) {
+export function compare(team: Team, pearls: number, rules: Comparison, samples: number, choices?: Choices) {
   let best: { plan: Plan; score: Score } | undefined
   let layoutsTried = 0
   let clears = 0
   let openings = 0
   const goodBanks = new Set<string>()
-  for (const plan of layouts(team)) {
+  for (const plan of layouts(team, choices)) {
     const score = evaluate(team, plan, training, pearls, rules)
     if (!best || better(score, best.score) > 0) {
       best = { plan, score }
@@ -106,12 +109,16 @@ export function compare(team: Team, pearls: number, rules: Comparison, samples: 
 
 type ComparisonRow = ReturnType<typeof compare>
 
+function groupKey({ rules, pearls, plan }: ComparisonRow) {
+  return [rules, pearls, plan.blessings?.[0] ?? 'power', plan.inCombat ? 'during' : 'between'].join('/')
+}
+
 export function summarizeTeams(rows: ComparisonRow[]) {
   const examples = new Set(rows.map(r => r.team.slice().sort().join(',')))
   if (!rows.length || examples.size !== rows.length || rows.some(r =>
-      r.rules !== rows[0].rules || r.pearls !== rows[0].pearls ||
+      groupKey(r) !== groupKey(rows[0]) ||
       !r.shifts.length || r.shifts.length !== rows[0].shifts.length)) {
-    throw new Error('Compare unique teams with one ruleset, budget and the same nonzero sample count.')
+    throw new Error('Compare unique teams with one ruleset, budget, gift, purchase schedule and the same nonzero sample count.')
   }
 
   const reliable = rows.filter(row => {
@@ -125,7 +132,8 @@ export function summarizeTeams(rows: ComparisonRow[]) {
   const joint = reliable.filter(r => r.team.every(kind => mattered(r, kind)))
   const summarize = (team: Team) => team.join('/')
   return {
-    rules: rows[0].rules, pearls: rows[0].pearls, teams: rows.length, reliable: reliable.length,
+    rules: rows[0].rules, pearls: rows[0].pearls, gift: rows[0].plan.blessings?.[0] ?? 'power',
+    inCombat: !!rows[0].plan.inCombat, teams: rows.length, reliable: reliable.length,
     recruitsOnly: reliable.filter(r => r.team.every(rooted)).length, allThree: joint.length,
     species: speciesIds.map(kind => ({
       kind, tried: rows.filter(r => r.team.includes(kind)).length,
@@ -147,7 +155,7 @@ if (import.meta.main && process.argv[2] === 'report') {
   for (const file of files) {
     for (const line of readFileSync(file, 'utf8').trim().split('\n')) {
       const row: ComparisonRow = JSON.parse(line)
-      const key = row.rules + '/' + row.pearls
+      const key = groupKey(row)
       const group = groups.get(key) ?? []
       group.push(row)
       groups.set(key, group)
@@ -155,10 +163,17 @@ if (import.meta.main && process.argv[2] === 'report') {
   }
   console.log(JSON.stringify([...groups.values()].map(summarizeTeams), null, 2))
 } else if (import.meta.main) {
-  const settings = process.argv[2]?.split(',') ?? ['current']
-  const pearls = Number(process.argv[3] ?? 155)
-  const samples = Number(process.argv[4] ?? 4)
-  const match = process.argv[5]
+  const { values: { gift, between }, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { gift: { type: 'string', default: 'power' }, between: { type: 'boolean' } },
+  })
+  const settings = positionals[0]?.split(',') ?? ['current']
+  const pearls = Number(positionals[1] ?? 155)
+  const samples = Number(positionals[2] ?? 4)
+  const match = positionals[3]
+  if (gift !== 'power' && gift !== 'reach' && gift !== 'harvest') {
+    throw new Error('Choose --gift=power, --gift=reach or --gift=harvest.')
+  }
   if (settings.some(rule => !rules.includes(rule as Comparison)) ||
       !Number.isSafeInteger(pearls) || pearls < 35 || !Number.isSafeInteger(samples) || samples < 1) {
     throw new Error('Use rules, opening pearls, number of shifted boards and an optional species or trio.')
@@ -170,7 +185,7 @@ if (import.meta.main && process.argv[2] === 'report') {
   }
   for (const team of teams) {
     for (const rule of settings) {
-      const row = compare(team, pearls, rule as Comparison, samples)
+      const row = compare(team, pearls, rule as Comparison, samples, { gift, between })
       console.log(JSON.stringify(row))
       console.error(new Date().toISOString(), rule, team.join('/'), row.openings, row.validation.wins, row.muted.map(s => s.wins).join('/'))
     }

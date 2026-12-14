@@ -63,6 +63,8 @@ node --experimental-strip-types "$study/rosterReplay.ts" "$out/trios.jsonl" 2 "$
 node --experimental-strip-types "$study/rosterReplay.ts" report "$out/before.jsonl" "$out/after.jsonl"
 ```
 
+To search the same placements for a different first blessing, pass `--gift=reach` or `--gift=harvest` to `rosterStudy.ts`. The default is `power`. Pass `--between` to plant and upgrade only during preparation. Each report separates these conditions. Use one condition per ruleset as input to `rosterReplay.ts`.
+
 The first pass selects a placement and upgrade plan for each trio on four schools, then tries four other schools, shifted placements and one disabled species at a time. The second pass takes the first recruit at each evolution and buys the first recruit at the first shop. It plays through Kelp on three sites (`trio`) or four (`wide`). It repeats that legal history for each Ember investment, including the earned wallet and health. Each replay stores its common `prefix` plus the option's `actions`.
 
 `choices` counts draws with zero through four successful trios. A trio must be fully planted to count. `keep` counts wins when keeping the Kelp trio, including early wins. `rescued` counts losses with that plan where switching to a different trio would have worked. This measures alternatives available in hindsight. Each agent or human gets one attempt in a real expedition.

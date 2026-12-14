@@ -38,6 +38,18 @@ test('a successful example still needs placement tolerance and independent contr
   assert.deepEqual(report.joint, [third.join('/')])
   assert.deepEqual(report.missed, [first.join('/')])
   assert.throws(() => summarizeTeams([...rows, rows[0]]), /unique/)
+  const [row, other] = rows
+  for (const change of [{ gift: 'reach' }, { between: true }] as const) {
+    const [plan] = layouts(other.team, change)
+    assert.deepEqual(plan.plants, other.plan.plants)
+    assert.throws(() => summarizeTeams([row, { ...other, plan }]), /schedule/)
+  }
+})
+
+test('a between-wave layout uses its chosen opening and never buys while the school is moving', () => {
+  const [plan] = layouts(['coral', 'reed', 'clam'], { gift: 'harvest', between: true })
+  assert.deepEqual(plan.blessings, ['harvest', 'haste'])
+  assert.equal(plan.inCombat, false)
 })
 
 test('campaign policies play through both shops, spend real pearls and replay every accepted command', () => {
