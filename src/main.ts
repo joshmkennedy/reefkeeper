@@ -314,6 +314,12 @@ async function showReport() {
     return
   }
   click = undefined
+  // Match Pause so continuing after a refresh restores the fight shown
+  // in the report, even when the last timed save was a few hits earlier.
+  if (!modal && game.phase === 'wave') {
+    checkpoint(expedition)
+  }
+
   const canLocate = (!modal || modal === 'pause') && game.canBuild && !expedition.result
   const id = await report.show(expedition, selected, canLocate)
   frames.reset()
