@@ -1,5 +1,6 @@
 import { rooted } from './species.ts'
-import { crestHalfWidth, crestSpeed, fanHalfAngle, rootedAttacks } from './rooted.ts'
+import { crestHalfWidth, crestSpeed, rootedAttacks } from './rooted.ts'
+import { rootedEffects } from './rootedEffects.ts'
 import * as T from 'three'
 import { burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
 import type { turretMotion } from './turretMotion.ts'
@@ -7,7 +8,7 @@ import { attackWake } from './attackWake.ts'
 
 type Motion = ReturnType<typeof turretMotion>
 type TurretActor = { motion: Motion }
-type Swimmer = { root: T.Group }
+type Swimmer = { root: T.Group; height: number }
 type Strike = {
   shot: Shot
   start: number
@@ -27,7 +28,6 @@ const gold = new T.Color(0xff9432)
 const lime = new T.Color(0xadff33)
 const cream = new T.Color(0xffed91)
 const electric = new T.Color(0x9af9ff)
-const violet = new T.Color(0xba8bff)
 
 // One shared soft starburst for the luminous head of each arc and spore.
 function sparkTexture() {
@@ -115,7 +115,8 @@ export function attackEffects(scene: T.Object3D) {
     sprite.visible = true
   }
   const strikes: Strike[] = []
-  const closingMarks: { start: number; x: number; y: number; z: number }[] = []
+  const closingMarks: { start: number; x: number; y: number; z: number; use?: 1 | 2 }[] = []
+  const food: { start: number; origin: T.Vector3; clam: number; empowered: boolean }[] = []
   const part = new T.Object3D()
   const prev = new T.Vector3(),
     next = new T.Vector3(),
@@ -264,68 +265,7 @@ export function attackEffects(scene: T.Object3D) {
     halos.add(part, color, 0.8)
   }
 
-  // The Veil unfurls with the same bearing as the locked attack. A mirrored
-  // sweep grows from the same crown and reaches the opposite bank on the same tick.
-  function fan(strike: Strike, age: number, angle: number, rear: boolean) {
-    const { shot, origin } = strike
-    const u = smooth(age, 0.02, shot.duration)
-    const fade = smooth(u, 0, 0.35) * (1 - smooth(age, shot.duration, shot.duration + 0.43))
-    if (fade <= 0) {
-      return
-    }
-    const radius = shot.radius! * u
-    const x = T.MathUtils.lerp(origin.x, shot.from.x, u)
-    const z = T.MathUtils.lerp(origin.z, shot.from.z, u)
-    const y = T.MathUtils.lerp(origin.y, 0.74, u)
-    const recede = smooth(age, shot.duration, shot.duration + 0.45)
-    const base = radius * (0.08 + recede * 0.64)
-    const color = rear ? violet : mint
-    wake.begin()
-    for (let i = 0; i <= 36; i++) {
-      const f = i / 36
-      const a = angle + (2 * f - 1) * fanHalfAngle
-      const dx = cos(a), dz = sin(a)
-      const rib = (1 - cos(f * 12 * PI)) / 2
-      const length = radius * (0.94 + 0.06 * rib)
-      const lift = 0.18 * sin(f * PI) + rib * 0.18 + recede * 0.36
-      next.set(x + dx * length, y + lift, z + dz * length)
-      point.set(x + dx * base, y + 0.41 + 0.13 * rib, z + dz * base)
-      wake.edge(next, point, color, (0.68 - 0.39 * rib) * fade)
-      if (i % 3 === 0) {
-        mote(next, (i % 6 === 0 ? 0.045 : 0.077) * fade, lime, 1.65)
-      }
-      if (i % 6 === 0) {
-        point.lerp(next, 0.58)
-        mote(point, 0.05 * fade, rear ? cream : mint, 1.3)
-      }
-    }
-  }
-
-  function sunlight(strike: Strike, age: number) {
-    const { shot, origin } = strike
-    const u = smooth(age, 0.02, shot.duration)
-    const fade = smooth(u, 0, 0.26) * (1 - smooth(age, shot.duration, shot.duration + 0.35))
-    if (fade <= 0) {
-      return
-    }
-    const radius = shot.radius! * u
-    const x = T.MathUtils.lerp(origin.x, shot.from.x, u)
-    const z = T.MathUtils.lerp(origin.z, shot.from.z, u)
-    const y = T.MathUtils.lerp(origin.y, 0.55, u)
-    wake.begin()
-    for (let i = 0; i <= 60; i++) {
-      const a = 2 * PI * i / 60
-      const ray = 0.5 + 0.5 * cos(a * 10)
-      const dx = cos(a), dz = sin(a)
-      const inner = radius * (0.87 - 0.33 * ray)
-      next.set(x + radius * dx, y + 0.16 * ray + 0.3 * (1 - fade), z + radius * dz)
-      point.set(x + inner * dx, y - 0.12, z + inner * dz)
-      wake.edge(next, point, gold, (0.19 + ray * 0.12) * fade)
-      if (i % 2 === 0 && i < 60) {
-        mote(next, (0.034 + 0.024 * ray) * fade, cream, 1.45)
-      }
-    }
-  }
+  const recruits = rootedEffects(wake, segment, mote)
 
   function organism(strike: Strike, age: number, swimmers: Map<number, Swimmer>, version: Game['combatVersion']) {
     const { shot, origin, target } = strike
@@ -357,22 +297,15 @@ export function attackEffects(scene: T.Object3D) {
         mote(point, 0.026 + 0.004 * strength, strength ? cream : mint, 1.5)
       }
     } else if (kind === 'sponge') {
-      sunlight(strike, age)
+      recruits.sunlight(shot, origin, age)
     } else if (kind === 'veil') {
-      fan(strike, age, angle, false)
+      recruits.fan(shot, origin, age, angle, false)
       if (shot.charged) {
-        fan(strike, age, angle + PI, true)
+        recruits.fan(shot, origin, age, angle + PI, true)
       }
-    } else if (kind === 'clam' && age >= 0.1 && age <= shot.duration) {
+    } else if (kind === 'clam') {
       follow(target, swimmers.get(shot.toId))
-      const u = (age - 0.1) / (shot.duration - 0.1)
-      point.lerpVectors(origin, target, u)
-      point.y += 1.3 * sin(PI * u)
-      for (const side of sides) {
-        next.set(point.x + dx * 0.26 - dz * side * 0.16, point.y + 0.09, point.z + dz * 0.26 + dx * side * 0.16)
-        segment(point, next, mint, 0.066)
-      }
-      glint(point, shot.charged ? cream : mint, shot.charged ? 1.7 : 1.4, 0.7)
+      recruits.cutting(shot, origin, target, age)
     } else if (kind === 'maw') {
       // A pair of hooked combs closes around the bite point, then folds back.
       const prey = swimmers.get(shot.toId)
@@ -414,25 +347,17 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
-  function sunwell(x: number, y: number, z: number, time: number, closing = 0, rays = 5) {
-    const size = 1 - closing
-    const height = y - closing * 0.52
-    for (let i = 0; i < rays; i++) {
-      const a = time * 1.4 + i * 2 * PI / rays + closing * 0.96
-      first.set(x + 0.53 * size * cos(a), height + 0.18, z + 0.53 * size * sin(a))
-      other.set(x + 0.32 * size * cos(a + 0.2), height + 0.18 + 0.27 * size, z + 0.32 * size * sin(a + 0.2))
-      segment(first, other, cream, 0.045 * size)
-      mote(other, 0.066 * size, gold, 1.8)
-    }
-  }
-
-  function status(enemy: Enemy, root: T.Group, time: number) {
+  function status(enemy: Enemy, { root, height }: Swimmer, time: number, twins: boolean) {
     const center = root.position
-    const y = center.y + 0.92 * root.scale.y
     if (enemy.mark) {
-      sunwell(center.x, y, center.z, time, 0, enemy.mark.spentOnce ? 3 : 5)
+      const y = center.y + height
+      if (twins && !enemy.mark.spentOnce) {
+        recruits.sun(center.x, y, center.z, time, 1)
+      }
+      recruits.sun(center.x, y, center.z, time, twins ? 2 : undefined)
     }
     if (enemy.poison) {
+      const y = center.y + 0.92 * root.scale.y
       const size = 0.052 + 0.045 * smooth(enemy.poison.next, 0.32, 0.5)
       for (let i = 0; i < 12; i++) {
         const a = time * 3 + i * PI / 3
@@ -440,19 +365,9 @@ export function attackEffects(scene: T.Object3D) {
         mote(point, size, lime, 1.4)
       }
     }
-    if (enemy.control && enemy.control.kind !== 'orchid') {
+    if (enemy.control?.kind === 'clam') {
       const strength = smooth(enemy.control.left, 0, 0.18)
-      const color = enemy.control.kind === 'maw' ? scarlet : mint
-      for (let i = 0; i < 6; i++) {
-        const a = i * PI / 3
-        first.set(center.x + 0.33 * cos(a), 0.12, center.z + 0.33 * sin(a))
-        other.set(center.x + 0.67 * cos(a), y * strength, center.z + 0.67 * sin(a))
-        segment(first, other, color, 0.052)
-        for (const side of sides) {
-          point.set(center.x + 0.41 * cos(a + side * 0.44), (y + 0.35) * strength, center.z + 0.41 * sin(a + side * 0.44))
-          segment(other, point, color, 0.034)
-        }
-      }
+      recruits.pin(center, height, strength, enemy.variant === 'large')
     }
   }
 
@@ -495,12 +410,20 @@ export function attackEffects(scene: T.Object3D) {
     swimmers: Map<number, Swimmer>,
     relay: Game['relay'],
   ) {
+    const twins = game.colony?.mutations.includes('twinSuns') ?? false
+    const feast = game.colony?.mutations.includes('pearlFeast') ?? false
     for (const turret of game.turrets) {
-      if (!turret.charge) {
+      const motion = turrets.get(turret.id)?.motion
+      if (!motion) {
         continue
       }
-      const motion = turrets.get(turret.id)?.motion
-      if (motion) {
+      const clam = turret.kind === 'clam' && game.combatVersion >= 2
+      const wait = clam ? game.cuttingWait(turret) : 0
+      motion.update(time, wait)
+      if (clam && wait <= 1e-9 && !game.disabled(turret)) {
+        recruits.ready(motion.tip(0, point), feast && !!turret.food)
+      }
+      if (turret.charge) {
         for (let i = 0; i < Math.min(turret.charge, motion.chargeTips.length); i++) {
           motion.tip(motion.chargeTips[i], point)
           mote(point, 0.104, cream, 2)
@@ -521,7 +444,7 @@ export function attackEffects(scene: T.Object3D) {
     for (const enemy of game.enemies) {
       const swimmer = swimmers.get(enemy.id)
       if (swimmer && (enemy.control || enemy.mark || enemy.poison)) {
-        status(enemy, swimmer.root, time)
+        status(enemy, swimmer, time, twins)
       }
       if (enemy.shelteredBy) {
         const guard = swimmers.get(enemy.shelteredBy)
@@ -574,6 +497,7 @@ export function attackEffects(scene: T.Object3D) {
     if (game !== previousGame) {
       strikes.length = 0
       closingMarks.length = 0
+      food.length = 0
       previousGame = game
       // Restored projectiles already have a simulation age, but no new launch event.
       for (const shot of game.shots) {
@@ -588,28 +512,40 @@ export function attackEffects(scene: T.Object3D) {
       launch(shot, time, turrets, hop)
     }
     game.fired.length = 0
-    for (const turret of game.turrets) {
-      const wait = turret.kind === 'clam' && game.combatVersion >= 2 ? game.cuttingWait(turret) : 0
-      turrets.get(turret.id)?.motion.update(time, wait)
-    }
 
     const previousFlashes = activeFlashes
     activeFlashes = 0
     arcs.mesh.count = particles.mesh.count = halos.mesh.count = 0
     const relay = game.relay
     cues(game, time, turrets, swimmers, relay)
+
+    for (const { x, z, clam, empowered } of game.feedings) {
+      food.push({ start: time, origin: new T.Vector3(x, 0.78, z), clam, empowered })
+    }
+    game.feedings.length = 0
+    let returning = 0
+    for (const cutting of food) {
+      const motion = turrets.get(cutting.clam)?.motion
+      const u = (time - cutting.start) / 0.46
+      if (motion && u < 1) {
+        recruits.pearlArc(cutting.origin, motion.tip(0, point), u, cutting.empowered, true)
+        food[returning++] = cutting
+      }
+    }
+    food.length = returning
+
     // A spent mark folds in at the impact point. Unused marks expire quietly.
-    for (const { victim, x, z } of game.spentMarks) {
-      const actor = swimmers.get(victim)?.root
-      const y = actor ? actor.position.y + 0.92 * actor.scale.y : 1
-      closingMarks.push({ start: time, x, y, z })
+    for (const { victim, x, z, use } of game.spentMarks) {
+      const actor = swimmers.get(victim)
+      const y = actor ? actor.root.position.y + actor.height : 1
+      closingMarks.push({ start: time, x, y, z, use })
     }
     game.spentMarks.length = 0
     let closing = 0
     for (const mark of closingMarks) {
       const progress = smooth(time - mark.start, 0, 0.4)
       if (progress < 1) {
-        sunwell(mark.x, mark.y, mark.z, time, progress)
+        recruits.sun(mark.x, mark.y, mark.z, time, mark.use, progress)
         closingMarks[closing++] = mark
       }
     }

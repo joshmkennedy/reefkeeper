@@ -267,8 +267,9 @@ function swimmer(enemy: Enemy, map: Reef) {
   marker.position.y = 0.01
   shade.add(marker)
   const bar = healthBar(enemy.variant === 'large' ? 'hp large' : 'hp')
+  const height = views[enemy.kind].bar * variantScale(enemy.variant) * scale
   actor.root.add(shade)
-  return { ...actor, bar, shade, marker, scale, lastTime: 0 }
+  return { ...actor, bar, shade, marker, scale, height, lastTime: 0 }
 }
 
 // A lane can serve several routes. A single dot should light if a swimmer
@@ -556,8 +557,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       actor.marker.visible = showMarkers
       actor.root.rotation.y = e.heading
       actor.animate(time)
-      const height = views[e.kind].bar * variantScale(e.variant) * actor.scale
-      actor.bar.update(e, rise + height, camera, e.hp / e.maxHp)
+      actor.bar.update(e, rise + actor.height, camera, e.hp / e.maxHp)
       actor.bar.node.classList.toggle('slow', e.slow > 0)
       actor.bar.node.classList.toggle('boosted', speedBoosted(e))
     }

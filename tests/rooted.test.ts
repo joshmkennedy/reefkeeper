@@ -67,6 +67,7 @@ test('Twin Suns spends a mark twice without resetting its lifetime, even across 
   game.update(dt)
   close(prey.hp, 250 - 27.2)
   close(prey.mark!.left, time - dt)
+  assert.equal(game.spentMarks[0].use, 1)
   assert.equal(triggers.length, 0)
 
   const saved = game.snapshot()
@@ -76,6 +77,8 @@ test('Twin Suns spends a mark twice without resetting its lifetime, even across 
   close(prey.hp, 250 - 2 * 27.2)
   assert.equal(prey.mark, undefined)
   assert.equal(sponge.effectCount, 2)
+  assert.equal(game.spentMarks[0].use, 2)
+  assert.deepEqual(resumed.spentMarks, game.spentMarks)
   assert.deepEqual(triggers, [prey.id])
   assert.deepEqual(game.snapshot(), resumed.snapshot())
 })
@@ -410,14 +413,57 @@ test('one kill inside the Clam harvest ring speeds regrowth and the normal coold
     plant(game, 'coral', x - 3, 1)
     game.update(dt)
     assert.equal(game.kills.length, 1)
+    assert.deepEqual(game.feedings.map(f => f.clam), x === -5 ? [clam.id] : [])
     close(game.cuttingWait(clam), x === -5 ? 1 : 3)
     game.update(1.1)
+    assert.deepEqual(game.feedings, [])
     assert.equal(game.cuttingWait(clam) === 0, x === -5)
     // The only survivor is immune for one second after the first pin.
     assert.ok(!game.fired.some(s => s.kind === 'clam'))
     game.update(0.9)
     assert.equal(game.fired.some(s => s.kind === 'clam'), x === -5)
   }
+})
+
+test('only a useful meal returns to the Clam, even when two kills land on the same tick', () => {
+  for (const feast of [false, true]) {
+    const game = battle(swim(-2, 1), swim(-3, 1), swim(14))
+    if (feast) {
+      game.colony!.mutations = ['pearlFeast']
+    }
+    // Both swimmers die upstream of a fully grown shell.
+    const clam = plant(game, 'clam', 0, 1.5)
+    plant(game, 'anemone', -2, 1.5)
+    game.update(dt)
+    assert.equal(game.kills.length, 2)
+    assert.deepEqual(game.feedings, feast ? [{ x: -2, z: 0, clam: clam.id, empowered: true }] : [])
+    assert.equal(clam.food, 2)
+    assert.equal(game.cuttingWait(clam), 0)
+  }
+})
+
+test('each cutting closes at its moving target or disappears when another turret gets the kill', () => {
+  const moving = swim(1, 100, 3)
+  const fragile = swim(6, 1)
+  const game = battle(moving, fragile)
+  plant(game, 'clam', 0, 2)
+  game.update(dt)
+  const [miss, hit] = game.fired
+  const origin = hit.to.x
+  plant(game, 'coral', 8, 1.5)
+  game.update(0.4)
+  assert.equal(miss.cancelled, true)
+  assert.ok(!hit.cancelled)
+  assert.ok(hit.to.x > origin + 1)
+  close(hit.to.x, moving.x)
+  assert.equal(moving.control?.kind, 'clam')
+
+  const last = battle(swim(2, 1))
+  plant(last, 'clam', 0, 2)
+  plant(last, 'coral', 3, 2)
+  last.update(dt)
+  assert.equal(last.fired.find(s => s.kind === 'clam')?.cancelled, true)
+  assert.equal(last.remaining, 0)
 })
 
 test('Orchid pulls two swimmers to one place, never forward or across rims, even on Last', () => {

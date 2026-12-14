@@ -251,7 +251,8 @@ export class Game {
   // Keep launches for one render frame, even if the last hit ended the wave.
   readonly fired: Shot[] = []
   readonly kills: Point[] = []
-  readonly spentMarks: (Point & { victim: number })[] = []
+  readonly spentMarks: (Point & { victim: number; use?: 1 | 2 })[] = []
+  readonly feedings: (Point & { clam: number; empowered: boolean })[] = []
 
   private readonly anchors = new WeakMap<Turret, number[]>()
   private readonly mantas: Enemy[] = []
@@ -716,6 +717,7 @@ export class Game {
     this.kills.length = 0
     this.fired.length = 0
     this.spentMarks.length = 0
+    this.feedings.length = 0
     if (this.phase !== 'wave' || !Number.isFinite(dtSeconds) || dtSeconds <= 0) {
       return
     }
@@ -810,6 +812,12 @@ export class Game {
   }
 
   private clearWave() {
+    // A cutting still in flight lost its target when the last swimmer died.
+    for (const shot of this.shots) {
+      if (shot.kind === 'clam') {
+        shot.cancelled = true
+      }
+    }
     this.shots.length = 0
     for (const turret of this.turrets) {
       delete turret.food
@@ -918,6 +926,9 @@ export class Game {
       } else if (shot.kind === 'clam') {
         const prey = this.enemies.find(enemy => enemy.id === shot.toId && enemy.hp > 0)
         if (prey) {
+          // Keep the actual landing point for the closing shell, even on a kill.
+          shot.to.x = prey.x
+          shot.to.z = prey.z
           if (shot.charged) {
             this.observe?.('trigger', { ability: 'pearlFeast', victim: prey.id })
           }
@@ -926,6 +937,8 @@ export class Game {
             this.credit(shot.fromId)
             this.observe?.('control', { kind: shot.kind, victim: prey.id, from: shot.fromId })
           }
+        } else {
+          shot.cancelled = true
         }
       }
     }
@@ -1031,11 +1044,14 @@ export class Game {
     }
     const marked = direct && !!enemy.mark
     const markedBy = direct ? enemy.mark?.fromId : undefined
+    const twin = marked && this.hasMutation('twinSuns')
     if (markedBy !== undefined) {
       this.credit(markedBy)
-      this.spentMarks.push({ x: enemy.x, z: enemy.z, victim: enemy.id })
+      this.spentMarks.push({
+        x: enemy.x, z: enemy.z, victim: enemy.id,
+        ...(twin && { use: enemy.mark?.spentOnce ? 2 : 1 }),
+      })
     }
-    const twin = marked && this.hasMutation('twinSuns')
     if (twin && enemy.mark?.spentOnce) {
       this.observe?.('trigger', { ability: 'twinSuns', victim: enemy.id })
     }
@@ -1071,8 +1087,15 @@ export class Game {
       this.pearls += earned
       this.kills.push({ x: enemy.x, z: enemy.z })
       for (const turret of this.turrets) {
-        if (turret.kind === 'clam' && distanceSquared(turret, enemy) <= harvestRadius(this.combatVersion) ** 2) {
-          turret.food = Math.min(2, (turret.food ?? 0) + 1)
+        if (turret.kind !== 'clam' || turret.food === 2 ||
+            distanceSquared(turret, enemy) > harvestRadius(this.combatVersion) ** 2) {
+          continue
+        }
+        const before = this.cuttingWait(turret)
+        const empowered = !turret.food && this.hasMutation('pearlFeast')
+        turret.food = (turret.food ?? 0) + 1
+        if (this.combatVersion >= 2 && (empowered || this.cuttingWait(turret) < before)) {
+          this.feedings.push({ x: enemy.x, z: enemy.z, clam: turret.id, empowered })
         }
       }
     }

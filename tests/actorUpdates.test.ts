@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Group, Mesh, PerspectiveCamera, Sprite } from 'three'
+import { Group, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Sprite } from 'three'
 import { cast } from '../src/actors.ts'
 import { attackEffects } from '../src/attackEffects.ts'
 import { Game } from '../src/game.ts'
+import { Expedition } from '../src/expedition.ts'
 
 test('each swimmer toggles a single paired wake and stationary bars skip position writes', t => {
   const bars: { writes: string[] }[] = []
@@ -76,4 +77,43 @@ test('reused attack glints disappear between volleys and reappear without growin
     assert.equal(glints.length, 4)
     assert.equal(glints.filter(o => o.visible).length, count)
   }
+})
+
+test('Twin Suns keeps the second charge on the same shoulder and clears spent marks on a new board', () => {
+  const scene = new Group()
+  const update = attackEffects(scene)
+  const { colony } = new Expedition({ seed: 106 })
+  colony.mutations = ['twinSuns']
+  const game = new Game(undefined, undefined, { colony, encounters: [1] })
+  game.start()
+  game.update(1 / 60)
+  const [enemy] = game.enemies
+  const root = new Group()
+  root.position.set(enemy.x, 0, enemy.z)
+  const swimmers = new Map([[enemy.id, { root, height: 2 }]])
+  const [, motes] = scene.children as InstancedMesh[]
+  const matrix = new Matrix4()
+  enemy.mark = { left: 2.4, bonus: 16, fromId: 5 }
+  update(game, 0, new Map(), swimmers)
+  assert.equal(motes.count, 2)
+  motes.getMatrixAt(1, matrix)
+  const second = matrix.elements[12]
+  assert.ok(second > enemy.x)
+
+  enemy.mark.spentOnce = true
+  game.spentMarks.push({ victim: enemy.id, x: enemy.x, z: enemy.z, use: 1 })
+  update(game, 0.1, new Map(), swimmers)
+  assert.equal(game.spentMarks.length, 0)
+  assert.equal(motes.count, 2)
+  update(game, 0.6, new Map(), swimmers)
+  assert.equal(motes.count, 1)
+  motes.getMatrixAt(0, matrix)
+  assert.equal(matrix.elements[12], second)
+
+  delete enemy.mark
+  game.spentMarks.push({ victim: enemy.id, x: enemy.x, z: enemy.z, use: 2 })
+  update(game, 0.7, new Map(), swimmers)
+  assert.equal(motes.count, 1)
+  update(new Game(), 0, new Map(), new Map())
+  assert.equal(motes.count, 0)
 })
