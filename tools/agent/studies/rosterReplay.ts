@@ -90,8 +90,10 @@ export function playRoster(seed: number, combatVersion: CombatVersion, policy: P
 type Row = ReturnType<typeof playRoster>
 
 export function summarizeRosters(rows: Row[]) {
+  const shopCurrency = rows[0]?.setup.shopCurrency ?? 'pearls'
   if (!rows.length || new Set(rows.map(row => row.setup.seed)).size !== rows.length ||
-      rows.some(r => r.policy !== rows[0].policy || r.setup.combatVersion !== rows[0].setup.combatVersion)) {
+      rows.some(r => r.policy !== rows[0].policy || r.setup.combatVersion !== rows[0].setup.combatVersion ||
+        (r.setup.shopCurrency ?? 'pearls') !== shopCurrency)) {
     throw new Error('Use unique draws with the same policy and rules.')
   }
   const wins = (row: Row) => row.options.filter(o => o.planted && o.won)
@@ -104,7 +106,7 @@ export function summarizeRosters(rows: Row[]) {
   // The last recruit joined after Kelp. Omitting it keeps the Kelp trio.
   const stayed = (row: Row) => row.options.find(o => o.omit === row.arrival?.roster.at(-1))
   return {
-    version: rows[0].setup.combatVersion, policy: rows[0].policy, draws: rows.length,
+    version: rows[0].setup.combatVersion, shopCurrency, policy: rows[0].policy, draws: rows.length,
     reached: rows.filter(r => r.arrival).length, choices,
     keep: rows.filter(r => stayed(r)?.won).length,
     rescued: rows.filter(r => stayed(r)?.won === false && wins(r).length).length,

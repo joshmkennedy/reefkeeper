@@ -2,10 +2,27 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   advanceLineage, availableEssence, canUnlock, catalystIds, catalysts, discover, earnedEssence,
-  emptyLineage, entryIds, includesProgress, milestoneCount, unlockCatalyst, validLineage,
+  emptyLineage, entryIds, includesProgress, integrationReward, milestoneCount, unlockCatalyst, validLineage,
 } from '../src/lineage.ts'
 import { mutations } from '../src/mutations.ts'
 import { speciesIds } from '../src/species.ts'
+
+test('offer bonuses quote just the extra Essence earned for a first acquisition', () => {
+  const fresh = emptyLineage()
+  const owned = { roster: ['spore'], mutations: ['giantBloom'] }
+  const revealed = discover(fresh, ['spore', 'giantBloom'])
+  const taken = advanceLineage(revealed, owned)
+  const won = advanceLineage(taken, owned, true)
+  for (const id of ['spore', 'giantBloom']) {
+    assert.equal(integrationReward(fresh, id), 2)
+    assert.equal(integrationReward(revealed, id), 2)
+    assert.equal(integrationReward(taken, id), 0)
+    assert.equal(integrationReward(won, id), 0)
+  }
+  assert.equal(availableEssence(taken) - availableEssence(revealed), 4)
+  assert.equal(integrationReward(fresh, 'power'), 0)
+  assert.equal(integrationReward(fresh, 'pearls'), 0)
+})
 
 test('passing an offer, taking it later and winning pay once at each milestone', () => {
   const start = emptyLineage()

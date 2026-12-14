@@ -30,7 +30,9 @@ function describe(e: Evidence) {
   const details = e.cards?.map(c => word(c.id)).join(' · ') ?? e.reason ?? e.result ??
     (e.ability && mutationInfo(e.ability)?.name) ??
     (e.choice && word(e.choice)) ?? e.enemy ?? (e.kind && word(e.kind)) ?? ''
-  return [e.reef, 'W' + e.wave, e.t.toFixed(1) + 's', e.type, details].join('  ').trim() + route
+  const balance = e.shells !== undefined && ['shop', 'buy', 'repair', 'refresh'].includes(e.type)
+    ? ` · ${e.shells} ${e.shells === 1 ? 'shell' : 'shells'} left` : ''
+  return [e.reef, 'W' + e.wave, e.t.toFixed(1) + 's', e.type, details].join('  ').trim() + route + balance
 }
 
 function initials(kind: keyof typeof species) {

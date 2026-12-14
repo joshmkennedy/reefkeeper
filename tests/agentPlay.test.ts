@@ -10,8 +10,10 @@ import { playModel, type TurnLog } from '../tools/agent/codex.ts'
 import { ember, guard, replay, report, schoolSeeds, sweep, waveSnapshot } from '../tools/agent/experiments.ts'
 import { Trial } from '../tools/agent/play.ts'
 import { rooted, speciesIds } from '../src/species.ts'
+import { reviewSeed } from '../tools/ui-review.ts'
 
 const setup = { seed: 106, catalysts: [] }
+const review = { seed: reviewSeed, catalysts: [] }
 const temple = ['plant coral -4 -1', 'plant coral 8 0', 'go', 'bless power', 'go']
 
 test('browser practice can start the same isolated battle as the arena without touching a campaign', () => {
@@ -59,7 +61,8 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
       const rate = kind === 'maw' ? 1.5 : rooted(kind) ? 1.2 : 1
       const interval = kind === 'spore' ? 1.6 : stats.cooldown / rate
       assert.ok(Math.abs(game.stats(kind, level).cooldown - interval) < 1e-9)
-      const upgrade = Math.round(classic.upgradeCost({ kind, level }) * (rooted(kind) ? 0.8 : 1))
+      const upgrade = kind === 'coral' ? [30, 42][level - 1]
+        : Math.round(classic.upgradeCost({ kind, level }) * (rooted(kind) ? 0.8 : 1))
       assert.equal(card.upgradeCosts[level - 1], upgrade)
       const before = game.pearls
       trial.act('upgrade 1')
@@ -68,6 +71,25 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
     }
     trial.act('sell 1')
     assert.equal(game.pearls, price)
+  }
+})
+
+test('trial quotes reprice each upgrade tier independently and preserve pearl recordings', () => {
+  for (const shopCurrency of ['shells', 'pearls'] as const) {
+    const trial = new Trial({ ...setup, shopCurrency, reef: 'temple', pearls: 400 })
+    for (const cmd of ['plant coral -4 -1', 'plant coral 8 0', 'plant coral -9 6', 'upgrade 1', 'upgrade 2']) {
+      trial.act(cmd)
+    }
+    const view = trial.view()
+    assert.ok('cards' in view && 'turrets' in view)
+    const costs = shopCurrency === 'shells' ? [48, 42] : [24, 36]
+    assert.deepEqual(view.cards[0].upgradeCosts, costs)
+    assert.deepEqual(view.turrets.map(t => t.upgrade), [costs[1], costs[1], costs[0]])
+    const balance = trial.run.colony.pearls
+    trial.act('upgrade 3')
+    assert.equal(trial.run.colony.pearls, balance - costs[0])
+    trial.act('sell 3')
+    assert.equal(trial.run.colony.pearls, balance + 30)
   }
 })
 
@@ -141,7 +163,7 @@ test('headless placement matches the live garden and hides the future wave queue
 })
 
 test('a complete expedition uses real offers, shop locks and fresh boards, then replays exactly', () => {
-  const trial = replay(setup, temple)
+  const trial = replay(review, temple)
   assert.equal(trial.phase, 'evolution')
   assert.throws(() => trial.act('evolve anemone'))
   trial.act('evolve spore')
@@ -163,7 +185,31 @@ test('a complete expedition uses real offers, shop locks and fresh boards, then 
   // Recruiting compatible species does not guarantee a single activation.
   assert.ok(trial.run.colony.mutations.includes('stowaway'))
   assert.ok(trial.waves.every(w => !w.triggers.stowaway))
-  assert.deepEqual(replay(setup, trial.actions).summary(), trial.summary())
+  assert.deepEqual(replay(review, trial.actions).summary(), trial.summary())
+})
+
+test('new games expose separate spending limits and browser replays preserve old pearl shops', () => {
+  const actions = [...temple, 'evolve spore']
+  const trial = replay(review, actions)
+  const view = trial.view()
+  assert.ok('offers' in view && 'shellRewardAfterClear' in view)
+  assert.equal(view.shopCurrency, 'shells')
+  assert.equal(view.shells, 3)
+  assert.equal(view.shellRewardAfterClear, 2)
+  assert.equal(view.finalShop, false)
+  assert.equal(view.offers.find(o => o.id === 'stowaway')?.price, 2)
+
+  const moves = [...actions, 'buy stowaway', 'enter', 'plant spore -8 -5', 'go']
+  const record = { player: 'test', strategy: '', build: 'test', turns: [] }
+  const old = replay({ ...review, shopCurrency: 'pearls' }, moves)
+  const current = replay(review, moves)
+  assert.ok(!('shells' in old.summary()))
+  assert.equal(current.summary().shells, 1)
+  const legacy = waveSnapshot({ ...record, setup: { ...review, combatVersion: 2 }, result: old.summary() }, 2)
+  const fresh = waveSnapshot({ ...record, setup: current.setup, result: current.summary() }, 2)
+  assert.equal(legacy.colony.shells, undefined)
+  assert.equal(fresh.colony.shells, 1)
+  assert.equal(fresh.colony.pearls - legacy.colony.pearls, 30)
 })
 
 test('isolated reefs enforce setup rules and stop at the selected reef', () => {

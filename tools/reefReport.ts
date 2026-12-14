@@ -1,6 +1,8 @@
 /// <reference lib="es2024.collection" />
 import { expeditionRoute } from '../src/expeditionTypes.ts'
+import { mutationInfo } from '../src/mutations.ts'
 import type { Evidence } from '../src/playtestReport.ts'
+import { isSpecies } from '../src/species.ts'
 
 function peak(events: Evidence[] | undefined) {
   let largest: number | undefined
@@ -25,12 +27,67 @@ function opening(events: Evidence[]) {
   const gift = before[pick]
   const shopping = pick < 0 ? before : before.slice(0, pick)
   const wallet = shopping.findLast(e => e.pearls !== undefined)?.pearls
+  const shells = shopping.findLast(e => e.shells !== undefined)?.shells
+  const refreshes = shopping.filter(e => e.type === 'refresh')
+  const visited = shopping.some(e => e.type === 'shop' || e.type === 'buy' || e.type === 'repair' || e.type === 'refresh')
+  // Defend Reef closes the shop before the first blessing or planting.
+  // Simply going back to the map leaves the visit open.
+  const entered = committed || !!gift || shopping.some(e => e.type === 'resume')
   return {
     arrival: arrival?.pearls,
-    afterShop: arrival && (committed || gift) ? wallet : undefined,
+    afterShop: arrival && entered ? wallet : undefined,
+    ...(arrival?.shells !== undefined && arrival.reef !== expeditionRoute[0] && {
+      shellsIn: arrival.shells,
+      shellsLeft: entered ? shells : undefined,
+      visited: visited || entered ? visited : undefined,
+      purchases: shopping.filter(e => e.type === 'buy').length,
+      refreshes: refreshes.length,
+      freeRefreshes: refreshes.every(e => e.freeRefresh !== undefined)
+        ? refreshes.filter(e => e.freeRefresh).length : undefined,
+      repairs: shopping.filter(e => e.type === 'repair').length,
+    }),
     blessing: gift?.choice,
     opening: gift?.pearls ?? (arrival && committed ? wallet : undefined),
   }
+}
+
+// Look forward from a Shell purchase, across reef changes and reloads. Old
+// pearl logs lack the planting reserve needed to establish affordability.
+function recruitFollowups(events: Evidence[], reef: string) {
+  return events.flatMap((event, index) => {
+    const kind = event.choice
+    if (event.reef !== reef || event.type !== 'buy' || event.shells === undefined || !kind || !isSpecies(kind)) {
+      return []
+    }
+
+    const offered = new Set<string>()
+    const affordable = new Set<string>()
+    const acquired = new Set<string>()
+    const triggered = new Set<string>()
+    let fired = false
+    for (const later of events.slice(index + 1)) {
+      if (later.type === 'fire' && later.kind === kind) {
+        fired = true
+      }
+      if (later.type === 'offers') {
+        for (const card of later.cards ?? []) {
+          if (mutationInfo(card.id)?.requires.includes(kind)) {
+            offered.add(card.id)
+            if ((later.shells ?? 0) >= card.cost) {
+              affordable.add(card.id)
+            }
+          }
+        }
+      }
+      if ((later.type === 'choose' || later.type === 'buy') && later.choice && offered.has(later.choice)) {
+        acquired.add(later.choice)
+      }
+      if (later.type === 'trigger' && later.ability && acquired.has(later.ability)) {
+        triggered.add(later.ability)
+      }
+    }
+    return [{ kind, fired, offered: [...offered], affordable: [...affordable], acquired: [...acquired], triggered: [...triggered] }]
+  })
 }
 
 export function reefReport(log: Evidence[]) {
@@ -42,10 +99,12 @@ export function reefReport(log: Evidence[]) {
       const terminal = visit.find(e => e.result && ['victory', 'reclaimed', 'seed', 'stranded'].includes(e.result))
       const started = visit.findLast(e => e.type === 'start')
       const fired = new Set(visit.flatMap(e => e.type === 'fire' && e.kind ? [e.kind] : []))
+      const recruits = recruitFollowups(events, reef)
       rows.push({
         run, seed: visit[0].seed, builds: [...new Set(visit.map(e => e.build))], reef,
         previousPeak: previous ? peak(reefs.get(previous)) : undefined,
         ...opening(visit),
+        ...(recruits.length && { recruits }),
         peak: peak(visit), fired: [...fired],
         sales: visit.filter(e => e.type === 'sell').length,
         leaks: visit.filter(e => e.type === 'leak').length,

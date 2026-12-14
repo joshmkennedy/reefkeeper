@@ -67,21 +67,52 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
 }
 #expedition-panel .expedition-balance > :first-child { justify-self: end }
 #expedition-panel .expedition-balance > :last-child { justify-self: start }
-#expedition-panel .expedition-balance .shop-pearls {
+#expedition-panel .expedition-balance .shop-wallet {
   gap: 10px;
   color: var(--cream);
   font: 740 clamp(18px, 2.7vh, 25px) var(--display);
   background: radial-gradient(ellipse, #187e8452, transparent 70%);
 }
-.shop-pearls::before, .shop-pearls::after {
+.shop-wallet::before, .shop-wallet::after {
   content: '';
   width: clamp(26px, 5vw, 70px);
   height: 1px;
   background: linear-gradient(90deg, transparent, #ffe0a3b3);
 }
-.shop-pearls::after { scale: -1 1 }
-.shop-pearls b { font: 820 1.5em/1.15 var(--body); font-variant-numeric: tabular-nums }
-.shop-pearls .pearl { width: 1.2em; height: 1.2em; box-shadow: 0 0 14px #79eeff99 }
+.shop-wallet::after { scale: -1 1 }
+.shop-wallet b { font: 820 1.5em/1.15 var(--body); font-variant-numeric: tabular-nums }
+.shop-wallet .pearl { width: 1.2em; height: 1.2em; box-shadow: 0 0 14px #79eeff99 }
+.shop-shell {
+  display: inline-block;
+  width: 1.22em;
+  height: 1.12em;
+  background: url('./menu/shell.svg') center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px #35182399);
+}
+.shop-wallet .shop-shell {
+  width: 1.6em;
+  height: 1.46em;
+  filter: drop-shadow(0 0 9px #ff886560);
+}
+#expedition-panel .expedition-balance:has(+ .shop-saving) { margin-bottom: 0 }
+.shop-saving {
+  color: #c4ddd9;
+  margin: 3px 0 var(--space);
+  font: 600 clamp(12px, 1.7vh, 15px)/1.4 var(--body);
+}
+.shop-price, .lineage-bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: .24em;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.lineage-bonus {
+  color: var(--mint);
+  margin-inline-start: .65em;
+  letter-spacing: .03em;
+}
+#expedition-panel .lineage-bonus svg { width: 1.22em; height: 1.22em; filter: none }
 #expedition-panel .expedition-forecast > svg { color: var(--mint) }
 #expedition-panel[data-view="shop"] .reward-choices { margin-bottom: var(--space) }
 #expedition-panel[data-view="shop"] .reward-choices button {
@@ -195,7 +226,7 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   #expedition-panel[data-view="shop"] .reward-choices { grid-template-columns: 1fr }
   #expedition-panel[data-view="shop"] .relic-art { grid-row: span 4 }
   #expedition-panel .expedition-balance { grid-template-columns: 1fr 1fr; row-gap: 4px }
-  #expedition-panel .shop-pearls { grid-area: 1 / 1 / 2 / -1 }
+  #expedition-panel .shop-wallet { grid-area: 1 / 1 / 2 / -1 }
 }
 
 #expedition-panel[data-view="evolution"] {

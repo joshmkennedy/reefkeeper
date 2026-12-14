@@ -3,6 +3,7 @@
 import { deepStrictEqual } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { onRoute, type Game } from '../../../src/game.ts'
+import { recordedSetup } from '../experiments.ts'
 import { Trial, type Setup } from '../play.ts'
 import { spacingError, studyTrial, type Treatment } from './studyReef.ts'
 
@@ -19,7 +20,8 @@ function verify(play: Trial, row: StudyRecord) {
 }
 
 export function recordedTrial(row: StudyRecord, end = row.result.actions.length) {
-  const t = row.treatment ? studyTrial(row.setup, row.treatment) : new Trial(row.setup)
+  const setup = recordedSetup(row.setup)
+  const t = row.treatment ? studyTrial(setup, row.treatment) : new Trial(setup)
   for (const action of row.result.actions.slice(0, end)) {
     t.act(action)
   }

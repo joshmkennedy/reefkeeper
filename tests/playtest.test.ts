@@ -8,6 +8,7 @@ import { recorder, type Batch } from '../src/recordPlay.ts'
 import { recordedWaves, summarize, type Evidence } from '../src/playtestReport.ts'
 import { combatCsv, summarizeCombat } from '../src/combatStats.ts'
 import { reefReport } from '../tools/reefReport.ts'
+import { reviewSeed } from '../tools/ui-review.ts'
 
 function event(type: string, fields: Partial<Evidence> = {}): Evidence {
   return { type, run: 'one', at: 1, t: 0, seed: 4, reef: 'fifth', wave: 3, mode: 'check', build: 'test', ...fields }
@@ -65,6 +66,65 @@ test('partial logs and later wave rewards never invent a starting budget or a vi
   assert.equal(incomplete.afterShop, undefined)
 })
 
+test('a shell shop reports saving, spending and a free refresh separately from planting income', () => {
+  const ember = (type: string, shells: number, pearls = 145) => event(type, { reef: 'ember', wave: 1, shells, pearls })
+  const [opening] = reefReport([
+    ember('arrival', 4), ember('shop', 4), { ...ember('refresh', 4), freeRefresh: true }, ember('buy', 2),
+    ember('repair', 1), ember('resume', 1), ember('blessing', 1, 175), ember('plant', 1, 145),
+  ])
+  assert.equal(opening.arrival, 145)
+  assert.equal(opening.afterShop, 145)
+  assert.equal(opening.opening, 175)
+  assert.equal(opening.shellsIn, 4)
+  assert.equal(opening.shellsLeft, 1)
+  assert.equal(opening.visited, true)
+  assert.equal(opening.purchases, 1)
+  assert.equal(opening.repairs, 1)
+  assert.equal(opening.refreshes, 1)
+  assert.equal(opening.freeRefreshes, 1)
+
+  const [skipped] = reefReport([ember('arrival', 5), ember('resume', 5), ember('start', 5)])
+  assert.equal(skipped.visited, false)
+  assert.equal(skipped.shellsLeft, 5)
+  const [entered] = reefReport([ember('arrival', 3), ember('buy', 1), ember('resume', 1)])
+  assert.equal(entered.shellsLeft, 1)
+  assert.equal(entered.afterShop, 145)
+  assert.equal(entered.opening, undefined)
+  const [partial] = reefReport([ember('arrival', 3), ember('buy', 1)])
+  assert.equal(partial.shellsLeft, undefined)
+  assert.equal(partial.visited, true)
+  assert.equal(reefReport([ember('arrival', 3)])[0].visited, undefined)
+  assert.equal(reefReport([ember('arrival', 3), ember('refresh', 2)])[0].freeRefreshes, undefined)
+  const temple = event('new', { reef: 'temple', wave: 1, shells: 0 })
+  assert.equal(reefReport([temple, { ...temple, type: 'plant' }])[0].shellsIn, undefined)
+})
+
+test('paid recruits link to later visible, affordable and activated mutations in that expedition only', () => {
+  const cards = (id: string, cost: number) => [{ id, cost, plant: 0 }]
+  const [kelp, ember] = reefReport([
+    event('offers', { reef: 'kelp', cards: cards('conductiveTide', 0) }),
+    event('buy', { reef: 'kelp', choice: 'anemone', shells: 1 }),
+    event('offers', { reef: 'kelp', cards: cards('pressureBloom', 0), shells: 0 }),
+    event('choose', { reef: 'kelp', choice: 'pressureBloom' }),
+    event('arrival', { reef: 'ember', shells: 2 }),
+    event('refresh', { reef: 'ember', shells: 1 }),
+    event('offers', { reef: 'ember', shop: true, cards: cards('deepHold', 2), shells: 1, pearls: 200 }),
+    event('buy', { reef: 'ember', choice: 'reach', shells: 0 }),
+    event('resume', { reef: 'ember' }),
+    event('fire', { reef: 'ember', kind: 'anemone' }),
+    event('trigger', { reef: 'ember', ability: 'pressureBloom' }),
+    event('offers', { run: 'two', reef: 'kelp', cards: cards('deepHold', 0) }),
+  ])
+  assert.deepEqual(kelp.recruits, [{
+    kind: 'anemone', fired: true, offered: ['pressureBloom', 'deepHold'],
+    affordable: ['pressureBloom'], acquired: ['pressureBloom'], triggered: ['pressureBloom'],
+  }])
+  assert.equal(ember.recruits, undefined)
+  // Older logs don't tell us the minimum pearls reserved for planting.
+  const legacy = event('buy', { reef: 'kelp', choice: 'anemone', pearls: 30 })
+  assert.equal(reefReport([legacy])[0].recruits, undefined)
+})
+
 test('two losses on the same seed, a resume and a restart are three attempts, not four defeats', () => {
   const report = summarize([
     event('start'), event('flag'), event('resume'), event('leak'), event('end', { result: 'seed' }),
@@ -104,12 +164,22 @@ test('a pair offered after victory needs a fresh planting budget for both partne
   assert.equal(pair?.affordable, 1)
 })
 
+test('a recruit needs enough shells and the pair needs enough pearls, even on a full pearl wallet', () => {
+  const offers = (run: string, shells: number, pearls: number) => event('offers', {
+    run, shells, pearls, shop: true, roster: ['sponge'], cards: [{ id: 'maw', cost: 2, plant: 30 }],
+  })
+  const report = summarize([offers('spent', 0, 500), offers('short', 5, 49), offers('exact', 2, 50)])
+  const pair = report.pairs.find(p => p.pair === 'Sunwell Sponge + Reef Maw')
+  assert.equal(pair?.offered, 3)
+  assert.equal(pair?.affordable, 1)
+})
+
 test('a live Temple expedition captures the correct wave across reload, evolution, and shop', () => {
   const events: Evidence[] = []
   function write(batch: Batch) {
     for (const record of batch.events) events.push(event(String(record.type), { ...record, run: batch.run, seed: batch.seed }))
   }
-  let run = new Expedition({ seed: 106 })
+  let run = new Expedition({ seed: reviewSeed })
   run.trackCombat()
   let log = recorder(write)
   log.begin(run, 'new')
@@ -153,6 +223,9 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
   assert.equal(events.find(e => e.type === 'blessing')?.choice, 'power')
   assert.equal(events.filter(e => e.type === 'offers').length, 2)
   assert.deepEqual(events.filter(e => e.type === 'offers').map(e => e.freshBoard), [true, false])
+  assert.equal(events.find(e => e.type === 'shop')?.shells, 3)
+  assert.equal(events.find(e => e.type === 'buy')?.shells, 1)
+  assert.equal(events.find(e => e.type === 'shop')?.pearls, events.find(e => e.type === 'buy')?.pearls)
   assert.ok(events.find(e => e.type === 'flag')?.swimmers?.length)
   assert.deepEqual(report.waves.map(w => [w.wave, w.cleared]), [['temple 1', 1], ['temple 2', 1]])
   assert.deepEqual(report.effects.find(row => row.mutation === 'Stowaway'),

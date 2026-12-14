@@ -76,6 +76,9 @@ test('campaign policies play through both shops, spend real pearls and replay ev
     assert.ok(group.wonAsPlanted <= group.planted && group.planted <= group.assembled)
   }
   assert.throws(() => expeditionReport([...attempts, attempts[0]]), /Duplicate/)
+  const current = attempts.find(attempt => attempt.setup.combatVersion === 2)!
+  const legacy = { ...current, setup: { ...current.setup, shopCurrency: undefined } }
+  assert.deepEqual(expeditionReport([current, legacy]).map(group => group.shopCurrency), ['shells', 'pearls'])
 })
 
 test('a fresh draft offers four paired Ember retries on the same earned wallet', () => {
@@ -106,6 +109,8 @@ test('a fresh draft offers four paired Ember retries on the same earned wallet',
   assert.equal(report.rescued, 1)
   assert.equal(report.unfinishedBuildWins, 1)
   assert.throws(() => summarizeRosters([row, row]), /unique draws/)
+  const old = { ...row, setup: { ...row.setup, seed: 107, shopCurrency: undefined } }
+  assert.throws(() => summarizeRosters([row, old]), /same policy and rules/)
 })
 
 test('substitution trials first reproduce the exact earned opening and the original purchases', () => {
@@ -137,7 +142,8 @@ test('the opening study picks one available team before comparing gifts and payi
   assert.equal(row.options.length, 6)
   const firstSites = new Set<string>()
   for (const option of row.options) {
-    assert.equal(option.pearls < row.arrival.pearls, !!option.purchase)
+    assert.equal(option.pearls, row.arrival.pearls)
+    assert.equal(option.shells! < row.arrival.shells!, !!option.purchase)
     assert.equal(option.actions[option.purchase ? 2 : 1], 'bless ' + option.gift)
     const result = replay(row.setup, [...row.prefix, ...option.actions]).summary()
     assert.equal(result.status, option.won ? 'won' : 'lost')
@@ -152,6 +158,8 @@ test('the opening study picks one available team before comparing gifts and payi
   assert.equal(save.unfinishedBuildWins, 1)
   assert.equal(buy.lossesWithEveryGift, 1)
   assert.throws(() => openingReport([row, row]), /distinct/)
+  const old = { ...row, setup: { ...row.setup, seed: 107, shopCurrency: undefined } }
+  assert.throws(() => openingReport([row, old]), /one shop currency/)
 })
 
 test('a shared draw list can reproduce the comparisons without keeping every action log', () => {

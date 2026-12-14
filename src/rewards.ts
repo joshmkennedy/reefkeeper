@@ -1,6 +1,9 @@
+import type { ReefId } from './expeditionTypes.ts'
+
 export const waveBounty = 30
 export const reefBounty = 100
-export const kelpBounty = 125
+export const kelpPearlsByShopCurrency = { pearls: 125, shells: 135 }
+export const shellBounties: Record<ReefId, number> = { temple: 3, kelp: 2, ember: 0 }
 
 function longFronds(amount: number) {
   return { id: 'reach', name: 'Long Fronds', description: `Every turret gains ${amount} range.`, amount } as const

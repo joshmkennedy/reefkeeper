@@ -1,4 +1,5 @@
 import type { Species } from './game.ts'
+import type { ShopCurrency } from './expeditionTypes.ts'
 
 export type Ability = {
   name: string
@@ -104,17 +105,17 @@ export const mutations = {
 export const supports = {
   power: {
     name: 'Deep Current',
-    description: 'All turrets deal 15% more damage next wave.',
+    description: 'All turrets deal 15% more damage this reef.',
     requires: [],
   },
   reach: {
     name: 'Long Fronds',
-    description: 'All turrets gain 1 unit of range next wave.',
+    description: 'All turrets gain 1 unit of range this reef.',
     requires: [],
   },
   haste: {
     name: 'Spring Tide',
-    description: 'All turrets attack 15% faster next wave.',
+    description: 'All turrets attack 15% faster this reef.',
     requires: [],
   },
   borrowedTide: {
@@ -132,6 +133,18 @@ export function mutationInfo(id: string): Ability | undefined {
   return Object.hasOwn(mutations, id) ? mutations[id as MutationId] : undefined
 }
 
-export function supportInfo(id: string): Ability | undefined {
-  return Object.hasOwn(supports, id) ? supports[id as SupportId] : undefined
+// Pearl shops save the original one-wave text alongside the quoted price.
+const waveSupport: Partial<Record<SupportId, string>> = {
+  power: 'All turrets deal 15% more damage next wave.',
+  reach: 'All turrets gain 1 unit of range next wave.',
+  haste: 'All turrets attack 15% faster next wave.',
+}
+
+export function supportInfo(id: string, currency: ShopCurrency = 'shells'): Ability | undefined {
+  if (!Object.hasOwn(supports, id)) {
+    return undefined
+  }
+  const ability = supports[id as SupportId]
+  const description = currency === 'pearls' && waveSupport[id as SupportId]
+  return description ? { ...ability, description } : ability
 }

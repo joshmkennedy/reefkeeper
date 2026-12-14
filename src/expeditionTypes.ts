@@ -3,6 +3,7 @@ import type { WaveReport } from './combatStats.ts'
 
 export const expeditionRoute = ['temple', 'kelp', 'ember'] as const
 export type ReefId = (typeof expeditionRoute)[number]
+export type ShopCurrency = 'shells' | 'pearls'
 
 export type TurretRecord = {
   // Persistent v1 identifier, independent of the turret's ID on each reef.
@@ -15,6 +16,8 @@ export type TurretRecord = {
 
 export type Colony = {
   pearls: number
+  // A missing wallet identifies a pre-Shell expedition. Zero is a spent wallet.
+  shells?: number
   health: number
   maxHealth: number
   roster: Species[]

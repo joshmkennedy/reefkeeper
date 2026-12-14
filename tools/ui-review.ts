@@ -1,15 +1,20 @@
 // Browser review fixtures. Keep these on the real simulation and save paths so
 // a balance change that breaks the route fails before we capture the wrong UI.
 import { Expedition } from '../src/expedition.ts'
-import type { ExpeditionSnapshot } from '../src/expeditionTypes.ts'
+import type { ExpeditionSnapshot, ShopCurrency } from '../src/expeditionTypes.ts'
 import type { Species } from '../src/game.ts'
 
 export const scenes = ['map', 'blessing', 'evolution', 'kelp', 'reserve', 'won', 'lost'] as const
-type Scene = typeof scenes[number]
+export const shopScenes = ['first shop', 'saved', 'spent', 'miss'] as const
+type Scene = typeof scenes[number] | typeof shopScenes[number]
+
+// The same schools as the old 106 route, with Stowaway in the dedicated
+// mutation slot and a later Anemone choice under both shop economies.
+export const reviewSeed = 822477
 
 function check(success: unknown, step: string): asserts success {
   if (!success) {
-    throw new Error(`Review route failed at ${step}. Check seed 106 against the current rules.`)
+    throw new Error(`Review route failed at ${step}. Check the scene's seed against the current rules.`)
   }
 }
 
@@ -32,8 +37,10 @@ function ending(run: Expedition, outcome: 'won' | 'lost') {
   throw new Error(`Timed out waiting for ${outcome}`)
 }
 
-export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
-  const run = new Expedition({ seed: 106 })
+export function reviewSnapshot(scene: Scene, shopCurrency: ShopCurrency = scene === 'reserve' ? 'pearls' : 'shells'): ExpeditionSnapshot {
+  const shopScene = shopScenes.some(name => name === scene)
+  const seed = scene === 'miss' ? 313 : shopScene ? 80 : reviewSeed
+  const run = new Expedition({ seed, shopCurrency })
   function plant(kind: Species, x: number, z: number) {
     check(run.game.plant({ x, z }, kind), 'plant ' + kind)
   }
@@ -70,7 +77,17 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
     return snapshot(run)
   }
 
-  check(run.choose('spore') && run.buy('stowaway'), 'Kelp shop')
+  check(run.choose('spore'), 'Kelp shop')
+  if (scene === 'first shop') {
+    return snapshot(run)
+  }
+
+  // Same recruit, schools and planting plan. Only the spare shell changes
+  // hands. Leave the last shop untouched so the player decides when to roll.
+  check(run.buy(shopScene ? 'reed' : 'stowaway'), 'Kelp purchase')
+  if (scene === 'spent') {
+    check(run.buy('haste'), 'Kelp support')
+  }
   run.enterReef()
   plant('spore', -8, -5)
   upgrade(0)
@@ -84,7 +101,7 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
 
   check(run.choose('anemone') && run.shop, 'Ember shop')
   if (scene === 'reserve') {
-    // Deliberately exercise the minimum planting budget.
+    // Preserve the minimum planting budget guard for pre-Shell saves.
     run.colony.pearls = 30
   }
   if (scene !== 'won') {

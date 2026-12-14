@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { seeded32 } from '../../../src/random.ts'
 import type { Species } from '../../../src/species.ts'
+import { recordedSetup } from '../experiments.ts'
 import { Trial } from '../play.ts'
 import { readExamples, summarizeRosters, type playRoster } from './rosterReplay.ts'
 import { defendEmber, type Plan } from './strategyStudy.ts'
@@ -25,7 +26,7 @@ export function comparePlants(draw: Draw, plans: Map<string, Plan>) {
     const plan = nearby(plans.get(option.team)!, seeded32(setup.seed ^ 0x453ed98a))
 
     function play(mute?: Species, solo?: Species) {
-      const trial = new Trial({ ...setup, ...arrival, reef: 'ember' })
+      const trial = new Trial({ ...recordedSetup(setup), ...arrival, reef: 'ember' })
       const variant: Plan = solo ? {
         ...plan,
         plants: plan.plants.map(([, x, z, level]) => [solo, x, z, level]),

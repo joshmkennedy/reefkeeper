@@ -36,7 +36,7 @@ export function playOpening(seed: number, policy: Policy, select: ReturnType<typ
   const { colony, shop } = trial.run
   const { team, plan } = select(colony.roster)
   const shifted = nearby(plan, seeded32(seed ^ 0x453ed98a))
-  const arrival = { roster: colony.roster, pearls: colony.pearls, health: colony.health, team, bank: plan.name }
+  const arrival = { roster: colony.roster, pearls: colony.pearls, shells: colony.shells, health: colony.health, team, bank: plan.name }
   const available = shop!.offers.filter(card => !trial.run.buyError(card.id))
   const item = available.find(c => c.type === 'mutation') ?? available.find(c => c.type === 'support')
   const purchases = item ? [undefined, item.id] : [undefined]
@@ -47,11 +47,11 @@ export function playOpening(seed: number, policy: Policy, select: ReturnType<typ
       t.act('buy ' + purchase)
     }
     t.act('enter')
-    const pearls = t.run.colony.pearls
+    const { pearls, shells } = t.run.colony
     const { result } = defendEmber(t, { ...shifted, blessings: [gift, 'haste'] }, { offset: 0, spacing: 1.35 })
     const actions = result.actions.slice(prefix.length)
     const planted = team.every(kind => actions.some(a => a.startsWith('plant ' + kind + ' ')))
-    return { purchase, pearls, gift, actions, planted, wave: result.wave, won: result.status === 'won', health: result.health }
+    return { purchase, pearls, shells, gift, actions, planted, wave: result.wave, won: result.status === 'won', health: result.health }
   }))
   return { setup, policy, prefix, arrival, options }
 }
@@ -59,16 +59,17 @@ export function playOpening(seed: number, policy: Policy, select: ReturnType<typ
 type Row = ReturnType<typeof playOpening>
 
 export function openingReport(rows: Row[]) {
+  const shopCurrency = rows[0]?.setup.shopCurrency ?? 'pearls'
   if (!rows.length || new Set(rows.map(r => r.setup.seed)).size !== rows.length ||
-      rows.some(r => r.policy !== rows[0].policy)) {
-    throw new Error('Use distinct seeds and one Kelp policy per report.')
+      rows.some(r => r.policy !== rows[0].policy || (r.setup.shopCurrency ?? 'pearls') !== shopCurrency)) {
+    throw new Error('Use distinct seeds, one shop currency and one Kelp policy per report.')
   }
   return [false, true].map(bought => {
     const attempts = rows.map(r => r.options.filter(o => !!o.purchase === bought)).filter(group => group.length)
     const wallets = attempts.map(a => a[0].pearls).sort((a, b) => a - b)
     const winners = attempts.map(a => a.filter(o => o.won && o.planted).map(o => o.gift))
     return {
-      policy: rows[0].policy, bought, draws: rows.length, attempts: attempts.length,
+      policy: rows[0].policy, shopCurrency, bought, draws: rows.length, attempts: attempts.length,
       median: wallets[Math.floor((wallets.length - 1) / 2)] ?? null,
       lossesWithEveryGift: attempts.filter(a => a.every(o => !o.won)).length,
       unfinishedBuildWins: attempts.flat().filter(o => o.won && !o.planted).length,

@@ -4,10 +4,13 @@ import { battleMap, type Point } from './layout.ts'
 import { catalystEffects, type CatalystId } from './lineage.ts'
 import {
   canBuy, fallbackPearls, evolutionOffers, isEligibleEvolution, openShop,
-  reconcileRosterOffers, refreshCost, refreshShop, shopWave, validOffer, type Context,
+  reconcileRosterOffers, refreshCost, refreshShop, shellPrices, shopWave, validOffer, type Context,
 } from './offers.ts'
-import { expeditionRoute, type Colony, type Evolution, type ReefId, type ExpeditionResult, type ExpeditionSnapshot, type Visit } from './expeditionTypes.ts'
-import { kelpBounty, reefBounty } from './rewards.ts'
+import {
+  expeditionRoute, type Colony, type Evolution, type ReefId, type ExpeditionResult,
+  type ExpeditionSnapshot, type ShopCurrency, type Visit,
+} from './expeditionTypes.ts'
+import { kelpPearlsByShopCurrency, reefBounty, shellBounties } from './rewards.ts'
 import { CombatStats, readableReport } from './combatStats.ts'
 
 const repairLimit = 2
@@ -20,11 +23,13 @@ type ExpeditionOptions = {
   onRock?: RockCheck
   catalysts?: readonly CatalystId[]
   combatVersion?: CombatVersion
+  shopCurrency?: ShopCurrency
 }
 
-function newColony({ startingPearls, maxHealth }: ReturnType<typeof catalystEffects>): Colony {
+function newColony({ startingPearls, maxHealth }: ReturnType<typeof catalystEffects>, currency: ShopCurrency): Colony {
   return {
     pearls: startingPearls,
+    ...(currency === 'shells' && { shells: 0 }),
     health: maxHealth,
     maxHealth,
     roster: ['coral'],
@@ -43,7 +48,7 @@ function board(reef: ReefId, colony: Colony, seed: number, combatVersion: Combat
 }
 
 // The reclaimed reef stays visible until the player chooses an evolution.
-// Only the roster, mutations, seed health and unspent pearls travel onward.
+// Only the roster, mutations, seed health and unspent currency travel onward.
 export class Expedition {
   readonly route = expeditionRoute
   readonly id: string
@@ -58,7 +63,10 @@ export class Expedition {
   private readonly combatVersion: CombatVersion
   private freeRefreshShop?: string
 
-  constructor({ saved, seed, onRock, catalysts = [], combatVersion = currentCombatVersion }: ExpeditionOptions = {}) {
+  constructor({
+    saved, seed, onRock, catalysts = [], combatVersion = currentCombatVersion,
+    shopCurrency = combatVersion === 1 ? 'pearls' : 'shells',
+  }: ExpeditionOptions = {}) {
     const state = saved ? structuredClone(saved) : undefined
     this.effects = catalystEffects(catalysts)
     this.combatVersion = combatVersion
@@ -66,7 +74,7 @@ export class Expedition {
     this.id = state?.id ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
     this.seed = state?.seed ?? (seed === undefined ? crypto.getRandomValues(new Uint32Array(1))[0] : seed >>> 0)
     this.index = state?.index ?? 0
-    this.colony = state?.colony ?? newColony(this.effects)
+    this.colony = state?.colony ?? newColony(this.effects, shopCurrency)
     this.evolution = state?.growth ?? null
     this.shop = state?.shop ?? null
     this.game = board(this.route[this.index], this.colony, this.seed, this.combatVersion, onRock, state)
@@ -118,8 +126,17 @@ export class Expedition {
     return !!this.shop && (this.preparing || this.game.openingBlessing)
   }
 
+  get shopCurrency(): ShopCurrency {
+    return this.colony.shells === undefined ? 'pearls' : 'shells'
+  }
+
+  get shopHasOptions() {
+    return !!this.shop && (this.shop.offers.some(card => !this.buyError(card.id))
+      || !this.repairError() || !this.refreshError())
+  }
+
   private context(refreshPrice = 0): Context {
-    const { roster, mutations, pearls } = this.colony
+    const { roster, mutations, pearls, shells } = this.colony
     // Storm Relay needs two freshly planted Corals on the next reef.
     return {
       seed: this.seed,
@@ -128,7 +145,8 @@ export class Expedition {
       combatVersion: this.game.combatVersion,
       roster,
       mutations,
-      pearls: pearls - refreshPrice,
+      pearls: shells === undefined ? pearls - refreshPrice : pearls,
+      shells: shells === undefined ? undefined : shells - refreshPrice,
       coralPair: pearls >= 2 * species.coral.cost,
     }
   }
@@ -165,12 +183,17 @@ export class Expedition {
     } else if (this.game.phase === 'build' && this.colony.pearls < this.minimumTurretCost()) {
       this.finish('stranded')
     } else if (this.game.phase === 'won') {
-      const bounty = this.game.map.id === 'kelp' && this.game.combatVersion >= 2 ? kelpBounty : reefBounty
+      const bounty = this.game.map.id === 'kelp' && this.game.combatVersion >= 2
+        ? kelpPearlsByShopCurrency[this.shopCurrency]
+        : reefBounty
       this.colony.pearls += bounty
       const next = this.route[this.index + 1]
       if (!next) {
         this.finish('victory')
       } else {
+        if (this.colony.shells !== undefined) {
+          this.colony.shells += shellBounties[this.route[this.index]]
+        }
         const healed = Math.min(this.effects.recovery, this.colony.maxHealth - this.colony.health)
         this.colony.health += healed
         const offers = evolutionOffers(this.context(), this.effects.evolutionChoices)
@@ -310,6 +333,10 @@ export class Expedition {
   }
 
   private spendError(price: number, recruit?: Species) {
+    if (this.colony.shells !== undefined) {
+      return price > this.colony.shells ? 'Not enough shells.' : null
+    }
+
     const remaining = this.colony.pearls - price
     if (remaining < 0) {
       return 'Not enough pearls.'
@@ -319,6 +346,14 @@ export class Expedition {
       return `Keep ${minimum} pearls to restore or plant a turret.`
     }
     return null
+  }
+
+  private payShop(price: number) {
+    if (this.colony.shells !== undefined) {
+      this.colony.shells -= price
+    } else {
+      this.colony.pearls -= price
+    }
   }
 
   buyError(id: string) {
@@ -344,7 +379,7 @@ export class Expedition {
     } else {
       return false
     }
-    this.colony.pearls -= offer.price
+    this.payShop(offer.price)
     this.shop.sold.push(id)
     return true
   }
@@ -354,7 +389,7 @@ export class Expedition {
   }
 
   get repairPrice() {
-    return this.repairHP * repairRate
+    return this.colony.shells === undefined ? this.repairHP * repairRate : shellPrices.repair
   }
 
   repairError() {
@@ -371,7 +406,7 @@ export class Expedition {
     if (!this.shop || this.repairError()) {
       return false
     }
-    this.colony.pearls -= this.repairPrice
+    this.payShop(this.repairPrice)
     this.colony.health += this.repairHP
     this.shop.repaired = true
     return true
@@ -381,29 +416,46 @@ export class Expedition {
     if (!this.shop || (this.effects.freeRefresh && !this.freeRefreshShop)) {
       return 0
     }
-    return refreshCost(this.shop, this.freeRefreshShop)
+    return this.colony.shells === undefined ? refreshCost(this.shop, this.freeRefreshShop) : shellPrices.refresh
+  }
+
+  private nextStock() {
+    if (!this.shopping || !this.shop) {
+      return 'The shop is closed.'
+    }
+    const cost = this.refreshPrice
+    const error = this.spendError(cost)
+    if (error) {
+      return error
+    }
+    const context = this.context(cost)
+    const next = refreshShop(context, this.shop)
+    if (!next) {
+      return 'No new offers available.'
+    }
+
+    const balance = context.shells
+    if (balance !== undefined && !next.offers.some(card => !next.sold.includes(card.id) && card.price <= balance)) {
+      return 'Keep enough shells to buy a new offer.'
+    }
+    return next
   }
 
   refreshError() {
-    if (!this.shopping || !this.shop || !refreshShop(this.context(this.refreshPrice), this.shop)) {
-      return 'No new offers available.'
-    }
-    return this.spendError(this.refreshPrice)
+    const next = this.nextStock()
+    return typeof next === 'string' ? next : null
   }
 
   refresh() {
+    const next = this.nextStock()
+    if (typeof next === 'string') {
+      return false
+    }
     const price = this.refreshPrice
-    if (!this.shopping || !this.shop || this.spendError(price)) {
-      return false
-    }
-    const next = refreshShop(this.context(price), this.shop)
-    if (!next) {
-      return false
-    }
     if (price === 0) {
-      this.freeRefreshShop = this.shop.id
+      this.freeRefreshShop = next.id
     }
-    this.colony.pearls -= price
+    this.payShop(price)
     this.shop = next
     return true
   }

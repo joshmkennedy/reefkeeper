@@ -143,16 +143,72 @@ test('Long Fronds covers the wider Ember rims and keeps its actual bonus across 
   assert.deepEqual(played.game.blessings, pending.game.blessings)
 })
 
+test('shell checkpoints enforce grants, prices and receipts after purchases and refreshes', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const cleared = reviewSnapshot('evolution')
+  for (const shells of [-1, 0, 2, 3.5, 4, NaN]) {
+    const bad = structuredClone(cleared)
+    bad.colony.shells = shells
+    await assert.rejects(store.write(bad), /incomplete data/)
+  }
+  await store.write(cleared)
+  const run = new Expedition({ saved: store.current.active })
+  assert.ok(run.choose('spore'))
+  assert.ok(run.refresh())
+  assert.ok(run.buy(run.shop!.offers.find(o => o.type === 'recruit')!.id))
+  const paid = run.snapshot()!
+  assert.equal(paid.colony.shells, 0)
+  await store.write(paid)
+  const loaded = new Expedition({ saved: (await openSave(true)).current.active })
+  assert.equal(loaded.colony.shells, 0)
+  assert.equal(loaded.refresh(), false)
+  assert.equal(loaded.buy(loaded.shop!.offers[0].id), false)
+  for (const shells of [undefined, 1, 3]) {
+    const bad = structuredClone(paid)
+    bad.colony.shells = shells
+    await assert.rejects(store.write(bad), /incomplete data/)
+  }
+  const wrongPrice = structuredClone(paid)
+  wrongPrice.shop!.offers[0].price = 10
+  await assert.rejects(store.write(wrongPrice), /incomplete data/)
+  assert.equal(store.current.active!.colony.shells, 0)
+})
+
+test('a Tidal Shift receipt leaves the free refresh out of shell expenses, including across reloads', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const earned = advanceLineage(emptyLineage(), { roster: ['coral', 'spore'], mutations: [] }, true)
+  await store.write(null, null, earned)
+  assert.ok(await store.unlock('tidalShift'))
+  const catalysts = store.current.profile.lineage.catalysts
+  const run = new Expedition({ saved: reviewSnapshot('evolution'), catalysts })
+  assert.ok(run.choose('spore'))
+  assert.ok(run.refresh())
+  await store.write(run.snapshot())
+  const loaded = new Expedition({ saved: store.current.active, catalysts })
+  assert.equal(loaded.refreshPrice, 1)
+  assert.equal(loaded.colony.shells, 3)
+  assert.ok(loaded.refresh())
+  assert.equal(loaded.colony.shells, 2)
+  await store.write(loaded.snapshot())
+  const altered = loaded.snapshot()!
+  delete altered.freeRefreshShop
+  await assert.rejects(store.write(altered), /incomplete data/)
+})
+
 test('Ember saves its opening pick after the shop and before wave one, then pays each reward once', async t => {
   tab(t)
   const store = await openSave(true)
   const shop = new Expedition({ saved: reviewSnapshot('map') })
+  const balance = shop.colony.pearls
   assert.ok(shop.buy('clam'))
   assert.equal(shop.chooseBlessing(2), false)
   await store.write(shop.snapshot())
 
   const entered = new Expedition({ saved: store.current.active })
-  assert.equal(entered.colony.pearls, 271)
+  assert.equal(entered.colony.pearls, balance)
+  assert.equal(entered.colony.shells, 1)
   entered.enterReef()
   assert.equal(entered.game.openingBlessing, true)
   assert.equal(entered.game.plant({ x: 29, z: -1 }, 'spore'), false)
@@ -164,10 +220,10 @@ test('Ember saves its opening pick after the shop and before wave one, then pays
   assert.equal(pending.chooseBlessing(5), false)
   assert.ok(pending.chooseBlessing(2))
   assert.equal(pending.game.wave, 1)
-  assert.equal(pending.colony.pearls, 301)
+  assert.equal(pending.colony.pearls, balance + 30)
   await store.write(pending.snapshot())
   const build = new Expedition({ saved: store.current.active })
-  assert.equal(build.colony.pearls, 301)
+  assert.equal(build.colony.pearls, balance + 30)
   assert.equal(build.chooseBlessing(2), false)
 
   for (const invalid of [[], ['power', 'reach'], ['restore']] as const) {
@@ -219,7 +275,7 @@ test('Ember saves its opening pick after the shop and before wave one, then pays
 test('an existing Ember checkpoint keeps the original prices, speed and blessing timing', async t => {
   tab(t)
   const store = await openSave(true)
-  const legacy = reviewSnapshot('map')
+  const legacy = reviewSnapshot('map', 'pearls')
   delete legacy.game.combatVersion
   delete legacy.game.crossingDrag
   legacy.game.phase = 'build'
@@ -244,11 +300,29 @@ test('an existing Ember checkpoint keeps the original prices, speed and blessing
   assert.equal(run.game.range('coral', 1), before + 1.3)
 })
 
-test('a final shop preserves its quoted prices, including old visits, through purchase and refresh', async t => {
+test('a pending shell shop updates old support wording without rerolling or clearing receipts', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const run = new Expedition({ saved: reviewSnapshot('map') })
+  assert.ok(run.buy('clam'))
+  const before = run.snapshot()!
+  const early = structuredClone(before)
+  const support = early.shop!.offers.find(offer => offer.id === 'reach')!
+  support.description = 'All turrets gain 1 unit of range next wave.'
+  await store.write(early)
+  const saved = (await openSave()).current.active
+  assert.deepEqual(saved, before)
+  assert.ok(new Expedition({ saved }).buy('reach'))
+
+  support.description = 'All turrets gain 100 units of range next wave.'
+  await assert.rejects(store.write(early), /incomplete data/)
+})
+
+test('a legacy final shop preserves both generations of pearl prices through purchase and refresh', async t => {
   tab(t)
   const store = await openSave(true)
   for (const old of [true, false]) {
-    const snapshot = reviewSnapshot('map')
+    const snapshot = reviewSnapshot('map', 'pearls')
     if (old) {
       snapshot.shop = openShop({ seed: snapshot.seed, index: snapshot.index, wave: 1, combatVersion: 1,
         roster: snapshot.colony.roster, mutations: snapshot.colony.mutations })

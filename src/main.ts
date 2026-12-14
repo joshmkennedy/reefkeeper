@@ -282,7 +282,9 @@ function newExpedition() {
 }
 
 async function restart() {
-  const answer = await notice('Start over?', 'Your colony and pearls will be lost. Start again at Sunken Temple?', ['Keep playing', 'Start over'])
+  const message = practice ? `Restart practice on ${currentReef.name}?`
+    : 'Return to Sunken Temple with a fresh roster and budget. Your Lineage and Catalysts carry over.'
+  const answer = await notice('Start over?', message, ['Keep playing', 'Start over'])
   if (answer === 1 && !blocked) {
     newExpedition()
   }
@@ -295,14 +297,18 @@ function shopAction(id: string) {
     menu.leaveShop()
     return
   }
+  const refresh = id === 'expedition-refresh'
+  const freeRefresh = refresh && expedition.refreshPrice === 0
   const success = id === 'expedition-repair' ? expedition.repair()
-    : id === 'expedition-refresh' ? expedition.refresh()
+    : refresh ? expedition.refresh()
     : id.startsWith('expedition-buy-') && expedition.buy(id.slice('expedition-buy-'.length))
   if (success) {
     if (id.startsWith('expedition-buy-')) {
       historyLog.action('buy', { choice: id.slice('expedition-buy-'.length) })
+    } else if (refresh) {
+      historyLog.action('refresh', { freeRefresh })
     } else {
-      historyLog.action(id.slice('expedition-'.length))
+      historyLog.action('repair')
     }
     checkpoint(expedition)
     chime(523, 659, 784)

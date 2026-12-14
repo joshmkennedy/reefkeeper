@@ -16,10 +16,30 @@ if (balance) {
   if (options.includes('--json')) {
     console.log(JSON.stringify(rows))
   } else {
-    console.table(rows.map(({ run, builds, fired, ...row }) => ({
-      run: run.slice(0, 8), ...row, fired: fired.join(' '), builds: builds.join(' '),
-    })))
+    const shops = []
+    console.table(rows.map(({
+      run, builds, fired, recruits, shellsIn, shellsLeft, visited, purchases, refreshes, freeRefreshes, repairs, ...row
+    }) => {
+      const id = run.slice(0, 8)
+      if (shellsIn !== undefined) {
+        shops.push({ run: id, reef: row.reef, shellsIn, shellsLeft, visited, purchases, refreshes, freeRefreshes, repairs })
+      }
+      return { run: id, ...row, fired: fired.join(' '), builds: builds.join(' ') }
+    }))
     console.log('Peak counts simultaneous turrets. Opening is the budget before planting, including any early blessing.')
+    if (shops.length) {
+      console.log('Shells left at reef entry carry to the next shop. Ember is the last stop.')
+      console.table(shops)
+    }
+    const followups = rows.flatMap(({ run, reef, recruits }) => (recruits ?? []).map(item => ({
+      run: run.slice(0, 8), reef, recruit: item.kind, fired: item.fired,
+      offered: item.offered.join(' '), affordable: item.affordable.join(' '),
+      acquired: item.acquired.join(' '), triggered: item.triggered.join(' '),
+    })))
+    if (followups.length) {
+      console.log('Paid recruits and later mutations requiring them, through the end of the recorded expedition.')
+      console.table(followups)
+    }
   }
 } else if (options.includes('--json')) {
   console.log(JSON.stringify(events))

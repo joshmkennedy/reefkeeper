@@ -25,15 +25,17 @@ Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run a
 
 ### How an expedition works
 
-- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive an intermediate wave for 30 more. Reclaim Temple or Ember for 100 pearls, or Kelp for 125. Between reefs the connected seeds recover up to 2 shared health.
+- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive an intermediate wave for 30 more. Reclaim Temple or Ember for 100 pearls, or Kelp for 135. Between reefs the connected seeds recover up to 2 shared health.
 - **Choose a blessing.** Temple and Kelp offer a choice between waves. On Ember, check both incoming schools and choose before planting, then choose again after wave two. You still earn the first wave’s 30 pearls. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed blessings last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
-- **Visit the shop on the map.** Recruits cost 15 pearls. Before Kelp, mutations cost 30 and temporary support costs 15. At the last stop those prices fall to 10 and 5. You can repair the seed, refresh the stock or skip the shop. Select the next reef when you’re ready to leave.
-- **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. Within a reef, restore a destroyed turret during the next preparation for half its normal price including upgrades, rounded up. Place it from reserve or sell it for the restoration cost.
+- **Spend shells in the reef shop.** Reclaim Temple for 3 shells and Kelp for 2. A recruit or mutation costs 2. Spend 1 on support for the upcoming reef, a seed repair or a refresh. Save any number for the next shop. Entering Ember closes the last shop.
+- **Choose when to commit.** Recruiting early makes that species’ mutations eligible for later draws. You may never see a particular card. Passing up a recruit leaves a roster slot open and more shells for later, but the same recruit might never return.
+- **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. During the next preparation you can restore a destroyed turret for half its current replacement price, rounded up. Place it from reserve or sell it for the restoration cost.
+- **Compare upgrades.** Arc Coral costs 30 to plant, 30 to reach level 2 and 42 to reach level 3. Once two turrets of a species have reached a level, each additional one costs 18 extra pearls to reach that level. Levels 2 and 3 count separately. The upgrade button includes the extra cost.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef. The browser saves commands, wave transitions and periodic combat checkpoints locally. A resumed battle opens paused. Closing the browser abruptly can lose progress since the last checkpoint. When the seed falls or you cannot field a turret, the expedition ends. A new expedition always starts at Temple.
 
-The reefs keep their landmarks between expeditions. Kelp and Ember draw schools each run. During preparation, Ember shows the swimmers headed for each rim. A saved reef retains its layout, wave plan, prices, combat rules and blessing timing until the next reef.
+The reefs keep their landmarks between expeditions. Kelp and Ember draw schools each run. During preparation, Ember shows the swimmers headed for each rim. A saved reef retains its layout, wave plan, prices, combat rules and blessing timing until the next reef. Expeditions started before shells keep their pearl shops through the end of that expedition.
 
 ### Advance your Lineage
 

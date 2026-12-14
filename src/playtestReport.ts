@@ -18,6 +18,8 @@ export type Evidence = {
   reserve?: Species[]
   health?: number
   pearls?: number
+  shells?: number
+  freeRefresh?: boolean
   kind?: Species
   choice?: string
   mutations?: string[]
@@ -135,7 +137,14 @@ export function summarize(events: Evidence[]) {
         const card = e.cards!.find(c => c.id === missing)!
         // Older expeditions could reuse surviving partners at no cost.
         const placed = !e.freshBoard && (e.reserve?.includes(partner) || e.board?.some(t => t.kind === partner))
-        return e.pearls! >= card.cost + card.plant + (placed ? 0 : species[partner].cost)
+        const planting = card.plant + (placed ? 0 : species[partner].cost)
+        if (e.pearls === undefined) {
+          return false
+        }
+        if (e.shop && e.shells !== undefined) {
+          return e.shells >= card.cost && e.pearls >= planting
+        }
+        return e.pearls >= card.cost + planting
       })) affordable++
       if (run.some(e => e.roster?.includes(a) && e.roster.includes(b))) owned++
       if (run.some(e => e.board?.some(t => t.kind === a) && e.board.some(t => t.kind === b))) together++

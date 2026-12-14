@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util'
 import { revision } from '../revision.ts'
 import { board } from './board.ts'
 import { playModel, withCodex, type Player, type TurnLog } from './codex.ts'
-import { ember, guard, replay, report, schoolSeeds, sweep, type RecordOfPlay } from './experiments.ts'
+import { ember, guard, recordedSetup, replay, report, schoolSeeds, sweep, type RecordOfPlay } from './experiments.ts'
 import { check, Trial, type Setup, type TrialOptions } from './play.ts'
 
 const help = `npm run arena -- COMMAND [options]
@@ -58,9 +58,8 @@ async function main() {
     const records: RecordOfPlay[] = positionals.flatMap(path => {
       const data = JSON.parse(readFileSync(path, 'utf8'))
       check(data.schema === 1 && Array.isArray(data.records), 'Expected an arena report.')
-      // Tapes from before the opening blessing have no rules field.
       for (const record of data.records) {
-        record.setup.combatVersion ??= 1
+        record.setup = recordedSetup(record.setup)
       }
       return data.records
     })

@@ -7,10 +7,10 @@ import {
   unlockCatalyst, validLineage, type Lineage,
 } from './lineage.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
-import { shopWave, validOffer, visitId } from './offers.ts'
+import { shellPrices, shopPrices, shopWave, validOffer, visitId } from './offers.ts'
 import { rooted, species } from './species.ts'
 import { clamRegrowth, crossingDuration } from './rooted.ts'
-import { blessingOffers } from './rewards.ts'
+import { blessingOffers, shellBounties } from './rewards.ts'
 
 type Save = {
   schema: 2
@@ -251,6 +251,32 @@ function checkRoster({ roster, mutations: owned }: ExpeditionSnapshot['colony'] 
     mutationInfo(id)?.requires.every(kind => roster.includes(kind))))
 }
 
+function checkShells({ colony, index, growth, shop, freeRefreshShop }: ExpeditionSnapshot) {
+  if (colony.shells === undefined) {
+    return
+  }
+
+  const cleared = index + (growth ? 1 : 0)
+  let awarded = 0
+  for (let i = 0; i < cleared; i++) {
+    awarded += shellBounties[expeditionRoute[i]]
+  }
+  // At an evolution screen the latest bounty cannot have been spent yet.
+  const pending = growth ? shellBounties[expeditionRoute[index]] : 0
+  usable(integer(colony.shells, pending, awarded))
+  if (!shop) {
+    return
+  }
+
+  // Stock carries receipts for this visit, including sold slots after a refresh.
+  // Shells saved at previous stops can increase the opening balance.
+  usable(index > 0 && !shop.lastReefPrices)
+  const paidRolls = shop.roll - Number(freeRefreshShop === shop.id)
+  const services = paidRolls * shellPrices.refresh + (shop.repaired ? shellPrices.repair : 0)
+  const purchases = shop.offers.reduce((sum, card) => sum + (shop.sold.includes(card.id) ? card.price : 0), 0)
+  usable(integer(colony.shells + services + purchases, shellBounties[expeditionRoute[index - 1]], awarded))
+}
+
 function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typeof catalystEffects>) {
   const { id, seed, index, colony, game, shop, growth: evolution, freeRefreshShop } = expedition
   usable(typeof id === 'string' && id.length > 0 && integer(seed, 0, 0xffffffff))
@@ -304,8 +330,17 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
       index === expeditionRoute.length - 1 && game.combatVersion === 2))
     usable(Array.isArray(shop.offers) && shop.offers.length === 3 && unique(shop.offers.map(offer => offer.id)))
     usable(shop.sold.every(id => shop.offers.some(offer => offer.id === id)))
+    const prices = shopPrices(colony, shop.lastReefPrices)
     for (const offer of shop.offers) {
-      usable(validOffer(offer, 'shop', shop.lastReefPrices))
+      // Early shell shops saved the former one-wave wording. Update only
+      // that exact text, preserving the draw, receipts and quoted price.
+      if (prices.currency === 'shells' && offer.type === 'support') {
+        const previous = supportInfo(offer.id, 'pearls')
+        if (previous && offer.description === previous.description) {
+          offer.description = supportInfo(offer.id)!.description
+        }
+      }
+      usable(validOffer(offer, 'shop', prices))
       const sold = shop.sold.includes(offer.id)
       if (offer.type === 'recruit') {
         usable(index > 0 && colony.roster.includes(offer.kind!) === sold)
@@ -319,12 +354,13 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   // Tidal Shift records the successful visit even after the shop closes.
   if (freeRefreshShop !== undefined) {
     const visit = expeditionRoute.findIndex((_, i) => freeRefreshShop === visitId({ seed, index: i, wave: shopWave(i) }))
-    usable(effects.freeRefresh && integer(visit, 0, index))
+    usable(effects.freeRefresh && integer(visit, colony.shells === undefined ? 0 : 1, index))
     if (visit === index) {
       usable(game.wave >= shopWave(index) && (!shop || shop.roll > 0))
     }
   }
 
+  checkShells(expedition)
   checkTurrets(expedition)
   checkBattle(expedition)
 }

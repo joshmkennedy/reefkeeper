@@ -70,6 +70,59 @@ test('Adaptive Radiation extends the same seeded draw with a distinct eligible f
   assert.deepEqual(ids(evolutionOffers(limited, 4)), ['longArc'])
 })
 
+test('the first shop offers a 2-shell choice plus optional support, even before recruiting', () => {
+  for (const roster of [['coral'], ['coral', 'spore']] as const) {
+    for (let seed = 0; seed < 64; seed++) {
+      const ctx = { ...temple, seed, roster, index: 1, wave: 1, shells: 3, pearls: 100 }
+      const visit = openShop(ctx)
+      assert.deepEqual(visit.offers.map(card => [card.type, card.price]), [
+        ['mutation', 2], ['recruit', 2], ['support', 1],
+      ])
+      assert.ok(visit.offers.every(card => canBuy(ctx, visit, card.id)))
+    }
+  }
+})
+
+test('the last shop keeps a one-shell option, even with a full roster and after buying a mutation', () => {
+  for (const roster of [['coral', 'spore'], ['coral', 'spore', 'maw', 'reed']] as const) {
+    for (let seed = 0; seed < 64; seed++) {
+      const ctx = { ...temple, seed, roster, index: 2, wave: 1, shells: 4, pearls: 125 }
+      const visit = openShop(ctx)
+      assert.ok(visit.offers.some(card => card.type === 'support' && card.price === 1))
+      assert.equal(visit.offers.some(card => card.type === 'recruit'), roster.length < 4)
+      assert.ok(visit.offers.every(card => canBuy(ctx, visit, card.id)))
+
+      const mutation = visit.offers.find(card => card.type === 'mutation')!
+      assert.equal(mutation.price, 2)
+      visit.sold.push(mutation.id)
+      const after = { ...ctx, mutations: [mutation.id], shells: 1 }
+      const next = refreshShop(after, visit)!
+      assert.deepEqual(next.sold, visit.sold)
+      assert.deepEqual(next.offers.find(card => card.id === mutation.id), mutation)
+      assert.equal(canBuy(after, next, mutation.id), false)
+      assert.ok(next.offers.some(card => card.price === 1 && canBuy(after, next, card.id)))
+      assert.equal(new Set(ids(next.offers)).size, 3)
+    }
+  }
+})
+
+test('an early purchase unlocks a possible later mutation without promising the combination', () => {
+  const outcomes = new Set<boolean>()
+  for (let seed = 0; seed < 256; seed++) {
+    const first = { ...temple, seed, roster: ['coral', 'spore'] as const, index: 1, wave: 1, shells: 3 }
+    const visit = openShop(first)
+    if (!canBuy(first, visit, 'maw')) {
+      continue
+    }
+    const draft = { ...first, wave: 3 }
+    assert.equal(isEligibleEvolution(draft, 'giantBite'), false)
+    const paid = { ...draft, shells: 1, roster: ['coral', 'spore', 'maw'] as const }
+    assert.ok(isEligibleEvolution(paid, 'giantBite'))
+    outcomes.add(ids(evolutionOffers(paid)).includes('giantBite'))
+  }
+  assert.deepEqual(outcomes, new Set([true, false]))
+})
+
 test('recruiting a species changes the next shop and future evolution options', () => {
   for (const recruit of ['spore', 'anemone'] as const) {
     const shopIds = new Set<string>()

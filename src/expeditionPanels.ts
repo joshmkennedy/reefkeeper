@@ -4,17 +4,26 @@ import crest from './menu/crest.svg'
 import { highlightValues, trophies } from './blessings.ts'
 import { recruitArt } from './relics.ts'
 import { species, type Game } from './game.ts'
-import { availableEssence, earnedEssence, entryIds, milestoneCount, milestones, type Lineage } from './lineage.ts'
+import {
+  availableEssence, canUnlock, catalystIds, earnedEssence, entryIds, integrationReward,
+  milestoneCount, milestones, type Lineage,
+} from './lineage.ts'
 import { rosterLimit, speciesNotes } from './species.ts'
 import { mutationInfo } from './mutations.ts'
 import type { Expedition } from './expedition.ts'
-import { reefBounty } from './rewards.ts'
-import type { Evolution, Offer, ExpeditionResult, Visit } from './expeditionTypes.ts'
+import { reefBounty, shellBounties } from './rewards.ts'
+import type { Evolution, Offer, ExpeditionResult, Visit, ShopCurrency } from './expeditionTypes.ts'
 import { enemyNames, icon, menuIcon, offerArt } from './ui.ts'
 
 type Photos = Record<string, string>
 
 const pearl = '<i class="pearl" aria-hidden="true"></i>'
+const shell = '<i class="shop-shell" aria-hidden="true"></i>'
+
+function cost(amount: number, currency: ShopCurrency) {
+  const name = amount === 1 ? currency.slice(0, -1) : currency
+  return `<span class="shop-price" role="img" aria-label="${amount} ${name}">${currency === 'shells' ? shell : pearl} ${amount}</span>`
+}
 
 function rosterStatus(expedition: Expedition) {
   const count = expedition.colony.roster.length
@@ -25,10 +34,12 @@ function rosterStatus(expedition: Expedition) {
 }
 
 function balance(expedition: Expedition) {
-  const { pearls, health, maxHealth } = expedition.colony
+  const { pearls, shells, health, maxHealth } = expedition.colony
+  const spending = shells === undefined ? `${pearl} <b>${pearls}</b> Pearls`
+    : `${shell} <b>${shells}</b> ${shells === 1 ? 'Shell' : 'Shells'}`
   return `<div class="expedition-balance" aria-live="polite">
-    <span>${icon('seed')} Seed ${health}/${maxHealth}</span>
-    <span class="shop-pearls">${pearl} <b>${pearls}</b> Pearls</span>
+    <span>${shells === undefined ? `${icon('seed')} Seed ${health}/${maxHealth}` : `${pearl} ${pearls} pearls to plant`}</span>
+    <span class="shop-wallet">${spending}</span>
   </div>`
 }
 
@@ -46,7 +57,7 @@ function forecast(game: Game, photos: Photos) {
 function offerLabel(offer: Offer) {
   switch (offer.type) {
     case 'recruit':
-      return offer.kind ? `Recruit · Plant ${pearl}${species[offer.kind].cost}` : 'Recruit'
+      return offer.kind ? `Recruit · Plant ${cost(species[offer.kind].cost, 'pearls')}` : 'Recruit'
     case 'mutation':
       return 'Mutation'
     case 'support':
@@ -83,45 +94,75 @@ const recruitColors = {
   veil: '#94efa3', reed: '#7edfff', clam: '#92f5e9', orchid: '#e6a1ff',
 }
 
-function offerCard(photos: Photos, offer: Offer, slot: number, purchase?: { sold: boolean; error: string | null; notes: typeof speciesNotes }) {
+type Purchase = { sold: boolean; error: string | null; notes: typeof speciesNotes; currency: ShopCurrency }
+
+function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage, purchase?: Purchase) {
   const recruit = offer.type === 'recruit' && offer.kind
   const color = recruit ? recruitColors[recruit] : offer.type === 'pearls' ? '#87dfff'
     : offer.type === 'support' ? '#cab4ff' : '#ffb77d'
   const action = purchase ? 'buy' : 'choose'
   const disabled = purchase?.sold || purchase?.error
+  const reward = purchase?.sold ? 0 : integrationReward(lineage, offer.id)
+  const bonus = reward ? `<span class="lineage-bonus" role="img" title="First acquisition earns ${reward} Essence"
+    aria-label="Earn ${reward} Essence">${icon('flower')} +${reward}</span>` : ''
   let price = ''
   if (purchase) {
     const label = purchase.sold ? (recruit ? 'Recruited' : 'Purchased')
-      : `${recruit ? 'Recruit' : 'Buy'} ${pearl} ${offer.price}`
+      : `${recruit ? 'Recruit' : 'Buy'} ${cost(offer.price, purchase.currency)}`
     price = `<span class="expedition-cta">${label}</span>`
   }
 
   return `<button data-expedition="${action}-${offer.id}" style="--gem:${color}"
       ${disabled ? 'disabled' : ''} ${purchase?.error ? `title="${purchase.error}"` : ''}>
     <i class="finial"></i>${offerPicture(photos, offer, slot)}
-    <span class="lifetime">${offerLabel(offer)}</span>
+    <span class="lifetime">${offerLabel(offer)}${bonus}</span>
     <b>${offer.name}</b>
     <small>${effectText(offer, purchase?.notes)}</small>
     ${price}
   </button>`
 }
 
-function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Photos) {
+function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Photos, lineage: Lineage) {
   const heal = evolution.healed ? ` · +${evolution.healed} seed health` : ''
+  const shells = expedition.colony.shells === undefined ? ''
+    : ` · +${shellBounties[expedition.route[expedition.index]]} shells for the shop`
   return `<div class="expedition-tag">${expedition.game.map.name} reclaimed</div>
-    <h2 id="expedition-title">Choose an evolution</h2>
+    <h2 id="expedition-title">Choose a free evolution</h2>
     <div class="reward-choices" style="--choices:${evolution.offers.length}">
-      ${evolution.offers.map((offer, index) => offerCard(photos, offer, index)).join('')}
+      ${evolution.offers.map((offer, index) => offerCard(photos, offer, index, lineage)).join('')}
     </div>
-    <p class="evolution-summary">+${evolution.bounty} pearls${heal} · ${rosterStatus(expedition)}</p>
+    <p class="evolution-summary">+${evolution.bounty} pearls${shells}${heal} · ${rosterStatus(expedition)}</p>
     ${menuButton}${reportButton}${exploreButton}`
 }
 
-function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
+function shopNotice(expedition: Expedition, alerts: Set<string>, canRefresh: boolean) {
+  const { shells } = expedition.colony
+  if (shells === undefined) {
+    return alerts.size ? `<div class="expedition-alert" role="status">${[...alerts].join(' ')}</div>` : ''
+  }
+
+  const payout = shellBounties[expedition.route[expedition.index]]
+  let message = 'Last shop of this expedition'
+  if (payout) {
+    const reef = expedition.game.map.name
+    message = shells ? `After ${reef} · ${shells} saved + ${payout} earned = ${shells + payout} shells`
+      : `Reclaim ${reef} for ${payout} shells`
+  } else if (shells && !expedition.shopHasOptions) {
+    message = 'Last shop · No affordable offers left'
+  } else if (canRefresh && expedition.refreshPrice && shells - expedition.refreshPrice === 1) {
+    message = 'Last shop · A refresh leaves 1 shell'
+  }
+  return `<div class="shop-saving">${message}</div>`
+}
+
+function shopPanel(expedition: Expedition, visit: Visit, photos: Photos, lineage: Lineage) {
   const repair = expedition.repairError()
   const refresh = expedition.refreshError()
-  const repairLabel = visit.repaired ? 'Repair used' : !expedition.repairHP ? 'Seed full'
-    : `Repair seed +${expedition.repairHP} ${pearl} ${expedition.repairPrice}`
+  const currency = expedition.shopCurrency
+  const { health, maxHealth } = expedition.colony
+  const life = `Seed ${health}/${maxHealth}`
+  const repairLabel = visit.repaired ? `${life} · Repaired` : !expedition.repairHP ? life
+    : `Repair ${health}/${maxHealth} +${expedition.repairHP} ${cost(expedition.repairPrice, currency)}`
   const alerts = new Set<string>()
   const cards = visit.offers.map((offer, index) => {
     const sold = visit.sold.includes(offer.id)
@@ -129,7 +170,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
     if (error) {
       alerts.add(error)
     }
-    return offerCard(photos, offer, index, { sold, error, notes: expedition.game.speciesNotes })
+    return offerCard(photos, offer, index, lineage, { sold, error, notes: expedition.game.speciesNotes, currency })
   })
   if (repair && !visit.repaired && expedition.repairHP) {
     alerts.add(repair)
@@ -141,18 +182,18 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
   return `<div class="expedition-tag">${expedition.game.map.name} · ${rosterStatus(expedition)}</div>
     <h2 id="expedition-title">Reef shop</h2>
     ${balance(expedition)}
+    ${shopNotice(expedition, alerts, !refresh)}
     <div class="reward-choices" style="--choices:${cards.length}">${cards.join('')}</div>
     ${forecast(expedition.game, photos)}
     <div class="expedition-buttons">
-      <button data-expedition="repair" ${repair ? 'disabled' : ''}>
+      <button data-expedition="repair" ${repair ? `disabled title="${repair}"` : ''}>
         ${icon('seed')} ${repairLabel}
       </button>
-      <button data-expedition="refresh" ${refresh ? 'disabled' : ''}>
-        ${menuIcon('restart')} Refresh ${expedition.refreshPrice ? pearl + ' ' + expedition.refreshPrice : '· Free'}
+      <button data-expedition="refresh" ${refresh ? `disabled title="${refresh}"` : ''}>
+        ${menuIcon('restart')} Refresh ${expedition.refreshPrice ? cost(expedition.refreshPrice, currency) : '· Free'}
       </button>
       <button data-expedition="close">${icon('chart')} Back to map</button>
-    </div>
-    ${alerts.size ? `<div class="expedition-alert" role="status">${[...alerts].join(' ')}</div>` : ''}`
+    </div>`
 }
 
 function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos) {
@@ -255,7 +296,10 @@ export function createExpeditionPanels(
     }
 
     // Leave focus and scroll alone on ordinary render frames.
-    const key = [expedition.id, view, expedition.index, colony.pearls, colony.health, shop?.id, shop?.roll, shop?.sold, shop?.repaired].join('|')
+    const key = [
+      expedition.id, view, expedition.index, colony.pearls, colony.shells, colony.health,
+      shop?.id, shop?.roll, shop?.sold, shop?.repaired,
+    ].join('|')
     if (dialog.open && previous === key) {
       return
     }
@@ -264,8 +308,8 @@ export function createExpeditionPanels(
     const focused = document.activeElement instanceof HTMLButtonElement ? document.activeElement.dataset.expedition : null
     dialog.dataset.view = view
     dialog.innerHTML = result ? recap(expedition, result, photos)
-      : evolution ? evolutionPanel(expedition, evolution, photos)
-      : shopPanel(expedition, shop!, photos)
+      : evolution ? evolutionPanel(expedition, evolution, photos, lineage)
+      : shopPanel(expedition, shop!, photos, lineage)
     if (!dialog.open) {
       dialog.showModal()
     } else {
@@ -284,10 +328,12 @@ export function createExpeditionPanels(
       const count = milestoneCount(current)
       const total = entryIds.length * milestones.length
       const progress = dialog.querySelector('.lineage-progress')!
-      progress.textContent = `${count}/${total} milestones · ${essence}`
+      const ready = catalystIds.some(id => canUnlock(current, id))
+      progress.textContent = `${count}/${total} milestones · ${essence}` + (ready ? ' · Catalyst available' : '')
     } else if (view === 'shop') {
       const status = document.createElement('span')
       status.className = 'expedition-essence'
+      status.title = 'Spend Essence on Catalysts between expeditions.'
       status.innerHTML = icon('flower') + ' ' + essence
       dialog.querySelector('.expedition-balance')!.append(status)
     }

@@ -74,6 +74,16 @@ export function discover(lineage: Lineage, ids: readonly string[]) {
   return record(lineage, ids, 'discovered')
 }
 
+// Looking at a card pays for discovery separately. Only show the extra
+// Essence the player can still earn by taking it.
+export function integrationReward(lineage: Lineage, id: string) {
+  const entry = entryIds.find(key => key === id)
+  if (!entry || rank(lineage.entries[entry]) >= rank('integrated')) {
+    return 0
+  }
+  return milestoneRewards.integrated
+}
+
 type Owned = { roster: readonly string[], mutations: readonly string[] }
 
 export function advanceLineage(lineage: Lineage, owned: Owned, victory = false) {

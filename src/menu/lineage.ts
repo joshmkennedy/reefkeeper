@@ -50,13 +50,16 @@ function catalyst(id: CatalystId, lineage: Lineage, active: boolean) {
   const { name, description, cost } = catalysts[id]
   const owned = lineage.catalysts.includes(id)
   const enabled = !active && canUnlock(lineage, id)
-  const label = owned ? 'Active' : active ? 'Locked' : enabled ? 'Unlock' : 'Cost'
+  const remaining = availableEssence(lineage) - cost
+  const label = owned ? 'Active' : enabled ? 'Unlock' : remaining < 0 ? `${-remaining} short` : 'Locked'
+  const hint = enabled ? `${remaining} Essence left after unlocking` : 'Spend Essence between expeditions'
+  const details = owned ? 'Active' : `${label} · ${cost} Essence · ${hint}`
   return `<div class="lineage-catalyst" data-owned="${owned}">
     ${relicArt(emblems[id], 'catalyst-' + id)}
     <div><strong>${name}</strong>${description}</div>
-    <button data-catalyst="${id}" ${enabled ? '' : 'disabled'}
-      aria-label="${name} · ${label} · ${cost} Essence">
-      ${label}<small>${cost} Essence</small>
+    <button data-catalyst="${id}" ${enabled ? '' : 'disabled'} ${owned ? '' : `title="${hint}"`}
+      aria-label="${name} · ${details}">
+      ${label}${owned ? '' : `<small>${cost} Essence</small>`}
     </button>
   </div>`
 }

@@ -10,6 +10,9 @@
 <p>Choose a scene to replace this review expedition. Reopen this URL to switch scenes. For won and lost, resume the paused wave.</p>
 <main>
   <div id="scenes"></div>
+  <h2>Compare shop decisions</h2>
+  <p>Start at the first shop or jump to the last one. Refresh once at the last shop to compare saving a shell, spending it on support and missing the desired card.</p>
+  <div id="shops"></div>
   <h2>Watch an agent defense</h2>
   <p>Open a local arena results.json file. Pick a wave, then press Start Wave to watch or take over. Later player actions are up to you.</p>
   <input type="file" accept=".json">
@@ -17,7 +20,7 @@
 </main>
 <p role="status"></p>
 <script type="module">
-  import { scenes, reviewSnapshot } from './ui-review.ts'
+  import { scenes, shopScenes, reviewSnapshot } from './ui-review.ts'
   import { waveSnapshot } from './agent/experiments.ts'
   import { openSave } from '../src/save.ts'
 
@@ -65,6 +68,9 @@
 
   for (const scene of scenes) {
     addButton(buttons, scene, () => reviewSnapshot(scene))
+  }
+  for (const scene of shopScenes) {
+    addButton(document.querySelector('#shops'), scene, () => reviewSnapshot(scene))
   }
 
   document.querySelector('input').onchange = async event => {

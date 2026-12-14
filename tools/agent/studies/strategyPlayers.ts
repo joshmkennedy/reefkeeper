@@ -1,12 +1,12 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deepStrictEqual } from 'node:assert'
 import { playModel, withCodex, type Player, type TurnLog } from '../codex.ts'
+import { recordedSetup } from '../experiments.ts'
 import { Trial, type TrialOptions } from '../play.ts'
 import { observeCombat } from './strategySignals.ts'
 import type { Rating } from '../rating.ts'
 import { studyTrial, type Treatment } from './studyReef.ts'
 import type { Species } from '../../../src/species.ts'
-import { costAtLevel } from '../../../src/game.ts'
 import { revision } from '../../revision.ts'
 
 export const briefs: [string, Species[], string][] = [
@@ -43,7 +43,14 @@ export function round(spacing: number): Scenario[] {
 async function play(directory: string, scenario: Scenario, deadline: number, previous?: string) {
   const { name, player, treatment, recap, checkpoint } = scenario
   const build = revision()
-  const trial = treatment ? studyTrial(scenario.setup, treatment) : new Trial(scenario.setup)
+  const prior = previous ? JSON.parse(readFileSync(previous, 'utf8')) : undefined
+  const recorded = prior && recordedSetup(prior.setup)
+  const setup = recorded ? {
+    ...scenario.setup,
+    combatVersion: scenario.setup.combatVersion ?? recorded.combatVersion,
+    shopCurrency: scenario.setup.shopCurrency ?? recorded.shopCurrency,
+  } : scenario.setup
+  const trial = treatment ? studyTrial(setup, treatment) : new Trial(setup)
   const strategy = (treatment && treatment.spacing > 1.35
     ? (treatment.all ? 'All' : 'Same-species') + ' centers must be at least ' + treatment.spacing +
       ' units apart. Bank suggestions do not check the extra gap. ' : '') + scenario.strategy
@@ -52,9 +59,8 @@ async function play(directory: string, scenario: Scenario, deadline: number, pre
   let rating: Rating | undefined
   let thread: string | null = null
   const file = directory + '/' + name + '.json'
-  if (previous) {
-    const prior = JSON.parse(readFileSync(previous, 'utf8'))
-    deepStrictEqual([prior.setup, prior.treatment, prior.player, prior.strategy, prior.checkpoint, prior.recap],
+  if (prior) {
+    deepStrictEqual([recorded, prior.treatment, prior.player, prior.strategy, prior.checkpoint, prior.recap],
       [trial.setup, treatment, player, strategy, checkpoint, recap])
     for (const command of prior.result.actions) {
       trial.act(command)
@@ -77,15 +83,6 @@ async function play(directory: string, scenario: Scenario, deadline: number, pre
   try {
     await withCodex(player, async (decide, rate, id) => {
       const choose = (prompt: string) => {
-        const { game, colony } = trial.run
-        if (treatment?.upgrade && game.map.id === 'ember' && (trial.phase === 'build' || trial.phase === 'wave')) {
-          const prices = Object.fromEntries(colony.roster.map(k => {
-            const factor = treatment.upgrade?.[k] ?? 1
-            const costs = [1, 2].map(level => Math.round((costAtLevel(k, level + 1) - costAtLevel(k, level)) * factor))
-            return [k, costs]
-          }))
-          prompt += '\nUse these exact upgrade prices [to L2, to L3] in place of the default percentages. ' + JSON.stringify(prices)
-        }
         const last = signals.at(-1)
         if (!recap || !last) {
           return decide(prompt)

@@ -190,12 +190,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     } else if (button.dataset.catalyst) {
       void unlock(button, button.dataset.catalyst)
     } else if (id === 'guide') {
-      open(button, '<h2>How to play</h2>' + howToPlay(photos))
+      open(button, '<h2>How to play</h2>' + howToPlay(photos, { shopCurrency: actions.getExpedition()?.shopCurrency }))
     } else if (id === 'new') {
       open(
         button,
         `<h2>Abandon expedition?</h2>
-        <p>You’ll lose your turrets, pearls and mutations. Start again at ${route[0].name}.</p>
+        <p>Start again at ${route[0].name} with a fresh roster and budget. Your Lineage and Catalysts carry over.</p>
         <button class="primary" data-menu="confirm">New expedition</button>`,
       )
       panel.querySelector<HTMLButtonElement>('[data-menu="back"]')!.focus()

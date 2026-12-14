@@ -36,13 +36,14 @@ After arrival, show portraits and counts at each visible gate before every wave.
 - **Full roster.** Free evolutions offer eligible mutations until those run out, then the existing 20-pearl cache. Shops and refreshes offer mutations and temporary support. Older saves retain all recruited species and purchases. Unclaimed recruit offers on full rosters are replaced without a refresh fee. Practice keeps all nine species.
 - **Turrets and upgrades.** Leave them behind when the reef is reclaimed. On the next reef, buy level 1 turrets and upgrade each one individually.
 - **Mutations.** A mutation applies to every current and future turret of the affected species for the rest of the expedition.
-- **Pearls.** Unspent pearls carry forward. Planting, upgrading, restoring and shopping all draw on this balance. Saving for the next shop can mean defending the current reef with fewer turrets.
+- **Pearls.** Plant, upgrade and restore individual turrets. Unspent pearls carry forward. Spending less on one reef can fund a stronger opening on the next.
+- **Shells.** Pay for shop purchases and services. Carry any unused shells to the next shop. Both expedition balances reset when the expedition ends.
 
 ## Agreed shop design
 
 Mark shops on the expedition map between selected reefs. Keep the shop closed throughout a reef, including breaks between waves. On the five-reef route, place stops after reefs 1, 3 and 4.
 
-Show three initial offers for free. Players can spend pearls to refresh the selection, buy additional evolutions including recruitments and mutations, purchase temporary support or repair seed health. The free evolution is independent of the shop.
+Show three initial offers for free. Players can refresh the selection, buy additional evolutions including recruitments and mutations, purchase temporary support or repair seed health. The free evolution is independent of the shop. The original design charged pearls for both shopping and planting. The current three-reef economy tests a separate shop budget.
 
 ## Current browser build
 
@@ -54,18 +55,28 @@ The playable route has three reefs. The table shows starting values before Catal
 | Waves | Temple starts with 10 and 17 swimmers. Kelp has 17, 17 and 27. Ember has 21, 31 and 37. Kelp and Ember each draw one of two authored schools per wave from the expedition seed. The evolution panel hides the next forecast. Ember shows portraits and counts for both rims during planning. |
 | Sale | Preparation refunds the full resale basis. During combat the refund is 70% rounded to the nearest pearl. |
 | Opening | Arc Coral, 60 pearls and 10 shared seed health. |
-| Income | Standard swimmers drop 1 pearl. Large swimmers drop 2. Surviving an intermediate wave pays 30. Reclaiming Temple or Ember pays 100. Reclaiming Kelp pays 125 before the final shop. |
+| Income | Standard swimmers drop 1 pearl. Large swimmers drop 2. Surviving an intermediate wave pays 30. Reclaiming Temple or Ember pays 100. Reclaiming Kelp pays 135 before the final shop. |
 | Blessing | On Temple and Kelp choose after each intermediate wave. On Ember choose after leaving the shop, before planting, then after wave two. Both intermediate waves pay the normal bounty. Damage or speed increases by 20%. Long Fronds adds 3 range on Ember and 1.3 elsewhere. These bonuses last for the rest of the reef. Repeated damage bonuses multiply. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
-| Upgrades | Arc Coral, Tide Anemone and Spore Pod pay 80% and 120% of the planting price for levels 2 and 3. The six newer recruits pay 80% of each of those rounded prices, rounded to a whole pearl. A pending reef keeps its saved prices and combat timing. |
+| Upgrades | Arc Coral costs 30 to plant, 30 to reach level 2 and 42 to reach level 3. Tide Anemone and Spore Pod pay 80% and 120% of the planting price for levels 2 and 3. The six newer recruits pay 80% of each of those rounded prices, rounded to a whole pearl. A pending reef keeps its saved prices and combat timing. |
+| Repeat upgrades | If two turrets of that species are already at or above the target level on this reef, reaching it costs 18 extra pearls. Count planted turrets and restored reserves. Selling or losing one removes it from the count. The price never increases further. Planting always costs the base price. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
 | Evolution | Choose after Temple and Kelp. The roster and owned mutations influence the offers. Nine species, fifteen mutations and four temporary supports are playable. |
 | Shop timing | Choosing an evolution reveals a separate shop on the map before Kelp and Ember. The map selects the shop first. Select a reef to skip the shop or reopen it with the same stock. Entering the reef closes that stop. |
-| Shop inventory | A recruit costs 15 pearls at either stop. Before Kelp a mutation costs 30 and support costs 15. Before Ember a mutation costs 10 and support costs 5. A saved shop keeps the prices it quoted through reloads and refreshes. New plantings still cost pearls. |
-| Shop services | Refresh costs 5 pearls, then 10, increasing by 5 each time during a visit. Sold slots stay sold. One repair per visit restores up to 2 health at 10 pearls per point. |
+| Shop budget | Start with zero shells. Reclaim Temple for 3 and Kelp for 2. The most a player can bring to the final shop is 5. The shop cannot use or convert planting pearls. |
+| Shop inventory | Recruits and mutations cost 2 shells each. Support costs 1 and lasts for the upcoming reef. Borrowed Tide grants a single use during that reef. The initial three cards include a mutation, a recruit and a support when all are eligible. Full rosters keep the four-species limit. |
+| Shop services | Refresh costs 1 shell. Sold slots stay sold. A refresh must change the stock and leave something affordable. One repair per visit restores up to 2 health for 1 shell. |
+
+### Saving and taking chances
+
+Buying a recruit before Kelp puts its eligible mutations in the pool for the next evolution and shop. The roster slot stays filled even if the desired card never appears. Buying support with the remaining shell helps immediately. Saving that shell instead leaves 3 at the last stop, enough for a refresh and a 2-shell card. Skipping the first shop leaves 5, but passing up a particular recruit risks losing it.
+
+Reopening a shop or reloading the page preserves offers, purchases, health repairs and the free refresh receipt. Shops reserve a support slot on the first visit, on a full final shelf and when a refresh leaves exactly one shell, subject to availability. The last map stop flags unspent shells only when the player has a legal purchase or service left.
+
+**Older expeditions.** A missing shell balance preserves the pearl economy for the remainder of that expedition. A zero balance belongs to the new economy. Pearl shops retain one-wave boosts, 24 and 36 pearl Coral upgrades and the previous Kelp bounty (125 on combat version 2, 100 on version 1). Legacy visits keep their quoted prices through refreshes and reloads, including the planting reserve. Older recordings replay with their original shop currency.
 
 When a free evolution or shop reserves a mutation slot, it draws an eligible species with equal probability, then draws one of that species’ eligible mutations. This keeps a species with one mutation in contention alongside species with several. Other open slots draw from individual cards. A shop refresh still favors unseen offers. Older combat rules retain the previous draw and the cards already on screen survive reloads.
 
-Only restored turrets enter reserve. Restore a destroyed turret during the next preparation on the same reef. Pay half its normal cost including upgrades, rounded up. It returns to reserve with the restoration price as its new resale basis.
+Only restored turrets enter reserve. Restore a destroyed turret during the next preparation on the same reef. Pay half the cost to buy a replacement now, rounded up. Include any repeat upgrade fees that would apply at each level. It returns to reserve with the restoration price as its new resale basis. Older pearl expeditions have no repeat upgrade fees.
 
 Poor placement can cost the entire defense. After rewards, an expedition ends in defeat if the player has no turrets left to field and cannot afford to plant or restore one. There is no emergency pearl grant.
 
@@ -109,7 +120,7 @@ Spend Essence between expeditions to unlock Catalysts. The player can view Linea
 
 | Catalyst | Essence | Effect |
 | --- | ---: | --- |
-| Tidal Shift | 10 | The first successful shop refresh each expedition is free. The next refresh in that shop costs 5 pearls. |
+| Tidal Shift | 10 | The first successful shop refresh each expedition is free. The next refresh costs 1 shell. |
 | Nutrient Upwelling | 12 | Start with 70 pearls. |
 | Resilience | 14 | Start with 11 seed health and raise maximum health to 11. |
 | Regenerative Bloom | 16 | Recover up to 3 health between reefs. Shop repairs still restore at most 2. |

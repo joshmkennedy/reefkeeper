@@ -36,7 +36,7 @@ For a model comparison open [Growth stages](http://127.0.0.1:4197/tools/turret-r
 
 Open [the scene picker](http://127.0.0.1:4197/tools/ui-review.html) in a dedicated tab. Use a fresh browser profile if this origin has player data. **Each button replaces the review expedition on this origin.** The picker refuses other origins and unrecognized active saves. Never clear player data to make it work. If the port is busy, identify the listener before proceeding.
 
-The [picker](../tools/ui-review.html) runs [seed 106](../tools/ui-review.ts) through the simulation, writes a checkpoint and reloads into the game. It lives outside the production bundle. Reopen the picker URL in the same tab to switch scenes. The review profile retains discoveries, so use the same scene order and a fresh profile for exact Lineage comparisons. `?check` classifies [playtest events](playtesting.md) only. Browser origin isolates the save.
+The [picker](../tools/ui-review.html) runs [seed 822477](../tools/ui-review.ts) through the simulation, writes a checkpoint and reloads into the game. It lives outside the production bundle. Reopen the picker URL in the same tab to switch scenes. The review profile retains discoveries, so use the same scene order and a fresh profile for exact Lineage comparisons. `?check` classifies [playtest events](playtesting.md) only. Browser origin isolates the save.
 
 ## Capture the nine core screens
 
@@ -44,7 +44,7 @@ Use **1280 × 800 CSS pixels**, 100% zoom and the same browser, device scale, ca
 
 | Save as | How to reach it | Check before saving |
 | --- | --- | --- |
-| `map.png` | Picker → **map** | Two reefs reclaimed, shop selected, 286 pearls. Back and both edges visible. |
+| `map.png` | Picker → **map** | Two reefs reclaimed, shop selected, 3 shells and 326 pearls. Back and both edges visible. |
 | `shop.png` | Visit Shop | Three choices, balance and prices readable. Leave inventory untouched. |
 | `reef.png` | Back to map | Ember Atoll selected. Compare both map edges with the first shot. |
 | `hud.png` | Defend Reef → Deep Current | Live Ember reef, wave 1, both routes and three cards. |
@@ -60,7 +60,10 @@ Add the relevant states to the same set for both judges. A new screen needs a fi
 
 | Area | Additional checks |
 | --- | --- |
-| Rewards and economy | **kelp** opens the second evolution. From **map**, visit the shop, recruit Cradle Clam for 15, inspect Recruited and 4/4, refresh for 5 and verify 286 → 271 → 266. Check fourth-card fit in combat. **reserve** sets 30 pearls. A 15-pearl recruit must explain the 20-pearl planting reserve while a 10-pearl mutation remains available. |
+| First shop | **evolution** → Spore Pod → Visit shop. Recruit Snapreed for 2 shells. Check the 1 remaining shell, unchanged planting budget and 2 shells due on reclaiming Kelp. Return to the map and check the carryover note. **kelp** opens the second free evolution. |
+| Final shop | **map** → Visit shop. Recruit Cradle Clam for 2 shells. Check Recruited, 4/4 and 326 unchanged pearls. Refresh is disabled with 1 shell left. The map should flag it. Reopen the shop, buy Long Fronds and confirm that the warning clears. Check fourth-card fit in combat. |
+| Shop decisions | **first shop** starts with 3 shells and Snapreed available. On **saved**, **spent** and **miss**, visit the last shop and refresh once. Rising Crest is affordable on **saved**, visible but too expensive on **spent** and absent on **miss**. Check the planting balance before and after a purchase. |
+| Existing pearl expeditions | **reserve** sets 30 pearls. A 15-pearl recruit must explain the 20-pearl planting reserve while a 10-pearl mutation remains available. |
 | Ember opening | From **map**, visit the shop, then Back to map → Defend reef. Capture `opening.png` before picking a blessing. Check both rims and the current pearl balance against the HUD. Visit View reef and return. Leave via Main menu, reload and continue. Choose Pearl Cache and reload again. The balance should increase just once. Also check the forecast at 1150 × 560. |
 | Recaps and Lineage | **won** and **lost** open just before the result. Resume to see each recap. The loss fixture deliberately exposes a one-health seed. Compare Lineage during an expedition and from a completed recap. Check the last row after scrolling. |
 | Secondary menus | Title → Settings, How to play and New expedition confirmation. Cancel and verify return focus. Inspect the longest text and the smallest utility controls. |

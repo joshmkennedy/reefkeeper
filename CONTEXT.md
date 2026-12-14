@@ -87,13 +87,17 @@ See [enemies and waves](docs/enemies-and-waves.md) for the ability descriptions 
 
 **Shop** — An optional map stop between reefs that sells evolutions, temporary support and seed repairs. It closes when the player enters the next reef.
 
-**Refresh** — Draw a new selection of shop offers.
+**Support** — A shop effect for the upcoming reef. Damage, speed and range boosts last through its final wave. Borrowed Tide can be used once on that reef.
 
-**Pearls** — The currency of an expedition.
+**Refresh** — Draw new offers for unsold slots in the current shop.
+
+**Pearls** — Pay for planting, upgrading and restoring turrets. Unspent pearls carry between reefs in the same expedition.
+
+**Shells** — Pay for recruits, mutations, temporary support, repairs and refreshes at reef shops. Unspent shells carry to the next shop in the same expedition.
 
 **Blessing** — A reward chosen between waves. Combat bonuses expire when the reef ends. Pearls and healing apply immediately.
 
-**Reef bounty** — The pearl reward for reclaiming a reef.
+**Reef bounty** — The reward for reclaiming a reef. In the current route, Temple and Kelp award both pearls and shells. Ember awards pearls.
 
 ## Lineage
 

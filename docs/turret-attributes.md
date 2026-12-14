@@ -36,10 +36,13 @@ An **upgrade** changes one turret. A **mutation** changes every turret of its sp
 | Attribute | Stage 1 | Stage 2 | Stage 3 |
 | --- | ---: | ---: | ---: |
 | Maximum health | 100 | 135 | 170 |
-| Original three | Plant price | 80% of plant price | 120% of plant price |
+| Arc Coral | 30 pearls | 30 pearls | 42 pearls |
+| Tide Anemone and Spore Pod | Plant price | 80% of plant price | 120% of plant price |
 | Six newer recruits | Plant price | 80% of the rounded stage 2 price above | 80% of the rounded stage 3 price above |
 | Damage multiplier | 1× | 1.85× | 3.2× |
 | Reach added to base | 0 | 0.65 | 1.30 |
+
+These are base prices. In new expeditions an upgrade costs 18 extra pearls when two turrets of that species already meet or exceed the target level. For example, two level 2 Corals make a third Coral’s level 2 upgrade cost 48. The first two level 3 upgrades still cost 42 each. Reserves count, destroyed turrets do not. Each reef starts fresh.
 
 The price of each step rounds to the nearest pearl. Buying a 30-pearl Maw and both upgrades costs 30 + 19 + 29 = **78 pearls**. Each upgrade adds 35 current health. Attack intervals stay fixed. A fan, pulse or line extends to the new reach. Line width, fan angle, food radius and target caps stay fixed.
 

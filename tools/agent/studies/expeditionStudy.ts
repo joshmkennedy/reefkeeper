@@ -120,7 +120,9 @@ export function expeditionReport(records: ExpeditionRecord[]) {
   if (!records.length || records.some(r => r.result.status === 'unfinished')) {
     throw new Error('Use at least one completed expedition and exclude unfinished trials.')
   }
-  const unique = new Set(records.map(r => [r.setup.combatVersion, r.approach, r.rolls, r.name, r.setup.seed].join('/')))
+  const condition = (r: ExpeditionRecord) =>
+    [r.setup.combatVersion, r.setup.shopCurrency ?? 'pearls', r.approach, r.rolls].join('/')
+  const unique = new Set(records.map(r => [condition(r), r.name, r.setup.seed].join('/')))
   if (unique.size !== records.length) {
     throw new Error('Duplicate seed for the same team and rules.')
   }
@@ -140,14 +142,15 @@ export function expeditionReport(records: ExpeditionRecord[]) {
 
   const groups = new Map<string, ExpeditionRecord[]>()
   for (const record of records) {
-    const key = [record.setup.combatVersion, record.approach, record.rolls].join('/')
+    const key = condition(record)
     if (!groups.has(key)) {
       groups.set(key, [])
     }
     groups.get(key)!.push(record)
   }
   return [...groups.values()].map(rows => ({
-    version: rows[0].setup.combatVersion, policy: rows[0].approach, refreshes: rows[0].rolls,
+    version: rows[0].setup.combatVersion, shopCurrency: rows[0].setup.shopCurrency ?? 'pearls',
+    policy: rows[0].approach, refreshes: rows[0].rolls,
     seeds: new Set(rows.map(r => r.setup.seed)).size, ...summarize(rows),
     teams: [...new Set(rows.map(r => r.name))].map(name => ({ name, ...summarize(rows.filter(r => r.name === name)) })),
   }))

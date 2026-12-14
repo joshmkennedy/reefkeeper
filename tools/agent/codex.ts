@@ -2,6 +2,7 @@ import { Codex, type ModelReasoningEffort } from '@openai/codex-sdk'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { repeatUpgradeFee } from '../../src/species.ts'
 import { ratingPrompt, ratingSchema, type Rate } from './rating.ts'
 import { board } from './board.ts'
 import { check, type Trial } from './play.ts'
@@ -31,6 +32,8 @@ First targets the swimmer nearest the seed. The counter field gives a species wi
 If you lack that species, rosterResponse describes an ordinary ability on your roster. It gives no extra bonus.
 Choose a list of commands for this decision. In build, end with go to resolve the whole wave. A reward, shop or evolution needs a new decision.
 A blessing lasts one reef or pays instantly. Pick one free evolution. Shop purchases are optional. End shopping with enter.
+Pay all shop prices in shopCurrency. Planting, upgrades and restoration always cost pearls.
+Unused shells carry to the next shop. Future stock is uncertain. The final shop closes when you enter the last reef.
 Replant from scratch on each reef. Pearls, health, mutations and roster carry over. Four species max including coral.
 Win with as much seed health remaining as possible. Never assume future choices or a reset.`
 
@@ -84,6 +87,7 @@ export type TurnLog = Decision & {
   wave: number
   reef: string
   pearls: number
+  shells?: number
   offers: string[]
 }
 
@@ -93,18 +97,22 @@ export async function playModel(trial: Trial, decide: Decide, limit: number, str
     'Use a checkpoint between 0 and 180 seconds.')
   const instructions = checkpoint ? rules.replace('resolve the whole wave',
     'advance ' + checkpoint + ' seconds. If still in combat, you can spend earned pearls or adjust targets. End that decision with go to finish the wave') : rules
+  const upgradeRule = trial.run.shopCurrency === 'shells'
+    ? `Once two turrets of a species reach a level, further upgrades of that species to that level cost ${repeatUpgradeFee} extra pearls. Listed prices include this. L2 and L3 count separately, including reserves.\n`
+    : ''
   let feedback = ''
   while (trial.phase !== 'won' && trial.phase !== 'lost') {
     check(turns.length < limit, 'Decision limit reached.')
     const { game } = trial.run
     const goal = trial.setup.reef ? 'Clear this single reef.' : 'Clear Temple, Kelp and Ember in order.'
-    const intro = turns.length ? '' : instructions + '\n' + goal + '\nStrategy: ' + strategy + '\n'
+    const intro = turns.length ? '' : instructions + '\n' + upgradeRule + goal + '\nStrategy: ' + strategy + '\n'
     const state = { ...board(trial), nextId: game.snapshot().nextId }
     const decision = await decide(intro + feedback + JSON.stringify(state))
     const { evolution, shop } = trial.run
     const offers = (evolution?.offers ?? shop?.offers ?? game.rewards)
       .filter(card => !shop?.sold.includes(card.id)).map(card => card.id)
     const log = { ...decision, phase: trial.phase, wave: game.wave, reef: game.map.id, pearls: game.pearls,
+      shells: trial.run.colony.shells,
       offers, errors: [] as string[] }
     turns.push(log)
     check(Array.isArray(decision.commands) && decision.commands.length > 0 && decision.commands.length <= 32 &&

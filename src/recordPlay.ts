@@ -52,8 +52,11 @@ export function recorder(write: (batch: Batch) => void) {
     if (!run) {
       return
     }
-    const { roster, pearls, health, mutations, supports } = run.colony
-    log(type, { roster: [...roster], reserve: run.colony.reserve.map(t => t.kind), pearls, health, mutations: [...mutations], supports: [...supports], board: board(), swimmers: swimmers(), ...fields })
+    const { roster, pearls, shells, health, mutations, supports } = run.colony
+    log(type, {
+      roster: [...roster], reserve: run.colony.reserve.map(t => t.kind), pearls, shells, health,
+      mutations: [...mutations], supports: [...supports], board: board(), swimmers: swimmers(), ...fields,
+    })
     flush()
   }
 
@@ -121,7 +124,7 @@ export function recorder(write: (batch: Batch) => void) {
     if (!run) {
       return
     }
-    const key = [game.map.id, shop, run.shop?.roll, ...(run.shop?.sold ?? []), run.colony.pearls, ...ids].join(',')
+    const key = [game.map.id, shop, run.shop?.roll, ...(run.shop?.sold ?? []), run.colony.pearls, run.colony.shells, ...ids].join(',')
     if (lastOffers === key) {
       return
     }

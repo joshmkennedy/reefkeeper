@@ -1,5 +1,5 @@
 import { Expedition } from '../../src/expedition.ts'
-import { expeditionRoute, type ReefId, type ExpeditionSnapshot } from '../../src/expeditionTypes.ts'
+import { expeditionRoute, type ReefId, type ExpeditionSnapshot, type ShopCurrency } from '../../src/expeditionTypes.ts'
 import { reefEncounters } from '../../src/encounters.ts'
 import { Game, counters, currentCombatVersion, type CombatVersion, type Target } from '../../src/game.ts'
 import { gardenCollision } from '../../src/garden.ts'
@@ -8,6 +8,7 @@ import { catalystIds, type CatalystId } from '../../src/lineage.ts'
 import { mutationInfo, supportInfo } from '../../src/mutations.ts'
 import { species, rosterLimit, isSpecies, tallyNames, type Species } from '../../src/species.ts'
 import { rosterResponse } from '../../src/waveGuide.ts'
+import { shellBounties } from '../../src/rewards.ts'
 
 export type Setup = {
   seed: number
@@ -18,6 +19,7 @@ export type Setup = {
   roster?: Species[]
   mutations?: string[]
   combatVersion?: CombatVersion
+  shopCurrency?: ShopCurrency
 }
 
 // A new trial can leave the draw to Expedition. Saved records always have
@@ -43,13 +45,18 @@ function collision(reef: ReefId) {
 
 function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
   const reef = saved ? expeditionRoute[saved.index] : setup.reef ?? expeditionRoute[0]
-  return new Expedition({ seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(reef), combatVersion: setup.combatVersion })
+  return new Expedition({
+    seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(reef),
+    combatVersion: setup.combatVersion, shopCurrency: setup.shopCurrency,
+  })
 }
 
 function initial(setup: TrialOptions) {
   const { seed, reef, catalysts, pearls, health, roster, mutations } = setup
   check(setup.combatVersion === undefined || setup.combatVersion === 1 || setup.combatVersion === 2,
     'Choose combat version 1 or 2.')
+  check(setup.shopCurrency === undefined || setup.shopCurrency === 'pearls' || setup.shopCurrency === 'shells',
+    'Choose pearls or shells for the shop.')
   check(seed === undefined || (Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff), 'Use a 32-bit unsigned seed.')
   check(catalysts.every(id => catalystIds.includes(id)) && new Set(catalysts).size === catalysts.length,
     'Unknown or duplicate Catalyst.')
@@ -119,7 +126,8 @@ export class Trial {
 
   constructor(setup: TrialOptions) {
     this.run = initial(setup)
-    this.setup = { ...setup, seed: this.run.seed, combatVersion: setup.combatVersion ?? currentCombatVersion }
+    this.setup = { ...setup, seed: this.run.seed, combatVersion: setup.combatVersion ?? currentCombatVersion,
+      shopCurrency: this.run.shopCurrency }
   }
 
   get phase() {
@@ -244,6 +252,7 @@ export class Trial {
     return {
       status, phase, reason: result?.reason, reef: game.map.id, wave: game.wave,
       health, pearls: colony.pearls, roster: colony.roster, mutations: colony.mutations,
+      ...(!this.setup.reef && colony.shells !== undefined && { shells: colony.shells }),
       waves, actions,
     }
   }
@@ -254,6 +263,7 @@ export class Trial {
     const base = {
       phase, reef: game.map.id, wave: game.wave, waveCount: game.waveCount,
       health: game.health, maxHealth: game.maxHealth, pearls: game.pearls, roster: colony.roster,
+      ...(!this.setup.reef && { shells: colony.shells, shopCurrency: run.shopCurrency }),
       mutations: colony.mutations, supports: colony.supports, blessings: game.blessings.map(b => b.id),
       commands: commands[phase], lastWave: this.waves.at(-1),
     }
@@ -278,16 +288,21 @@ export class Trial {
       }) }
     }
     if (shop) {
-      return { ...base, ...forecast, offers: shop.offers.map(card => ({
-        ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
-        blocked: shop.sold.includes(card.id) ? 'Sold' : run.buyError(card.id),
-      })), repair: { cost: run.repairPrice, blocked: run.repairError() },
-      refresh: { cost: run.refreshPrice, blocked: run.refreshError() } }
+      return {
+        ...base, ...forecast, finalShop: run.index === run.route.length - 1,
+        ...(colony.shells !== undefined && { shellRewardAfterClear: shellBounties[run.route[run.index]] }),
+        offers: shop.offers.map(card => ({
+          ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
+          blocked: shop.sold.includes(card.id) ? 'Sold' : run.buyError(card.id),
+        })),
+        repair: { cost: run.repairPrice, healthRestored: run.repairHP, blocked: run.repairError() },
+        refresh: { cost: run.refreshPrice, blocked: run.refreshError() },
+      }
     }
 
     return {
       ...base, ...forecast, bounds: game.map.bounds, seedPosition: game.map.seed,
-      effects: [...colony.mutations, ...colony.supports].map(id => mutationInfo(id) ?? supportInfo(id)),
+      effects: [...colony.mutations, ...colony.supports].map(id => mutationInfo(id) ?? supportInfo(id, run.shopCurrency)),
       cards: colony.roster.map(kind => ({
         kind, ...species[kind], effect: game.speciesNotes[kind], ...game.stats(kind, 1),
         upgradeCosts: [1, 2].map(level => game.upgradeCost({ kind, level })),

@@ -18,6 +18,16 @@ export type RecordOfPlay = {
   checkpoint?: number
 }
 
+// Recorded games predate both the Ember opening blessing and the split wallets.
+// Live trials resolve these defaults in the Expedition constructor instead.
+export function recordedSetup(setup: Setup): Setup {
+  return {
+    ...setup,
+    combatVersion: setup.combatVersion ?? 1,
+    shopCurrency: setup.shopCurrency ?? 'pearls',
+  }
+}
+
 export const ember: Omit<Setup, 'seed'> = {
   reef: 'ember', roster: ['coral', 'spore', 'anemone'], catalysts: [], pearls: 165,
 }
@@ -102,7 +112,7 @@ export function report(records: RecordOfPlay[]) {
 // to planted identities so a different school can't redirect an upgrade.
 export function sweep(record: RecordOfPlay, withoutMutations = false) {
   const { result } = record
-  const setup = { ...record.setup, combatVersion: record.setup.combatVersion ?? 1 }
+  const setup = recordedSetup(record.setup)
   if (!setup.reef || result.status !== 'won') {
     throw new Error('Sweep requires a completed winning single-reef defense.')
   }
@@ -145,7 +155,7 @@ export function sweep(record: RecordOfPlay, withoutMutations = false) {
 // Stop before the wave starts. Reviewers can inspect the placements, start
 // real-time combat or take over from here without touching a player save.
 export function waveSnapshot(record: RecordOfPlay, index: number) {
-  const trial = new Trial({ ...record.setup, combatVersion: record.setup.combatVersion ?? 1 })
+  const trial = new Trial(recordedSetup(record.setup))
   for (const action of record.result.actions) {
     if (trial.waves.length === index && trial.phase === 'build' && (action === 'go' || action === 'start')) {
       const expected = record.result.waves[index]

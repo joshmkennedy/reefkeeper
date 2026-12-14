@@ -172,12 +172,14 @@ const button = (id: string, title: string, body: string) =>
   `<button class="tool" data-action="${id}" aria-label="${title}" title="${title}">${body}</button>`
 
 function abilities(colony: Colony) {
+  const currency = colony.shells === undefined ? 'pearls' : 'shells'
+  const duration = currency === 'shells' ? 'this reef' : 'this wave'
   return [
     ...colony.mutations.map((id) => ({ id, ...mutationInfo(id)!, scope: 'Mutation · this expedition' })),
     ...colony.supports.map((id) => ({
       id,
-      ...supportInfo(id)!,
-      scope: id === 'borrowedTide' ? 'Support · once this reef' : 'Support · this wave',
+      ...supportInfo(id, currency)!,
+      scope: id === 'borrowedTide' ? 'Support · once this reef' : 'Support · ' + duration,
     })),
   ]
 }
@@ -255,7 +257,8 @@ function preparation(tray: HTMLElement, photos: Record<string, string>) {
     }
 
     // Keep the deployment button mounted during pointer capture, even as selection changes.
-    const key = `${destroyed.map((p) => p.plantId)}|${reserve.map((p) => p.plantId)}`
+    const replacements = destroyed.map(p => `${p.plantId}:${expedition.game.restoreCost(p)}`)
+    const key = `${replacements}|${reserve.map(p => p.plantId)}`
     const changed = key !== inventory || expedition !== previousExpedition
     if (changed) {
       previousExpedition = expedition
@@ -347,6 +350,11 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   const { game } = expedition
   const { kind, level } = turret
   const cost = game.upgradeCost(turret)
+  const extra = game.upgradeSurcharge(turret)
+  const price = `Upgrade <span class="cost">${pearl}${cost}</span>`
+  const upgradeLabel = extra
+    ? `<span>${price}</span><small>Includes +${extra} after two</small>`
+    : level === 3 ? 'Max level' : price
   const showTally = game.combatVersion >= 2 || kind === 'coral' || kind === 'clam'
   const tally = rooted(kind) && game.colony?.mutations.includes(recruitMutation[kind]) ? kind : undefined
   const hint = matchMedia('(any-hover: hover)').matches &&
@@ -369,7 +377,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
       ${metrics(game, kind, level, true)}
     </div>
     <div class="actions">${readout}
-    <button class="primary" data-action="upgrade">${level === 3 ? 'Max level' : 'Upgrade <span class="cost">' + pearl + cost + '</span>'}</button>
+    <button class="primary" data-action="upgrade">${upgradeLabel}</button>
     <button data-action="sell">Sell ${pearl}<span></span></button></div>
     ${button('cancel', 'Close', icon('cross'))}`
 
@@ -383,6 +391,9 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
     charge.title = `${ability.name} · ${ability.description}`
   }
   const upgrade = panel.querySelector<HTMLButtonElement>('[data-action="upgrade"]')!
+  if (extra) {
+    upgrade.title = `Two or more ${species[kind].name} turrets have reached level ${level + 1}. Each additional one costs ${extra} extra pearls to reach this level.`
+  }
   const sell = panel.querySelector<HTMLButtonElement>('[data-action="sell"]')!
   const buttons = panel.querySelectorAll<HTMLButtonElement>('.targets button')
   let health: number | undefined
@@ -470,7 +481,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
       sell.title = sell.disabled ? 'Keep your last affordable turret' : ''
     }
   }
-  return { turret, level, update, upgrade }
+  return { turret, level, extra, update, upgrade }
 }
 
 function tideControl(game: Game, turret: Turret, aiming: boolean) {
@@ -892,7 +903,8 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       const tide = game.tideOrder?.towerId
       const tideChanged = lastTide !== tide || lastAiming !== aimingTide
       let action: string | undefined
-      if (inspector?.turret !== turret || inspector.level !== turret.level || waveChanged || effectsChanged || phaseChanged || tideChanged) {
+      if (inspector?.turret !== turret || inspector.level !== turret.level || inspector.extra !== game.upgradeSurcharge(turret) ||
+          waveChanged || effectsChanged || phaseChanged || tideChanged) {
         lastTide = tide
         lastAiming = aimingTide
         const focus = document.activeElement
@@ -953,7 +965,8 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     } else if (view === 'scout') {
       body = waveDetails(game, photos, colony.roster)
     } else if (view === 'help') {
-      body = howToPlay(photos, game.map, game.crossingDrag) + `<button class="return" data-action="resume">${menuIcon('back')}Back to reef</button>`
+      body = howToPlay(photos, { map: game.map, crossingDrag: game.crossingDrag, shopCurrency: expedition.shopCurrency })
+        + `<button class="return" data-action="resume">${menuIcon('back')}Back to reef</button>`
     } else if (view === 'pause') {
       body = `<aside class="pause-map" style="--reef:${game.map.accent}">
           <div class="pause-chart">${chart(game.map)}</div>

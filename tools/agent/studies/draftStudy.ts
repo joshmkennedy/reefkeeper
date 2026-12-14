@@ -1,5 +1,5 @@
-// Test offer access independently of combat. A player pursues one team,
-// reads only the currently visible choices and buys no off-plan cards.
+// Historical pearl-shop comparison for campaignStudy and originalStudy (combat v1).
+// A player pursues one team, reads only visible choices and buys no off-plan cards.
 import { canBuy, evolutionOffers, openShop, refreshCost, refreshShop, type Context } from '../../../src/offers.ts'
 import { seeded32 } from '../../../src/random.ts'
 import type { Species } from '../../../src/species.ts'

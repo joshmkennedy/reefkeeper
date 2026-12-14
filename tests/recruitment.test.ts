@@ -5,8 +5,8 @@ import { discover } from '../src/lineage.ts'
 import { species } from '../src/species.ts'
 import { openSave } from '../src/save.ts'
 
-function reclaimTemple() {
-  const run = new Expedition({ seed: 48 })
+function reclaimTemple(shopCurrency: 'shells' | 'pearls' = 'shells') {
+  const run = new Expedition({ seed: 48, shopCurrency })
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
   assert.ok(run.start())
@@ -36,22 +36,25 @@ test('a paid recruit joins the roster immediately and costs extra to plant', () 
   assert.ok(run.buy(paid.id))
   assert.equal(run.buy(paid.id), false)
   assert.deepEqual(run.colony.roster, ['coral', free.kind, paid.kind])
-  assert.equal(run.colony.pearls, balance - paid.price)
+  assert.equal(paid.price, 2)
+  assert.equal(run.colony.shells, 1)
+  assert.equal(run.colony.pearls, balance)
   assert.equal(run.game.turrets.length, 0)
   assert.ok(run.game.plant(site, paid.kind))
-  assert.equal(run.colony.pearls, balance - paid.price - species[paid.kind].cost)
+  assert.equal(run.colony.pearls, balance - species[paid.kind].cost)
 
   const resumed = new Expedition({ saved: run.snapshot() })
-  assert.ok(run.refresh())
-  assert.ok(resumed.refresh())
+  assert.equal(run.refresh(), false)
+  assert.equal(resumed.refresh(), false)
+  assert.equal(resumed.colony.shells, 1)
   assert.deepEqual(run.shop, resumed.shop)
   assert.deepEqual(resumed.shop!.offers[slot], paid)
   assert.deepEqual(resumed.shop!.sold, [paid.id])
   assert.equal(resumed.buy(paid.id), false)
 })
 
-test('free and paid recruits share three slots and purchased cards survive a full-roster refresh', () => {
-  const run = reclaimTemple()
+test('free and paid recruits share three slots and purchased cards survive a legacy full-roster refresh', () => {
+  const run = reclaimTemple('pearls')
   assert.ok(run.choose('spore'))
   assert.ok(run.buy('veil'))
   assert.ok(run.refresh())
@@ -69,7 +72,7 @@ test('free and paid recruits share three slots and purchased cards survive a ful
 })
 
 test('old full shops keep paid slots and replace only the pending recruit without a refresh', () => {
-  const run = reclaimTemple()
+  const run = reclaimTemple('pearls')
   assert.ok(run.choose('spore'))
   assert.ok(run.buy('veil'))
   assert.ok(run.refresh())
@@ -88,7 +91,7 @@ test('old full shops keep paid slots and replace only the pending recruit withou
 })
 
 test('an older oversized roster keeps its species and can complete its free evolution', () => {
-  const saved = reclaimTemple().snapshot()!
+  const saved = reclaimTemple('pearls').snapshot()!
   saved.colony.roster.push('maw', 'sponge', 'veil', 'reed')
   const resumed = new Expedition({ saved })
   const offers = resumed.evolution!.offers
@@ -100,8 +103,8 @@ test('an older oversized roster keeps its species and can complete its free evol
   assert.ok(resumed.shop!.offers.every(card => card.type !== 'recruit'))
 })
 
-test('a recruit can lower the pearl reserve for planting the first turret, but cannot strand the player', () => {
-  const run = reclaimTemple()
+test('a legacy recruit can lower the pearl reserve for planting the first turret, but cannot strand the player', () => {
+  const run = reclaimTemple('pearls')
   run.colony.pearls = 15 + species.anemone.cost
   run.game.turrets.length = 0
   assert.ok(run.choose(run.evolution!.offers.find(card => card.type === 'mutation')!.id))
@@ -136,7 +139,7 @@ test('pending legacy recruits, paid recruitment and Lineage survive save validat
   })
 
   const saves = await openSave(true)
-  const pending = reclaimTemple().snapshot()!
+  const pending = reclaimTemple('pearls').snapshot()!
   pending.growth!.offers = [{
     id: 'spore', kind: 'spore', type: 'recruit', price: 0, name: 'Spore Pod',
     description: 'Launch delayed blasts into dense schools. Aim where routes meet.',

@@ -1,6 +1,6 @@
 import { expeditionEncounters } from './encounters.ts'
-import { expeditionRoute } from './expeditionTypes.ts'
-import { rosterLimit } from './species.ts'
+import { expeditionRoute, type ShopCurrency } from './expeditionTypes.ts'
+import { repeatUpgradeFee, rosterLimit } from './species.ts'
 import { crossingDuration, crossingSlow } from './rooted.ts'
 import { relicArt } from './relics.ts'
 import type { Reef } from './layout.ts'
@@ -79,7 +79,9 @@ export function offerArt(id: string, prefix: string) {
   return relicArt(art[id] ?? 'harvest', prefix, true)
 }
 
-export function howToPlay(photos: Record<string, string>, map?: Reef, crossingDrag = true) {
+type GuideOptions = { map?: Reef; crossingDrag?: boolean; shopCurrency?: ShopCurrency }
+
+export function howToPlay(photos: Record<string, string>, { map, crossingDrag = true, shopCurrency = 'shells' }: GuideOptions = {}) {
   const route = map?.description ?? 'Swimmers enter through the blue gates.'
   const waves = expeditionRoute.map((id) => expeditionEncounters[id].length).join(' / ')
   const touch = matchMedia('(pointer: coarse)').matches
@@ -119,10 +121,15 @@ export function howToPlay(photos: Record<string, string>, map?: Reef, crossingDr
       text: `Drag to pan, ${touch ? 'pinch' : 'scroll'} to zoom. ${touch ? 'Tap' : 'Click'} the map to travel, seed health to find the shrine or the crab for counters.`,
     },
   ]
+  const shopping = shopCurrency === 'shells'
+    ? '<b>Shells</b> Reclaim reefs to earn shells. Spend them in the shop or save them for the next stop. A recruit’s mutations may appear in later offers.'
+    : '<b>Shop</b> Spend pearls before entering the next reef. Set some aside for planting.'
   const fieldNotes = `<p class="notes"><b>Pearls</b> Defeat swimmers and clear waves to earn pearls. Select a turret to upgrade, change targets or sell. Sales refund 100% before a wave and 70% during combat.</p>
+    ${shopCurrency === 'shells' ? `<p class="notes"><b>Upgrades</b> Once two turrets of the same species reach a level, each additional one costs ${repeatUpgradeFee} extra pearls to reach it. Level 2 and level 3 count separately.</p>` : ''}
     <p class="notes"><b>Blessings</b> Choose between waves. On Ember Atoll, choose before planting and again after wave two.</p>
     <p class="notes"><b>Between waves</b> Surviving turrets heal. Restore lost turrets for half their cost, including upgrades, before the next wave.</p>
-    <p class="notes"><b>Between reefs</b> Visit the shop before entering the next reef. Your roster, mutations and pearls carry over. Buy new turrets and upgrades on each reef.</p>
+    <p class="notes"><b>Between reefs</b> Your roster, mutations and pearls carry over. Buy new turrets and upgrades on each reef.</p>
+    <p class="notes">${shopping}</p>
     <p class="notes"><b>Lineage</b> Earn Essence when you discover, acquire or win with a species or mutation. Spend it on permanent Catalysts between expeditions.</p>`
   return `<div class="manual" tabindex="0" aria-label="How to play">
     ${chapters.map(({ picture, title, text }) => `<section>

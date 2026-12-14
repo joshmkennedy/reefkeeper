@@ -6,7 +6,7 @@ import {
   advanceEffects, clamRegrowth, crestLimit, crestSpeed, crossingDuration, crossingSlow, directDamage, downstreamOffset, eligible, gatherPair,
   harvestRadius, hold, markBonus, nearestProgress, pierce, pullDistance, pulse, rootedAttacks, tickPoison, type Effects,
 } from './rooted.ts'
-import { originalNotes, rooted, species, speciesNotes, type Species } from './species.ts'
+import { originalNotes, repeatUpgradeFee, rooted, species, speciesNotes, type Species } from './species.ts'
 import type { MutationId, SupportId } from './mutations.ts'
 import type { CombatStats } from './combatStats.ts'
 
@@ -108,19 +108,6 @@ export function turretRecord({ plantId, kind, level, target, paid }: Turret): Tu
   }
 
   return { plantId, kind, level, target, paid }
-}
-
-function upgradePrice(kind: Species, fromLevel: number, version: CombatVersion) {
-  const base = Math.round(species[kind].cost * (fromLevel === 1 ? 0.8 : 1.2))
-  return version >= 2 && rooted(kind) ? Math.round(base * 0.8) : base
-}
-
-export function costAtLevel(kind: Species, level: number, version: CombatVersion = 1) {
-  let cost = species[kind].cost
-  for (let from = 1; from < level; from++) {
-    cost += upgradePrice(kind, from, version)
-  }
-  return cost
 }
 
 const originalAttacks = {
@@ -483,17 +470,55 @@ export class Game {
     }
   }
 
+  upgradeSurcharge({ kind, level }: Pick<Turret, 'kind' | 'level'>) {
+    if (this.colony?.shells === undefined || level >= 3) {
+      return 0
+    }
+
+    // Each level is priced independently. A restored turret already belongs
+    // to this reef, even if the player hasn't put it back in the water yet.
+    let copies = 0
+    for (const tower of this.turrets) {
+      if (tower.kind === kind && tower.level > level) {
+        copies++
+      }
+    }
+    for (const tower of this.colony.reserve) {
+      if (tower.kind === kind && tower.level > level) {
+        copies++
+      }
+    }
+    return copies >= 2 ? repeatUpgradeFee : 0
+  }
+
   upgradeCost(turret: Pick<Turret, 'kind' | 'level'>) {
-    return upgradePrice(turret.kind, turret.level, this.combatVersion)
+    const { kind, level } = turret
+    const extra = this.upgradeSurcharge(turret)
+    // Keep the two-Coral opening. A full upgrade now spends the whole
+    // first-wave payout plus Pearl Cache, including the 12 swimmer drops.
+    if (kind === 'coral' && this.colony?.shells !== undefined) {
+      return (level === 1 ? 30 : 42) + extra
+    }
+
+    const base = Math.round(species[kind].cost * (level === 1 ? 0.8 : 1.2))
+    return (this.combatVersion >= 2 && rooted(kind) ? Math.round(base * 0.8) : base) + extra
+  }
+
+  private costAtLevel({ kind, level }: Pick<Turret, 'kind' | 'level'>) {
+    let cost = species[kind].cost
+    for (let from = 1; from < level; from++) {
+      cost += this.upgradeCost({ kind, level: from })
+    }
+    return cost
   }
 
   // Base restoration on a fresh purchase here, even after a previous restoration.
-  restoreCost({ kind, level }: Pick<Turret, 'kind' | 'level'>) {
-    return Math.ceil(costAtLevel(kind, level, this.combatVersion) / 2)
+  restoreCost(turret: Pick<Turret, 'kind' | 'level'>) {
+    return Math.ceil(this.costAtLevel(turret) / 2)
   }
 
   sellValue(turret: Turret) {
-    const investment = turret.paid ?? costAtLevel(turret.kind, turret.level, this.combatVersion)
+    const investment = turret.paid ?? this.costAtLevel(turret)
     return Math.round(investment * (this.phase === 'build' ? 1 : 0.7))
   }
 
@@ -602,11 +627,15 @@ export class Game {
 
   upgrade(id: number) {
     const turret = this.turrets.find((t) => t.id === id)
-    if (!this.canBuild || !turret || turret.level >= 3 || this.pearls < this.upgradeCost(turret)) {
+    if (!this.canBuild || !turret || turret.level >= 3) {
       return false
     }
 
     const cost = this.upgradeCost(turret)
+    if (this.pearls < cost) {
+      return false
+    }
+
     this.pearls -= cost
     if (turret.paid !== undefined) {
       turret.paid += cost
@@ -854,7 +883,12 @@ export class Game {
       this.fireAt.clear()
       this.sparkUntil = 0
       this.tideOrder = null
-      this.colony.supports = this.colony.supports.filter((id) => !final && id === 'borrowedTide')
+      if (final) {
+        this.colony.supports = []
+      } else if (this.colony.shells === undefined) {
+        // Pearl shops sold one-wave support. Borrowed Tide expires on use.
+        this.colony.supports = this.colony.supports.filter(id => id === 'borrowedTide')
+      }
       for (const turret of this.turrets) {
         turret.hp = turret.maxHp
         turret.disabledUntil = 0

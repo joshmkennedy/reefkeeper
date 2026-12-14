@@ -162,6 +162,21 @@ export function reefMap(expedition: Expedition | null, arrival: boolean) {
   </div>`
 }
 
+function shopDeparture(expedition: Expedition) {
+  const { shells } = expedition.colony
+  if (shells === undefined) {
+    return 'Shop closes on entry.'
+  }
+  if (!shells) {
+    return ''
+  }
+  if (expedition.index === route.length - 1) {
+    // Don't send the player back for a leftover shell they can't spend.
+    return expedition.shopHasOptions ? `Last shop · ${shells} unspent ${shells === 1 ? 'shell' : 'shells'}` : ''
+  }
+  return `${shells} ${shells === 1 ? 'shell carries' : 'shells carry'} over to the next shop.`
+}
+
 export function selectStop(panel: HTMLElement, stop: Reef | 'shop', expedition: Expedition | null) {
   for (const button of panel.querySelectorAll<HTMLButtonElement>('.waypoint:enabled')) {
     const selected = stop === 'shop' ? button.dataset.menu === 'shop' : button.dataset.reef === stop.id
@@ -172,11 +187,14 @@ export function selectStop(panel: HTMLElement, stop: Reef | 'shop', expedition: 
   if (stop === 'shop') {
     if (expedition?.shop) {
       const next = route[expedition.index]
+      const { pearls, shells } = expedition.colony
+      const wallet = shells === undefined ? `${pearls} pearls · Recruits, mutations &amp; repairs`
+        : `${shells} ${shells === 1 ? 'shell' : 'shells'} to spend · ${pearls} pearls to plant`
       briefing.innerHTML = `<div class="course shop-emblem">${icon('shop')}</div>
         <div>
           <small>Before ${next.name}</small>
           <h3>Reef shop</h3>
-          <p>${expedition.colony.pearls} pearls · Recruits, mutations &amp; repairs</p>
+          <p>${wallet}</p>
         </div>
         <button class="primary" data-menu="visit-shop">Visit shop</button>`
     }
@@ -188,6 +206,7 @@ export function selectStop(panel: HTMLElement, stop: Reef | 'shop', expedition: 
   const active = expedition?.index ?? 0
   const status = index > active ? 'Up next' : index < active || expedition?.evolution ? 'Reclaimed' : 'Current'
   const shopping = !!expedition?.shop && active > 0
+  const leaving = shopping && index === active ? shopDeparture(expedition) : ''
   const launch = !expedition || shopping ? 'Defend reef' : expedition.evolution ? 'Evolve'
     : expedition.game.phase === 'reward' ? 'Choose blessing' : 'Resume wave ' + expedition.game.wave
   const waves = expeditionEncounters[expeditionRoute[index]].length
@@ -198,7 +217,7 @@ export function selectStop(panel: HTMLElement, stop: Reef | 'shop', expedition: 
       <small>Reef ${String(index + 1).padStart(2, '0')} · ${status}</small>
       <h3>${map.name}</h3>
       <p>${gates} ${gates === 1 ? 'gate' : 'gates'} · ${routes} ${routes === 1 ? 'route' : 'routes'} · ${waves} waves</p>
-      ${shopping && index === active ? '<p>Shop closes on entry.</p>' : ''}
+      ${leaving ? `<p>${leaving}</p>` : ''}
     </div>
     <button class="primary" data-menu="${index === active ? 'launch' : 'current'}">${index === active ? launch : 'Current reef'}</button>`
 }
