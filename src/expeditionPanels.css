@@ -111,6 +111,9 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   padding-top: 6px;
 }
 #expedition-panel .expedition-card:enabled:is(:hover, :focus-visible) .expedition-cta { color: var(--gem) }
+#expedition-panel [data-type="recruit"] .expedition-cta { flex-wrap: wrap; gap: 2px 12px }
+#expedition-panel .expedition-cta span { display: inline-flex; align-items: center; gap: 4px }
+#expedition-panel .expedition-cta span + span { color: var(--mint); font-size: .9em }
 #expedition-panel .expedition-alert { color: #ffcf9f; font-size: .9em; margin-top: .5em }
 #expedition-panel .expedition-forecast { font-size: 14px }
 #expedition-panel .expedition-forecast strong {

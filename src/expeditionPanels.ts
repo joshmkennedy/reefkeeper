@@ -54,9 +54,9 @@ function offerCard(photos: Photos, offer: Offer, slot: number, error: string | n
 
   let label = price ? `${error ? 'Cost' : 'Buy'} ${pearl} ${price}` : 'Choose'
   if (offer.type === 'recruit' && kind) {
-    label = `Recruit · ${pearl} ${species[kind].cost} to plant`
-  }
-  if (sold) {
+    const fee = price ? `${pearl} ${price}` : 'free'
+    label = `<span>${sold ? 'Recruited' : 'Recruit ' + fee}</span><span>Plant ${pearl} ${species[kind].cost}</span>`
+  } else if (sold) {
     label = 'Purchased'
   }
 

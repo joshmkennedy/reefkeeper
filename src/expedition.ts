@@ -1,5 +1,5 @@
 import { expeditionEncounters, reefEncounters } from './encounters.ts'
-import { Game, costAtLevel, species, turretRecord } from './game.ts'
+import { Game, costAtLevel, species, turretRecord, type Species } from './game.ts'
 import { battleMap, type Point } from './layout.ts'
 import { catalystEffects, type CatalystId } from './lineage.ts'
 import {
@@ -102,7 +102,7 @@ export class Expedition {
     return !this.result && !this.evolution && this.game.phase === 'build'
   }
 
-  private context(): Context {
+  private context(refreshPrice = 0): Context {
     const { roster, mutations, pearls, reserve, destroyed } = this.colony
     // Relay needs a pair. Consider affordable restorations and full preparation
     // refunds, including the option of trading one high-level Coral for two.
@@ -120,6 +120,7 @@ export class Expedition {
       wave: this.game.wave,
       roster,
       mutations,
+      pearls: pearls - refreshPrice,
       coralPair: available >= costs[0] + costs[1],
     }
   }
@@ -283,12 +284,12 @@ export class Expedition {
     return this.canSell(id) && this.game.sell(id)
   }
 
-  private spendError(price: number) {
+  private spendError(price: number, recruit?: Species) {
     const remaining = this.colony.pearls - price
     if (remaining < 0) {
       return 'Not enough pearls.'
     }
-    const minimum = this.minimumTurretCost()
+    const minimum = Math.min(this.minimumTurretCost(), recruit ? species[recruit].cost : Infinity)
     if (remaining < minimum) {
       return `Keep ${minimum} pearls to restore or plant a turret.`
     }
@@ -300,7 +301,7 @@ export class Expedition {
     if (!this.preparing || !this.shop || !offer || !canBuy(this.context(), this.shop, id)) {
       return 'This offer is unavailable.'
     }
-    return this.spendError(offer.price)
+    return this.spendError(offer.price, offer.type === 'recruit' ? offer.kind : undefined)
   }
 
   buy(id: string) {
@@ -309,7 +310,9 @@ export class Expedition {
       return false
     }
 
-    if (offer.type === 'mutation') {
+    if (offer.type === 'recruit' && offer.kind) {
+      this.colony.roster.push(offer.kind)
+    } else if (offer.type === 'mutation') {
       this.colony.mutations.push(id)
     } else if (offer.type === 'support') {
       this.colony.supports.push(id)
@@ -357,7 +360,7 @@ export class Expedition {
   }
 
   refreshError() {
-    if (!this.preparing || !this.shop || !refreshShop(this.context(), this.shop)) {
+    if (!this.preparing || !this.shop || !refreshShop(this.context(this.refreshPrice), this.shop)) {
       return 'No new offers available.'
     }
     return this.spendError(this.refreshPrice)
@@ -368,7 +371,7 @@ export class Expedition {
     if (!this.preparing || !this.shop || this.spendError(price)) {
       return false
     }
-    const next = refreshShop(this.context(), this.shop)
+    const next = refreshShop(this.context(price), this.shop)
     if (!next) {
       return false
     }

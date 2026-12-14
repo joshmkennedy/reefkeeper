@@ -1,4 +1,4 @@
-import type { Species } from './game.ts'
+import { species, speciesIds, speciesNotes, type Species } from './species.ts'
 import { mutationInfo, mutations, supportInfo, supports } from './mutations.ts'
 import { seeded32 } from './random.ts'
 import { expeditionRoute, type Offer, type Visit } from './expeditionTypes.ts'
@@ -11,19 +11,17 @@ export type Context = {
   wave: number
   roster: readonly Species[]
   mutations: readonly string[]
+  pearls?: number
   coralPair?: boolean
 }
 
-// The save reader checks cards before the selected reef and its scene are loaded.
-const recruits = {
-  anemone: {
-    name: 'Tide Anemone',
-    description: 'Slow groups at a bend to give nearby Corals more time to strike.',
-  },
-  spore: {
-    name: 'Spore Pod',
-    description: 'Launch delayed blasts into dense schools. Aim where routes meet.',
-  },
+const recruitPrice = 15
+const recruits = speciesIds.filter(kind => kind !== 'coral')
+
+// Earlier saves stored this wording on pending free cards.
+const legacyDescriptions: Partial<Record<Species, string>> = {
+  anemone: 'Slow groups at a bend to give nearby Corals more time to strike.',
+  spore: 'Launch delayed blasts into dense schools. Aim where routes meet.',
 }
 
 export const fallbackPearls = 20
@@ -39,8 +37,13 @@ function offer(id: string, stage: 'evolution' | 'shop'): Offer | undefined {
   if (stage === 'evolution' && id === fallback.id) {
     return { ...fallback }
   }
-  if (stage === 'evolution' && (id === 'anemone' || id === 'spore')) {
-    return { id, type: 'recruit', ...recruits[id], kind: id, price: 0 }
+
+  const recruit = recruits.find(kind => kind === id)
+  if (recruit) {
+    return {
+      id, type: 'recruit', name: species[recruit].name, description: speciesNotes[recruit],
+      kind: recruit, price: stage === 'shop' ? recruitPrice : 0,
+    }
   }
 
   const mutation = mutationInfo(id)
@@ -62,8 +65,14 @@ export function validOffer(value: unknown, stage: 'evolution' | 'shop'): value i
 
   const expected = offer(value.id, stage)
   const card = value as Partial<Offer>
-  return !!expected && card.type === expected.type && card.price === expected.price &&
-    card.name === expected.name && card.description === expected.description && card.kind === expected.kind
+  if (!expected || card.type !== expected.type || card.price !== expected.price ||
+      card.name !== expected.name || card.kind !== expected.kind) {
+    return false
+  }
+
+  return card.description === expected.description ||
+    (stage === 'evolution' && card.type === 'recruit' && !!card.kind && typeof card.description === 'string' &&
+      card.description === legacyDescriptions[card.kind])
 }
 
 // FNV-1a on the ASCII key. Every roll gets its own stream, independent of UI or scenery.
@@ -96,7 +105,7 @@ function draw(pool: string[], random: () => number) {
 
 export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
   const random = randomFor(ctx, 'evolution', 0)
-  const recruitsLeft = Object.keys(recruits).filter((id) => !ctx.roster.some((kind) => kind === id))
+  const recruitsLeft = recruits.filter(kind => !ctx.roster.includes(kind))
   const effects = availableMutations(ctx)
   const ids: string[] = []
   const recruitCount = ctx.index === 0 ? 2 : 1
@@ -115,13 +124,14 @@ export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
 }
 
 export function isEligibleEvolution(ctx: Context, id: string) {
-  if (id === 'anemone' || id === 'spore') {
-    return !ctx.roster.includes(id)
+  const recruit = recruits.find(kind => kind === id)
+  if (recruit) {
+    return !ctx.roster.includes(recruit)
   }
 
   const effects = availableMutations(ctx)
   if (id === fallback.id) {
-    return !effects.length && ctx.roster.includes('anemone') && ctx.roster.includes('spore')
+    return !effects.length && recruits.every(kind => ctx.roster.includes(kind))
   }
   return effects.includes(id)
 }
@@ -135,7 +145,11 @@ export function visitId({ seed, index, wave }: Pick<Context, 'seed' | 'index' | 
   return `${seed}:${index}:${wave}`
 }
 
-function shopPool(ctx: Context, sold: string[]) {
+function shopRecruits(ctx: Context, sold: string[]) {
+  return recruits.filter(kind => ctx.index > 0 && !ctx.roster.includes(kind) && !sold.includes(kind))
+}
+
+function shopAbilities(ctx: Context, sold: string[]) {
   const cards = supportIds.filter((id) =>
     !sold.includes(id) && supportInfo(id)!.requires.every((kind) => ctx.roster.includes(kind)),
   )
@@ -161,35 +175,47 @@ function shopPool(ctx: Context, sold: string[]) {
 export function canBuy(ctx: Context, visit: Visit, id: string) {
   return visit.id === visitId(ctx) &&
     visit.offers.some((card) => card.id === id && validOffer(card, 'shop')) &&
-    shopPool(ctx, visit.sold).includes(id)
+    (shopRecruits(ctx, visit.sold).some(kind => kind === id) || shopAbilities(ctx, visit.sold).includes(id))
 }
 
 function stock(ctx: Context, roll: number, sold: string[], previous: Offer[]) {
   const slots = 3 - sold.length
   const random = randomFor(ctx, 'shop', roll)
-  const pool = shopPool(ctx, sold)
-  const fresh = pool.filter((id) => !previous.some((card) => card.id === id))
-  if (slots <= 0 || !fresh.length || pool.length < slots) {
+  const pool = shopAbilities(ctx, sold)
+  const candidates = shopRecruits(ctx, sold)
+  const fresh = (id: string) => !previous.some(card => card.id === id)
+  if (slots <= 0) {
     return null
   }
 
-  // Prefer a new mutation for the guaranteed slot. Otherwise reserve an unseen
-  // support before filling the rest, so a paid refresh always changes the hand.
+  // Reserve one slot for a new species and one for a mutation when possible.
+  // Prefer a species the player can both recruit and plant right away.
   const ids: string[] = []
-  const effects = pool.filter((id) => mutationInfo(id))
-  const newEffects = fresh.filter((id) => mutationInfo(id))
-  const needsMutation = effects.length && !sold.some((id) => mutationInfo(id))
-  if (needsMutation) {
-    if (slots === 1 && !newEffects.length) {
-      return null
-    }
-    ids.push(draw(newEffects.length ? newEffects : effects, random))
-  }
-  if (!ids.some((id) => fresh.includes(id))) {
-    ids.push(draw(fresh, random))
+  function reserve(options: string[]) {
+    const unseen = options.filter(fresh)
+    ids.push(draw(unseen.length ? unseen : options, random))
   }
 
-  const remaining = pool.filter((id) => !ids.includes(id) && (ctx.index !== 0 || !mutationInfo(id)))
+  const effects = pool.filter(id => mutationInfo(id))
+  if (effects.length && !sold.some(id => mutationInfo(id)) && (slots > 1 || !candidates.length)) {
+    reserve(effects)
+  }
+  if (candidates.length) {
+    const affordable = candidates.filter(kind => recruitPrice + species[kind].cost <= (ctx.pearls ?? Infinity))
+    reserve(affordable.length ? affordable : candidates)
+  }
+
+  // Avoid charging for a refresh that would only shuffle the same cards.
+  const flexible = pool.filter(id => ctx.index !== 0 || !mutationInfo(id))
+  if (!ids.some(fresh)) {
+    const unseen = flexible.filter(fresh)
+    if (!unseen.length || ids.length >= slots) {
+      return null
+    }
+    ids.push(draw(unseen, random))
+  }
+
+  const remaining = flexible.filter(id => !ids.includes(id))
   while (ids.length < slots && remaining.length) {
     ids.push(draw(remaining, random))
   }

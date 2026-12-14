@@ -256,7 +256,8 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
     usable(evolution.next === expeditionRoute[index + 1] && integer(evolution.bounty) &&
       integer(evolution.healed, 0, effects.recovery))
     usable(Array.isArray(evolution.offers) && integer(evolution.offers.length, 1, effects.evolutionChoices) &&
-      unique(evolution.offers.map(offer => offer.id)) && evolution.offers.every(offer => validOffer(offer, 'evolution')))
+      unique(evolution.offers.map(offer => offer.id)) && evolution.offers.every(offer =>
+        validOffer(offer, 'evolution') && (offer.type !== 'recruit' || !colony.roster.includes(offer.kind!))))
   } else {
     usable(game.phase === 'build' || game.phase === 'wave')
   }
@@ -264,10 +265,17 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   if (shop !== null) {
     usable(game.phase === 'build' && game.wave === shopWave(index) && shop.id === visitId({ seed, index, wave: game.wave }))
     usable(integer(shop.roll) && typeof shop.repaired === 'boolean' && unique(shop.sold))
-    usable(Array.isArray(shop.offers) && shop.offers.length === 3 && unique(shop.offers.map(offer => offer.id)) &&
-      shop.offers.every(offer => validOffer(offer, 'shop')))
-    usable(shop.sold.every(id => shop.offers.some(offer => offer.id === id) &&
-      (colony.mutations.includes(id) || colony.supports.includes(id))))
+    usable(Array.isArray(shop.offers) && shop.offers.length === 3 && unique(shop.offers.map(offer => offer.id)))
+    usable(shop.sold.every(id => shop.offers.some(offer => offer.id === id)))
+    for (const offer of shop.offers) {
+      usable(validOffer(offer, 'shop'))
+      const sold = shop.sold.includes(offer.id)
+      if (offer.type === 'recruit') {
+        usable(index > 0 && colony.roster.includes(offer.kind!) === sold)
+      } else if (sold) {
+        usable(colony.mutations.includes(offer.id) || colony.supports.includes(offer.id))
+      }
+    }
     usable(!effects.freeRefresh || shop.roll === 0 || freeRefreshShop !== undefined)
   }
 

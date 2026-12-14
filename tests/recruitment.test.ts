@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Expedition } from '../src/expedition.ts'
+import { discover } from '../src/lineage.ts'
+import { species } from '../src/species.ts'
+import { openSave } from '../src/save.ts'
+
+function reclaimTemple() {
+  const run = new Expedition({ seed: 48 })
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+  assert.ok(run.start())
+  assert.ok(run.update(180))
+  assert.ok(!run.shop?.offers.some(card => card.type === 'recruit'))
+  assert.ok(run.start())
+  assert.ok(run.update(180))
+  assert.ok(run.evolution)
+  return run
+}
+
+test('a paid recruit joins the roster immediately and costs extra to plant', () => {
+  const run = reclaimTemple()
+  const free = run.evolution!.offers.find(card => card.type === 'recruit')!
+  const balance = run.colony.pearls
+  assert.ok(run.choose(free.id))
+  assert.equal(run.colony.pearls, balance)
+
+  const visit = run.shop!
+  const slot = visit.offers.findIndex(card => card.type === 'recruit')
+  const paid = visit.offers[slot]
+  assert.ok(paid.kind)
+  assert.notEqual(paid.id, free.id)
+  const site = { x: -8, z: -5 }
+  assert.equal(run.game.plant(site, paid.kind), false)
+  assert.ok(run.buy(paid.id))
+  assert.equal(run.buy(paid.id), false)
+  assert.deepEqual(run.colony.roster, ['coral', free.kind, paid.kind])
+  assert.equal(run.colony.pearls, balance - paid.price)
+  assert.equal(run.game.turrets.length, 0)
+  assert.ok(run.game.plant(site, paid.kind))
+  assert.equal(run.colony.pearls, balance - paid.price - species[paid.kind].cost)
+
+  const resumed = new Expedition({ saved: run.snapshot() })
+  assert.ok(run.refresh())
+  assert.ok(resumed.refresh())
+  assert.deepEqual(run.shop, resumed.shop)
+  assert.deepEqual(resumed.shop!.offers[slot], paid)
+  assert.deepEqual(resumed.shop!.sold, [paid.id])
+  assert.equal(resumed.buy(paid.id), false)
+})
+
+test('a recruit can lower the pearl reserve for planting the first turret, but cannot strand the player', () => {
+  const run = reclaimTemple()
+  run.colony.pearls = 15 + species.anemone.cost
+  run.game.turrets.length = 0
+  assert.ok(run.choose(run.evolution!.offers.find(card => card.type === 'mutation')!.id))
+  const recruit = run.shop!.offers.find(card => card.type === 'recruit')!
+  assert.ok(recruit.kind)
+  const planting = species[recruit.kind].cost
+  assert.ok(planting < species.coral.cost)
+
+  run.colony.pearls = recruit.price + planting - 1
+  assert.equal(run.buy(recruit.id), false)
+  assert.deepEqual(run.colony.roster, ['coral'])
+  run.colony.pearls++
+  assert.ok(run.buy(recruit.id))
+  assert.ok(run.game.plant({ x: -8, z: -5 }, recruit.kind))
+  assert.equal(run.colony.pearls, 0)
+})
+
+test('pending legacy recruits, paid recruitment and Lineage survive save validation', async t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage')
+  const records = new Map<string, string>()
+  const storage = {
+    getItem: (key: string) => records.get(key) ?? null,
+    setItem: (key: string, value: string) => records.set(key, value),
+  }
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: storage })
+  t.after(() => {
+    if (original) {
+      Object.defineProperty(globalThis, 'sessionStorage', original)
+    } else {
+      Reflect.deleteProperty(globalThis, 'sessionStorage')
+    }
+  })
+
+  const saves = await openSave(true)
+  const pending = reclaimTemple().snapshot()!
+  pending.growth!.offers = [{
+    id: 'spore', kind: 'spore', type: 'recruit', price: 0, name: 'Spore Pod',
+    description: 'Launch delayed blasts into dense schools. Aim where routes meet.',
+  }]
+  await saves.write(pending)
+  const run = new Expedition({ saved: (await openSave()).current.active })
+  assert.ok(run.choose('spore'))
+  const paid = run.shop!.offers.find(card => card.type === 'recruit')!
+  assert.ok(paid.kind)
+  await saves.write(run.snapshot())
+  assert.equal(saves.current.profile.lineage.entries[paid.kind], undefined)
+  const seen = discover(saves.current.profile.lineage, run.shop!.offers.map(card => card.id))
+  await saves.write(run.snapshot(), null, seen)
+  assert.equal(saves.current.profile.lineage.entries[paid.kind], 'discovered')
+
+  const invalid = run.snapshot()!
+  invalid.shop!.sold.push(paid.id)
+  await assert.rejects(saves.write(invalid), /incomplete data/)
+  assert.ok(run.buy(paid.id))
+  assert.ok(run.refresh())
+  await saves.write(run.snapshot())
+  const unmarked = run.snapshot()!
+  unmarked.shop!.sold = []
+  await assert.rejects(saves.write(unmarked), /incomplete data/)
+
+  const restored = (await openSave()).current
+  assert.equal(restored.profile.lineage.entries[paid.kind], 'integrated')
+  assert.deepEqual(restored.active!.shop!.sold, [paid.id])
+  assert.equal(new Expedition({ saved: restored.active }).buy(paid.id), false)
+})
