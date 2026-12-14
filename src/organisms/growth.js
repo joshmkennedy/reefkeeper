@@ -23,8 +23,8 @@ export function antler(parent, side) {
       tree,
       (u) => end.clone().addScaledVector(tip, (u - 0.35) * 0.085),
       (u) => (radius * 0.22 + 0.009) * sin(PI * u) ** 0.45,
-      0x48ffc4,
-      0x08ff87,
+      0xffb461,
+      0xdc6333,
       6,
     )
   }
@@ -41,7 +41,7 @@ export function antler(parent, side) {
         8,
         (u) => 0.23 + 1.81 * u ** 2,
       )
-      oval(tree, points.at(-1), [0.057, 0.094, 0.057], 0x52ffb8, 0x0aff9f)
+      oval(tree, points.at(-1), [0.056, 0.099, 0.056], 0xffab58, 0xd66026)
     }
     sprout([
       [0, 0, 0],

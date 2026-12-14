@@ -20,7 +20,7 @@ const positions = ['middle', 'split', 'finish'] as const
 
 function start(seed: number, pearls: number, second: 'coral' | 'spore') {
   return new Trial({
-    seed, pearls, reef: 'ember', health: 10, catalysts: [],
+    seed, pearls, reef: 'ember', combatVersion: 1, health: 10, catalysts: [],
     roster: second === 'coral' ? ['coral', 'anemone'] : ['coral', 'anemone', 'spore'],
     mutations: ['forkedDischarge', 'patientHunter'],
   })

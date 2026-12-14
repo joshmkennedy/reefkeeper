@@ -51,7 +51,7 @@ function sprig(parent, scale = 1) {
       7,
       (u) => 0.18 + 2.39 * u ** 2,
     )
-    oval(group, [x + dx, y + dy, z + dz], [w * 0.61, w * 0.89, w * 0.61], 0xbdffdc, 0x43ff94)
+    oval(group, [x + dx, y + dy, z + dz], [w * 0.61, w * 0.89, w * 0.61], 0xffb461, 0xdc6333)
   }
   bough(0, 0, 0, 0.015, 0.66, 0, 0.057)
   for (const s of [-1, 1]) {
@@ -167,11 +167,12 @@ function clam(scene, stage, effects) {
         sin(PI * u) ** 0.7 * (0.8 + 0.41 * cos(w * tau)) - 0.43 * u,
         0.151 * sin(tau * w),
       ),
-      (u, w) => mix(0x03194a, 0x00af91, 0.27 + 0.38 * cos(w * tau) + u * 0.35),
+      (u, w) => mix(0x081543, 0x00a891,
+        0.18 + 0.29 * cos(w * tau) + u * 0.27 + 0.14 * cos(21 * u + i * 1.6)),
       0x024640,
       (u) => 0.21 + 0.35 * u,
     )
-    oval(frill, [0.031, 0.98, 0], [0.051, 0.29, 0.044], 0x46ffbd, 0x08cb8a)
+    oval(frill, [0.031, 0.98, 0], [0.041, 0.29, 0.04], 0x46ffbd, 0x08cb8a)
     frill.rotation.y = -a
     folds.push(frill)
   }

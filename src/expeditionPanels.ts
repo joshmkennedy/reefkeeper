@@ -62,9 +62,9 @@ function offerPicture(photos: Photos, offer: Offer, slot: number) {
     : offerArt(offer.id, 'expedition-' + slot)
 }
 
-function effectText(offer: Offer) {
+function effectText(offer: Offer, notes = speciesNotes) {
   if (offer.type === 'recruit' && offer.kind) {
-    return highlightValues(speciesNotes[offer.kind])
+    return highlightValues(notes[offer.kind])
   }
   // Keep the original description in serialized offers for existing expeditions.
   if (offer.id === 'stormRelay') {
@@ -82,7 +82,7 @@ const recruitColors = {
   veil: '#94efa3', reed: '#7edfff', clam: '#92f5e9', orchid: '#e6a1ff',
 }
 
-function offerCard(photos: Photos, offer: Offer, slot: number, purchase?: { sold: boolean; error: string | null }) {
+function offerCard(photos: Photos, offer: Offer, slot: number, purchase?: { sold: boolean; error: string | null; notes: typeof speciesNotes }) {
   const recruit = offer.type === 'recruit' && offer.kind
   const color = recruit ? recruitColors[recruit] : offer.type === 'pearls' ? '#87dfff'
     : offer.type === 'support' ? '#cab4ff' : '#ffb77d'
@@ -100,7 +100,7 @@ function offerCard(photos: Photos, offer: Offer, slot: number, purchase?: { sold
     <i class="finial"></i>${offerPicture(photos, offer, slot)}
     <span class="lifetime">${offerLabel(offer)}</span>
     <b>${offer.name}</b>
-    <small>${effectText(offer)}</small>
+    <small>${effectText(offer, purchase?.notes)}</small>
     ${price}
   </button>`
 }
@@ -128,7 +128,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
     if (error) {
       alerts.add(error)
     }
-    return offerCard(photos, offer, index, { sold, error })
+    return offerCard(photos, offer, index, { sold, error, notes: expedition.game.speciesNotes })
   })
   if (repair && !visit.repaired && expedition.repairHP) {
     alerts.add(repair)

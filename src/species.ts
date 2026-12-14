@@ -10,7 +10,8 @@ export const species = {
   orchid: { name: 'Mirage Orchid', cost: 25 },
 }
 
-export const speciesNotes: Record<Species, string> = {
+// Recruit descriptions are part of saved shop and evolution offers.
+export const originalNotes: Record<Species, string> = {
   coral: 'Chains lightning. Repeated hits charge a stronger strike.',
   anemone: 'Pulses slow all swimmers in reach by 52% for one second.',
   spore: 'Spores burst after 0.35 seconds at the target’s original position.',
@@ -20,6 +21,20 @@ export const speciesNotes: Record<Species, string> = {
   reed: 'Fires a straight pressure wave through up to five swimmers.',
   clam: 'Two kills within 4 units feed a cutting. It pins one downstream survivor for 1.4s.',
   orchid: 'Strikes a passing swimmer and pulls it back 2.8 units. Once per swimmer.',
+}
+
+export const speciesNotes: Record<Species, string> = {
+  ...originalNotes,
+  sponge: 'Marks nearby swimmers for 2.4s. Their next direct hit gains 16 damage plus 40% of the hit.',
+  clam: 'Pins up to 2 downstream swimmers for 1.4s. Regrows in 4s, faster with nearby kills.',
+  orchid: 'Pulls up to 2 nearby swimmers together along their route. Once per swimmer.',
+}
+
+// Each tally describes one plant since it was placed. Coral instead shows
+// its live charge and relay state.
+export const tallyNames = {
+  anemone: 'Slows', spore: 'Blast hits', sponge: 'Marks used', maw: 'Bites',
+  veil: 'Doses', reed: 'Crest hits', clam: 'Pins', orchid: 'Pulls',
 }
 
 export type Species = keyof typeof species

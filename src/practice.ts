@@ -1,18 +1,45 @@
 import { reefEncounters } from './encounters.ts'
 import { Expedition } from './expedition.ts'
 import { type ReefId, expeditionRoute } from './expeditionTypes.ts'
-import { Game } from './game.ts'
+import { currentCombatVersion, Game } from './game.ts'
 import { battleMap, type Point } from './layout.ts'
-import { speciesIds } from './species.ts'
+import { mutationInfo } from './mutations.ts'
+import { isSpecies, rosterLimit, species, speciesIds } from './species.ts'
+
+function numberOption(value: string | null, fallback: number, min: number, max: number) {
+  if (!value || !/^\d+$/.test(value)) {
+    return fallback
+  }
+  const n = Number(value)
+  return Number.isSafeInteger(n) && n >= min && n <= max ? n : fallback
+}
+
+function practiceRoster(value: string | null) {
+  const ids = value?.split(',')
+  if (ids && ids[0] === 'coral' && ids.length <= rosterLimit &&
+      new Set(ids).size === ids.length && ids.every(isSpecies)) {
+    return ids
+  }
+  return [...speciesIds]
+}
 
 // Internal replay links skip the campaign save and keep the same school on retry.
-export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean) {
-  const run = new Expedition({ seed: 80 })
+export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, options = new URLSearchParams()) {
+  const seed = numberOption(options.get('seed'), 80, 0, 0xffffffff)
+  const combatVersion = options.get('combat') === '1' ? 1 : currentCombatVersion
+  const run = new Expedition({ seed, combatVersion })
   run.index = expeditionRoute.indexOf(reef)
-  run.colony.roster = [...speciesIds]
-  run.colony.pearls = [120, 210, 330][run.index]
+  const colony = run.colony
+  colony.roster = practiceRoster(options.get('roster'))
+  const cheapest = Math.min(...colony.roster.map(k => species[k].cost))
+  colony.pearls = numberOption(options.get('pearls'), [120, 210, 330][run.index], cheapest, Number.MAX_SAFE_INTEGER)
+  colony.health = numberOption(options.get('health'), colony.maxHealth, 1, colony.maxHealth)
+  const mutations = options.get('mutations')?.split(',') ?? []
+  if (mutations.every(id => mutationInfo(id)?.requires.every(kind => colony.roster.includes(kind)))) {
+    colony.mutations = [...new Set(mutations)]
+  }
   run.game = new Game(battleMap(reef), onRock, {
-    colony: run.colony, encounters: reefEncounters(reef, run.seed),
+    colony, encounters: reefEncounters(reef, run.seed), combatVersion,
   })
   return run
 }

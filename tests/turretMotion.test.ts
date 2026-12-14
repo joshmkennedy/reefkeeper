@@ -97,6 +97,23 @@ test('recruit crowns breathe and cast from their moving anatomy above a stationa
   assert.equal(bases.size, 1)
 })
 
+test('a Clam eases open as cuttings grow, even when a kill shortens the timer', () => {
+  const { root, animate } = createTurret('clam', 1)
+  const motion = turretMotion('clam', root)
+  const mesh = root.children[0].children[0] as Mesh
+  const weights = mesh.morphTargetInfluences!
+  animate(1)
+  motion.update(1, 3)
+  const resting = weights[2]
+  assert.ok(resting > 0.45 && resting < 0.85)
+  animate(1.016)
+  motion.update(1.016, 1)
+  assert.ok(weights[2] < resting && weights[2] > resting * 0.75)
+  animate(2.1)
+  motion.update(2.1, 0)
+  assert.ok(weights[2] < 0.001)
+})
+
 test('Snapreed points the same valve down the firing line at different frame rates', () => {
   for (const hz of [24, 60, 120]) {
     const { root, animate } = createTurret('reed', 2)

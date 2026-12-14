@@ -82,6 +82,7 @@ test('moving one Coral changes which final school the defense handles better', (
     const run = reachAtoll(seed)
     assert.ok(run.choose('anemone'))
     run.enterReef()
+    assert.ok(run.chooseBlessing(0))
     assert.ok(run.game.plant({ x: 29, z: -1 }, 'spore'))
     upgrade(run, 0)
     upgrade(run, 0)
@@ -111,6 +112,7 @@ test('a second Pod can take the place of a third species', () => {
   const run = reachAtoll(963)
   assert.ok(run.choose('stowaway'))
   run.enterReef()
+  assert.ok(run.chooseBlessing(0))
   assert.ok(run.game.plant({ x: 28, z: -2 }, 'spore'))
   upgrade(run, 0)
   upgrade(run, 0)
@@ -142,6 +144,7 @@ test('a two-species colony can pay for every reef and win without Pods, sales or
   clear(run)
   assert.ok(run.choose('conductiveTide'))
   run.enterReef()
+  assert.ok(run.chooseBlessing(0))
 
   for (const [index, point] of [{ x: 28, z: -2 }, { x: 29, z: -1 }].entries()) {
     assert.ok(run.game.plant(point, 'anemone'))

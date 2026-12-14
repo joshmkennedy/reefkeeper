@@ -7,7 +7,7 @@ import { studyReef, studyTrial } from '../tools/agent/studies/studyReef.ts'
 import { plans, simulate } from '../tools/agent/studies/strategyStudy.ts'
 import { lineups } from '../tools/agent/studies/slotStudy.ts'
 
-const setup = { seed: 106, catalysts: [], reef: 'ember', pearls: 200, roster: ['coral', 'anemone'] } as const
+const setup = { seed: 106, catalysts: [], reef: 'ember', combatVersion: 1, pearls: 200, roster: ['coral', 'anemone'] } as const
 const fresh = () => ({ ...setup, catalysts: [], roster: [...setup.roster] })
 
 test('the study resamples separated rims without moving the normal map, gates or seed', () => {
@@ -83,6 +83,8 @@ test('only a completed playthrough can be sent for a tactical rating', async () 
   assert.match(prompt, /"status":"lost"/)
   assert.match(prompt, /"plant coral -5 0"/)
   assert.doesNotMatch(prompt, /"seed":106/)
+  assert.match(prompt, /nextPlan/)
+  assert.doesNotMatch(prompt, /\bfun\b/i)
 })
 
 test('the same-species gap leaves the live control untouched and permits pairs at the boundary', () => {
@@ -131,13 +133,14 @@ test('report separates checkpoints and averages ratings only from completed, rat
   const start = { seed: 106, catalysts: [] }
   const lost = replay(start, ['plant coral -4 -1', 'start', 'sell 1', 'go'])
   const row = { setup: start, player: 'test', strategy: '', build: 'test', turns: [], result: lost.summary() }
-  const rating = { fun: 6, agency: 5, variety: 4, replay: 7, turningPoint: '', frustration: '', change: '' }
-  const { summaries } = report([row, { ...row, rating }, { ...row, rating: { ...rating, fun: 7 } },
+  const rating = { variety: 4, replay: 7, turningPoint: '', frustration: '', change: '', nextPlan: '' }
+  const { summaries } = report([row, { ...row, rating }, { ...row, rating: { ...rating, variety: 7 } },
     { ...row, rating, result: new Trial(start).summary() }, { ...row, rating, checkpoint: 26 }])
   assert.equal(summaries.length, 2)
   assert.equal(summaries[0].rated, 2)
-  assert.equal(summaries[0].fun, 6.5)
-  assert.equal(summaries[1].fun, 6)
+  assert.equal(summaries[0].variety, 5.5)
+  assert.equal(summaries[1].variety, 4)
+  assert.equal(summaries[1].replay, 7)
 })
 
 test('timing, opening health and discounts preserve the school and refund only pearls paid', () => {
@@ -161,7 +164,7 @@ test('timing, opening health and discounts preserve the school and refund only p
 test('a studied campaign changes only Ember and preserves the real shop and wallet', async () => {
   const { kelpPair, templeMoves } = await import('../tools/agent/studies/kelpStudy.ts')
   const { observeCombat } = await import('../tools/agent/studies/strategySignals.ts')
-  const live = new Trial({ seed: 106, catalysts: [] })
+  const live = new Trial({ seed: 106, catalysts: [], combatVersion: 1 })
   const studied = studyTrial(live.setup, { offset: 2.5, spacing: 1.35, rate: { reed: 1.2 }, feedingRadius: 6 })
   const signals = observeCombat(studied)
   for (const t of [live, studied]) {

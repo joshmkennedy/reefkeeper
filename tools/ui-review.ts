@@ -92,6 +92,7 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
   }
 
   run.enterReef()
+  check(run.chooseBlessing(0), 'Ember opening blessing')
   plant('spore', 28, -2)
   upgrade(0)
   upgrade(0)

@@ -1,12 +1,12 @@
 import { expeditionEncounters, reefEncounters } from './encounters.ts'
-import { Game, costAtLevel, species, type Species } from './game.ts'
+import { Game, currentCombatVersion, species, type CombatVersion, type Species } from './game.ts'
 import { battleMap, type Point } from './layout.ts'
 import { catalystEffects, type CatalystId } from './lineage.ts'
 import {
   canBuy, fallbackPearls, evolutionOffers, isEligibleEvolution, openShop,
   reconcileRosterOffers, refreshCost, refreshShop, shopWave, validOffer, type Context,
 } from './offers.ts'
-import { expeditionRoute, type Colony, type Evolution, type TurretRecord, type ReefId, type ExpeditionResult, type ExpeditionSnapshot, type Visit } from './expeditionTypes.ts'
+import { expeditionRoute, type Colony, type Evolution, type ReefId, type ExpeditionResult, type ExpeditionSnapshot, type Visit } from './expeditionTypes.ts'
 import { reefBounty } from './rewards.ts'
 
 const repairLimit = 2
@@ -18,6 +18,7 @@ type ExpeditionOptions = {
   seed?: number
   onRock?: RockCheck
   catalysts?: readonly CatalystId[]
+  combatVersion?: CombatVersion
 }
 
 function newColony({ startingPearls, maxHealth }: ReturnType<typeof catalystEffects>): Colony {
@@ -34,15 +35,10 @@ function newColony({ startingPearls, maxHealth }: ReturnType<typeof catalystEffe
   }
 }
 
-// Restoration depends on the normal price at this level, even after an earlier loss.
-export function restoreCost(turret: TurretRecord) {
-  return Math.ceil(costAtLevel(turret.kind, turret.level) / 2)
-}
-
-function board(reef: ReefId, colony: Colony, seed: number, onRock?: RockCheck, saved?: ExpeditionSnapshot) {
+function board(reef: ReefId, colony: Colony, seed: number, combatVersion: CombatVersion, onRock?: RockCheck, saved?: ExpeditionSnapshot) {
   const previous = !!saved && saved.chartVersion === undefined
   const encounters = previous ? expeditionEncounters[reef] : reefEncounters(reef, seed)
-  return new Game(battleMap(reef, previous), onRock, { colony, encounters }, saved?.game)
+  return new Game(battleMap(reef, previous), onRock, { colony, encounters, combatVersion }, saved?.game)
 }
 
 // The reclaimed reef stays visible until the player chooses an evolution.
@@ -58,11 +54,13 @@ export class Expedition {
   shop: Visit | null
   result: ExpeditionResult | null = null
   private readonly effects
+  private readonly combatVersion: CombatVersion
   private freeRefreshShop?: string
 
-  constructor({ saved, seed, onRock, catalysts = [] }: ExpeditionOptions = {}) {
+  constructor({ saved, seed, onRock, catalysts = [], combatVersion = currentCombatVersion }: ExpeditionOptions = {}) {
     const state = saved ? structuredClone(saved) : undefined
     this.effects = catalystEffects(catalysts)
+    this.combatVersion = combatVersion
     this.freeRefreshShop = state?.freeRefreshShop
     this.id = state?.id ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
     this.seed = state?.seed ?? (seed === undefined ? crypto.getRandomValues(new Uint32Array(1))[0] : seed >>> 0)
@@ -70,7 +68,7 @@ export class Expedition {
     this.colony = state?.colony ?? newColony(this.effects)
     this.evolution = state?.growth ?? null
     this.shop = state?.shop ?? null
-    this.game = board(this.route[this.index], this.colony, this.seed, onRock, state)
+    this.game = board(this.route[this.index], this.colony, this.seed, this.combatVersion, onRock, state)
 
     const selection = this.evolution ?? this.shop
     if (selection) {
@@ -100,11 +98,15 @@ export class Expedition {
     if (!this.evolution) {
       return null
     }
-    return board(this.evolution.next, structuredClone(this.colony), this.seed)
+    return board(this.evolution.next, structuredClone(this.colony), this.seed, this.combatVersion)
   }
 
   private get preparing() {
     return !this.result && !this.evolution && this.game.phase === 'build'
+  }
+
+  private get shopping() {
+    return !!this.shop && (this.preparing || this.game.openingBlessing)
   }
 
   private context(refreshPrice = 0): Context {
@@ -150,6 +152,8 @@ export class Expedition {
 
     if (this.game.phase === 'lost') {
       this.finish('seed')
+    } else if (this.game.phase === 'build' && this.colony.pearls < this.minimumTurretCost()) {
+      this.finish('stranded')
     } else if (this.game.phase === 'won') {
       this.colony.pearls += reefBounty
       const next = this.route[this.index + 1]
@@ -166,7 +170,7 @@ export class Expedition {
   }
 
   chooseBlessing(index: number) {
-    if (this.result || !this.game.choose(index)) {
+    if (this.result || this.shop || !this.game.choose(index)) {
       return false
     }
     // An instant blessing can cover a restoration or a fresh planting.
@@ -217,7 +221,7 @@ export class Expedition {
     colony.supports = []
     this.index++
     // Map-specific rock collision is injected again on scene load.
-    this.game = board(this.evolution.next, colony, this.seed)
+    this.game = board(this.evolution.next, colony, this.seed, this.combatVersion)
     this.evolution = null
     if (colony.pearls < this.minimumTurretCost()) {
       this.finish('stranded')
@@ -239,7 +243,7 @@ export class Expedition {
     }
 
     const turret = colony.destroyed[index]
-    const cost = restoreCost(turret)
+    const cost = this.game.restoreCost(turret)
     if (cost > colony.pearls) {
       return false
     }
@@ -256,7 +260,7 @@ export class Expedition {
         || reserve.some(turret => turret.plantId !== excluding)) {
       return 0
     }
-    return Math.min(...roster.map(kind => species[kind].cost), ...destroyed.map(restoreCost))
+    return Math.min(...roster.map(kind => species[kind].cost), ...destroyed.map(t => this.game.restoreCost(t)))
   }
 
   canSellReserve(plantId: number) {
@@ -304,7 +308,7 @@ export class Expedition {
 
   buyError(id: string) {
     const offer = this.shop?.offers.find(item => item.id === id)
-    if (!this.preparing || !this.shop || !offer || !canBuy(this.context(), this.shop, id)) {
+    if (!this.shopping || !this.shop || !offer || !canBuy(this.context(), this.shop, id)) {
       return 'This offer is unavailable.'
     }
     return this.spendError(offer.price, offer.type === 'recruit' ? offer.kind : undefined)
@@ -339,7 +343,7 @@ export class Expedition {
   }
 
   repairError() {
-    if (!this.preparing || !this.shop || this.shop.repaired) {
+    if (!this.shopping || !this.shop || this.shop.repaired) {
       return 'Repairs are unavailable.'
     }
     if (!this.repairHP) {
@@ -366,7 +370,7 @@ export class Expedition {
   }
 
   refreshError() {
-    if (!this.preparing || !this.shop || !refreshShop(this.context(this.refreshPrice), this.shop)) {
+    if (!this.shopping || !this.shop || !refreshShop(this.context(this.refreshPrice), this.shop)) {
       return 'No new offers available.'
     }
     return this.spendError(this.refreshPrice)
@@ -374,7 +378,7 @@ export class Expedition {
 
   refresh() {
     const price = this.refreshPrice
-    if (!this.preparing || !this.shop || this.spendError(price)) {
+    if (!this.shopping || !this.shop || this.spendError(price)) {
       return false
     }
     const next = refreshShop(this.context(price), this.shop)

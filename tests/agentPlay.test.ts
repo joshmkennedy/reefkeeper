@@ -4,13 +4,71 @@ import { Scene } from 'three'
 import { reefEncounters } from '../src/encounters.ts'
 import { createGarden } from '../src/garden.ts'
 import { onRoute } from '../src/game.ts'
+import { practiceRun } from '../src/practice.ts'
 import { banks, board } from '../tools/agent/board.ts'
 import { playModel, type TurnLog } from '../tools/agent/codex.ts'
 import { ember, guard, replay, report, schoolSeeds, sweep, waveSnapshot } from '../tools/agent/experiments.ts'
 import { Trial } from '../tools/agent/play.ts'
+import { rooted, speciesIds } from '../src/species.ts'
 
 const setup = { seed: 106, catalysts: [] }
 const temple = ['plant coral -4 -1', 'plant coral 8 0', 'go', 'bless power', 'go']
+
+test('browser practice can start the same isolated battle as the arena without touching a campaign', () => {
+  for (const combatVersion of [1, 2] as const) {
+    const options = new URLSearchParams('seed=106&pearls=155&health=7&roster=coral,reed,clam,orchid&mutations=longArc')
+    options.set('combat', String(combatVersion))
+    const practice = practiceRun('ember', () => false, options)
+    const trial = new Trial({ ...setup, combatVersion, reef: 'ember', pearls: 155, health: 7,
+      roster: ['coral', 'reed', 'clam', 'orchid'], mutations: ['longArc'] })
+    assert.deepEqual(practice.colony, trial.run.colony)
+    assert.deepEqual(practice.game.snapshot(), trial.run.game.snapshot())
+    assert.equal(practice.shop, null)
+  }
+})
+
+test('invalid practice links fall back to the sandbox defaults', () => {
+  const options = new URLSearchParams('seed=-1&pearls=0&health=Infinity&roster=coral,clam,clam&mutations=madeUp')
+  const practice = practiceRun('kelp', () => false, options)
+  const standard = practiceRun('kelp', () => false)
+  assert.deepEqual(practice.colony, standard.colony)
+  assert.equal(practice.seed, standard.seed)
+})
+
+test('Ember cards match combat, including recruit rates and prices for upgrades, sale and restore', () => {
+  const start = { ...setup, reef: 'ember' as const, pearls: 155 }
+  const classic = new Trial({ ...start, combatVersion: 1 }).run.game
+  for (const kind of speciesIds) {
+    const roster = kind === 'coral' ? [kind] : ['coral' as const, kind]
+    const trial = new Trial({ ...start, roster })
+    const game = trial.run.game
+    assert.ok(game.openingBlessing)
+    assert.throws(() => trial.act('plant coral -5 0'), /bless/)
+    trial.act('bless harvest')
+    const price = game.pearls
+    const view = trial.view()
+    assert.ok('cards' in view)
+    const card = view.cards.find(c => c.kind === kind)!
+    assert.equal(card.effect, game.speciesNotes[kind])
+    assert.equal(card.damage, game.stats(kind, 1).damage)
+    assert.equal(card.range, game.range(kind, 1))
+    trial.act('plant ' + kind + ' -5 0')
+    assert.equal(game.pearls, price - card.cost)
+    for (const level of [1, 2]) {
+      const stats = classic.stats(kind, level)
+      const rate = kind === 'maw' ? 1.5 : rooted(kind) ? 1.2 : 1
+      assert.ok(Math.abs(game.stats(kind, level).cooldown - stats.cooldown / rate) < 1e-9)
+      const upgrade = Math.round(classic.upgradeCost({ kind, level }) * (rooted(kind) ? 0.8 : 1))
+      assert.equal(card.upgradeCosts[level - 1], upgrade)
+      const before = game.pearls
+      trial.act('upgrade 1')
+      assert.equal(game.pearls, before - upgrade)
+      assert.equal(game.restoreCost(game.turrets[0]), Math.ceil((price - game.pearls) / 2))
+    }
+    trial.act('sell 1')
+    assert.equal(game.pearls, price)
+  }
+})
 
 test('each live attempt uses the game draw once, keeps it private and records it for replay', t => {
   const draws = [0, 0xffffffff]
@@ -82,8 +140,8 @@ test('a complete expedition uses real offers, shop locks and fresh boards, then 
   assert.throws(() => trial.act('buy stowaway'))
   for (const action of [
     'plant spore -8 -5', 'upgrade 1', 'go', 'bless power', 'upgrade 1', 'go', 'bless power', 'go',
-    'evolve anemone', 'enter', 'plant spore 28 -2', 'upgrade 1', 'upgrade 1', 'plant anemone 29 -1',
-    'go', 'bless power', 'upgrade 2', 'upgrade 2', 'go', 'bless power', 'plant coral -23 16', 'go',
+    'evolve anemone', 'enter', 'bless power', 'plant spore 28 -2', 'upgrade 1', 'upgrade 1', 'plant anemone 29 -1',
+    'go', 'upgrade 2', 'upgrade 2', 'go', 'bless power', 'plant coral -23 16', 'go',
   ]) {
     trial.act(action)
   }
@@ -154,7 +212,7 @@ test('moving the final guard changes the result on opposite Ember forecasts at e
 })
 
 test('the Ember defense can be watched at wave start and replayed on new schools with different actor IDs', () => {
-  const config = { ...ember, seed: 106, pearls: 261, mutations: ['stowaway'] }
+  const config = { ...ember, seed: 106, pearls: 261, mutations: ['stowaway'], combatVersion: 1 as const }
   const trial = replay(config, [
     'plant coral -5 0', 'upgrade 1', 'upgrade 1', 'plant spore -3 0', 'upgrade 2', 'upgrade 2',
     'plant anemone -9 0', 'plant anemone -6.5 0.5', 'plant anemone -1 0.5', 'go', 'bless power',
@@ -164,7 +222,7 @@ test('the Ember defense can be watched at wave start and replayed on new schools
   for (const move of ['upgrade ' + id, 'go', 'bless haste', 'upgrade ' + id, 'plant spore -8 1.2', 'go']) {
     trial.act(move)
   }
-  const record = { setup: config, player: 'test', strategy: '', build: 'test', turns: [], result: trial.summary() }
+  const record = { setup: { ...config, combatVersion: undefined }, player: 'test', strategy: '', build: 'test', turns: [], result: trial.summary() }
   const saved = waveSnapshot(record, 2)
   assert.equal(saved.game.wave, 3)
   assert.equal(saved.game.phase, 'build')

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createCombatModel } from './organisms/models.js'
 import { instance, skin } from './marine.ts'
+import { clamRegrowth } from './rooted.ts'
 import type { Rooted } from './species.ts'
 import type { Point } from './layout.ts'
 
@@ -107,6 +108,8 @@ export function rootedMotion(kind: Rooted, root: T.Group) {
   let started = -Infinity
   let yaw = actor.rotation.y
   let turn = 0
+  let previous = -Infinity
+  let folded = 0
   function fire(time: number, to: Point) {
     if (time === started) {
       return []
@@ -126,13 +129,21 @@ export function rootedMotion(kind: Rooted, root: T.Group) {
     }
     return []
   }
-  function update(time: number) {
+  function update(time: number, cuttingWait = 0) {
     const age = time - started
     const aim = T.MathUtils.smoothstep(age, 0, Math.max(0.14, impact * 0.87))
     actor.rotation.y = yaw + turn * aim
     const wind = T.MathUtils.smoothstep(age, 0, impact * 0.6)
     const snap = T.MathUtils.smoothstep(age, impact * 0.6, impact)
-    const relax = T.MathUtils.smoothstep(age, kind === 'maw' ? 0.65 : impact + 0.08, release)
+    let relax = T.MathUtils.smoothstep(age, kind === 'maw' ? 0.65 : impact + 0.08, release)
+    if (kind === 'clam') {
+      // The mantle unfolds with the fresh cuttings. Ease the two seconds
+      // gained by a nearby kill so the hinge never jumps between poses.
+      const closing = 0.72 * T.MathUtils.smoothstep(cuttingWait, 0, clamRegrowth)
+      folded = T.MathUtils.damp(folded, closing, 11, Math.max(0, time - previous))
+      previous = time
+      relax *= 1 - folded
+    }
     weights[0] *= 1 - wind + relax
     weights[1] = wind - snap
     weights[2] = snap - relax

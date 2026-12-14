@@ -26,12 +26,16 @@ export const ember: Omit<Setup, 'seed'> = {
 // Resolve turret IDs from the board since swimmers and shots also consume IDs.
 export function guard(trial: Trial, north: boolean) {
   for (const command of ['plant spore 29 -1', 'upgrade 1', 'upgrade 1', 'plant anemone 31 -1',
-    'upgrade 2', 'go', 'bless power', 'plant coral -23 16', 'go', 'bless power']) {
+    'upgrade 2', 'go', 'plant coral -23 16', 'go']) {
+    if (trial.phase === 'reward') {
+      trial.act('bless power')
+    }
     trial.act(command)
     if (trial.phase === 'lost') {
       return
     }
   }
+  trial.act('bless power')
   const coral = () => trial.run.game.turrets.find(t => t.kind === 'coral')!.id
   if (north) {
     trial.act('sell ' + coral())
@@ -61,7 +65,7 @@ export function report(records: RecordOfPlay[]) {
     const finished = group.filter(r => r.result.status !== 'unfinished')
     const wins = finished.filter(r => r.result.status === 'won')
     const ratings = finished.flatMap(r => r.rating ? [r.rating] : [])
-    const mean = (key: 'fun' | 'agency' | 'variety' | 'replay') =>
+    const mean = (key: 'variety' | 'replay') =>
       +(ratings.reduce((sum, rating) => sum + rating[key], 0) / ratings.length).toFixed(2)
     const id: number = summaries.length + 1
     summaries.push({
@@ -70,8 +74,7 @@ export function report(records: RecordOfPlay[]) {
       winRate: finished.length ? Math.round(100 * wins.length / finished.length) + '%' : '—',
       seeds: new Set(finished.map(r => r.setup.seed)).size,
       ...(checkpoint && { checkpoint }),
-      ...(ratings.length && { rated: ratings.length, fun: mean('fun'), agency: mean('agency'),
-        variety: mean('variety'), replay: mean('replay') }),
+      ...(ratings.length && { rated: ratings.length, variety: mean('variety'), replay: mean('replay') }),
     })
 
     for (const [wave, rows] of Map.groupBy(group.flatMap(r => r.result.waves), w => w.reef + ' ' + w.wave)) {
@@ -98,7 +101,8 @@ export function report(records: RecordOfPlay[]) {
 // Swimmers, shots and turrets share a transient ID sequence. Rebind commands
 // to planted identities so a different school can't redirect an upgrade.
 export function sweep(record: RecordOfPlay, withoutMutations = false) {
-  const { setup, result } = record
+  const { result } = record
+  const setup = { ...record.setup, combatVersion: record.setup.combatVersion ?? 1 }
   if (!setup.reef || result.status !== 'won') {
     throw new Error('Sweep requires a completed winning single-reef defense.')
   }
@@ -141,7 +145,7 @@ export function sweep(record: RecordOfPlay, withoutMutations = false) {
 // Stop before the wave starts. Reviewers can inspect the placements, start
 // real-time combat or take over from here without touching a player save.
 export function waveSnapshot(record: RecordOfPlay, index: number) {
-  const trial = new Trial(record.setup)
+  const trial = new Trial({ ...record.setup, combatVersion: record.setup.combatVersion ?? 1 })
   for (const action of record.result.actions) {
     if (trial.waves.length === index && trial.phase === 'build' && (action === 'go' || action === 'start')) {
       const expected = record.result.waves[index]

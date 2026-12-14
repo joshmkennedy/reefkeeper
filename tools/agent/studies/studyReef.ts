@@ -119,7 +119,8 @@ export function studyTrial(setup: TrialOptions, treatment: Treatment) {
   if (setup.reef && setup.reef !== 'ember') {
     throw new Error('Choose a whole expedition or Ember.')
   }
-  const trial = new Trial(setup)
+  // The original treatment deltas are relative to pre-tuning Ember.
+  const trial = new Trial({ ...setup, combatVersion: setup.combatVersion ?? 1 })
   if (setup.reef) {
     configureEmber(trial, treatment)
   } else {
@@ -150,7 +151,7 @@ function configureEmber(trial: Trial, treatment: Treatment) {
       collisions.set(map, gardenCollision(map))
     }
     trial.run.game = new Game(map, collisions.get(map), {
-      colony: trial.run.colony, encounters: trial.run.game.encounters,
+      colony: trial.run.colony, encounters: trial.run.game.encounters, combatVersion: trial.setup.combatVersion,
     })
   }
   const game = trial.run.game

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mutations } from '../src/mutations.ts'
-import { species, speciesIds, speciesNotes } from '../src/species.ts'
+import { originalNotes, species, speciesIds, speciesNotes } from '../src/species.ts'
 import {
   canBuy, evolutionOffers, isEligibleEvolution, openShop, refreshCost, refreshShop, validOffer,
   type Context, type Offer,
@@ -9,6 +9,17 @@ import {
 
 const temple: Context = { seed: 48, index: 0, wave: 2, roster: ['coral'], mutations: [], coralPair: true }
 const ids = (cards: Offer[]) => cards.map(card => card.id)
+
+test('older recruit descriptions stay valid for pending shops and free picks', () => {
+  for (const stage of ['shop', 'evolution'] as const) {
+    for (const kind of speciesIds.slice(1)) {
+      const card = { id: kind, name: species[kind].name, kind, type: 'recruit', price: stage === 'shop' ? 15 : 0 }
+      assert.ok(validOffer({ ...card, description: originalNotes[kind] }, stage))
+      assert.ok(validOffer({ ...card, description: speciesNotes[kind] }, stage))
+      assert.equal(validOffer({ ...card, description: 'Edited effect' }, stage), false)
+    }
+  }
+})
 
 test('a saved Temple hand and next refresh are reproducible independently of the free draft', () => {
   const visit = openShop(temple)

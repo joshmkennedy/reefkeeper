@@ -1,12 +1,12 @@
-import { Expedition, restoreCost } from '../../src/expedition.ts'
+import { Expedition } from '../../src/expedition.ts'
 import { expeditionRoute, type ReefId, type ExpeditionSnapshot } from '../../src/expeditionTypes.ts'
 import { reefEncounters } from '../../src/encounters.ts'
-import { Game, counters, type Target } from '../../src/game.ts'
+import { Game, counters, currentCombatVersion, type CombatVersion, type Target } from '../../src/game.ts'
 import { gardenCollision } from '../../src/garden.ts'
 import { battleMap, type Point } from '../../src/layout.ts'
 import { catalystIds, type CatalystId } from '../../src/lineage.ts'
 import { mutationInfo, supportInfo } from '../../src/mutations.ts'
-import { species, speciesNotes, rosterLimit, isSpecies, type Species } from '../../src/species.ts'
+import { species, rosterLimit, isSpecies, tallyNames, type Species } from '../../src/species.ts'
 
 export type Setup = {
   seed: number
@@ -16,6 +16,7 @@ export type Setup = {
   health?: number
   roster?: Species[]
   mutations?: string[]
+  combatVersion?: CombatVersion
 }
 
 // A new trial can leave the draw to Expedition. Saved records always have
@@ -41,11 +42,13 @@ function collision(reef: ReefId) {
 
 function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
   const reef = saved ? expeditionRoute[saved.index] : setup.reef ?? expeditionRoute[0]
-  return new Expedition({ seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(reef) })
+  return new Expedition({ seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(reef), combatVersion: setup.combatVersion })
 }
 
 function initial(setup: TrialOptions) {
   const { seed, reef, catalysts, pearls, health, roster, mutations } = setup
+  check(setup.combatVersion === undefined || setup.combatVersion === 1 || setup.combatVersion === 2,
+    'Choose combat version 1 or 2.')
   check(seed === undefined || (Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff), 'Use a 32-bit unsigned seed.')
   check(catalysts.every(id => catalystIds.includes(id)) && new Set(catalysts).size === catalysts.length,
     'Unknown or duplicate Catalyst.')
@@ -75,7 +78,9 @@ function initial(setup: TrialOptions) {
     'Set a whole pearl budget that can afford a turret.')
   check(Number.isInteger(colony.health) && colony.health > 0 && colony.health <= colony.maxHealth, 'Invalid seed health.')
   start.index = expeditionRoute.indexOf(reef)
-  start.game = new Game(battleMap(reef), undefined, { colony, encounters: reefEncounters(reef, run.seed) }).snapshot()
+  start.game = new Game(battleMap(reef), undefined, {
+    colony, encounters: reefEncounters(reef, run.seed), combatVersion: setup.combatVersion,
+  }).snapshot()
   return open(setup, start)
 }
 
@@ -113,7 +118,7 @@ export class Trial {
 
   constructor(setup: TrialOptions) {
     this.run = initial(setup)
-    this.setup = { ...setup, seed: this.run.seed }
+    this.setup = { ...setup, seed: this.run.seed, combatVersion: setup.combatVersion ?? currentCombatVersion }
   }
 
   get phase() {
@@ -254,9 +259,6 @@ export class Trial {
     if (phase === 'lost' || phase === 'won') {
       return { ...base, health: this.summary().health, reason: run.result?.reason ?? 'reef cleared' }
     }
-    if (phase === 'reward') {
-      return { ...base, blessingsOffered: game.rewards }
-    }
     if (evolution) {
       return { ...base, next: evolution.next, free: evolution.offers.map(card => ({
         ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
@@ -267,6 +269,11 @@ export class Trial {
       routes: game.routePreview.map(route => Object.fromEntries(route)),
       school: game.preview.map(pack => ({ ...pack, counter: counters[pack.kind],
         ...game.enemyStats(pack.kind, 'standard'), largeStats: pack.large ? game.enemyStats(pack.kind, 'large') : undefined })),
+    }
+    if (phase === 'reward') {
+      return { ...base, blessingsOffered: game.rewards, ...(game.openingBlessing && {
+        beforePlanting: true, ...forecast,
+      }) }
     }
     if (shop) {
       return { ...base, ...forecast, offers: shop.offers.map(card => ({
@@ -279,13 +286,18 @@ export class Trial {
     return {
       ...base, ...forecast, bounds: game.map.bounds, seedPosition: game.map.seed,
       effects: [...colony.mutations, ...colony.supports].map(id => mutationInfo(id) ?? supportInfo(id)),
-      cards: colony.roster.map(kind => ({ kind, ...species[kind], effect: speciesNotes[kind], ...game.stats(kind, 1) })),
+      cards: colony.roster.map(kind => ({
+        kind, ...species[kind], effect: game.speciesNotes[kind], ...game.stats(kind, 1),
+        upgradeCosts: [1, 2].map(level => game.upgradeCost({ kind, level })),
+      })),
       turrets: game.turrets.map(t => ({
         id: t.id, kind: t.kind, level: t.level, x: t.x, z: t.z, exposed: t.exposed,
         hp: t.hp, target: t.target, ...game.stats(t.kind, t.level),
+        ...(t.kind !== 'coral' && game.combatVersion >= 2 && { tally: [tallyNames[t.kind], t.effectCount ?? 0] }),
+        ...(t.kind === 'clam' && game.combatVersion >= 2 && { regrowth: round(game.cuttingWait(t)) }),
         upgrade: t.level < 3 ? game.upgradeCost(t) : null, sell: game.sellValue(t),
       })),
-      restore: colony.destroyed.map(t => ({ ...t, cost: restoreCost(t) })), reserve: colony.reserve,
+      restore: colony.destroyed.map(t => ({ ...t, cost: game.restoreCost(t) })), reserve: colony.reserve,
       tide: game.tideOrder, remaining: game.remaining,
       enemies: game.enemies.map(e => ({ kind: e.kind, variant: e.variant, route: e.routeIndex,
         x: round(e.x), z: round(e.z), hp: round(e.hp), slow: round(e.slow) })),

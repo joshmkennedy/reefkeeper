@@ -61,12 +61,15 @@ test('current and legacy checkpoint bounds match every playable reef route', asy
   const saves = await temporary(t)
   for (const [index, reef] of expeditionRoute.entries()) {
     for (const previous of [false, true]) {
-      const active = new Expedition({ seed: 11 }).snapshot()!
+      const active = new Expedition({ seed: 11, combatVersion: previous ? 1 : 2 }).snapshot()!
       active.index = index
       active.chartVersion = previous ? undefined : 2
       const routes = battleMap(reef, previous).routes.length
       const game = active.game
       game.phase = 'wave'
+      if (!previous && reef === 'ember') {
+        game.blessings = ['power']
+      }
       game.encounters = previous ? expeditionEncounters[reef] : reefEncounters(reef, active.seed)
       game.queue = planWave(game.encounters[0], routes)
       game.queue[0].routeIndex = routes - 1

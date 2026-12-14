@@ -1,7 +1,7 @@
 import { legacyShop } from './legacyShop.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Expedition, restoreCost } from '../src/expedition.ts'
+import { Expedition } from '../src/expedition.ts'
 import type { Species } from '../src/game.ts'
 import { catalystIds, type CatalystId } from '../src/lineage.ts'
 
@@ -91,6 +91,7 @@ test('three reefs, two free recruits and two shops can reach victory on the norm
   assert.deepEqual(ember.colony.reserve, [])
   assert.deepEqual(ember.game.blessings, [])
   ember.enterReef()
+  assert.ok(ember.chooseBlessing(0))
   assert.ok(ember.game.plant({ x: 28, z: -2 }, 'spore'))
   assert.equal(ember.game.turrets[0].level, 1)
   assert.ok(ember.game.upgrade(ember.game.turrets[0].id))
@@ -284,8 +285,9 @@ test('a wave funds replanting and an instant blessing can still rescue a legacy 
 })
 
 test('restoration halves ordinary cost at each level and rounds up once', () => {
+  const { game } = new Expedition({ seed: 80 })
   function costs(kind: Species) {
-    return [1, 2, 3].map(level => restoreCost({ plantId: 1, level, kind, target: 'first', paid: 1 }))
+    return [1, 2, 3].map(level => game.restoreCost({ level, kind }))
   }
   assert.deepEqual(costs('coral'), [15, 27, 45])
   assert.deepEqual(costs('anemone'), [10, 18, 30])

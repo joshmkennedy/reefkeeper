@@ -19,9 +19,9 @@ const help = `npm run arena -- COMMAND [options]
 Defaults for codex: one full expedition, fresh random draw, gpt-6.3-astra, low effort.
   --models=gpt-6.3-astra  --efforts=low,high  --strategy="..." (repeatable)
   --seeds=random, --seeds=106,963 or --seeds=schools  --repeat=1  --limit=24  --dry-run
-  --rate                 Ask the same player for a score after each win or loss
+  --rate                 Ask about variety, replay and a specific alternative after each game
   --checkpoint=26        Pause each wave at 26 seconds for another player decision
-For board and codex: --catalysts=resilience,tidalShift
+For board and codex: --catalysts=resilience,tidalShift --combat=1|2
 Isolated reef: --reef=ember --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
 Results: --json for machine-readable output. See docs/agent-playtesting.md.`
 
@@ -41,7 +41,7 @@ async function main() {
   const input = ['report', 'replay', 'sweep'].includes(command)
   check(live || inspect || input || command === 'bench', help)
 
-  const setupOptions = { seeds: str, reef: str, pearls: str, health: str, roster: str, mutations: str, catalysts: str }
+  const setupOptions = { seeds: str, reef: str, pearls: str, health: str, roster: str, mutations: str, catalysts: str, combat: str }
   const modelOptions = { rate: bool, checkpoint: str, models: str, efforts: str,
     strategy: { ...str, multiple: true }, repeat: str, limit: str, 'dry-run': bool } as const
   const { values, positionals } = parseArgs({ args, allowPositionals: input, options: {
@@ -58,6 +58,10 @@ async function main() {
     const records: RecordOfPlay[] = positionals.flatMap(path => {
       const data = JSON.parse(readFileSync(path, 'utf8'))
       check(data.schema === 1 && Array.isArray(data.records), 'Expected an arena report.')
+      // Tapes from before the opening blessing have no rules field.
+      for (const record of data.records) {
+        record.setup.combatVersion ??= 1
+      }
       return data.records
     })
     if (command === 'report') {
@@ -96,6 +100,7 @@ async function main() {
     const setup: TrialOptions = command === 'bench' ? { ...ember, seed } : {
       seed, catalysts: (values.catalysts ? list(values.catalysts) : []) as Setup['catalysts'],
       reef: values.reef as Setup['reef'],
+      ...(values.combat !== undefined && { combatVersion: Number(values.combat) as Setup['combatVersion'] }),
       ...(values.pearls !== undefined && { pearls: Number(values.pearls) }),
       ...(values.health !== undefined && { health: Number(values.health) }),
       ...(values.roster !== undefined && { roster: list(values.roster) as Setup['roster'] }),
@@ -170,7 +175,8 @@ async function main() {
           await playModel(trial, decide, limit, strategy, record.turns, progress, checkpoint)
           if (values.rate) {
             record.rating = await rate(trial.summary())
-            console.error('  Fun ' + record.rating.fun + '/10 · ' + record.rating.turningPoint)
+            const { variety, replay, nextPlan } = record.rating
+            console.error(`  Variety ${variety}/10 · Replay ${replay}/10 · ${nextPlan}`)
           }
         })
       } else {

@@ -5,6 +5,7 @@ import { mobileLandscape } from './landscape.ts'
 import { frameClock } from './frameClock.ts'
 import type { ExpeditionSnapshot } from './expeditionTypes.ts'
 import { Expedition } from './expedition.ts'
+import { waveBounty } from './rewards.ts'
 import {
   arriving, practice, blocked, changingReef, checkpoint, discoverOffers, getLineage, notice,
   purchaseCatalyst, savedExpedition, verifyCurrent,
@@ -59,7 +60,7 @@ renderer.shadowMap.needsUpdate = true
 
 function loadExpedition(snapshot?: ExpeditionSnapshot) {
   if (practice) {
-    return practiceRun(practice, garden.onRock)
+    return practiceRun(practice, garden.onRock, new URLSearchParams(location.search))
   }
   return new Expedition({ saved: snapshot, onRock: garden.onRock, catalysts: getLineage().catalysts })
 }
@@ -799,6 +800,9 @@ renderer.setAnimationLoop((ms) => {
     }
     if (settled) {
       deselect()
+      if (expedition.game.phase === 'build') {
+        hud.message(`Wave ${game.wave - 1} cleared · +${waveBounty} pearls`)
+      }
       if (practice && (expedition.result || expedition.evolution)) {
         const title = expedition.result?.outcome === 'lost' ? 'Seed lost' : 'Reef defended'
         void notice(title, 'Practice complete · ' + game.health + ' seed health left.', ['Try again', 'Exit practice'])

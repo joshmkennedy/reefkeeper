@@ -23,7 +23,7 @@ No tools, files, shell, browsing, coding or delegation. Submit game commands as 
 Protect seed health through all waves. Spend pearls on turrets and upgrades. Kills pay pearls. Leaks cost health.
 Coordinates are [x,z]. Paths run from entrance to seed. Routes are indexed from 0, north then south on Ember.
 safeBanks are optional off-path coordinates, in swim order. Place anywhere legal, >=1.35 apart. Path crossings hurt turrets.
-Range is radial. Higher damage and shorter cooldown are better. Upgrade to L2 for 80% of base cost or L3 for 120%, rounded.
+Range is radial. Higher damage and shorter cooldown are better. Each card's upgradeCosts lists the price to L2, then to L3.
 L2/L3 damage scales to 1.85/3.2 times base. Each upgrade adds 0.65 range. Use turret IDs from the state.
 New plants receive IDs in order starting at nextId. E.g. ["plant coral X Z","upgrade ID","go"] with numbers in place of X Z ID.
 Sales refund the full price during preparation. You can sell and reposition. Surviving turrets heal after a wave.

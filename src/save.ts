@@ -9,6 +9,7 @@ import {
 import { mutationInfo, supportInfo } from './mutations.ts'
 import { shopWave, validOffer, visitId } from './offers.ts'
 import { species } from './species.ts'
+import { clamRegrowth } from './rooted.ts'
 import { blessingOffers } from './rewards.ts'
 
 type Save = {
@@ -259,7 +260,20 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   const waves = expedition.chartVersion === 2 ? reefEncounters(reef, seed) : expeditionEncounters[reef]
   usable(integer(game.wave, 1, waves.length) && Array.isArray(game.encounters) &&
     game.encounters.length === waves.length && waves.every((wave, i) => game.encounters[i] === wave))
-  if (game.blessings !== undefined) {
+  if (game.combatVersion !== undefined) {
+    usable(game.combatVersion === 1 || (game.combatVersion === 2 && expedition.chartVersion === 2))
+  }
+  const opening = reef === 'ember' && game.combatVersion === 2
+  const choosingFirst = opening && game.wave === 1 && game.phase === 'reward'
+  if (opening) {
+    // The first pick belongs to wave one, even before any swimmers arrive.
+    const count = choosingFirst ? 0 : Math.max(1, game.wave - 1)
+    usable(Array.isArray(game.blessings) && game.blessings.length === count)
+    usable(game.blessings.every((id, i) => blessingOffers[i].some(gift => gift.id === id)))
+    if (choosingFirst) {
+      usable(!game.towers.length && !game.elapsed && !colony.destroyed.length && !colony.reserve.length)
+    }
+  } else if (game.blessings !== undefined) {
     // Older saves can start receiving blessings partway through a reef.
     usable(Array.isArray(game.blessings) && game.blessings.length < game.wave)
     const first = game.wave - 1 - game.blessings.length
@@ -282,7 +296,8 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   }
 
   if (shop !== null) {
-    usable(game.phase === 'build' && game.wave === shopWave(index) && shop.id === visitId({ seed, index, wave: game.wave }))
+    usable((opening ? choosingFirst : game.phase === 'build') && game.wave === shopWave(index) &&
+      shop.id === visitId({ seed, index, wave: game.wave }))
     usable(integer(shop.roll) && typeof shop.repaired === 'boolean' && unique(shop.sold))
     usable(Array.isArray(shop.offers) && shop.offers.length === 3 && unique(shop.offers.map(offer => offer.id)))
     usable(shop.sold.every(id => shop.offers.some(offer => offer.id === id)))
@@ -348,6 +363,11 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(point(turret) && integer(turret.hp, 1, turret.maxHp) && integer(turret.maxHp, 1))
     usable(nonnegative(turret.disabledUntil) && typeof turret.exposed === 'boolean')
     usable(turret.food === undefined || (turret.kind === 'clam' && integer(turret.food, 0, 2)))
+    if (turret.regrowAt !== undefined) {
+      usable(game.combatVersion === 2 && game.phase === 'wave' && turret.kind === 'clam' &&
+        nonnegative(turret.regrowAt) && turret.regrowAt <= game.elapsed + clamRegrowth)
+    }
+    usable(turret.effectCount === undefined || integer(turret.effectCount))
     usable(turret.charge === undefined || integer(turret.charge, 0, 2))
     usable(turret.primaryId === undefined || validId(turret.primaryId))
   }
@@ -368,6 +388,7 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(unique(enemy.crossed) && enemy.crossed.every(validId))
     if (enemy.mark !== undefined) {
       usable(nonnegative(enemy.mark.bonus) && nonnegative(enemy.mark.left) && enemy.mark.left <= 2.4)
+      usable(enemy.mark.fromId === undefined || validId(enemy.mark.fromId))
     }
     if (enemy.poison !== undefined) {
       usable(nonnegative(enemy.poison.damage) && nonnegative(enemy.poison.left) && enemy.poison.left <= 3 &&

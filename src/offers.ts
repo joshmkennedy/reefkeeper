@@ -1,4 +1,4 @@
-import { rosterLimit, species, speciesIds, speciesNotes, type Species } from './species.ts'
+import { originalNotes, rosterLimit, species, speciesIds, speciesNotes, type Species } from './species.ts'
 import { mutationInfo, mutations, supportInfo, supports } from './mutations.ts'
 import { seeded32 } from './random.ts'
 import { expeditionRoute, type Evolution, type Offer, type Visit } from './expeditionTypes.ts'
@@ -71,9 +71,15 @@ export function validOffer(value: unknown, stage: 'evolution' | 'shop'): value i
     return false
   }
 
-  return card.description === expected.description ||
-    (card.type === 'recruit' && !!card.kind && (stage === 'evolution' || card.kind === 'maw') && typeof card.description === 'string' &&
-      card.description === legacyDescriptions[card.kind])
+  if (card.type === 'recruit' && card.kind && typeof card.description === 'string') {
+    if (card.description === originalNotes[card.kind]) {
+      return true
+    }
+    if ((stage === 'evolution' || card.kind === 'maw') && card.description === legacyDescriptions[card.kind]) {
+      return true
+    }
+  }
+  return card.description === expected.description
 }
 
 // FNV-1a on the ASCII key. Every roll gets its own stream, independent of UI or scenery.

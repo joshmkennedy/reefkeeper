@@ -2,8 +2,9 @@ import { crestSpeed, pierce, rootedAttacks } from '../src/rooted.ts'
 import { summarize, type Evidence } from '../src/playtestReport.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Game, type Enemy, type Species } from '../src/game.ts'
-import { currentReef } from '../src/layout.ts'
+import { Game, type Enemy, type Species, type CombatVersion } from '../src/game.ts'
+import { battleMap, currentReef } from '../src/layout.ts'
+import { laneMarkers } from '../src/actors.ts'
 import { speciesIds, rooted } from '../src/species.ts'
 import { Expedition } from '../src/expedition.ts'
 import { createTurret } from '../src/creatures.ts'
@@ -21,10 +22,14 @@ function swim(x: number, hp = 100, speed = 0): Enemy {
 }
 
 function battle(...swimmers: Enemy[]) {
+  return field(2, ...swimmers)
+}
+
+function field(combatVersion: CombatVersion, ...swimmers: Enemy[]) {
   const colony = new Expedition({ seed: 1 }).colony
   colony.pearls = 500
   colony.roster = [...speciesIds]
-  const game = new Game(map, undefined, { colony, encounters: [1] })
+  const game = new Game(map, undefined, { colony, encounters: [1], combatVersion })
   game.phase = 'wave'
   game.enemies = swimmers.map((enemy, i) => Object.assign(enemy, { id: 100 + i }))
   return game
@@ -45,11 +50,12 @@ test('a Maw beside the lane can stop passing prey without taking crossing damage
   const game = battle(swimmer)
   const maw = plant(game, 'maw', 0, 2.67)
   assert.equal(maw.exposed, false)
-  game.update(0.5)
+  game.update(0.4)
   assert.equal(swimmer.hp, 100)
   game.update(0.25)
   assert.equal(swimmer.hp, 62)
   assert.equal(swimmer.control?.kind, 'maw')
+  assert.equal(maw.effectCount, 1)
   const caught = swimmer.distance
   game.update(0.4)
   close(swimmer.distance, caught)
@@ -64,14 +70,17 @@ test('Sunwell marks at release. One bite spends one mark and grips a survivor', 
   const events: Evidence[] = []
   game.observe = (type, fields) => events.push({ type, ...fields, run: 'test', seed: 1, reef: 'lab',
     wave: 1, t: game.waveSeconds, mode: 'check', build: 'test', at: 0 })
-  plant(game, 'sponge', 0, 2)
+  const sponge = plant(game, 'sponge', 0, 2)
   game.update(0.2)
   assert.equal(first.mark, undefined)
   game.update(dt)
-  assert.equal(next.mark?.bonus, 8)
+  assert.equal(next.mark?.bonus, 16)
+  assert.equal(sponge.effectCount, undefined)
   plant(game, 'maw', 0)
   game.update(dt)
-  close(first.hp, 38.8)
+  close(first.hp, 30.8)
+  assert.equal(sponge.effectCount, 1)
+  assert.deepEqual(game.spentMarks, [{ victim: first.id, x: first.x, z: first.z }])
   assert.equal(summarize(events).pairs.find(row => row.pair.includes('Maw'))?.contacts, 1)
   assert.equal(first.mark, undefined)
   assert.equal(first.control?.kind, 'maw')
@@ -79,6 +88,8 @@ test('Sunwell marks at release. One bite spends one mark and grips a survivor', 
   game.update(0.65)
   assert.ok(first.immune)
   assert.equal(first.control, undefined)
+  assert.equal(sponge.effectCount, 1)
+  assert.equal(game.spentMarks.length, 0)
 })
 
 test('Coral jumps, Tide and poison leave marks for later direct hits', () => {
@@ -88,7 +99,7 @@ test('Coral jumps, Tide and poison leave marks for later direct hits', () => {
   game.update(0.25)
   plant(game, 'coral', 2)
   game.update(dt)
-  close(a.hp, 80.8)
+  close(a.hp, 72.8)
   close(b.hp, 98)
   assert.ok(b.mark)
   plant(game, 'anemone', -1, 1)
@@ -99,17 +110,19 @@ test('Coral jumps, Tide and poison leave marks for later direct hits', () => {
 
 test('a single Veil dose delivers six ticks and a pull supplies enough travel time for the last one', () => {
   function trial(pull: boolean, shifted: boolean) {
-    const target = swim(shifted ? 4.08 : 1.28, 34, 5.6)
+    const target = swim(shifted ? 4.08 : 1.28, 38, 5.6)
     const game = battle(target)
     const veil = plant(game, 'veil', target.x - 1)
     game.update(0.25)
     assert.ok(target.poison)
     game.sell(veil.id)
-    if (pull) plant(game, 'orchid', target.x + 1.8, 1.5)
+    if (pull) {
+      plant(game, 'orchid', target.x + 1.8, 1.5)
+    }
     game.update(5)
     return [target.hp, game.health]
   }
-  assert.deepEqual(trial(false, false), [18, 9])
+  assert.deepEqual(trial(false, false), [22, 9])
   assert.deepEqual(trial(true, false), [-2, 10])
   assert.deepEqual(trial(true, true), [2, 9])
 })
@@ -155,9 +168,9 @@ test('an eel crossing during windup interrupts the fan, mark and crest', () => {
   }
 })
 
-test('a Clam harvests two nearby deaths, spends one cutting and pins a downstream survivor', () => {
+test('a legacy Clam still needs two nearby deaths and pins just one survivor', () => {
   const prey = swim(4), a = swim(0, 2), b = swim(-1, 2)
-  const game = battle(prey, a, b)
+  const game = field(1, prey, a, b)
   const clam = plant(game, 'clam', 0, 1.5)
   game.update(0.5)
   assert.equal(game.shots.length, 0)
@@ -171,12 +184,14 @@ test('a Clam harvests two nearby deaths, spends one cutting and pins a downstrea
   assert.equal(prey.hp, 90)
 })
 
-test('pinning the lead crab keeps the second Snapreed shot facing upstream', () => {
+test('an old replay still pins the lead crab and aims the second Snapreed shot upstream', () => {
   function volley(fed: boolean) {
     const crabs = [3, 5.464, 7.928].map(x => Object.assign(swim(-x - 1.12, 343, 2.8), { kind: 'crab' as const }))
-    const game = battle(...crabs)
+    const game = field(1, ...crabs)
     const clam = plant(game, 'clam', -7.5, 1.5)
-    if (fed) clam.food = 2
+    if (fed) {
+      clam.food = 2
+    }
     game.update(0.4)
     plant(game, 'reed', 0)
     game.update(2.1)
@@ -184,6 +199,87 @@ test('pinning the lead crab keeps the second Snapreed shot facing upstream', () 
   }
   assert.equal(volley(false), 64)
   assert.equal(volley(true), 106)
+})
+
+test('a Clam opens with two downstream cuttings and regrows without kills, including after reload', () => {
+  const pack = [-0.5, 0.5, 2, 3].map(x => swim(x))
+  const game = battle(...pack)
+  const clam = plant(game, 'clam', 0, 1.5)
+  assert.equal(game.cuttingWait(clam), 0)
+  game.update(dt)
+  assert.deepEqual(game.shots.map(s => s.toId), [pack[3].id, pack[2].id])
+  close(game.cuttingWait(clam), 4)
+  const resumed = new Game(map, undefined, { colony: structuredClone(game.colony!), encounters: [1] }, game.snapshot())
+  game.update(0.5)
+  assert.deepEqual(pack.map(e => e.hp), [100, 100, 84, 84])
+  assert.deepEqual(pack.map(e => e.control?.kind), [undefined, undefined, 'clam', 'clam'])
+  assert.equal(clam.effectCount, 2)
+  game.update(3.4)
+  assert.equal(game.fired.length, 0)
+  game.update(0.6)
+  assert.equal(game.fired.length, 2)
+  for (const seconds of [0.5, 3.4, 0.6]) {
+    resumed.update(seconds)
+  }
+  assert.deepEqual(resumed.snapshot(), game.snapshot())
+  assert.equal(clam.effectCount, 4)
+})
+
+test('one kill inside the Clam harvest ring speeds regrowth and the normal cooldown limits the next volley', () => {
+  for (const x of [-5, -6.2]) {
+    const game = battle(swim(1), swim(x, 2))
+    const clam = plant(game, 'clam', 0, 1.5)
+    game.update(1)
+    plant(game, 'coral', x - 3, 1)
+    game.update(dt)
+    assert.equal(game.kills.length, 1)
+    close(game.cuttingWait(clam), x === -5 ? 1 : 3)
+    game.update(1.1)
+    assert.equal(game.cuttingWait(clam) === 0, x === -5)
+    // The only survivor is immune for one second after the first pin.
+    assert.ok(!game.fired.some(s => s.kind === 'clam'))
+    game.update(0.9)
+    assert.equal(game.fired.some(s => s.kind === 'clam'), x === -5)
+  }
+})
+
+test('Orchid pulls two swimmers to one place, never forward or across rims, even on Last', () => {
+  const trailing = swim(1.4), lead = swim(3.4), other = swim(1.6)
+  other.routeIndex = 1
+  const colony = battle().colony!
+  const game = new Game({ ...map, routes: [route, route] }, undefined, { colony, encounters: [1] })
+  game.phase = 'wave'
+  game.enemies = [trailing, lead, other].map((e, i) => Object.assign(e, { id: 100 + i }))
+  const orchid = plant(game, 'orchid', 0, 2)
+  orchid.target = 'last'
+  game.update(dt)
+  assert.deepEqual(game.fired.map(s => s.toId), [trailing.id, lead.id])
+  assert.equal(other.hp, 100)
+  assert.equal(lead.hp, 84)
+  assert.equal(trailing.hp, 84)
+  assert.equal(orchid.effectCount, 2)
+  assert.ok(trailing.control!.speed > 0 && trailing.control!.speed < lead.control!.speed)
+  const replay = new Game(game.map, undefined, { colony: structuredClone(colony), encounters: [1] }, game.snapshot())
+  game.update(0.6)
+  close(lead.distance, trailing.distance)
+  close(lead.distance, 15.6)
+  game.update(3)
+  replay.update(0.6)
+  replay.update(3)
+  assert.deepEqual(game.snapshot(), replay.snapshot())
+  assert.equal(lead.hp, 84)
+  assert.equal(trailing.hp, 84)
+})
+
+test('a fork shows one set of range dots with distances for both shared stretches', () => {
+  const reef = battleMap('ember')
+  const markers = laneMarkers(reef)
+  const shared = markers.filter(p => p.distances.filter(Number.isFinite).length === 2)
+  assert.ok(shared.length > 2)
+  assert.ok(shared.some(p => p.distances[0] !== p.distances[1]))
+  for (const side of [0, 1]) {
+    assert.ok(markers.some(p => Number.isFinite(p.distances[side]) && p.distances[1 - side] === undefined))
+  }
 })
 
 test('all six models animate independent poses at each growth stage in one mesh', () => {

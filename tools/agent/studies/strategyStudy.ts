@@ -84,6 +84,9 @@ export function simulate(plan: Plan, seed: number, pearls: number, treatment: Tr
 
 export function defendEmber(t: Trial, plan: Plan, treatment: Treatment, muted?: Species) {
   const g = t.run.game
+  if (t.phase === 'reward' && g.openingBlessing) {
+    t.act('bless ' + (plan.blessings?.[0] ?? 'power'))
+  }
   if (g.map.id !== 'ember' || t.phase !== 'build' || g.wave !== 1 || g.turrets.length) {
     throw new Error('Start before planting on Ember.')
   }

@@ -1,4 +1,4 @@
-import type { Enemy, Shot, Turret } from './game.ts'
+import type { CombatVersion, Enemy, Shot, Turret } from './game.ts'
 import type { Point } from './layout.ts'
 import type { Species } from './species.ts'
 
@@ -13,9 +13,12 @@ export const rootedAttacks = {
 
 export const crestSpeed = 18
 export const fanHalfAngle = Math.PI * 50 / 180
-export const markBonus = (level: number) => [0, 8, 14.8, 25.6][level]
+export const clamRegrowth = 4
+export const harvestRadius = (version: CombatVersion) => version === 1 ? 4 : 6
+export const pullDistance = (level: number) => 2.8 + 0.8 * (level - 1)
+export const markBonus = (level: number, version: CombatVersion) => [0, 8, 14.8, 25.6][level] * (version === 1 ? 1 : 2)
 export type Effects = {
-  mark?: { bonus: number; left: number }
+  mark?: { bonus: number; left: number; fromId?: number }
   poison?: { damage: number; left: number; next: number }
   control?: { kind: 'maw' | 'clam' | 'orchid'; left: number; speed: number }
   immune?: number
@@ -50,29 +53,58 @@ function free(enemy: Enemy) {
   return !enemy.control && !enemy.immune
 }
 
-export function eligible(turret: Turret, enemy: Enemy, nearest?: number[]) {
+// Both the targeting loop and the placement guide use this boundary. On
+// a fork the same point may sit upstream of one rim and below the other.
+export function downstreamOffset(kind: Species, version: CombatVersion) {
+  if (kind === 'clam') {
+    return version === 1 ? 2 : 0
+  }
+  if (kind === 'orchid') {
+    return 1
+  }
+  return undefined
+}
+
+export function eligible(turret: Turret, enemy: Enemy, starts?: number[]) {
   const kind = turret.kind
   if (kind === 'maw') {
     return free(enemy)
   }
   if (kind === 'orchid' || kind === 'clam') {
-    const passed = enemy.distance - nearest![enemy.routeIndex]
-    return free(enemy) && (kind === 'clam' ? passed >= 2 : !enemy.lured && passed >= 1)
+    return free(enemy) && enemy.distance >= starts![enemy.routeIndex] && (kind !== 'orchid' || !enemy.lured)
   }
   return true
 }
 
-export function hold(enemy: Enemy, kind: 'maw' | 'clam' | 'orchid', level: number) {
+export function hold(enemy: Enemy, kind: 'maw' | 'clam' | 'orchid', level: number, pull = pullDistance(level)) {
   if (enemy.hp <= 0 || !free(enemy)) {
     return
   }
   if (kind === 'orchid') {
     enemy.lured = true
-    enemy.control = { kind, left: 0.6, speed: (2.8 + 0.8 * (level - 1)) / 0.6 }
+    enemy.control = { kind, left: 0.6, speed: pull / 0.6 }
   } else {
     const left = kind === 'clam' ? 1.4 + 0.2 * (level - 1) : 0.65 + 0.1 * (level - 1)
     enemy.control = { kind, left, speed: 0 }
   }
+}
+
+// Pick another swimmer from this rim. Neither swimmer can be pushed
+// forward, or hauled farther than the Orchid's single-target limit.
+export function gatherPair(target: Enemy, inRange: Enemy[], reach: number) {
+  let partner: Enemy | undefined
+  let gap = reach - 0.1
+  for (const enemy of inRange) {
+    if (enemy === target || enemy.routeIndex !== target.routeIndex) {
+      continue
+    }
+    const separation = Math.abs(enemy.distance - target.distance)
+    if (separation <= gap) {
+      partner = enemy
+      gap = separation
+    }
+  }
+  return partner
 }
 
 export function advanceEffects(enemy: Enemy, dt: number, travel: number) {
@@ -123,6 +155,7 @@ export function direction({ from, to }: Pick<Shot, 'from' | 'to'>) {
 
 export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (event: string, fields: Record<string, unknown>) => void) {
   const aim = direction(shot)
+  let doses = 0
   for (const enemy of enemies) {
     const dx = enemy.x - shot.from.x
     const dz = enemy.z - shot.from.z
@@ -134,15 +167,17 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
     if (shot.kind === 'sponge') {
       if (!enemy.mark || amount >= enemy.mark.bonus) {
         observe?.('mark', { victim: enemy.id, shot: shot.id })
-        enemy.mark = { bonus: amount, left: 2.4 }
+        enemy.mark = { bonus: amount, left: 2.4, fromId: shot.fromId }
       }
     } else if (dx * aim.x + dz * aim.z >= distance * Math.cos(fanHalfAngle)) {
       if (!enemy.poison || amount >= enemy.poison.damage) {
         observe?.('dose', { victim: enemy.id, shot: shot.id })
         enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5 }
+        doses++
       }
     }
   }
+  return doses
 }
 
 // Sweep the moving front against the swimmer's own movement over this step.

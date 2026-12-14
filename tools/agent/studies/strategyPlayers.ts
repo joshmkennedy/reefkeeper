@@ -105,7 +105,7 @@ async function play(directory: string, scenario: Scenario, deadline: number, pre
     save(String(error))
     throw error
   }
-  console.log(new Date().toISOString(), name, trial.phase, trial.summary().health, rating?.fun)
+  console.log(new Date().toISOString(), name, trial.phase, trial.summary().health, rating?.variety, rating?.replay)
 }
 
 async function main() {

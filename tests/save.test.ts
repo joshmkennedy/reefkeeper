@@ -6,8 +6,104 @@ import type { ExpeditionResult } from '../src/expeditionTypes.ts'
 import { advanceLineage, availableEssence, catalystIds, discover, emptyLineage } from '../src/lineage.ts'
 import { mutations } from '../src/mutations.ts'
 import { openSave, StaleSaveError } from '../src/save.ts'
+import { reviewSnapshot } from '../tools/ui-review.ts'
 
 const key = 'reefkeeper.temporary.v1'
+
+test('Ember saves its opening pick after the shop and before wave one, then pays each reward once', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const shop = new Expedition({ saved: reviewSnapshot('map') })
+  assert.ok(shop.buy('clam'))
+  assert.equal(shop.chooseBlessing(2), false)
+  await store.write(shop.snapshot())
+
+  const entered = new Expedition({ saved: store.current.active })
+  assert.equal(entered.colony.pearls, 246)
+  entered.enterReef()
+  assert.equal(entered.game.openingBlessing, true)
+  assert.equal(entered.game.plant({ x: 29, z: -1 }, 'spore'), false)
+  assert.equal(entered.start(), false)
+  await store.write(entered.snapshot())
+
+  const pending = new Expedition({ saved: store.current.active })
+  assert.deepEqual(pending.game.rewards.map(r => r.id), ['power', 'reach', 'harvest'])
+  assert.equal(pending.chooseBlessing(5), false)
+  assert.ok(pending.chooseBlessing(2))
+  assert.equal(pending.game.wave, 1)
+  assert.equal(pending.colony.pearls, 276)
+  await store.write(pending.snapshot())
+  const build = new Expedition({ saved: store.current.active })
+  assert.equal(build.colony.pearls, 276)
+  assert.equal(build.chooseBlessing(2), false)
+
+  for (const invalid of [[], ['power', 'reach'], ['restore']] as const) {
+    const changed = build.snapshot()!
+    changed.game.blessings = [...invalid]
+    await assert.rejects(store.write(changed), /incomplete data/)
+  }
+  const replayed = build.snapshot()!
+  replayed.game.phase = 'reward'
+  await assert.rejects(store.write(replayed), /incomplete data/)
+
+  assert.ok(build.game.plant({ x: 29, z: -1 }, 'spore'))
+  assert.ok(build.game.upgrade(1) && build.game.upgrade(1))
+  assert.ok(build.game.plant({ x: 31, z: -1 }, 'anemone'))
+  assert.ok(build.game.upgrade(2))
+  assert.ok(build.start())
+  assert.equal(build.update(4), false)
+  await store.write(build.snapshot())
+  const midWave = new Expedition({ saved: store.current.active })
+  assert.deepEqual(midWave.snapshot(), build.snapshot())
+
+  let drops = 0
+  midWave.game.observe = (event, fields) => {
+    if (event === 'kill') {
+      drops += Number(fields.earned)
+    }
+  }
+  const before = midWave.colony.pearls
+  assert.ok(midWave.update(180))
+  assert.equal(midWave.game.wave, 2)
+  assert.equal(midWave.game.phase, 'build')
+  assert.equal(midWave.colony.pearls, before + drops + 30)
+  assert.equal(midWave.chooseBlessing(0), false)
+  await store.write(midWave.snapshot())
+  const second = new Expedition({ saved: store.current.active })
+  assert.ok(second.start())
+  assert.ok(second.update(180))
+  await store.write(second.snapshot())
+  const gift = new Expedition({ saved: store.current.active })
+  assert.deepEqual(gift.game.rewards.map(r => r.id), ['haste', 'power', 'restore'])
+  assert.ok(gift.chooseBlessing(0))
+  await store.write(gift.snapshot())
+  const last = new Expedition({ saved: store.current.active })
+  assert.equal(last.game.wave, 3)
+  assert.deepEqual(last.game.blessings.map(r => r.id), ['harvest', 'haste'])
+})
+
+test('an existing Ember checkpoint keeps the original prices, speed and blessing timing', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const legacy = reviewSnapshot('map')
+  delete legacy.game.combatVersion
+  legacy.game.phase = 'build'
+  await store.write(legacy)
+  const run = new Expedition({ saved: store.current.active })
+  assert.equal(run.game.combatVersion, 1)
+  assert.ok(run.buy('clam'))
+  run.enterReef()
+  assert.equal(run.game.stats('clam', 1).cooldown, 2.4)
+  assert.equal(run.game.upgradeCost({ kind: 'clam', level: 1 }), 20)
+  assert.ok(run.game.plant({ x: 29, z: -1 }, 'spore'))
+  assert.ok(run.game.upgrade(1) && run.game.upgrade(1))
+  assert.ok(run.game.plant({ x: 31, z: -1 }, 'anemone'))
+  assert.ok(run.start())
+  assert.ok(run.update(180))
+  assert.equal(run.game.phase, 'reward')
+  assert.ok(run.chooseBlessing(1))
+  assert.equal(run.game.wave, 2)
+})
 
 const victory: ExpeditionResult = {
   outcome: 'won', reason: 'victory', index: 2, wave: 3, pearls: 60, health: 10,

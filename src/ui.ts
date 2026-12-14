@@ -107,7 +107,8 @@ export function howToPlay(photos: Record<string, string>, map?: Reef) {
     },
   ]
   const fieldNotes = `<p class="notes"><b>Pearls</b> Defeat swimmers and clear waves to earn pearls. Select a turret to upgrade, change targets or sell. Sales refund 100% before a wave and 70% during combat.</p>
-    <p class="notes"><b>Between waves</b> Turrets heal. Choose a blessing for this reef. Restore lost turrets for half their cost, including upgrades, before the next wave.</p>
+    <p class="notes"><b>Blessings</b> Choose between waves. On Ember Atoll, choose before planting and again after wave two.</p>
+    <p class="notes"><b>Between waves</b> Surviving turrets heal. Restore lost turrets for half their cost, including upgrades, before the next wave.</p>
     <p class="notes"><b>Between reefs</b> Visit the shop before entering the next reef. Your roster, mutations and pearls carry over. Buy new turrets and upgrades on each reef.</p>
     <p class="notes"><b>Lineage</b> Earn Essence when you discover, acquire or win with a species or mutation. Spend it on permanent Catalysts between expeditions.</p>`
   return `<div class="manual" tabindex="0" aria-label="How to play">

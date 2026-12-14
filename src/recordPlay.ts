@@ -76,7 +76,7 @@ export function recorder(write: (batch: Batch) => void) {
       elapsed = game.waveSeconds
       log(event, fields)
     }
-    action(type, { catalysts, phase: game.phase, encounters: game.encounters,
+    action(type, { catalysts, phase: game.phase, encounters: game.encounters, combatVersion: game.combatVersion,
       routes: game.map.routes.map(route => route.filter((_, i) => i % 5 === 0 || i === route.length - 1).map(p => [round(p.x), round(p.z)])) })
   }
 
@@ -87,7 +87,8 @@ export function recorder(write: (batch: Batch) => void) {
     wave = game.wave
     elapsed = 0
     lastFrame = -1
-    action('start', { encounter: game.encounterId, forecast: game.routePreview.map(pack => Object.fromEntries(pack)) })
+    action('start', { encounter: game.encounterId, combatVersion: game.combatVersion,
+      forecast: game.routePreview.map(pack => Object.fromEntries(pack)) })
   }
 
   function tick(settled: boolean) {

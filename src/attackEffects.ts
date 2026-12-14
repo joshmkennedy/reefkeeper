@@ -112,6 +112,7 @@ export function attackEffects(scene: T.Object3D) {
     sprite.visible = true
   }
   const strikes: Strike[] = []
+  const closingMarks: { start: number; x: number; y: number; z: number }[] = []
   const part = new T.Object3D()
   const prev = new T.Vector3(),
     next = new T.Vector3(),
@@ -348,17 +349,23 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
+  function sunwell(x: number, y: number, z: number, time: number, closing = 0) {
+    const size = 1 - closing
+    const height = y - closing * 0.52
+    for (let i = 0; i < 5; i++) {
+      const a = time * 1.4 + i * 2 * PI / 5 + closing * 0.96
+      first.set(x + 0.53 * size * cos(a), height + 0.18, z + 0.53 * size * sin(a))
+      other.set(x + 0.32 * size * cos(a + 0.2), height + 0.18 + 0.27 * size, z + 0.32 * size * sin(a + 0.2))
+      segment(first, other, cream, 0.045 * size)
+      mote(other, 0.066 * size, gold, 1.8)
+    }
+  }
+
   function status(enemy: Enemy, root: T.Group, time: number) {
     const center = root.position
     const y = center.y + 0.92 * root.scale.y
     if (enemy.mark) {
-      for (let i = 0; i < 5; i++) {
-        const a = time * 1.4 + i * 2 * PI / 5
-        first.set(center.x + 0.53 * cos(a), y + 0.18, center.z + 0.53 * sin(a))
-        other.set(center.x + 0.32 * cos(a + 0.2), y + 0.45, center.z + 0.32 * sin(a + 0.2))
-        segment(first, other, cream, 0.045)
-        mote(other, 0.066, gold, 1.8)
-      }
+      sunwell(center.x, y, center.z, time)
     }
     if (enemy.poison) {
       const size = 0.052 + 0.045 * smooth(enemy.poison.next, 0.32, 0.5)
@@ -501,6 +508,7 @@ export function attackEffects(scene: T.Object3D) {
   return (game: Game, time: number, turrets: Map<number, TurretActor>, swimmers: Map<number, Swimmer>) => {
     if (game !== previousGame) {
       strikes.length = 0
+      closingMarks.length = 0
       previousGame = game
       // Restored projectiles already have a simulation age, but no new launch event.
       for (const shot of game.shots) {
@@ -515,13 +523,33 @@ export function attackEffects(scene: T.Object3D) {
       launch(shot, time, turrets, hop)
     }
     game.fired.length = 0
-    for (const turret of turrets.values()) turret.motion.update(time)
+    for (const turret of game.turrets) {
+      const wait = turret.kind === 'clam' && game.combatVersion >= 2 ? game.cuttingWait(turret) : 0
+      turrets.get(turret.id)?.motion.update(time, wait)
+    }
 
     const previousFlashes = activeFlashes
     activeFlashes = 0
     arcs.mesh.count = particles.mesh.count = halos.mesh.count = 0
     const relay = game.relay
     cues(game, time, turrets, swimmers, relay)
+    // A spent mark folds in at the impact point. Unused marks expire quietly.
+    for (const { victim, x, z } of game.spentMarks) {
+      const actor = swimmers.get(victim)?.root
+      const y = actor ? actor.position.y + 0.92 * actor.scale.y : 1
+      closingMarks.push({ start: time, x, y, z })
+    }
+    game.spentMarks.length = 0
+    let closing = 0
+    for (const mark of closingMarks) {
+      const progress = smooth(time - mark.start, 0, 0.4)
+      if (progress < 1) {
+        sunwell(mark.x, mark.y, mark.z, time, progress)
+        closingMarks[closing++] = mark
+      }
+    }
+    closingMarks.length = closing
+
     let active = 0
     for (const strike of strikes) {
       const age = time - strike.start

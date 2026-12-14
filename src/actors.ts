@@ -5,8 +5,9 @@ import { attackEffects } from './attackEffects.ts'
 import { turretMotion } from './turretMotion.ts'
 import { createEnemy, createTurret, type Living, type SwimmerModel } from './creatures.ts'
 import { lightSwimmer, variantScale } from './marine.ts'
-import { contactRadius, onRoute, speedBoosted, type Game, type Species, type Enemy } from './game.ts'
+import { contactRadius, onRoute, segment, speedBoosted, type Game, type Species, type Enemy } from './game.ts'
 import { currentReef, type Point, type Reef } from './layout.ts'
+import { harvestRadius } from './rooted.ts'
 import { stageFor } from './enemies/progression.ts'
 import { shadow } from './world.ts'
 
@@ -269,6 +270,26 @@ function swimmer(enemy: Enemy, map: Reef) {
   return { ...actor, bar, shade, marker, scale, lastTime: 0 }
 }
 
+// A lane can serve several routes. A single dot should light if a swimmer
+// on any one of them is far enough downstream to be targeted here.
+export function laneMarkers(map: Reef) {
+  const points = new Map<Point, number[]>()
+  for (const lane of map.lanes) {
+    for (let i = 0; i < lane.length; i += 4) {
+      points.set(lane[i], [])
+    }
+  }
+  for (const [index, route] of map.routes.entries()) {
+    for (let i = 0; i < route.length; i++) {
+      const distances = points.get(route[i])
+      if (distances) {
+        distances[index] = i * segment
+      }
+    }
+  }
+  return Array.from(points, ([point, distances]) => ({ ...point, distances }))
+}
+
 export function cast(scene: T.Object3D, camera: T.Camera) {
   const bursts = pearlBursts(scene)
   const turrets = new Map<
@@ -310,6 +331,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     new T.MeshBasicMaterial({ color: 0x86ffba, transparent: true, opacity: 0.95, depthWrite: false }),
   )
   range.add(fill, rim, projection)
+  const harvest = new T.Mesh(dashes, projection.material.clone())
+  harvest.material.color.set(0x71ffbd)
+  harvest.material.opacity = 0.6
+  range.add(harvest)
   scene.add(range)
 
   // Keep the diverted pulse legible next to the selected model's home range.
@@ -324,7 +349,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   scene.add(tide)
 
   // Sample each lane once so shared approaches don't stack their range markers.
-  const samples = currentReef.lanes.flatMap((lane) => lane.filter((_, i) => i % 4 === 0))
+  const samples = laneMarkers(currentReef)
   const covered = new T.BufferAttribute(new Float32Array(samples.length * 3), 3)
   const markers = new T.Points(
     new T.BufferGeometry().setAttribute('position', covered),
@@ -352,6 +377,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     lastRadius = NaN
   let exposed = false
   let count = 0
+  let lastPreview: Species | undefined
   let current: Game | undefined
 
   function remove(actor: SwimmerModel & { bar: ReturnType<typeof healthBar> }) {
@@ -380,6 +406,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       enemies.clear()
       bursts.clear()
       current = game
+      lastX = lastZ = lastRadius = NaN
     }
 
     const order = game.tideOrder
@@ -416,6 +443,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       fill.material.color.set(invalid ? 0xff4530 : 0x51dbd2)
       range.scale.setScalar(game.range(preview, previewLevel))
       range.position.set(location.x, 0.078, location.z)
+      harvest.visible = preview === 'clam' && !invalid
+      if (harvest.visible) {
+        harvest.scale.setScalar(harvestRadius(game.combatVersion) / range.scale.x)
+      }
       footprint.position.copy(range.position)
       projection.visible = !!turret && turret.level < 3 && upgrading
       let radius = invalid ? 0 : range.scale.x
@@ -423,11 +454,14 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         radius = game.range(turret.kind, turret.level + 1)
         projection.scale.setScalar(radius / range.scale.x)
       }
-      if (moved || radius !== lastRadius) {
+      if (moved || radius !== lastRadius || preview !== lastPreview) {
         lastRadius = radius
+        lastPreview = preview
         count = 0
+        const starts = radius ? game.downstreamStarts(preview, location) : undefined
         for (const p of samples) {
-          if (radius && (p.x - location.x) ** 2 + (p.z - location.z) ** 2 <= radius ** 2) {
+          if (radius && (p.x - location.x) ** 2 + (p.z - location.z) ** 2 <= radius ** 2 &&
+              (!starts || p.distances.some((distance, i) => distance >= starts[i]))) {
             covered.setXYZ(count++, p.x, 0.12, p.z)
           }
         }

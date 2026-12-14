@@ -19,11 +19,11 @@ import { markBonus } from './rooted.ts'
 import { blessing, medallion } from './blessings.ts'
 import { waveBounty } from './rewards.ts'
 import { inspectorControl, nextControl } from './focus.ts'
-import { speciesIds, speciesNotes } from './species.ts'
+import { speciesIds, tallyNames } from './species.ts'
 import { enemyForm } from './enemies/progression.ts'
 import type { Reef } from './layout.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
-import { restoreCost, type Expedition } from './expedition.ts'
+import type { Expedition } from './expedition.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
 import crest from './menu/crest.svg'
 import { chart } from './menu/atlas.ts'
@@ -48,15 +48,28 @@ function sameIds(a: readonly string[], b: readonly string[]) {
 const slowPercent = Math.round(slowFraction * 100) + '%'
 const roles = {
   sponge: 'Mark targets', maw: 'Bite & hold', veil: 'Poison fan',
-  reed: 'Piercing wave', clam: 'Root survivors', orchid: 'Pull back',
+  reed: 'Piercing wave', clam: 'Pin downstream', orchid: 'Pull back',
   coral: 'Chain damage', anemone: `${slowPercent} slow`, spore: 'Area damage' }
-const details = {
-  ...speciesNotes,
+const details: Partial<Record<Species, string>> = {
   coral:
     'Lightning hits up to four different enemies for 100%, 25%, 15% and 10% damage. Every third consecutive hit on the same primary target charges the chain.',
   anemone: `Slows all enemies in range by ${slowPercent} for 1 second. The pulse deals light damage.`,
   spore: `Spores burst after 0.35 seconds within ${sporeRadius} units of the target’s original position.`,
 }
+
+function turretDescription(game: Game, kind: Species) {
+  if (kind === 'sponge') {
+    return game.speciesNotes.sponge + ' Blasts, pulses and damage over time leave the mark intact.'
+  }
+  if (kind === 'clam' && game.combatVersion >= 2) {
+    return 'Pins up to 2 downstream survivors for 1.4s. Cuttings regrow in 4s. Each kill inside the dashed ring shortens that by 2s.'
+  }
+  if (kind === 'orchid' && game.combatVersion >= 2) {
+    return 'Pulls up to 2 passing swimmers together, up to 2.8 units back on the same route. Once per swimmer.'
+  }
+  return details[kind] ?? game.speciesNotes[kind]
+}
+
 const areaPercent = areaModifier * 100 + '%'
 const traits = {
   dart: 'Darts swim quickly. Large darts trade some speed for health.',
@@ -161,13 +174,12 @@ function preparation(tray: HTMLElement, photos: Record<string, string>) {
   const scroll = tray.querySelector<HTMLButtonElement>('.more-stock')!
   const list = stock.querySelector<HTMLElement>('.turrets')!
 
-  function turretCard(turret: TurretRecord, destroyed: boolean) {
+  function turretCard(turret: TurretRecord, price?: number) {
     const { plantId, kind, level, target, paid } = turret
     const label = `${species[kind].name}, level ${level}`
     const photo = `<img src="${photos[kind]}" draggable="false" alt="">`
     const priority = kind === 'anemone' || kind === 'sponge' ? 'All' : target
-    if (destroyed) {
-      const price = restoreCost(turret)
+    if (price !== undefined) {
       return `<button class="restore ${kind}" data-action="restore-${plantId}" data-cost="${price}"
         title="Restore ${label} before starting this wave" aria-label="Restore ${label} for ${price} pearls before starting this wave">
         ${photo}<span>Restore · Lv ${level}<small>Before start</small></span><strong>${pearl}${price}</strong>
@@ -222,7 +234,8 @@ function preparation(tray: HTMLElement, photos: Record<string, string>) {
       inventory = key
       const focus = document.activeElement
       const hadFocus = list.contains(focus)
-      list.innerHTML = destroyed.map((p) => turretCard(p, true)).join('') + reserve.map((p) => turretCard(p, false)).join('')
+      list.innerHTML = destroyed.map(p => turretCard(p, expedition.game.restoreCost(p))).join('') +
+        reserve.map(p => turretCard(p)).join('')
       stock.hidden = !list.childElementCount
       if (hadFocus) {
         const next = list.querySelector<HTMLButtonElement>(`[data-reserve="${reserveId}"]`)
@@ -254,9 +267,10 @@ function metrics(game: Game, k: Species, level: number, compare = false) {
   const stats = game.stats(k, level)
   const next = compare && level < 3 ? game.stats(k, level + 1) : undefined
   const values = [
-    k === 'sponge' ? ['Mark', '+' + markBonus(level), next && '+' + markBonus(level + 1)]
+    k === 'sponge' ? ['Mark', '+' + markBonus(level, game.combatVersion), next && '+' + markBonus(level + 1, game.combatVersion)]
       : [k === 'veil' ? 'Per tick' : 'Damage', +stats.damage.toFixed(1), next && +next.damage.toFixed(1)],
-    ['Interval', +stats.cooldown.toFixed(2) + 's', next && +next.cooldown.toFixed(2) + 's'],
+    [k === 'clam' && game.combatVersion >= 2 ? 'Min interval' : 'Interval',
+      +stats.cooldown.toFixed(2) + 's', next && +next.cooldown.toFixed(2) + 's'],
     ['Range', +stats.range.toFixed(2), next && +next.range.toFixed(2)],
   ]
   return (
@@ -279,6 +293,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   const { game } = expedition
   const { kind, level } = turret
   const cost = game.upgradeCost(turret)
+  const showTally = game.combatVersion >= 2 || kind === 'coral' || kind === 'clam'
   const targets =
     kind === 'sponge' ? '<span class="slow">All in range · +40% on hit</span>'
     : kind === 'anemone'
@@ -286,7 +301,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
       : `<div class="targets" role="group" aria-label="Target priority"><span>${icon('reset')} Target</span>${['first', 'strong', 'last'].map((t, i) => `<button data-action="target-${t}" title="${['Nearest to seed', 'Most health', 'Nearest to gate'][i]}">${['First', 'Strong', 'Last'][i]}</button>`).join('')}</div>`
   panel.className = kind
   panel.innerHTML = `<div class="selected-photo"><img alt="" src="${photo}"><small>Lv ${level}</small></div><div class="summary"><b>${species[kind].name} <small class="compact-level">Lv ${level}</small></b>
-    <div class="condition"><span></span><em></em></div>${kind === 'coral' || kind === 'clam' ? '<div class="charge"></div>' : ''}${targets}</div>
+    <div class="condition"><span></span><em></em></div>${showTally ? '<div class="charge"></div>' : ''}${targets}</div>
     <div class="projection"><b><span>Stats</span><span>Lv ${level}</span>${level < 3 ? '<span>Lv ' + (level + 1) + '</span>' : ''}</b>
       ${metrics(game, kind, level, true)}
     </div>
@@ -305,10 +320,20 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   let target: Turret['target'] | undefined
   let pricePhase: Game['phase'] | undefined
   let lastCharge: number | undefined
+  let lastWait: number | undefined
   let lastRole = ''
 
   function update() {
-    if (charge) {
+    if (charge && kind !== 'coral' && game.combatVersion >= 2) {
+      const count = turret.effectCount ?? 0
+      const wait = kind === 'clam' ? Math.ceil(game.cuttingWait(turret) * 2) / 2 : undefined
+      if (count !== lastCharge || wait !== lastWait) {
+        lastCharge = count
+        lastWait = wait
+        const status = wait === undefined ? '' : wait ? ` · Regrowing ${wait}s` : ' · Ready'
+        charge.textContent = `${tallyNames[kind]} ${count}${status}`
+      }
+    } else if (charge) {
       const count = (kind === 'clam' ? turret.food : turret.charge) ?? 0
       const relay = kind === 'coral' ? game.relay : null
       const role = relay?.sender === turret ? ' · Sender'
@@ -750,7 +775,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       tip.hidden = !!info
       if (info) {
         intel.className = info
-        intel.innerHTML = `<div class="intel-title"><img alt="" src="${photos[info]}"><b>${species[info].name}</b></div>${button('cancel', 'Close details', icon('cross'))}<p>${details[info]}</p>${turretMatchups(info, photos)}${metrics(game, info, 1)}`
+        intel.innerHTML = `<div class="intel-title"><img alt="" src="${photos[info]}"><b>${species[info].name}</b></div>${button('cancel', 'Close details', icon('cross'))}<p>${turretDescription(game, info)}</p>${turretMatchups(info, photos)}${metrics(game, info, 1)}`
       }
     }
 
@@ -787,7 +812,8 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
 
     const explore = modal === 'explore'
     if (exploring !== explore) {
-      el('#back').innerHTML = menuIcon('back') + (expedition.evolution ? 'Back to evolution' : 'Back to expedition')
+      el('#back').innerHTML = menuIcon('back') + (expedition.evolution ? 'Back to evolution'
+        : game.phase === 'reward' ? 'Back to blessings' : 'Back to expedition')
       exploring = explore
       hud.classList.toggle('exploring', explore)
     }
@@ -838,7 +864,8 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         <button data-action="menu">${menuIcon('back')} Main menu</button>`
     }
     dialog.dataset.view = view
-    const payout = view === 'reward' ? `<div class="payout">${pearl} +${waveBounty} Pearls</div>` : ''
+    const amount = game.openingBlessing ? game.pearls : '+' + waveBounty
+    const payout = view === 'reward' ? `<div class="payout">${pearl} ${amount} Pearls</div>` : ''
     dialog.innerHTML = `<img class="crown" src="${crest}" alt=""><div class="eyebrow">Reef ${expedition.index + 1} of ${expedition.route.length} · ${game.map.name} · Wave ${game.wave} of ${game.waveCount}</div>${payout}<h1 id="dialogTitle">${title[view]}</h1>${body}`
     if (!dialog.open) {
       dialog.showModal()
