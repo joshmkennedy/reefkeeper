@@ -1,5 +1,7 @@
+import { rooted } from './species.ts'
+import { crestSpeed, fanHalfAngle, rootedAttacks } from './rooted.ts'
 import * as T from 'three'
-import { relayLifetime, sporeRadius, type Game, type Shot } from './game.ts'
+import { relayLifetime, sporeRadius, type Enemy, type Game, type Shot } from './game.ts'
 import type { turretMotion } from './turretMotion.ts'
 
 type Motion = ReturnType<typeof turretMotion>
@@ -241,6 +243,117 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
+  // Match the visible wavefront to the simulated reach and launch times.
+  const mint = new T.Color(0x64ffcd)
+  const rose = new T.Color(0xff79be)
+  const scarlet = new T.Color(0xff602a)
+  function segment(a: T.Vector3, b: T.Vector3, color: T.Color, width: number) {
+    direction.subVectors(b, a)
+    part.position.lerpVectors(a, b, 0.5)
+    part.scale.set(width, direction.length() + width, width)
+    part.quaternion.setFromUnitVectors(up, direction.normalize())
+    arcs.add(part, color, 1.6)
+    part.scale.x = part.scale.z = 3 * width
+    halos.add(part, color, 0.8)
+  }
+
+  function organism(strike: Strike, age: number, swimmers: Map<number, Swimmer>) {
+    const { shot, origin, target } = strike
+    const kind = shot.kind
+    const angle = Math.atan2(shot.to.z - shot.from.z, shot.to.x - shot.from.x)
+    const dx = cos(angle), dz = sin(angle)
+    if (kind === 'reed') {
+      const front = (age - rootedAttacks.reed.duration) * crestSpeed
+      if (front < 0 || front > shot.radius!) {
+        return
+      }
+      for (let i = 0; i <= 12; i++) {
+        const r = (i - 6) / 7.5
+        const d = front - 0.35 * r * r
+        next.set(origin.x + dx * d - dz * r, 0.78 + 0.17 * cos(r * PI), origin.z + dz * d + dx * r)
+        if (i) segment(prev, next, electric, 0.047)
+        prev.copy(next)
+        point.set(next.x - dx * 0.52, next.y - 0.07, next.z - dz * 0.52)
+        mote(point, 0.026, mint, 1.5)
+      }
+    } else if (kind === 'sponge' || kind === 'veil') {
+      const u = smooth(age, 0.05, shot.duration + 0.06)
+      const fade = 1 - smooth(age, shot.duration, shot.duration + 0.26)
+      const sun = kind === 'sponge'
+      const count = sun ? 48 : 32
+      for (let i = 0; i < count; i++) {
+        const a = angle + (2 * i / count - 1) * (sun ? PI : fanHalfAngle)
+        const r = shot.radius! * u * (sun ? 1 : 0.84 + 0.16 * sin(i * 4.3))
+        point.set(origin.x + r * cos(a), 1.12 - 0.6 * u + 0.12 * sin(i * 2.4 + age * 8), origin.z + r * sin(a))
+        mote(point, (sun ? 0.045 : 0.068) * fade, sun ? cream : lime, 1.65)
+        if (!sun) {
+          point.lerp(origin, 0.36)
+          mote(point, 0.037 * fade, lime, 1.3)
+        }
+      }
+    } else if (kind === 'clam' && age <= shot.duration) {
+      follow(target, swimmers.get(shot.toId))
+      const u = age / shot.duration
+      point.lerpVectors(origin, target, u)
+      point.y += 1.3 * sin(PI * u)
+      for (const side of [-1, 1]) {
+        next.set(point.x + dx * 0.26 - dz * side * 0.16, point.y + 0.09, point.z + dz * 0.26 + dx * side * 0.16)
+        segment(point, next, mint, 0.066)
+      }
+      glint(point, mint, 1.4, 0.7)
+    } else if (kind === 'maw' || kind === 'orchid') {
+      const u = age / shot.duration
+      if (u >= 1) {
+        return
+      }
+      follow(target, swimmers.get(shot.toId))
+      const bloom = kind === 'orchid'
+      for (let i = 0; i < 15; i++) {
+        const t = (u + i / 15) % 1
+        point.lerpVectors(target, origin, t)
+        point.y += 0.37 * sin(t * PI) * (bloom ? 1 : -1)
+        point.z += 0.14 * sin(i * 2.4)
+        mote(point, (bloom ? 0.06 : 0.09) * (1 - u), bloom ? rose : scarlet, 1.7)
+      }
+    }
+  }
+
+  function status(enemy: Enemy, root: T.Group, time: number) {
+    const center = root.position
+    const y = center.y + 0.92 * root.scale.y
+    if (enemy.mark) {
+      for (let i = 0; i < 5; i++) {
+        const a = time * 1.4 + i * 2 * PI / 5
+        first.set(center.x + 0.53 * cos(a), y + 0.18, center.z + 0.53 * sin(a))
+        other.set(center.x + 0.32 * cos(a + 0.2), y + 0.45, center.z + 0.32 * sin(a + 0.2))
+        segment(first, other, cream, 0.045)
+        mote(other, 0.066, gold, 1.8)
+      }
+    }
+    if (enemy.poison) {
+      const size = 0.052 + 0.045 * smooth(enemy.poison.next, 0.32, 0.5)
+      for (let i = 0; i < 12; i++) {
+        const a = time * 3 + i * PI / 3
+        point.set(center.x + 0.55 * cos(a), y - 0.34 + i * 0.075, center.z + 0.55 * sin(a))
+        mote(point, size, lime, 1.4)
+      }
+    }
+    if (enemy.control && enemy.control.kind !== 'orchid') {
+      const strength = smooth(enemy.control.left, 0, 0.18)
+      const color = enemy.control.kind === 'maw' ? scarlet : mint
+      for (let i = 0; i < 6; i++) {
+        const a = i * PI / 3
+        first.set(center.x + 0.33 * cos(a), 0.12, center.z + 0.33 * sin(a))
+        other.set(center.x + 0.67 * cos(a), y * strength, center.z + 0.67 * sin(a))
+        segment(first, other, color, 0.052)
+        for (const side of [-1, 1]) {
+          point.set(center.x + 0.41 * cos(a + side * 0.44), (y + 0.35) * strength, center.z + 0.41 * sin(a + side * 0.44))
+          segment(other, point, color, 0.034)
+        }
+      }
+    }
+  }
+
   function discharge(strike: Strike, age: number, swimmers: Map<number, Swimmer>, relay: Game['relay']) {
     const { shot, motion, origin, target, tips, hop } = strike
     const tide = shot.kind === 'anemone'
@@ -304,6 +417,10 @@ export function attackEffects(scene: T.Object3D) {
       glint(point, electric, 10 * size, 0.9)
     }
     for (const enemy of game.enemies) {
+      const swimmer = swimmers.get(enemy.id)
+      if (swimmer && (enemy.control || enemy.mark || enemy.poison)) {
+        status(enemy, swimmer.root, time)
+      }
       if (enemy.bud) {
         point.set(enemy.x, 0.7, enemy.z)
         follow(point, swimmers.get(enemy.id))
@@ -336,7 +453,7 @@ export function attackEffects(scene: T.Object3D) {
       previousGame = game
       // Restored projectiles already have a simulation age, but no new launch event.
       for (const shot of game.shots) {
-        if (shot.kind === 'spore' && !game.fired.includes(shot)) {
+        if ((shot.kind === 'spore' || rooted(shot.kind)) && !game.fired.includes(shot)) {
           launch(shot, time, turrets, 0)
         }
       }
@@ -357,16 +474,18 @@ export function attackEffects(scene: T.Object3D) {
     for (const strike of strikes) {
       const age = time - strike.start
       const { shot } = strike
-      if (age > shot.duration + (shot.kind === 'spore' ? 0.64 : 0.29)) continue
+      if (shot.cancelled || age > shot.duration + (shot.kind === 'spore' ? 0.64 : 0.29)) continue
       // Beams need their original emitter. A launched seed survives a sale,
       // upgrade or destruction and still lands at the simulation's fixed point.
       if (shot.fromTower && (!strike.motion || strike.motion !== turrets.get(shot.fromId)?.motion)) {
-        if (shot.kind !== 'spore') continue
+        if (shot.kind !== 'spore' && !rooted(shot.kind)) continue
         strike.motion = undefined
       }
       strikes[active++] = strike
       if (shot.kind === 'spore') {
         spore(strike, age)
+      } else if (rooted(shot.kind)) {
+        organism(strike, age, swimmers)
       } else {
         discharge(strike, age, swimmers, relay)
       }

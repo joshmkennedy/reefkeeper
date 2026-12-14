@@ -1,10 +1,11 @@
+import { practiceControls, practiceRun } from './practice.ts'
 import { water } from './water.ts'
 import { mobileLandscape } from './landscape.ts'
 import { frameClock } from './frameClock.ts'
 import type { ExpeditionSnapshot } from './expeditionTypes.ts'
 import { Expedition } from './expedition.ts'
 import {
-  arriving, blocked, changingReef, checkpoint, discoverOffers, getLineage, notice,
+  arriving, practice, blocked, changingReef, checkpoint, discoverOffers, getLineage, notice,
   purchaseCatalyst, savedExpedition, verifyCurrent,
 } from './session.ts'
 import { createExpeditionPanels } from './expeditionPanels.ts'
@@ -57,6 +58,9 @@ const composite = water(renderer, scene, camera)
 renderer.shadowMap.needsUpdate = true
 
 function loadExpedition(snapshot?: ExpeditionSnapshot) {
+  if (practice) {
+    return practiceRun(practice, garden.onRock)
+  }
   return new Expedition({ saved: snapshot, onRock: garden.onRock, catalysts: getLineage().catalysts })
 }
 
@@ -115,7 +119,7 @@ function attackNote(kind: Species) {
   const start = ctx.currentTime
   const tone = ctx.createOscillator()
   const gain = ctx.createGain()
-  const hz = { coral: 740, anemone: 392, spore: 262 }[kind]
+  const hz = { coral: 740, anemone: 392, spore: 262, sponge: 587, maw: 147, reed: 494, veil: 330, clam: 220, orchid: 659 }[kind]
   tone.frequency.setValueAtTime(hz, start)
   tone.frequency.exponentialRampToValueAtTime(hz * 1.65, start + 0.075)
   gain.gain.setValueAtTime(0.0001, start)
@@ -188,6 +192,9 @@ let cursor: { x: number; y: number } | undefined
 let drag: { id: number; x: number; y: number; kind: Species; reserve?: number; moving: boolean } | undefined
 let click: { x: number; y: number; id: number } | undefined
 
+if (practice) {
+  practiceControls(practice, newExpedition)
+}
 if (arriving) {
   void landscape.enter(true)
   modal = game.phase === 'wave' ? 'pause' : ''
@@ -212,7 +219,7 @@ function redraw() {
     return
   }
   hud.draw(game, selected, kind, speed, sound, modal, info, reserveId, aimingTide)
-  if (modal || landscape.waiting) {
+  if (modal || landscape.waiting || (practice && (expedition.result || expedition.evolution))) {
     panels.close()
   } else {
     panels.draw(expedition, shopOpen, getLineage())
@@ -286,6 +293,14 @@ function action(id: string) {
     ensureAudio()
   }
   hud.message('')
+  if (practice && (id === 'menu' || id === 'restart')) {
+    if (id === 'menu') {
+      location.assign('./')
+    } else {
+      newExpedition()
+    }
+    return
+  }
   if (id === 'menu' || id === 'expedition-menu' || id === 'expedition-lineage') {
     if (active && !expedition.result) {
       checkpoint(expedition)
@@ -599,9 +614,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   const key: Record<string, string> = {
-    '1': expedition.colony.roster[0],
-    '2': expedition.colony.roster[1],
-    '3': expedition.colony.roster[2],
+    ...Object.fromEntries(expedition.colony.roster.map((species, i) => [i + 1, species])),
     ' ': 'start',
     Escape: !modal && !kind && !info && selected < 0 ? 'pause' : 'cancel',
     r: 'reset',
@@ -720,6 +733,11 @@ renderer.setAnimationLoop((ms) => {
     }
     if (settled) {
       deselect()
+      if (practice && (expedition.result || expedition.evolution)) {
+        const title = expedition.result?.outcome === 'lost' ? 'Seed lost' : 'Reef defended'
+        void notice(title, 'Practice complete · ' + game.health + ' seed health left.', ['Try again', 'Exit practice'])
+          .then(choice => choice === 0 ? newExpedition() : location.assign('./'))
+      }
       if (expedition.result?.outcome === 'lost') {
         chime(330, 294, 220, 147)
       } else {

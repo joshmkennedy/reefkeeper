@@ -1,6 +1,7 @@
 import { allEncounters, encounter, planWave, previewEncounter, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
+import { advanceEffects, crestSpeed, directDamage, eligible, hold, markBonus, nearestProgress, pierce, pulse, rootedAttacks, tickPoison, type Effects } from './rooted.ts'
 import { species, type Species } from './species.ts'
 import type { MutationId, SupportId } from './mutations.ts'
 
@@ -10,6 +11,7 @@ export type Variant = 'standard' | 'large'
 export type Target = 'first' | 'strong' | 'last'
 export type Turret = Point & {
   id: number
+  food?: number
   plantId?: number
   paid?: number
   primaryId?: number
@@ -22,7 +24,9 @@ export type Turret = Point & {
   disabledUntil: number
   exposed: boolean
 }
-export type Enemy = Point & {
+export type Enemy = Point & Effects & {
+  previousX?: number
+  previousZ?: number
   id: number
   bud?: number
   kind: EnemyKind
@@ -40,6 +44,9 @@ export type Enemy = Point & {
 }
 export type Shot = {
   id: number
+  level?: number
+  contacts?: number[]
+  cancelled?: boolean
   charged?: boolean
   spark?: boolean
   radius?: number
@@ -98,6 +105,7 @@ export function costAtLevel(kind: Species, level: number) {
 }
 
 const attacks = {
+  ...rootedAttacks,
   coral: { reach: 6.8, damage: 8, cooldown: 0.56, duration: 0.19 },
   anemone: { reach: 5.2, damage: 4, cooldown: 1.45, duration: 0.38 },
   spore: { reach: 8.1, damage: 23, cooldown: 1.4, duration: 0.35 },
@@ -138,13 +146,14 @@ export function speedBoosted(enemy: Enemy) {
 // Resolve each impact separately. A speed burst replaces area resistance,
 // and an already vulnerable target only takes the bonus once.
 function damageFactor(enemy: Enemy, kind: Species) {
-  if (kind !== 'coral' && speedBoosted(enemy)) {
+  const area = kind === 'anemone' || kind === 'spore' || kind === 'veil' || kind === 'reed'
+  if (area && speedBoosted(enemy)) {
     return 1 + areaModifier
   }
   if (kind !== 'anemone' && counters[enemy.kind] === kind) {
     return 1 + counterBonus
   }
-  if (enemy.kind === 'puffer' && kind !== 'coral') {
+  if (enemy.kind === 'puffer' && area) {
     return 1 - areaModifier
   }
   return 1
@@ -219,6 +228,7 @@ export class Game {
   readonly fired: Shot[] = []
   readonly kills: Point[] = []
 
+  private readonly anchors = new WeakMap<Turret, number[]>()
   private readonly mantas: Enemy[] = []
   private readonly inRange: Enemy[] = []
   private power = 1
@@ -482,7 +492,7 @@ export class Game {
     if (
       !this.canBuild ||
       !turret ||
-      turret.kind === 'anemone' ||
+      turret.kind === 'anemone' || turret.kind === 'sponge' ||
       !['first', 'strong', 'last'].includes(target)
     ) {
       return false
@@ -674,6 +684,9 @@ export class Game {
 
     // A swimmer on a shorter fork can be closer to the seed despite spawning later.
     this.enemies.sort(this.closestToSeed)
+    for (const enemy of this.enemies) {
+      tickPoison(enemy, step, this.hit)
+    }
     this.updateShots()
 
     for (const turret of this.turrets) {
@@ -706,6 +719,9 @@ export class Game {
 
   private clearWave() {
     this.shots.length = 0
+    for (const turret of this.turrets) {
+      delete turret.food
+    }
     const final = this.wave === this.waveCount
     if (this.colony) {
       this.fireAt.clear()
@@ -764,7 +780,18 @@ export class Game {
     let active = 0
     for (const shot of this.shots) {
       shot.age += step
-      if (shot.age < shot.duration) {
+      const windup = shot.kind === 'reed' ? rootedAttacks.reed.duration : 0.2
+      if ((shot.kind === 'sponge' || shot.kind === 'veil' || shot.kind === 'reed') && shot.age - step < windup - 1e-9) {
+        const source = this.turrets.find(t => t.id === shot.fromId)
+        if (!source || this.disabled(source)) {
+          shot.cancelled = true
+          continue
+        }
+      }
+      if (shot.kind === 'reed' && shot.age >= windup - 1e-9) {
+        pierce(shot, this.enemies, step, shot.blast, this.hit)
+      }
+      if (shot.age + 1e-9 < shot.duration) {
         this.shots[active++] = shot
         continue
       }
@@ -772,6 +799,14 @@ export class Game {
       // A spore lands where the target was when it fired, even if it has died.
       if (shot.kind === 'spore') {
         this.landSpore(shot)
+      } else if (shot.kind === 'sponge' || shot.kind === 'veil') {
+        pulse(shot, this.enemies, shot.blast)
+      } else if (shot.kind === 'clam') {
+        const prey = this.enemies.find(enemy => enemy.id === shot.toId && enemy.hp > 0)
+        if (prey) {
+          this.hit(prey, shot.kind, shot.blast, true)
+          hold(prey, shot.kind, shot.level!)
+        }
       }
     }
     this.shots.length = active
@@ -823,7 +858,7 @@ export class Game {
     if (enemy.boosted) {
       speed *= 1 + mantaBonus
     }
-    enemy.distance += step * speed * (enemy.slow > 0 ? 1 - slowFraction : 1)
+    enemy.distance = advanceEffects(enemy, step, step * speed * (enemy.slow > 0 ? 1 - slowFraction : 1))
     enemy.slow = Math.max(0, enemy.slow - step)
     if (this.distanceToSeed(enemy) <= 0) {
       this.health -= stats.harm
@@ -836,8 +871,8 @@ export class Game {
     const index = Math.min(route.length - 2, Math.floor(progress))
     const a = route[index]
     const b = route[index + 1]
-    const previousX = enemy.x
-    const previousZ = enemy.z
+    const previousX = enemy.previousX = enemy.x
+    const previousZ = enemy.previousZ = enemy.z
     enemy.x = a.x + (b.x - a.x) * (progress - index)
     enemy.z = a.z + (b.z - a.z) * (progress - index)
     enemy.heading = Math.atan2(b.x - a.x, b.z - a.z)
@@ -859,8 +894,11 @@ export class Game {
     }
   }
 
-  private hit(enemy: Enemy, kind: Species, baseDamage: number) {
-    const damage = baseDamage * damageFactor(enemy, kind)
+  private readonly hit = (enemy: Enemy, kind: Species, baseDamage: number, direct = false) => {
+    if (enemy.hp <= 0) {
+      return
+    }
+    const damage = (direct ? directDamage(enemy, baseDamage) : baseDamage) * damageFactor(enemy, kind)
     if (enemy.kind === 'puffer' && enemy.hp === enemy.maxHp && damage < enemy.hp) {
       enemy.surge = inflateTime + surgeDuration
     }
@@ -868,6 +906,11 @@ export class Game {
     if (enemy.hp <= 0) {
       this.pearls++
       this.kills.push({ x: enemy.x, z: enemy.z })
+      for (const turret of this.turrets) {
+        if (turret.kind === 'clam' && distanceSquared(turret, enemy) <= 16) {
+          turret.food = Math.min(2, (turret.food ?? 0) + 1)
+        }
+      }
     }
   }
 
@@ -877,7 +920,7 @@ export class Game {
     to: Enemy,
     effect: Pick<Shot, 'charged' | 'spark' | 'remote' | 'radius'> & { blast?: number } = {},
   ) {
-    const shot = {
+    const shot: BattleShot = {
       kind,
       blast: 0,
       ...effect,
@@ -892,6 +935,7 @@ export class Game {
     }
     this.shots.push(shot)
     this.fired.push(shot)
+    return shot
   }
 
   private fireCoral(turret: Turret, target: Enemy, damage: number) {
@@ -916,7 +960,7 @@ export class Game {
       primary *= 1.25
     }
     this.trace('coral', turret, target, { charged, spark })
-    this.hit(target, 'coral', primary + (spark ? damage * 0.5 : 0))
+    this.hit(target, 'coral', primary + (spark ? damage * 0.5 : 0), true)
 
     const shares = this.colony ? [0.25, 0.15, 0.1] : [0.7, 0.7 ** 2]
     if (charged && this.hasMutation('forkedDischarge')) {
@@ -949,10 +993,18 @@ export class Game {
       this.enemies.some((enemy) => enemy.hp > 0 && distanceSquared(order.point, enemy) <= rangeSquared)
       ? order.point : null
 
+    if (kind === 'clam' && turret.food !== 2) {
+      return
+    }
+    let nearest = this.anchors.get(turret)
+    if (!nearest && (kind === 'clam' || kind === 'orchid')) {
+      nearest = this.map.routes.map(route => nearestProgress(turret, route, segment))
+      this.anchors.set(turret, nearest)
+    }
     const inRange = this.inRange
     inRange.length = 0
     for (const enemy of this.enemies) {
-      if (enemy.hp > 0 && distanceSquared(remote ?? turret, enemy) <= rangeSquared) {
+      if (enemy.hp > 0 && distanceSquared(remote ?? turret, enemy) <= rangeSquared && eligible(turret, enemy, nearest)) {
         inRange.push(enemy)
       }
     }
@@ -987,6 +1039,21 @@ export class Game {
 
     if (kind === 'coral') {
       this.fireCoral(turret, target, damage)
+    } else if (kind === 'maw' || kind === 'orchid') {
+      this.trace(kind, turret, target)
+      this.hit(target, kind, damage, true)
+      hold(target, kind, level)
+    } else if (kind === 'clam') {
+      turret.food = 0
+      this.trace(kind, turret, target, { blast: damage }).level = level
+    } else if (kind === 'reed' || kind === 'veil' || kind === 'sponge') {
+      const radius = this.range(kind, level)
+      const blast = kind === 'sponge' ? markBonus(level) : damage
+      const shot = this.trace(kind, turret, target, { blast, radius })
+      if (kind === 'reed') {
+        shot.contacts = []
+        shot.duration += radius / crestSpeed
+      }
     } else {
       const radius = sporeRadius + (target.variant === 'large' && this.hasMutation('giantBloom') ? 1 : 0)
       this.trace(kind, turret, target, { blast: damage, radius })

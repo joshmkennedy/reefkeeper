@@ -324,6 +324,7 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
   for (const turret of game.towers) {
     usable(point(turret) && integer(turret.hp, 1, turret.maxHp) && integer(turret.maxHp, 1))
     usable(nonnegative(turret.disabledUntil) && typeof turret.exposed === 'boolean')
+    usable(turret.food === undefined || (turret.kind === 'clam' && integer(turret.food, 0, 2)))
     usable(turret.charge === undefined || integer(turret.charge, 0, 2))
     usable(turret.primaryId === undefined || validId(turret.primaryId))
   }
@@ -341,6 +342,20 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(integer(enemy.maxHp, 1) && Number.isFinite(enemy.hp) && enemy.hp > 0 && enemy.hp <= enemy.maxHp)
     usable(nonnegative(enemy.slow) && nonnegative(enemy.surge) && typeof enemy.boosted === 'boolean')
     usable(unique(enemy.crossed) && enemy.crossed.every(validId))
+    if (enemy.mark !== undefined) {
+      usable(nonnegative(enemy.mark.bonus) && nonnegative(enemy.mark.left) && enemy.mark.left <= 2.4)
+    }
+    if (enemy.poison !== undefined) {
+      usable(nonnegative(enemy.poison.damage) && nonnegative(enemy.poison.left) && enemy.poison.left <= 3 &&
+        nonnegative(enemy.poison.next) && enemy.poison.next <= 0.501)
+    }
+    if (enemy.control !== undefined) {
+      const { kind, left, speed } = enemy.control
+      usable(['maw', 'orchid', 'clam'].includes(kind) && nonnegative(left) && left <= 1.81 &&
+        nonnegative(speed) && speed <= 7.34)
+    }
+    usable(enemy.immune === undefined || (nonnegative(enemy.immune) && enemy.immune <= 1))
+    usable(enemy.lured === undefined || typeof enemy.lured === 'boolean')
     usable(enemy.bud === undefined || nonnegative(enemy.bud))
   }
   for (const shot of game.shots) {
@@ -349,6 +364,16 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(validId(shot.fromId) && validId(shot.toId) && typeof shot.fromTower === 'boolean')
     usable(nonnegative(shot.age) && nonnegative(shot.duration) && shot.age < shot.duration && nonnegative(shot.blast))
     usable(shot.radius === undefined || nonnegative(shot.radius))
+    if (shot.kind === 'reed') {
+      usable(Array.isArray(shot.contacts) && shot.contacts.length <= 5 &&
+        unique(shot.contacts) && shot.contacts.every(validId))
+    }
+    if (shot.kind === 'sponge' || shot.kind === 'veil' || shot.kind === 'reed') {
+      usable(shot.radius !== undefined && nonnegative(shot.radius))
+    }
+    if (shot.kind === 'clam') {
+      usable(shot.level !== undefined && integer(shot.level, 1, 3))
+    }
     usable(shot.remote === undefined || point(shot.remote))
     usable([shot.charged, shot.spark, shot.burst].every(flag => flag === undefined || typeof flag === 'boolean'))
   }

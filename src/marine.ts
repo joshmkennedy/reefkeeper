@@ -27,7 +27,7 @@ export function variantScale(variant: Variant) {
 }
 
 // Pigment is linear RGB. The fourth channel stores emission independently of shell opacity.
-function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
+export function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
   const material = new THREE.MeshPhongMaterial({
     vertexColors: true,
     shininess,

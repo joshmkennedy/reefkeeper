@@ -1,3 +1,4 @@
+import { legacyShop } from './legacyShop.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Expedition, restoreCost } from '../src/expedition.ts'
@@ -22,8 +23,8 @@ function play(expedition: Expedition) {
   assert.equal(expedition.colony.pearls, balance)
 }
 
-function templeShop() {
-  const expedition = new Expedition({ seed: 80 })
+function prepareTemple(seed = 106) {
+  const expedition = new Expedition({ seed })
   assert.equal(expedition.start(), false)
   assert.equal(expedition.shop, null)
   assert.equal(expedition.game.plant({ x: -4, z: -1 }, 'spore'), false)
@@ -33,12 +34,12 @@ function templeShop() {
   assert.equal(expedition.game.phase, 'build')
   assert.equal(expedition.game.wave, 2)
   assert.equal(expedition.colony.pearls, 30)
-  assert.ok(expedition.shop)
+  assert.equal(expedition.shop, null)
   return expedition
 }
 
-test('three reefs, two free recruits and three shops can reach victory on the normal budget', () => {
-  const temple = templeShop()
+test('three reefs, two free recruits and two shops can reach victory on the normal budget', () => {
+  const temple = prepareTemple()
   assert.ok(temple.game.upgrade(temple.game.turrets[0].id))
   play(temple)
   assert.equal(temple.colony.pearls, 83) // 30 - 24 upgrade + 17 kills + 60 clear
@@ -109,7 +110,8 @@ test('three reefs, two free recruits and three shops can reach victory on the no
 })
 
 test('shop purchases, refresh cost, support expiry and free specialization survive reloads', () => {
-  const expedition = templeShop()
+  const expedition = prepareTemple(80)
+  legacyShop(expedition)
   assert.equal(expedition.repair(), false)
   const support = expedition.shop!.offers.find(offer => offer.type === 'support')!
   assert.ok(expedition.buy(support.id))
@@ -149,6 +151,7 @@ test('both Corals lost on the lane require paid restoration and undeployed wreck
   assert.equal(expedition.colony.health, 9)
   assert.equal(expedition.game.turrets.length, 0)
   assert.equal(expedition.colony.destroyed.length, 2)
+  legacyShop(expedition)
   const support = expedition.shop!.offers.find(offer => offer.type === 'support')!
   assert.match(expedition.buyError(support.id)!, /15 pearls to restore/)
   assert.equal(expedition.buy(support.id), false)
@@ -183,7 +186,7 @@ test('both Corals lost on the lane require paid restoration and undeployed wreck
 })
 
 test('last-wave destruction crosses reefs and a restored turret only refunds the new investment', () => {
-  const expedition = templeShop()
+  const expedition = prepareTemple(80)
   assert.ok(expedition.sell(expedition.game.turrets[1].id))
   assert.ok(expedition.game.plant(expedition.game.map.routes[0][25], 'coral'))
   const target = expedition.game.turrets[1]
@@ -216,6 +219,7 @@ test('repair charges for actual missing health and leaves a restoration affordab
     assert.ok(expedition.game.plant(expedition.game.map.routes[0][index], 'coral'))
   }
   play(expedition)
+  legacyShop(expedition)
   assert.equal(expedition.repairHP, 1)
   assert.equal(expedition.repairPrice, 10)
   assert.ok(expedition.repair())
@@ -230,7 +234,7 @@ test('repair charges for actual missing health and leaves a restoration affordab
 })
 
 test('a two-point repair remains spent after refreshing and loading the next reef shop', () => {
-  const expedition = new Expedition({ seed: 80 })
+  const expedition = new Expedition({ seed: 1 })
   assert.ok(expedition.game.plant({ x: -18, z: -4 }, 'coral'))
   assert.ok(expedition.game.plant({ x: -16, z: -4 }, 'coral'))
   play(expedition)
@@ -249,7 +253,7 @@ test('a two-point repair remains spent after refreshing and loading the next ree
 })
 
 test('ending a wave without an affordable turret is terminal even with seed health left', () => {
-  const expedition = templeShop()
+  const expedition = prepareTemple(329)
   assert.ok(expedition.sell(2))
   assert.ok(expedition.game.upgrade(1))
   assert.ok(expedition.game.plant({ x: -19, z: -8 }, 'coral'))
@@ -293,6 +297,7 @@ test('all Catalysts apply together across reloads without raising the shop repai
   assert.ok(temple.game.plant({ x: -16, z: -4 }, 'coral'))
   assert.equal(temple.game.plant({ x: -4, z: -1 }, 'coral'), false)
   play(temple)
+  legacyShop(temple)
   assert.equal(temple.refreshPrice, 0)
   assert.equal(temple.refreshError(), null)
   const balance = temple.colony.pearls

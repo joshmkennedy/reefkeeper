@@ -5,6 +5,12 @@ import { bounds } from './layout.ts'
 // Linear RGB irradiance. Bake the overlapping pools in world space so the
 // water pass only needs one texture sample regardless of the turret count.
 const pigment = {
+  sponge: [1, 0.62, 0.09],
+  maw: [1, 0.12, 0.06],
+  veil: [0.55, 0.94, 0.08],
+  reed: [0.07, 0.76, 0.89],
+  clam: [0.12, 0.98, 0.7],
+  orchid: [0.9, 0.18, 0.67],
   coral: [1, 0.29, 0.055],
   anemone: [0.68, 0.095, 1],
   spore: [0.35, 0.86, 0.08],

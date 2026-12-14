@@ -1,3 +1,5 @@
+import { rooted } from './species.ts'
+import { rootedModel } from './rootedModels.ts'
 import * as THREE from 'three'
 import type { Species, EnemyKind as Swimmer, Variant, Enemy } from './game.ts'
 
@@ -574,6 +576,9 @@ function crab() {
 }
 
 export function createTurret(kind: Species, level: number): Living {
+  if (rooted(kind)) {
+    return rootedModel(kind, level)
+  }
   const { root, actor } = instance(kind + level, () => ({ coral, anemone, spore })[kind](level))
   const height = 1 + (level - 1) * 0.043
   const breadth = { coral: 1, anemone: 0.995, spore: 1.108 }[kind]

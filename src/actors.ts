@@ -1,3 +1,4 @@
+import { isSpecies, speciesIds } from './species.ts'
 import * as T from 'three'
 import { attackEffects } from './attackEffects.ts'
 import { turretMotion } from './turretMotion.ts'
@@ -66,16 +67,14 @@ export function portraits(renderer: T.WebGLRenderer) {
   // Render all portraits before the single GPU readback. Downsampling the
   // sheet smooths silhouettes without multisampling the gameplay canvas.
   const cell = 256
-  const columns = 4
+  const columns = 5
   const side = cell * columns
   const names: string[] = []
   renderer.setSize(side, side, false)
   renderer.setClearColor(0, 0)
   renderer.setScissorTest(true)
   for (const kind of [
-    'coral',
-    'anemone',
-    'spore',
+    ...speciesIds,
     'dart',
     'crab',
     'jelly',
@@ -83,7 +82,7 @@ export function portraits(renderer: T.WebGLRenderer) {
     'eel',
     'manta',
   ] as const) {
-    const isTurret = kind === 'coral' || kind === 'anemone' || kind === 'spore'
+    const isTurret = isSpecies(kind)
     const view = isTurret ? { x: 0, y: 0.91, zoom: 0.97 } : views[kind]
     for (const variant of ['standard', 'large'] as const) {
       if (isTurret && variant === 'large') {

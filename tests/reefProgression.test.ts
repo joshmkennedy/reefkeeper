@@ -78,7 +78,7 @@ function reachAtoll(seed: number) {
 }
 
 test('moving one Coral changes which final school the defense handles better', () => {
-  for (const seed of [0, 1]) {
+  for (const seed of [963, 198]) {
     const run = reachAtoll(seed)
     assert.ok(run.choose('anemone'))
     assert.ok(run.deploy(1, { x: 29, z: -1 }))
@@ -101,7 +101,7 @@ test('moving one Coral changes which final school the defense handles better', (
     upgrade(north, 4)
     assert.equal(run.colony.pearls, north.colony.pearls)
     const northHeavy = run.game.routePreview[0].has('crab')
-    assert.equal(northHeavy, seed === 0)
+    assert.equal(northHeavy, seed === 963)
     clear(run)
     clear(north)
     const [favored, other] = northHeavy ? [north, run] : [run, north]
@@ -111,7 +111,7 @@ test('moving one Coral changes which final school the defense handles better', (
 })
 
 test('a second Pod can take the place of a third species', () => {
-  const run = reachAtoll(0)
+  const run = reachAtoll(963)
   assert.ok(run.choose('stowaway'))
   assert.ok(run.deploy(1, { x: 31, z: -5 }))
   assert.ok(run.deploy(2, { x: -19, z: 18 }))

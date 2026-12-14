@@ -136,7 +136,7 @@ export function isEligibleEvolution(ctx: Context, id: string) {
   return effects.includes(id)
 }
 
-// The current three-reef route has one shop per reef.
+// A pending Temple visit from an older expedition remains valid at wave two.
 export function shopWave(index: number) {
   return index === 0 ? 2 : 1
 }

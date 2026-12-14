@@ -105,7 +105,7 @@ export function howToPlay(photos: Record<string, string>, map?: Reef) {
       text: `Drag to pan, ${touch ? 'pinch' : 'scroll'} to zoom. ${touch ? 'Tap' : 'Click'} the map to travel, seed health to find the shrine or the crab for counters.`,
     },
   ]
-  const fieldNotes = `<p class="notes"><b>Earn pearls</b> Defeat swimmers and survive waves. When the shop opens, buy mutations, support or seed repairs before starting the wave. Select a turret to upgrade, change targets or sell for 100% before a wave and 70% during combat.</p>
+  const fieldNotes = `<p class="notes"><b>Earn pearls</b> Defeat swimmers and survive waves. Between reefs, the shop sells additional recruits, mutations, support and seed repairs. Planting costs pearls even after a free recruitment. Select a turret to upgrade, change targets or sell for 100% before a wave and 70% during combat.</p>
     <p class="notes"><b>Bring survivors along</b> Turrets recover between waves. Deploy survivors for free on the next reef with upgrades intact. Restore a destroyed turret before the next wave for half its normal cost including upgrades.</p>
     <p class="notes"><b>Advance your Lineage</b> Earn Essence by discovering species and mutations, adding them to your expedition and winning with them. Open Lineage between expeditions to unlock lasting advantages called Catalysts.</p>`
   return `<div class="manual" tabindex="0" aria-label="How to play">
@@ -113,6 +113,6 @@ export function howToPlay(photos: Record<string, string>, map?: Reef) {
       <div class="seal">${picture}</div><div><h3>${title}</h3><p>${text}</p></div>
     </section>`).join('')}
     ${fieldNotes}
-    <div class="bindings">${[['1–3', 'Plant'], ['Space', 'Start / pause'], ['WASD', 'Pan'], ['M', 'Overview'], ['R', 'Reset'], ['Esc', 'Cancel'], ['Right-drag', 'Orbit']].map(([key, action]) => `<span><b>${key}</b> ${action}</span>`).join('')}</div>
+    <div class="bindings">${[['1–9', 'Plant'], ['Space', 'Start / pause'], ['WASD', 'Pan'], ['M', 'Overview'], ['R', 'Reset'], ['Esc', 'Cancel'], ['Right-drag', 'Orbit']].map(([key, action]) => `<span><b>${key}</b> ${action}</span>`).join('')}</div>
   </div>`
 }

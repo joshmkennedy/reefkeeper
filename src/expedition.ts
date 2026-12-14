@@ -164,8 +164,6 @@ export class Expedition {
       // Game has already credited the intermediate wave payout.
       if (this.colony.pearls < this.minimumTurretCost()) {
         this.finish('stranded')
-      } else if (this.game.wave === shopWave(this.index)) {
-        this.shop = openShop(this.context())
       }
     }
     return true

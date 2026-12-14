@@ -1,0 +1,183 @@
+import type { Enemy, Shot, Turret } from './game.ts'
+import type { Point } from './layout.ts'
+import type { Species } from './species.ts'
+
+export const rootedAttacks = {
+  sponge: { reach: 4.8, damage: 0, cooldown: 1.8, duration: 0.2 },
+  maw: { reach: 2, damage: 38, cooldown: 2.2, duration: 0.65 },
+  veil: { reach: 5.6, damage: 4, cooldown: 1.8, duration: 0.2 },
+  reed: { reach: 9.2, damage: 16, cooldown: 1.3, duration: 0.15 },
+  clam: { reach: 10, damage: 10, cooldown: 2.4, duration: 0.4 },
+  orchid: { reach: 4.5, damage: 12, cooldown: 2.6, duration: 0.6 },
+}
+
+export const crestSpeed = 18
+export const fanHalfAngle = Math.PI * 50 / 180
+export const markBonus = (level: number) => [0, 8, 14.8, 25.6][level]
+export type Effects = {
+  mark?: { bonus: number; left: number }
+  poison?: { damage: number; left: number; next: number }
+  control?: { kind: 'maw' | 'clam' | 'orchid'; left: number; speed: number }
+  immune?: number
+  lured?: boolean
+}
+
+export function directDamage(enemy: Enemy, damage: number) {
+  if (!enemy.mark) {
+    return damage
+  }
+  const bonus = enemy.mark.bonus
+  delete enemy.mark
+  return damage * 1.4 + bonus
+}
+
+// Route samples are ordered from gate to seed. Cache the earliest nearest
+// sample at planting time, since the two rims may pass the same plant.
+export function nearestProgress(point: Point, route: readonly Point[], spacing: number) {
+  let best = Infinity
+  let index = 0
+  for (let i = 0; i < route.length; i++) {
+    const d = (point.x - route[i].x) ** 2 + (point.z - route[i].z) ** 2
+    if (d < best) {
+      best = d
+      index = i
+    }
+  }
+  return index * spacing
+}
+
+function free(enemy: Enemy) {
+  return !enemy.control && !enemy.immune
+}
+
+export function eligible(turret: Turret, enemy: Enemy, nearest?: number[]) {
+  const kind = turret.kind
+  if (kind === 'maw') {
+    return free(enemy)
+  }
+  if (kind === 'orchid' || kind === 'clam') {
+    const passed = enemy.distance - nearest![enemy.routeIndex]
+    return free(enemy) && (kind === 'clam' ? passed >= 2 : !enemy.lured && passed >= 1)
+  }
+  return true
+}
+
+export function hold(enemy: Enemy, kind: 'maw' | 'clam' | 'orchid', level: number) {
+  if (enemy.hp <= 0 || !free(enemy)) {
+    return
+  }
+  if (kind === 'orchid') {
+    enemy.lured = true
+    enemy.control = { kind, left: 0.6, speed: (2.8 + 0.8 * (level - 1)) / 0.6 }
+  } else {
+    const left = kind === 'clam' ? 1.4 + 0.2 * (level - 1) : 0.65 + 0.1 * (level - 1)
+    enemy.control = { kind, left, speed: 0 }
+  }
+}
+
+export function advanceEffects(enemy: Enemy, dt: number, travel: number) {
+  if (enemy.mark && (enemy.mark.left -= dt) < 1e-9) {
+    delete enemy.mark
+  }
+  if (enemy.immune && (enemy.immune -= dt) < 1e-9) {
+    delete enemy.immune
+  }
+  const control = enemy.control
+  if (!control) {
+    return enemy.distance + travel
+  }
+
+  const moved = Math.min(control.left, dt) * control.speed
+  control.left -= dt
+  if (control.left < 1e-9) {
+    delete enemy.control
+    enemy.immune = 1
+  }
+  return Math.max(0, enemy.distance - moved)
+}
+
+type Hit = (enemy: Enemy, kind: Species, damage: number, direct?: boolean) => void
+
+export function tickPoison(enemy: Enemy, dt: number, hit: Hit) {
+  const dose = enemy.poison
+  if (!dose) {
+    return
+  }
+  dose.left -= dt
+  dose.next -= dt
+  if (dose.next < 1e-9) {
+    hit(enemy, 'veil', dose.damage)
+    dose.next += 0.5
+  }
+  if (dose.left < 1e-9) {
+    delete enemy.poison
+  }
+}
+
+export function direction({ from, to }: Pick<Shot, 'from' | 'to'>) {
+  const dx = to.x - from.x
+  const dz = to.z - from.z
+  const length = Math.hypot(dx, dz)
+  return length ? { x: dx / length, z: dz / length } : { x: 0, z: 1 }
+}
+
+export function pulse(shot: Shot, enemies: Enemy[], amount: number) {
+  const aim = direction(shot)
+  for (const enemy of enemies) {
+    const dx = enemy.x - shot.from.x
+    const dz = enemy.z - shot.from.z
+    const distance = Math.hypot(dx, dz)
+    if (enemy.hp <= 0 || distance > shot.radius!) {
+      continue
+    }
+
+    if (shot.kind === 'sponge') {
+      if (!enemy.mark || amount >= enemy.mark.bonus) {
+        enemy.mark = { bonus: amount, left: 2.4 }
+      }
+    } else if (dx * aim.x + dz * aim.z >= distance * Math.cos(fanHalfAngle)) {
+      if (!enemy.poison || amount >= enemy.poison.damage) {
+        enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5 }
+      }
+    }
+  }
+}
+
+// Sweep the moving front against the swimmer's own movement over this step.
+// Tracking IDs prevents a pulled swimmer from taking a second hit.
+export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number, hit: Hit) {
+  const contacts = shot.contacts!
+  if (contacts.length >= 5) {
+    return
+  }
+  const aim = direction(shot)
+  const front = (shot.age - rootedAttacks.reed.duration) * crestSpeed
+  const candidates: { enemy: Enemy; at: number }[] = []
+  for (const enemy of enemies) {
+    if (enemy.hp <= 0 || contacts.includes(enemy.id)) {
+      continue
+    }
+    const dx = enemy.x - shot.from.x
+    const dz = enemy.z - shot.from.z
+    const along = dx * aim.x + dz * aim.z
+    const before = (enemy.x - (enemy.previousX ?? enemy.x)) * aim.x +
+      (enemy.z - (enemy.previousZ ?? enemy.z)) * aim.z
+    const offset = front - along
+    const relative = dt * crestSpeed - before
+    if (offset < -1e-9 || offset > relative + 1e-9) {
+      continue
+    }
+    const fraction = Math.max(0, Math.min(1, offset / relative))
+    const at = along - before * fraction
+    const x = dx + ((enemy.previousX ?? enemy.x) - enemy.x) * fraction
+    const z = dz + ((enemy.previousZ ?? enemy.z) - enemy.z) * fraction
+    if (at >= -1e-9 && at <= shot.radius! + 1e-9 && Math.abs(x * aim.z - z * aim.x) <= 0.8) {
+      candidates.push({ enemy, at })
+    }
+  }
+  candidates.sort((a, b) => a.at - b.at)
+  for (const { enemy } of candidates.slice(0, 5 - contacts.length)) {
+    contacts.push(enemy.id)
+    hit(enemy, 'reed', damage, true)
+  }
+}

@@ -1,5 +1,5 @@
 import { openSave, StaleSaveError, type ExpeditionSave } from './save.ts'
-import { advanceLineage, discover, type Lineage } from './lineage.ts'
+import { emptyLineage, advanceLineage, discover, type Lineage } from './lineage.ts'
 import type { Expedition } from './expedition.ts'
 import { expeditionRoute } from './expeditionTypes.ts'
 import { selectScene } from './sceneReef.ts'
@@ -7,12 +7,13 @@ import { selectScene } from './sceneReef.ts'
 // Read the durable record before layout, rocks and lighting select their scene.
 let saves: ExpeditionSave
 let lineage: Lineage
+export const practice = expeditionRoute.find(id => new URLSearchParams(location.search).get('practice') === id)
 export let arriving = false
 export let blocked = false
 export let changingReef = false
 
 export function savedExpedition() {
-  return saves.current.active ?? undefined
+  return saves?.current.active ?? undefined
 }
 
 export function getLineage() {
@@ -51,6 +52,12 @@ export function notice(title: string, message: string, choices: string[]) {
 }
 
 export async function prepareScene() {
+  if (practice) {
+    lineage = emptyLineage()
+    selectScene(practice)
+    arriving = true
+    return
+  }
   let temporary = false
   while (!saves) {
     try {
@@ -117,7 +124,7 @@ async function flush() {
 }
 
 export function checkpoint(expedition: Expedition, reload = false) {
-  if (changingReef || blocked) {
+  if (practice || changingReef || blocked) {
     return
   }
   // Apply progress before coalescing writes. A quick restart can replace a
@@ -150,7 +157,7 @@ export function discoverOffers(expedition: Expedition, ids: string[]) {
 export async function purchaseCatalyst(id: string): Promise<boolean> {
   // The recap can open before the final battle checkpoint is durable.
   await writing
-  if (blocked || changingReef || savedExpedition()) {
+  if (practice || blocked || changingReef || savedExpedition()) {
     return false
   }
   blocked = true
@@ -178,7 +185,7 @@ export async function verifyCurrent() {
   try {
     await saves.check()
   } catch (error) {
-    if (blocked || changingReef) {
+    if (practice || blocked || changingReef) {
       return
     }
     blocked = true

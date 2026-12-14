@@ -1,3 +1,4 @@
+import { legacyShop } from './legacyShop.ts'
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 import { Expedition } from '../src/expedition.ts'
@@ -118,6 +119,7 @@ test('v1 shop wording and pending evolution survive the terminology change', asy
   expedition.game.plant({ x: 8, z: 0 }, 'coral')
   expedition.start()
   expedition.update(120)
+  legacyShop(expedition)
   const serialized = JSON.stringify({
     schema: 1, rulesVersion: 1, revision: 9,
     profile: { legacyDefended: 4, discoveries: ['spore', 'power', 'eel'] },
@@ -139,7 +141,7 @@ test('v1 shop wording and pending evolution survive the terminology change', asy
   resumed.update(120)
   storage.setItem(key, JSON.stringify({ ...JSON.parse(serialized), active: resumed.snapshot() }))
   const pending = (await openSave()).current
-  assert.deepEqual(pending.active?.growth?.offers.map(card => card.id), ['anemone', 'spore', 'stormRelay'])
+  assert.deepEqual(pending.active?.growth?.offers.map(card => card.id), ['spore', 'reed', 'stormRelay'])
   assert.deepEqual(pending.profile.lineage, reopened.current.profile.lineage)
   const restored = new Expedition({ saved: pending.active })
   assert.ok(restored.choose('spore'))
@@ -149,7 +151,7 @@ test('v1 shop wording and pending evolution survive the terminology change', asy
 test('a mid-wave reload preserves the simulation, shop purchases, pending evolution and next reef', async t => {
   tab(t)
   const saves = await openSave(true)
-  const original = new Expedition({ seed: 34 })
+  const original = new Expedition({ seed: 120 })
   assert.ok(original.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(original.game.plant({ x: -1, z: 1 }, 'coral'))
   assert.ok(original.start())
@@ -167,6 +169,7 @@ test('a mid-wave reload preserves the simulation, shop purchases, pending evolut
   }
   assert.deepEqual(resumed.snapshot(), original.snapshot())
 
+  legacyShop(resumed)
   const support = resumed.shop!.offers.find(card => card.type === 'support')!
   assert.ok(resumed.buy(support.id))
   assert.ok(resumed.refresh())
@@ -203,6 +206,7 @@ test('invalid live timers, altered prices and mismatched visits cannot replace t
   wave.game.queue[0].at = NaN
   await assert.rejects(saves.write(wave), /incomplete data/)
   expedition.update(120)
+  legacyShop(expedition)
   const cheap = expedition.snapshot()!
   cheap.shop!.offers[0].price = 0
   await assert.rejects(saves.write(cheap), /incomplete data/)
@@ -325,6 +329,7 @@ test('all five Catalysts survive a reload with one free refresh, three health re
   expedition.game.plant({ x: 8, z: 0 }, 'coral')
   expedition.start()
   expedition.update(120)
+  legacyShop(expedition)
   assert.ok(expedition.refresh())
   await saves.write(expedition.snapshot())
   const malformed = expedition.snapshot()!

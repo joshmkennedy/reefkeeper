@@ -1,3 +1,5 @@
+import { rooted } from './species.ts'
+import { rootedMotion } from './rootedModels.ts'
 import * as T from 'three'
 import type { Species } from './game.ts'
 import type { Point as Location } from './layout.ts'
@@ -156,6 +158,9 @@ export function rigPod(mesh: T.Mesh, tubes: number[], rim: number, sides: number
 }
 
 export function turretMotion(kind: Species, root: T.Group) {
+  if (rooted(kind)) {
+    return rootedMotion(kind, root)
+  }
   const actor = root.children[0]
   const mesh = actor.children[kind === 'coral' ? 0 : 1] as T.Mesh
   const weights = mesh.morphTargetInfluences!
