@@ -119,6 +119,18 @@ Turn a leader back through a firing line. A poorly placed lure can pull it clear
 - Stop at the gate if the full distance is unavailable. Keep the original fork and resume forward motion from the new position. The swimmer can be lured only once across all Orchids. Its movement remains visible and targetable throughout.
 - **Tradeoff.** At ordinary speed a full stage 1 pull costs a Crab 1.6 s of progress, including the pull. A Dart loses only 1.1 s. Moving a target out of Coral’s reach also breaks the charge streak.
 
+## Recruit mutations
+
+These are expedition-wide changes to the corresponding attacks. The player must first recruit the species. The mutation can then appear at a free evolution or in a shop. The final column describes the trigger counted in the playtest history.
+
+| Species | Mutation | Change | Recorded trigger |
+| --- | --- | --- | --- |
+| Sunwell Sponge | Twin Suns | The first direct strike leaves the mark with one use and its original expiry. A refresh still creates a fresh mark. | A second direct hit spends the remaining use. |
+| Reef Maw | Giant Bite | Multiply the bite by 1.5 against a large swimmer. The hold and recovery rules stay the same. | A bite hits a large swimmer. |
+| Snapreed | Rising Crest | Each earlier contact adds 25% of the shot’s starting damage. A stage 1 crest deals 16, 20, 24, 28 and 32 before other modifiers. | Each hit after the first on that crest. |
+| Cradle Clam | Pearl Feast | At least one kill within 6 units doubles the next volley that wave. Firing spends the bonus for the whole volley. A second kill still speeds regrowth. | Each fed cutting that lands. |
+| Mirage Orchid | Solo Bloom | Multiply the strike by 2.5 if the lure has no eligible partner. A pair still takes normal damage. | An unpaired strike. |
+
 ## When effects meet
 
 | Situation | Current rule |

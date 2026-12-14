@@ -27,7 +27,7 @@ Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run a
 - **Choose a blessing.** Temple and Kelp offer a choice between waves. On Ember, check both incoming schools and choose before planting, then choose again after wave two. You still earn the first wave’s 30 pearls. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed blessings last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
-- **Visit the shop on the map.** Between reefs, the ink clears and the map selects the shop. Select the next reef on the map when you’re ready to defend it. Buy recruits for 15 pearls, mutations, temporary support, a stock refresh or seed repairs. You can revisit or skip the shop until you enter the next reef.
+- **Visit the shop on the map.** Recruits cost 15 pearls. Before Kelp, mutations cost 30 and temporary support costs 15. At the last stop those prices fall to 10 and 5. You can repair the seed, refresh the stock or skip the shop. Select the next reef when you’re ready to leave.
 - **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. Within a reef, restore a destroyed turret during the next preparation for half its normal price including upgrades, rounded up. Place it from reserve or sell it for the restoration cost.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef. The browser saves commands, wave transitions and periodic combat checkpoints locally. A resumed battle opens paused. Closing the browser abruptly can lose progress since the last checkpoint. When the seed falls or you cannot field a turret, the expedition ends. A new expedition always starts at Temple.
 
@@ -37,7 +37,7 @@ The reefs keep their landmarks between expeditions. Kelp and Ember draw schools 
 
 Open **Lineage** from the main menu or the expedition recap. Each species and mutation earns Essence once at each milestone. See it offered to earn 1, recruit or acquire it for 2 more, then win with it for another 3. Starting your first expedition integrates Arc Coral and earns the first 3 Essence. Your Lineage and unspent Essence survive defeat.
 
-Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 18 entries earns 108 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
+Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 23 entries earns 138 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
 
 ### Controls and tactics
 
@@ -72,7 +72,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)
 
-The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses authored encounters, nine mutations and four temporary supports. Mirror Shoals and Crown Trench remain available as simulation layouts. Additional species remain proposals.
+The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses authored encounters, fourteen mutations and four temporary supports. Mirror Shoals and Crown Trench remain available as simulation layouts. Additional species remain proposals.
 
 ## Confirmed direction
 

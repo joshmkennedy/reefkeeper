@@ -22,7 +22,7 @@ Players learning the mechanics or experimenting with strategies may take conside
 
 **Difficulty direction to test.** Winning on the first attempt should be exceptional. The final reef should challenge players to use what they learned on previous expeditions and reward the [Catalysts](#catalysts) they bought with Essence. Try balancing for a first victory with one or two Catalysts while leaving an exceptional defense capable of winning without them. No purchase requirement has been decided.
 
-With the current 18 entries, discovering and integrating every entry can earn at most **54 Essence before the first victory**. The other 54 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
+With 23 entries, discovering and integrating every entry can earn at most **69 Essence before the first victory**. The other 69 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
 
 ## Agreed reef planning
 
@@ -58,10 +58,12 @@ The playable route has three reefs. The table shows starting values before Catal
 | Blessing | On Temple and Kelp choose after each intermediate wave. On Ember choose after leaving the shop, before planting, then after wave two. Both intermediate waves pay the normal bounty. Damage or speed increases by 20%. Long Fronds adds 3 range on Ember and 1.3 elsewhere. These bonuses last for the rest of the reef. Repeated damage bonuses multiply. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
 | Upgrades | Arc Coral, Tide Anemone and Spore Pod pay 80% and 120% of the planting price for levels 2 and 3. The six newer recruits pay 80% of each of those rounded prices, rounded to a whole pearl. A pending reef keeps its saved prices and combat timing. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
-| Evolution | Choose after Temple and Kelp. The roster and owned mutations influence the offers. Nine species, nine mutations and four temporary supports are playable. |
+| Evolution | Choose after Temple and Kelp. The roster and owned mutations influence the offers. Nine species, fourteen mutations and four temporary supports are playable. |
 | Shop timing | Choosing an evolution reveals a separate shop on the map before Kelp and Ember. The map selects the shop first. Select a reef to skip the shop or reopen it with the same stock. Entering the reef closes that stop. |
-| Shop inventory | An extra recruit costs 15 pearls, a mutation costs 30 and temporary support costs 15. New plantings still cost pearls. |
+| Shop inventory | A recruit costs 15 pearls at either stop. Before Kelp a mutation costs 30 and support costs 15. Before Ember a mutation costs 10 and support costs 5. A saved shop keeps the prices it quoted through reloads and refreshes. New plantings still cost pearls. |
 | Shop services | Refresh costs 5 pearls, then 10, increasing by 5 each time during a visit. Sold slots stay sold. One repair per visit restores up to 2 health at 10 pearls per point. |
+
+When a free evolution or shop reserves a mutation slot, it draws an eligible species with equal probability, then draws one of that species’ eligible mutations. This keeps a species with one mutation in contention alongside species with several. Other open slots draw from individual cards. A shop refresh still favors unseen offers. Older combat rules retain the previous draw and the cards already on screen survive reloads.
 
 Only restored turrets enter reserve. Restore a destroyed turret during the next preparation on the same reef. Pay half its normal cost including upgrades, rounded up. It returns to reserve with the restoration price as its new resale basis.
 
@@ -83,7 +85,7 @@ Arc Coral earns Discovered and Integrated when the first expedition starts. Open
 
 For example, seeing Stowaway in the shop and passing it up earns 1 Essence. Seeing it again earns nothing. Buying it later earns 2 more. Winning with it earns the final 3, even if it never triggered.
 
-All three milestones complete an entry. Completing every entry completes the Lineage. With nine species and nine mutations, the collection has 18 entries and 54 milestones. Each entry awards 6 Essence, for a finite total of **108 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
+All three milestones complete an entry. Completing every entry completes the Lineage. With nine species and fourteen mutations, the collection has 23 entries and 69 milestones. Each entry awards 6 Essence, for a finite total of **138 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
 
 Older saves carry forward the current expedition, recorded discoveries, owned species and mutations, and the most recent saved result. The game can only credit milestones supported by those records. Previously passed offers that were never stored cannot be recovered.
 
@@ -113,7 +115,7 @@ Spend Essence between expeditions to unlock Catalysts. The player can view Linea
 | Regenerative Bloom | 16 | Recover up to 3 health between reefs. Shop repairs still restore at most 2. |
 | Adaptive Radiation | 20 | See up to four distinct free evolution options when eligible. Choose one. |
 
-Unlocking all five costs 72 Essence. Completing the expanded Lineage leaves 36 Essence after those purchases. Acquiring every current Catalyst completes the game. Players can continue exploring builds voluntarily. Selectable Catalysts remain a possible later experiment.
+Unlocking all five costs 72 Essence. Completing the expanded Lineage leaves 66 Essence after those purchases. Acquiring every current Catalyst completes the game. Players can continue exploring builds voluntarily. Selectable Catalysts remain a possible later experiment.
 
 ## Achievements
 
