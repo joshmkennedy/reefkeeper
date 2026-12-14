@@ -2,6 +2,7 @@ import { legacyShop } from './legacyShop.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Expedition } from '../src/expedition.ts'
+import { summarizeCombat } from '../src/combatStats.ts'
 import type { Species } from '../src/game.ts'
 import { catalystIds, type CatalystId } from '../src/lineage.ts'
 
@@ -40,6 +41,66 @@ function prepareTemple(seed = 106) {
   assert.equal(expedition.shop, null)
   return expedition
 }
+
+test('the browser report survives a mid-wave reload, upgrades and a reef change without altering play', () => {
+  const run = new Expedition({ seed: 106 })
+  run.trackCombat()
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+  assert.ok(run.start())
+  run.update(9)
+  const loaded = resume(run)
+  const uninterrupted = run.snapshot()!
+  delete uninterrupted.combatReport
+  const control = new Expedition({ saved: uninterrupted })
+  for (const playing of [run, loaded, control]) {
+    assert.ok(playing.update(180))
+    assert.ok(playing.chooseBlessing(0))
+    assert.ok(playing.game.upgrade(playing.game.turrets[0].id))
+    play(playing)
+  }
+  assert.deepEqual(loaded.snapshot(), run.snapshot())
+  const { combatReport, ...tracked } = loaded.snapshot()!
+  assert.deepEqual(tracked, control.snapshot())
+  assert.ok(combatReport)
+  const first = summarizeCombat(combatReport, 'temple', 1)
+  const second = summarizeCombat(combatReport, 'temple', 2)
+  const temple = summarizeCombat(combatReport, 'temple')
+  assert.equal(temple.totals.kills, 27)
+  assert.equal(temple.totals.attacks, first.totals.attacks + second.totals.attacks)
+  assert.equal(first.species[0].plants[0].level, 1)
+  assert.equal(temple.species[0].plants[0].level, 2)
+  assert.equal(temple.species[0].plants.length, 2)
+  assert.ok(temple.totals.effects > 0 && temple.totals.charges > 0)
+
+  assert.ok(loaded.choose('spore'))
+  const kelp = resume(loaded)
+  kelp.enterReef()
+  assert.ok(kelp.game.plant({ x: -8, z: -5 }, 'spore'))
+  play(kelp)
+  const waves = kelp.game.report!.waves
+  assert.deepEqual(summarizeCombat(waves, 'temple'), temple)
+  const pod = summarizeCombat(waves, 'kelp')
+  assert.equal(pod.species[0].kind, 'spore')
+  assert.ok(pod.totals.damage > 0)
+  assert.equal(summarizeCombat(waves).totals.kills, temple.totals.kills + pod.totals.kills)
+  assert.equal(combatReport.length, 2)
+})
+
+test('older battles and unreadable optional stats resume with a partial report', () => {
+  const run = new Expedition({ seed: 106 })
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(run.start())
+  run.update(3)
+  const loaded = resume(run)
+  loaded.trackCombat()
+  const snapshot = loaded.snapshot()!
+  assert.ok(snapshot.combatReport![0].partial)
+  snapshot.combatReport![0].plants[0].damage = NaN
+  const repaired = new Expedition({ saved: snapshot })
+  repaired.trackCombat()
+  assert.deepEqual(repaired.snapshot(), loaded.snapshot())
+})
 
 test('three reefs, two free recruits and two shops can reach victory on the normal budget', () => {
   const temple = prepareTemple()

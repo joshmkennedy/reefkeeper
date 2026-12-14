@@ -60,10 +60,11 @@ const composite = water(renderer, scene, camera)
 renderer.shadowMap.needsUpdate = true
 
 function loadExpedition(snapshot?: ExpeditionSnapshot) {
-  if (practice) {
-    return practiceRun(practice, garden.onRock, new URLSearchParams(location.search))
-  }
-  return new Expedition({ saved: snapshot, onRock: garden.onRock, catalysts: getLineage().catalysts })
+  const run = practice
+    ? practiceRun(practice, garden.onRock, new URLSearchParams(location.search))
+    : new Expedition({ saved: snapshot, onRock: garden.onRock, catalysts: getLineage().catalysts })
+  run.trackCombat()
+  return run
 }
 
 const historyLog = journal()

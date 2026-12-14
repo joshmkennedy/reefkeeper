@@ -25,7 +25,8 @@ import { inspectorControl, nextControl } from './focus.ts'
 import { rooted, speciesIds, tallyNames, type Rooted } from './species.ts'
 import { enemyForm } from './enemies/progression.ts'
 import type { Reef } from './layout.ts'
-import { mutationInfo, supportInfo, type MutationId } from './mutations.ts'
+import { mutationInfo, supportInfo } from './mutations.ts'
+import { recruitMutation } from './combatStats.ts'
 import type { Expedition } from './expedition.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
 import crest from './menu/crest.svg'
@@ -331,21 +332,16 @@ function metrics(game: Game, k: Species, level: number, compare = false) {
 
 // Keep the ordinary count visible beside the payoff from this plant's mutation.
 const mutationTallies = {
-  veil: { id: 'mirrorFan', label: 'Rear' },
-  reed: { id: 'risingCrest', label: 'Boosted' },
-  sponge: { id: 'twinSuns', label: 'Second hits' },
-  maw: { id: 'giantBite', label: 'Giant' },
-  orchid: { id: 'soloBloom', label: 'Solo hits' },
-  clam: { id: 'pearlFeast', label: '2× hits' },
-} satisfies Record<Rooted, { id: MutationId; label: string }>
+  veil: 'Rear', reed: 'Boosted', sponge: 'Second hits',
+  maw: 'Giant', orchid: 'Solo hits', clam: '2× hits',
+} satisfies Record<Rooted, string>
 
 function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turret, photo: string, aimingTide: boolean) {
   const { game } = expedition
   const { kind, level } = turret
   const cost = game.upgradeCost(turret)
   const showTally = game.combatVersion >= 2 || kind === 'coral' || kind === 'clam'
-  const mutation = rooted(kind) ? mutationTallies[kind] : undefined
-  const tally = mutation && game.colony?.mutations.includes(mutation.id) ? mutation : undefined
+  const tally = rooted(kind) && game.colony?.mutations.includes(recruitMutation[kind]) ? kind : undefined
   const targets =
     kind === 'sponge' ? `<span class="slow">${tally ? 'Next 2 direct hits' : 'Next direct hit'} · +40%</span>`
     : kind === 'anemone'
@@ -365,7 +361,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   const condition = panel.querySelector('.condition em')!
   const charge = panel.querySelector<HTMLElement>('.charge')
   if (charge && tally) {
-    const ability = mutationInfo(tally.id)!
+    const ability = mutationInfo(recruitMutation[tally])!
     charge.title = `${ability.name} · ${ability.description}`
   }
   const upgrade = panel.querySelector<HTMLButtonElement>('[data-action="upgrade"]')!
@@ -385,15 +381,15 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
     if (charge && kind !== 'coral' && game.combatVersion >= 2) {
       const count = turret.effectCount ?? 0
       const hits = turret.mutationHits ?? 0
-      const fed = tally?.id === 'pearlFeast' && !!turret.food
+      const fed = tally === 'clam' && !!turret.food
       const wait = kind === 'clam' ? Math.ceil(game.cuttingWait(turret) * 2) / 2 : undefined
       if (count !== lastCharge || hits !== lastHits || fed !== lastFed || wait !== lastWait) {
         lastCharge = count
         lastHits = hits
         lastFed = fed
         lastWait = wait
-        const label = tally?.id === 'twinSuns' ? 'Hits' : tallyNames[kind]
-        const bonus = tally ? ` · ${tally.label} ${hits}` : ''
+        const label = tally === 'sponge' ? 'Hits' : tallyNames[kind]
+        const bonus = tally ? ` · ${mutationTallies[tally]} ${hits}` : ''
         const ready = fed ? '2× ready' : 'Ready'
         const status = wait === undefined ? '' : wait ? ` · ${tally ? '' : 'Regrowing '}${wait}s` : ` · ${ready}`
         charge.textContent = `${label} ${count}${bonus}${status}`

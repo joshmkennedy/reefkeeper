@@ -8,6 +8,7 @@ import {
 } from './offers.ts'
 import { expeditionRoute, type Colony, type Evolution, type ReefId, type ExpeditionResult, type ExpeditionSnapshot, type Visit } from './expeditionTypes.ts'
 import { kelpBounty, reefBounty } from './rewards.ts'
+import { CombatStats, readableReport } from './combatStats.ts'
 
 const repairLimit = 2
 const repairRate = 10
@@ -69,11 +70,18 @@ export class Expedition {
     this.evolution = state?.growth ?? null
     this.shop = state?.shop ?? null
     this.game = board(this.route[this.index], this.colony, this.seed, this.combatVersion, onRock, state)
+    if (state?.combatReport && readableReport(state.combatReport)) {
+      this.game.report = new CombatStats(this.route[this.index], this.game, state.combatReport)
+    }
 
     const selection = this.evolution ?? this.shop
     if (selection) {
       selection.offers = reconcileRosterOffers(this.context(), selection)
     }
+  }
+
+  trackCombat() {
+    this.game.report ??= new CombatStats(this.route[this.index], this.game)
   }
 
   snapshot(): ExpeditionSnapshot | null {
@@ -90,6 +98,7 @@ export class Expedition {
       growth: structuredClone(this.evolution),
       shop: structuredClone(this.shop),
       ...(this.freeRefreshShop && { freeRefreshShop: this.freeRefreshShop }),
+      ...(this.game.report && { combatReport: structuredClone(this.game.report.waves) }),
       game: this.game.snapshot(),
     }
   }
@@ -223,7 +232,11 @@ export class Expedition {
     colony.supports = []
     this.index++
     // Map-specific rock collision is injected again on scene load.
+    const history = this.game.report?.waves
     this.game = board(this.evolution.next, colony, this.seed, this.combatVersion)
+    if (history) {
+      this.game.report = new CombatStats(this.evolution.next, this.game, history)
+    }
     this.evolution = null
     if (colony.pearls < this.minimumTurretCost()) {
       this.finish('stranded')

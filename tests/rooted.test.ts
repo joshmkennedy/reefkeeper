@@ -10,6 +10,7 @@ import { Expedition } from '../src/expedition.ts'
 import { createTurret } from '../src/creatures.ts'
 import { turretMotion } from '../src/turretMotion.ts'
 import { practiceRun } from '../src/practice.ts'
+import { CombatStats, summarizeCombat } from '../src/combatStats.ts'
 import type { Mesh } from 'three'
 
 const dt = 1 / 60
@@ -170,6 +171,86 @@ test('a Maw beside the lane can stop passing prey without taking crossing damage
   game.update(1)
   assert.ok(swimmer.distance > caught)
   assert.equal(maw.hp, maw.maxHp)
+})
+
+test('the combat report splits actual HP lost between attacker and mark, counting each canopy death once', () => {
+  const prey = swim(2, 5)
+  const guard = swim(1, 4)
+  guard.kind = 'manta'
+  const game = battle(prey, guard)
+  game.report = new CombatStats('temple', game)
+  plant(game, 'sponge', 0, 2)
+  game.update(0.25)
+  plant(game, 'coral', -2, 2)
+  game.update(dt)
+  const { totals, species } = summarizeCombat(game.report.waves)
+  // A plain hit would take 5 HP from the Dart and 2 from its guard.
+  assert.equal(totals.damage, 9)
+  assert.equal(totals.kills, 2)
+  assert.deepEqual(species.map(s => [s.kind, s.damage, s.kills, s.attacks, s.effects]), [
+    ['coral', 7, 2, 1, 0], ['sponge', 2, 0, 1, 1],
+  ])
+})
+
+test('a Veil keeps its ticks after sale and a new dose switches credit only when it lands', () => {
+  const game = battle(swim(1, 20))
+  game.report = new CombatStats('kelp', game)
+  const first = plant(game, 'veil', 0, 2)
+  game.update(0.25)
+  assert.ok(game.sell(first.id))
+  game.update(0.63)
+  const second = plant(game, 'veil', 0, 2)
+  game.update(0.3)
+  assert.ok(game.sell(second.id))
+  game.update(3)
+  const [veils] = summarizeCombat(game.report.waves).species
+  assert.deepEqual(veils.plants.map(p => [p.number, p.damage, p.kills, p.effects, p.retired]), [
+    [1, 4, 0, 1, 'sold'], [2, 16, 1, 1, 'sold'],
+  ])
+})
+
+test('Pod splash and the carried bud still belong to a sold Pod when Coral sets it off', () => {
+  const game = battle(swim(1), swim(2))
+  game.colony!.mutations = ['stowaway']
+  game.report = new CombatStats('kelp', game)
+  const pod = plant(game, 'spore', 0, 2)
+  game.update(dt)
+  assert.ok(game.sell(pod.id))
+  game.update(0.4)
+  plant(game, 'coral', 0, 2)
+  game.update(dt)
+  const { totals, species: [spore, coral] } = summarizeCombat(game.report.waves)
+  assert.equal(spore.damage, 2 * 23 + 2 * 11.5)
+  assert.equal(spore.triggers.stowaway, 1)
+  assert.equal(spore.effects, 2)
+  assert.equal(coral.damage, 10)
+  assert.equal(coral.effects, 1)
+  assert.equal(totals.attacks, 2)
+  assert.equal(totals.damage, 200 - game.enemies.reduce((hp, enemy) => hp + enemy.hp, 0))
+})
+
+test('a paired volley, a pulse and a piercing wave each count once per activation', () => {
+  for (const kind of ['clam', 'anemone', 'reed', 'orchid'] as const) {
+    const game = battle(swim(2), swim(3))
+    game.colony!.mutations = ['risingCrest', 'soloBloom', 'pearlFeast']
+    game.report = new CombatStats('ember', game)
+    const plant1 = plant(game, kind, 0, kind === 'reed' ? 0 : 1.5)
+    if (kind === 'clam') {
+      plant1.food = 1
+    }
+    game.update(0.55)
+    const [result] = summarizeCombat(game.report.waves).species
+    assert.equal(result.attacks, 1)
+    assert.equal(result.effects, 2, kind)
+    assert.equal(result.damage, 200 - game.enemies.reduce((hp, enemy) => hp + enemy.hp, 0))
+    if (kind === 'clam') {
+      assert.equal(result.triggers.pearlFeast, 2)
+    } else if (kind === 'reed') {
+      assert.equal(result.triggers.risingCrest, 1)
+    } else if (kind === 'orchid') {
+      assert.equal(result.triggers.soloBloom, 0)
+    }
+  }
 })
 
 test('a killing bite frees the jaws for a half-interval follow-up, including after resume', () => {

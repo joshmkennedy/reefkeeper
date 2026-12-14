@@ -24,7 +24,7 @@ export const markBonus = (level: number, version: CombatVersion) => [0, 8, 14.8,
 export type Effects = {
   crossingLeft?: number
   mark?: { bonus: number; left: number; fromId?: number; spentOnce?: boolean }
-  poison?: { damage: number; left: number; next: number }
+  poison?: { damage: number; left: number; next: number; fromId?: number }
   control?: { kind: 'maw' | 'clam' | 'orchid'; left: number; speed: number }
   immune?: number
   lured?: boolean
@@ -141,7 +141,7 @@ export function advanceEffects(enemy: Enemy, dt: number, travel: number) {
   return Math.max(0, enemy.distance - moved)
 }
 
-type Hit = (enemy: Enemy, kind: Species, damage: number, direct?: boolean) => void
+type Hit = (enemy: Enemy, kind: Species, damage: number, direct?: boolean, fromId?: number) => void
 
 export function tickPoison(enemy: Enemy, dt: number, hit: Hit) {
   const dose = enemy.poison
@@ -151,7 +151,7 @@ export function tickPoison(enemy: Enemy, dt: number, hit: Hit) {
   dose.left -= dt
   dose.next -= dt
   if (dose.next < 1e-9) {
-    hit(enemy, 'veil', dose.damage)
+    hit(enemy, 'veil', dose.damage, false, dose.fromId)
     dose.next += 0.5
   }
   if (dose.left < 1e-9) {
@@ -197,7 +197,7 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
       observe?.('trigger', { ability: 'mirrorFan', victim: enemy.id })
     }
     observe?.('dose', { victim: enemy.id, shot: shot.id })
-    enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5 }
+    enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5, fromId: shot.fromId }
     doses++
   }
   return { doses, rear }
@@ -241,6 +241,6 @@ export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number,
   for (const { enemy } of candidates.slice(0, 5 - contacts.length)) {
     const scale = rising ? 1 + 0.25 * contacts.length : 1
     contacts.push(enemy.id)
-    hit(enemy, 'reed', damage * scale, true)
+    hit(enemy, 'reed', damage * scale, true, shot.fromId)
   }
 }

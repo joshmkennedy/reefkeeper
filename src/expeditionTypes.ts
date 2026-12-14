@@ -1,4 +1,5 @@
 import type { GameSnapshot, Species, Target } from './game.ts'
+import type { WaveReport } from './combatStats.ts'
 
 export const expeditionRoute = ['temple', 'kelp', 'ember'] as const
 export type ReefId = (typeof expeditionRoute)[number]
@@ -67,6 +68,7 @@ export type ExpeditionSnapshot = {
   index: number
   colony: Colony
   game: GameSnapshot
+  combatReport?: WaveReport[]
   // Version 1 stores the pending evolution under this key.
   growth: Evolution | null
   shop: Visit | null

@@ -8,6 +8,7 @@ import {
 } from './rooted.ts'
 import { originalNotes, rooted, species, speciesNotes, type Species } from './species.ts'
 import type { MutationId, SupportId } from './mutations.ts'
+import type { CombatStats } from './combatStats.ts'
 
 export { species, type Species } from './species.ts'
 export type EnemyKind = 'dart' | 'crab' | 'jelly' | 'puffer' | 'eel' | 'manta'
@@ -37,6 +38,7 @@ export type Enemy = Point & Effects & {
   previousZ?: number
   id: number
   bud?: number
+  budFromId?: number
   kind: EnemyKind
   variant: Variant
   speed: number
@@ -304,6 +306,7 @@ export class Game {
 
   // Optional observer keeps the simulation independent of the playtest store.
   observe?: (event: string, fields: Record<string, unknown>) => void
+  report?: CombatStats
 
   get waveSeconds() {
     return this.elapsed
@@ -568,6 +571,9 @@ export class Game {
       disabledUntil: 0,
       exposed: onRoute(point, this.map),
     })
+    if (this.phase === 'wave') {
+      this.report?.add(this.turrets.at(-1)!, this)
+    }
   }
 
   setTarget(id: number, target: Target) {
@@ -597,6 +603,9 @@ export class Game {
       turret.paid += cost
     }
     turret.level++
+    if (this.phase === 'wave') {
+      this.report?.upgrade(turret)
+    }
     turret.maxHp += 35
     turret.hp += 35
     return true
@@ -609,6 +618,7 @@ export class Game {
     }
 
     this.pearls += this.sellValue(turret)
+    this.report?.retire(turret.id, 'sold')
     this.removeTurret(turret)
     return true
   }
@@ -661,6 +671,7 @@ export class Game {
       this.colony.destroyed.length = 0
     }
     this.phase = 'wave'
+    this.report?.start(this)
     this.elapsed = 0
     this.remainder = 0
     this.fireAt.clear()
@@ -885,7 +896,11 @@ export class Game {
   // Count effects on this plant through upgrades and across waves. A shot
   // can still land after its source was sold or destroyed.
   private credit(fromId: number, count = 1, mutationHits = 0) {
-    if (this.combatVersion === 1 || (!count && !mutationHits)) {
+    if (!count && !mutationHits) {
+      return
+    }
+    this.report?.credit(fromId, count, mutationHits)
+    if (this.combatVersion === 1) {
       return
     }
     const turret = this.turrets.find(t => t.id === fromId)
@@ -948,7 +963,7 @@ export class Game {
           if (shot.charged) {
             this.observe?.('trigger', { ability: 'pearlFeast', victim: prey.id })
           }
-          this.hit(prey, shot.kind, shot.blast, true)
+          this.hit(prey, shot.kind, shot.blast, true, shot.fromId)
           const pinned = hold(prey, shot.kind, shot.level!)
           this.credit(shot.fromId, pinned ? 1 : 0, shot.charged ? 1 : 0)
           if (pinned) {
@@ -974,8 +989,10 @@ export class Game {
       }
       const strength = this.combatVersion === 1 ? 1 : sporeStrength(Math.sqrt(squared), radius)
       const bonus = enemy.slow > 0 && this.hasMutation('pressureBloom') ? 1.25 : 1
-      if (bonus > 1) this.observe?.('trigger', { ability: 'pressureBloom', victim: enemy.id })
-      this.hit(enemy, 'spore', shot.blast * bonus * strength)
+      if (bonus > 1) {
+        this.trigger('pressureBloom', enemy.id, shot.fromId)
+      }
+      this.hit(enemy, 'spore', shot.blast * bonus * strength, false, shot.fromId)
       hits++
       // The list is sorted by progress, so the first survivor is the fallback.
       if (enemy.hp > 0 && !enemy.bud && (!carrier || enemy.id === shot.toId)) {
@@ -985,15 +1002,18 @@ export class Game {
     this.credit(shot.fromId, hits)
     if (carrier && this.hasMutation('stowaway')) {
       carrier.bud = shot.blast * 0.5
+      carrier.budFromId = shot.fromId
     }
   }
 
   private burstBud(carrier: Enemy, damage: number) {
-    this.observe?.('trigger', { ability: 'stowaway', victim: carrier.id })
+    const source = carrier.budFromId
+    this.trigger('stowaway', carrier.id, source)
     delete carrier.bud
+    delete carrier.budFromId
     for (const enemy of this.enemies) {
       if (enemy.hp > 0 && distanceSquared(carrier, enemy) <= burstRadius ** 2) {
-        this.hit(enemy, 'spore', damage)
+        this.hit(enemy, 'spore', damage, false, source)
       }
     }
 
@@ -1064,13 +1084,21 @@ export class Game {
         if (turret.hp === 0) {
           this.observe?.('destroyed', { kind: turret.kind, id: turret.id, enemy: enemy.kind, route: enemy.routeIndex })
           this.colony?.destroyed.push(turretRecord(turret))
+          this.report?.retire(turret.id, 'lost')
           this.removeTurret(turret)
         }
       }
     }
   }
 
-  private readonly hit = (enemy: Enemy, kind: Species, baseDamage: number, direct = false) => {
+  private trigger(ability: MutationId, victim: number, source?: number) {
+    this.observe?.('trigger', { ability, victim })
+    if (source !== undefined) {
+      this.report?.trigger(source, ability)
+    }
+  }
+
+  private readonly hit = (enemy: Enemy, kind: Species, baseDamage: number, direct = false, source?: number) => {
     if (enemy.hp <= 0) {
       return
     }
@@ -1088,14 +1116,28 @@ export class Game {
     if (second) {
       this.observe?.('trigger', { ability: 'twinSuns', victim: enemy.id })
     }
-    const damage = (direct ? directDamage(enemy, baseDamage, twin) : baseDamage) * damageFactor(enemy, kind)
+    const factor = damageFactor(enemy, kind)
+    const damage = (direct ? directDamage(enemy, baseDamage, twin) : baseDamage) * factor
     // Intercept a quarter of the resolved blow once, capped by the
     // protector's remaining health. No second resistance or mark check.
     const guard = enemy.shelteredBy && this.mantas.find(manta => manta.id === enemy.shelteredBy)
     const shared = guard ? Math.min(guard.hp, damage * canopyShare) : 0
+    const dealt = Math.min(enemy.hp, damage - shared)
+    if (this.report && source !== undefined) {
+      // Cap the unmarked hit against the very same swimmer and protector.
+      // Only the extra health actually lost belongs to the Sponge.
+      let extra = 0
+      if (markedBy !== undefined) {
+        const plain = baseDamage * factor
+        const taken = guard ? Math.min(guard.hp, plain * canopyShare) : 0
+        extra = dealt + shared - (Math.min(enemy.hp, plain - taken) + taken)
+      }
+      const kills = Number(dealt >= enemy.hp) + (guard && shared >= guard.hp ? 1 : 0)
+      this.report.hit(source, dealt + shared, kills, markedBy, extra)
+    }
     this.observe?.('hit', {
       kind, victim: enemy.id, enemy: enemy.kind, route: enemy.routeIndex,
-      damage: Math.min(enemy.hp, damage - shared), shared, marked, markedBy,
+      damage: dealt, shared, marked, markedBy,
       control: enemy.control?.kind, slow: enemy.slow > 0, poison: !!enemy.poison,
       lured: enemy.lured, direct, x: enemy.x, z: enemy.z,
     })
@@ -1166,10 +1208,13 @@ export class Game {
       turret.charge = (streak + 1) % 3
     }
     const charged = turret.charge === 0 && !!this.colony
+    if (charged) {
+      this.report?.increment(turret.id, 'charges')
+    }
     const relay = this.relay
     const spark = relay?.receiver === turret && relay.seconds > 0
     if (spark) {
-      this.observe?.('trigger', { ability: 'stormRelay', victim: target.id })
+      this.trigger('stormRelay', target.id, turret.id)
       this.sparkUntil = 0
     }
     if (charged && relay?.sender === turret) {
@@ -1178,14 +1223,16 @@ export class Game {
 
     const base = charged ? damage * 1.5 : damage
     const patient = charged && this.hasMutation('patientHunter')
-    if (patient) this.observe?.('trigger', { ability: 'patientHunter', victim: target.id })
+    if (patient) {
+      this.trigger('patientHunter', target.id, turret.id)
+    }
     let primary = patient ? damage * 2 : base
     if (charged && target.slow > 0 && this.hasMutation('conductiveTide')) {
-      this.observe?.('trigger', { ability: 'conductiveTide', victim: target.id })
+      this.trigger('conductiveTide', target.id, turret.id)
       primary *= 1.25
     }
     this.trace('coral', turret, target, { charged, spark })
-    this.hit(target, 'coral', primary + (spark ? damage * 0.5 : 0), true)
+    this.hit(target, 'coral', primary + (spark ? damage * 0.5 : 0), true, turret.id)
 
     const shares = this.colony ? [0.25, 0.15, 0.1] : [0.7, 0.7 ** 2]
     if (charged && this.hasMutation('forkedDischarge')) {
@@ -1200,10 +1247,15 @@ export class Game {
       if (!next) {
         break
       }
-      if (visited.length === 4) this.observe?.('trigger', { ability: 'forkedDischarge', victim: next.id })
-      if (distanceSquared(previous, next) > 5.2 ** 2) this.observe?.('trigger', { ability: 'longArc', victim: next.id })
+      if (visited.length === 4) {
+        this.trigger('forkedDischarge', next.id, turret.id)
+      }
+      if (distanceSquared(previous, next) > 5.2 ** 2) {
+        this.trigger('longArc', next.id, turret.id)
+      }
+      this.report?.increment(turret.id, 'effects')
       this.trace('coral', previous, next, { charged })
-      this.hit(next, 'coral', base * share)
+      this.hit(next, 'coral', base * share, false, turret.id)
       visited.push(next)
       previous = next
     }
@@ -1241,6 +1293,8 @@ export class Game {
     }
 
     const { damage, cooldown } = this.stats(kind, level)
+    // A multi-target pulse or a paired volley is one attack.
+    this.report?.increment(turret.id, 'attacks')
     this.fireAt.set(turret.id, this.elapsed + cooldown)
     if (kind === 'anemone') {
       this.credit(turret.id, inRange.length)
@@ -1252,9 +1306,11 @@ export class Game {
         this.trace(kind, turret, enemy, remote ? { remote } : {})
         const duration = (1 + 0.15 * (level - 1)) * (counters[enemy.kind] === kind ? 1 + counterBonus : 1)
         const bonus = enemy.variant === 'large' && this.hasMutation('deepHold') ? 0.5 : 0
-        if (bonus) this.observe?.('trigger', { ability: 'deepHold', victim: enemy.id })
+        if (bonus) {
+          this.trigger('deepHold', enemy.id, turret.id)
+        }
         enemy.slow = Math.max(enemy.slow, duration + bonus)
-        this.hit(enemy, kind, damage)
+        this.hit(enemy, kind, damage, false, turret.id)
       }
       return
     }
@@ -1308,7 +1364,9 @@ export class Game {
       }
     } else {
       const radius = sporeRadius + (target.variant === 'large' && this.hasMutation('giantBloom') ? 1 : 0)
-      if (radius > sporeRadius) this.observe?.('trigger', { ability: 'giantBloom', victim: target.id })
+      if (radius > sporeRadius) {
+        this.trigger('giantBloom', target.id, turret.id)
+      }
       this.trace(kind, turret, target, { blast: damage, radius })
     }
   }
@@ -1321,11 +1379,14 @@ export class Game {
       this.observe?.('trigger', { ability: giant ? 'giantBite' : 'soloBloom', victim: target.id })
     }
     const scale = giant ? 1.5 : solo ? 2.5 : 1
-    this.hit(target, kind, damage * scale, true)
+    this.hit(target, kind, damage * scale, true, turret.id)
     const caught = hold(target, kind, turret.level, pull)
     this.credit(turret.id, kind === 'maw' || caught ? 1 : 0, giant || solo ? 1 : 0)
     if (kind === 'maw') {
       strike.duration = caught?.left ?? (this.combatVersion >= 2 ? 0.2 : strike.duration)
+      if (caught) {
+        this.report?.increment(turret.id, 'effects')
+      }
     }
     if (caught) {
       this.observe?.('control', { kind, victim: target.id, from: turret.id, poison: !!target.poison })

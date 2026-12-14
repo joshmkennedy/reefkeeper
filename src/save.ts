@@ -405,6 +405,7 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     if (enemy.poison !== undefined) {
       usable(nonnegative(enemy.poison.damage) && nonnegative(enemy.poison.left) && enemy.poison.left <= 3 &&
         nonnegative(enemy.poison.next) && enemy.poison.next <= 0.501)
+      usable(enemy.poison.fromId === undefined || validId(enemy.poison.fromId))
     }
     if (enemy.control !== undefined) {
       const { kind, left, speed } = enemy.control
@@ -414,6 +415,7 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(enemy.immune === undefined || (nonnegative(enemy.immune) && enemy.immune <= 1))
     usable(enemy.lured === undefined || typeof enemy.lured === 'boolean')
     usable(enemy.bud === undefined || nonnegative(enemy.bud))
+    usable(enemy.budFromId === undefined || (enemy.bud !== undefined && validId(enemy.budFromId)))
   }
   for (const shot of game.shots) {
     // A shot can outlive both the turret that fired it and its original target.
