@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Game, onRoute } from '../src/game.ts'
-import { route } from '../src/layout.ts'
+import { currentReef, route } from '../src/layout.ts'
+import { Expedition } from '../src/expedition.ts'
 
 test('the preview matches all five waves and large swimmers trade speed for health', () => {
   for (let wave = 1; wave <= 5; wave++) {
@@ -106,4 +107,29 @@ test('a turret planted directly under a live enemy is exposed immediately', () =
   assert.ok(game.plant(dart, 'coral'))
   game.update(1 / 60)
   assert.equal(game.turrets[0].hp, 90)
+})
+
+test('a swimmer cutting the inside of a bend respects the planting warning', () => {
+  const lane = Array.from({ length: 61 }, (_, i) => ({
+    x: (i - 30) / 10,
+    z: Math.abs(i - 30) * 0.003,
+  }))
+  const map = { ...currentReef, routes: [lane], lanes: [lane], entries: [lane[0]], seed: lane.at(-1)!, reefs: [] }
+
+  for (const exposed of [false, true]) {
+    const { colony } = new Expedition({ seed: 1 })
+    const game = new Game(map, undefined, { colony, encounters: [1] })
+    game.start()
+    game.update(1 / 60)
+
+    // One tick spans two segments. Its chord passes slightly closer to the
+    // inside bank than either of the two lane segments used during planting.
+    const swimmer = game.enemies[0]
+    Object.assign(swimmer, { distance: 2.95, x: -0.05, z: 0.0015, speed: 6 })
+    assert.ok(game.plant({ x: 0, z: exposed ? 0.899 : 0.901 }, 'coral'))
+    const [turret] = game.turrets
+    assert.equal(turret.exposed, exposed)
+    game.update(1 / 60)
+    assert.equal(turret.hp, exposed ? 90 : 100)
+  }
 })

@@ -992,6 +992,10 @@ export class Game {
     // Swimming over a turret is one impact, even when a slow keeps the enemy above it.
     for (let i = this.turrets.length - 1; i >= 0; i--) {
       const turret = this.turrets[i]
+      // A tick can cut across a bend. Honor the actual lane footprint shown at planting.
+      if (!turret.exposed && this.combatVersion >= 2) {
+        continue
+      }
       if (!enemy.crossed.has(turret.id) && touchesTurret(turret, previousX, previousZ, enemy)) {
         enemy.crossed.add(turret.id)
         turret.hp = Math.max(0, turret.hp - stats.impact)
