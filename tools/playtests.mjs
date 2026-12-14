@@ -1,14 +1,27 @@
 import { readEvents, directory } from './playtestStore.mjs'
 import { summarize } from '../src/playtestReport.ts'
+import { reefReport } from './reefReport.ts'
 
 const options = process.argv.slice(2)
 function value(name) {
   return options.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1]
 }
 const mode = value('mode') ?? 'campaign'
-const log = await readEvents(undefined, { mode, build: value('build'), run: value('run') })
-const events = value('reef') ? log.filter(e => e.reef === value('reef')) : log
-if (options.includes('--json')) {
+const reef = value('reef')
+const balance = options.includes('--balance')
+const log = await readEvents(undefined, { mode, build: value('build'), run: value('run'), overview: balance })
+const events = reef ? log.filter(e => e.reef === reef) : log
+if (balance) {
+  const rows = reefReport(log).filter(row => !reef || row.reef === reef)
+  if (options.includes('--json')) {
+    console.log(JSON.stringify(rows))
+  } else {
+    console.table(rows.map(({ run, builds, fired, ...row }) => ({
+      run: run.slice(0, 8), ...row, fired: fired.join(' '), builds: builds.join(' '),
+    })))
+    console.log('Peak counts simultaneous turrets. Opening is the budget before planting, including any early blessing.')
+  }
+} else if (options.includes('--json')) {
   console.log(JSON.stringify(events))
 } else {
   const report = summarize(events)

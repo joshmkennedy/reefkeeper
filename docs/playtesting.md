@@ -24,11 +24,14 @@ Run from the project root. Use the build and run IDs in the records. The build I
 ```sh
 npm run playtests
 npm run playtests -- --pairs --reef=ember
+npm run playtests -- --balance --reef=ember
 npm run playtests -- --mode=practice
 npm run playtests -- --mode=check
 npm run playtests -- --build=REVISION.FINGERPRINT
 npm run --silent playtests -- --run=RUN_ID --json
 ```
+
+Use `--balance` for one row per expedition and reef. `previousPeak` counts the most turrets active at once on the preceding reef. `arrival` is the wallet on entering the reef, `afterShop` is the balance after shopping and `opening` is the planting budget including any early blessing. Missing history leaves unknown amounts blank. Compare teams that fired with the preceding investment, sales and leaks. Use `--balance --json` for full IDs and arrays. The default campaign filter keeps practice and automated checks separate.
 
 The default source is campaign. Use `/?practice=kelp` for a fixed school with all nine species, a separate budget and no campaign saves. The selector also supports Temple and Ember. Use `?check` for automated browser checks. It changes the recording category only. Run automated campaign checks on an isolated origin or use `?practice=kelp&check` to protect saves.
 

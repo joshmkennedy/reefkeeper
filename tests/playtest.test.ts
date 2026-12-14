@@ -6,10 +6,63 @@ import { tmpdir } from 'node:os'
 import { Expedition } from '../src/expedition.ts'
 import { recorder, type Batch } from '../src/recordPlay.ts'
 import { summarize, type Evidence } from '../src/playtestReport.ts'
+import { reefReport } from '../tools/reefReport.ts'
 
 function event(type: string, fields: Partial<Evidence> = {}): Evidence {
   return { type, run: 'one', at: 1, t: 0, seed: 4, reef: 'fifth', wave: 3, mode: 'check', build: 'test', ...fields }
 }
+
+test('the balance report separates saved pearls, spending, opening gifts and actual firing across a reload', () => {
+  const tower = { kind: 'coral' as const, id: 1, x: 1, z: 2, hp: 100, level: 1, target: 'first' }
+  const ember = (type: string, fields: Partial<Evidence> = {}) => event(type, { reef: 'ember', wave: 1, ...fields })
+  const [, opening] = reefReport([
+    event('start', { reef: 'kelp', board: [tower, { ...tower, id: 2 }] }),
+    event('end', { reef: 'kelp', board: [tower], result: 'reclaimed' }),
+    ember('arrival', { pearls: 144 }),
+    ember('buy', { pearls: 114, choice: 'patientHunter' }),
+    ember('resume', { pearls: 114 }),
+    ember('blessing', { choice: 'harvest', pearls: 144 }),
+    ember('plant', { pearls: 114, board: [tower] }),
+    ember('start', { pearls: 114 }),
+    ember('fire', { kind: 'coral' }),
+    ember('sell', { pearls: 135 }),
+    ember('leak'),
+    ember('end', { result: 'cleared' }),
+    ember('resume', { build: 'next', wave: 2 }),
+    ember('fire', { kind: 'coral', wave: 2 }),
+    ember('end', { wave: 2, result: 'seed' }),
+  ])
+  assert.deepEqual(opening, {
+    run: 'one', seed: 4, builds: ['test', 'next'], reef: 'ember', previousPeak: 2,
+    arrival: 144, afterShop: 114, blessing: 'harvest', opening: 144,
+    peak: 1, fired: ['coral'], sales: 1, leaks: 1, wave: 2, outcome: 'seed',
+  })
+})
+
+test('partial logs and later wave rewards never invent a starting budget or a victory', () => {
+  const [first, other, incomplete] = reefReport([
+    event('resume', { wave: 1, pearls: 8 }),
+    event('start', { wave: 1, pearls: 8 }),
+    event('end', { wave: 1, result: 'cleared' }),
+    event('blessing', { wave: 1, choice: 'harvest', pearls: 87 }),
+    event('start', { wave: 1, run: 'two' }),
+    event('restart', { run: 'two' }),
+    event('arrival', { wave: 1, run: 'three', pearls: 109 }),
+    event('resume', { wave: 1, run: 'three', t: 14, pearls: 7 }),
+    event('end', { wave: 1, run: 'three', result: 'cleared' }),
+    event('blessing', { wave: 1, run: 'three', choice: 'harvest', pearls: 89 }),
+  ])
+  assert.equal(first.blessing, undefined)
+  assert.equal(first.opening, undefined)
+  assert.equal(first.afterShop, undefined)
+  assert.equal(first.outcome, 'unfinished')
+  assert.equal(other.outcome, 'restart')
+  assert.equal(other.previousPeak, undefined)
+  assert.equal(incomplete.arrival, 109)
+  assert.equal(incomplete.blessing, undefined)
+  assert.equal(incomplete.opening, undefined)
+  assert.equal(incomplete.afterShop, undefined)
+})
 
 test('two losses on the same seed, a resume and a restart are three attempts, not four defeats', () => {
   const report = summarize([
