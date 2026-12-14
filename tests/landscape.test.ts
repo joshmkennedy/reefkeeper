@@ -73,7 +73,7 @@ test('an unavailable or denied lock leaves a playable escape hatch', async () =>
   }
 })
 
-test('level navigation defers fullscreen until a fresh gesture', async () => {
+test('reef navigation defers fullscreen until a fresh gesture', async () => {
   const { controller, events, page, lockButton } = device(true, false, async mode => {
     events.push(mode)
   })

@@ -84,7 +84,7 @@
     .wave .primary span { display: none }
   }
 
-  /* Leave a stable space for the first-plant hint, then the collected blessings. */
+  /* Leave a stable space for the planting hint, then the collection. */
   #hud #deck {
     left: var(--gap);
     bottom: var(--bottom);
@@ -217,17 +217,17 @@
     margin: 0;
   }
   #hud dialog:is([data-view="won"],[data-view="lost"]) .eyebrow { margin-bottom: 4px }
-  #hud dialog:is([data-view="won"],[data-view="lost"]) .run-summary {
+  #hud dialog:is([data-view="won"],[data-view="lost"]) .expedition-summary {
     margin: 2.4dvh auto 3dvh;
     width: fit-content;
     background: radial-gradient(ellipse,#11506299,transparent 78%);
     border-block: 1px solid;
     border-image: linear-gradient(90deg,transparent,#b38a57,#fff0b6,#b38a57,transparent) 1;
   }
-  .run-summary span { padding: 6px 1.6vw; font-size: clamp(9px,1.25vw,12px); letter-spacing: .06em }
-  #hud dialog[data-view="lost"] .run-summary span { flex: auto; white-space: nowrap }
-  .run-summary b { font-size: 18px; gap: 5px }
-  .run-summary b svg { width: 18px; height: 18px }
+  .expedition-summary span { padding: 6px 1.6vw; font-size: clamp(9px,1.25vw,12px); letter-spacing: .06em }
+  #hud dialog[data-view="lost"] .expedition-summary span { flex: auto; white-space: nowrap }
+  .expedition-summary b { font-size: 18px; gap: 5px }
+  .expedition-summary b svg { width: 18px; height: 18px }
   #hud dialog:is([data-view="won"],[data-view="lost"]) > button {
     width: min(84%,280px);
     margin: 5px auto 0;

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-import { bounds, floorDrop, landmark, level, seed } from './layout.ts'
+import { bounds, floorDrop, landmark, currentReef, seed } from './layout.ts'
 import { seeded } from './random.ts'
 import { radialTexture } from './textures.ts'
 
@@ -361,9 +361,9 @@ export function createTemple(scene: THREE.Scene) {
     const root = base(x, z, 0, -0.28)
     drum(root, 0.45, 1.68, 0.82, inset, 1.44, 10)
     drum(root, 0.91, 1.55, 0.16, edge, 1.57, 10)
-    const accent = new THREE.Color(level.accent).getHex()
+    const accent = new THREE.Color(currentReef.accent).getHex()
 
-    if (level.id === 'kelp') {
+    if (currentReef.id === 'kelp') {
       // A half-buried, overgrown tide wheel.
       const wheel = new THREE.Group()
       wheel.position.y = 2.08
@@ -379,7 +379,7 @@ export function createTemple(scene: THREE.Scene) {
         colony(wheel, -1.28 * Math.sin(a), 1.28 * Math.cos(a), 0.11, 0.68)
       }
       add(wheel, new THREE.IcosahedronGeometry(0.33, 1), calcite)
-    } else if (level.id === 'ember') {
+    } else if (currentReef.id === 'ember') {
       // A chimney of hexagonal basalt with incandescent cracks.
       for (let i = 0; i <= 6; i++) {
         const vent = new THREE.Group()
@@ -395,7 +395,7 @@ export function createTemple(scene: THREE.Scene) {
         add(vent, new THREE.CircleGeometry(0.26, 6), 0xffbc59, luminous).rotateX(-Math.PI / 2).position.y =
           h + 1.3
       }
-    } else if (level.id === 'mirror') {
+    } else if (currentReef.id === 'mirror') {
       // Two scalloped fans shelter an opalescent pearl.
       for (const side of [-1, 1]) {
         const fan = new THREE.Group()
@@ -412,7 +412,7 @@ export function createTemple(scene: THREE.Scene) {
         }
       }
       add(root, new THREE.IcosahedronGeometry(0.58, 2), accent, luminous).position.set(0, 1.49, 0.55)
-    } else if (level.id === 'crown') {
+    } else if (currentReef.id === 'crown') {
       // A ring of gilded spires, tallest on the northern side.
       drum(root, 1.25, 1.14, 0.72, stone, 1.43, 10)
       drum(root, 1.58, 1.49, 0.18, calcite, 1.49, 10)
@@ -431,7 +431,7 @@ export function createTemple(scene: THREE.Scene) {
     }
   }
 
-  if (level.id === 'temple') {
+  if (currentReef.id === 'temple') {
     for (const [x, z, h, tilt] of [
       [-26, -17.3, 6.1, 0.02],
       [-20, -17.3, 6, -0.01],
@@ -481,14 +481,14 @@ export function createTemple(scene: THREE.Scene) {
   }
 
   const gate = vortex()
-  for (const entry of level.entries) {
-    const path = level.routes.find(([p]) => p?.x === entry.x && p.z === entry.z)
+  for (const entry of currentReef.entries) {
+    const path = currentReef.routes.find(([p]) => p?.x === entry.x && p.z === entry.z)
     const exit = path?.[12] ?? path?.at(-1) ?? entry
     // Follow the current but keep side entrances visible from the gate camera.
     const dx = exit.x - entry.x
     const dz = exit.z - entry.z
     const facing = Math.max(Math.abs(dz), 0.9 * Math.abs(dx))
-    const turn = level.id === 'temple' ? 0.94 : Math.atan2(dz < 0 ? -dx : dx, facing)
+    const turn = currentReef.id === 'temple' ? 0.94 : Math.atan2(dz < 0 ? -dx : dx, facing)
     const entrance = base(entry.x, entry.z, 2.24, turn)
     arch(entrance, 1.29, 1.42, 15, true)
     for (const side of [-1, 1]) {
@@ -503,7 +503,7 @@ export function createTemple(scene: THREE.Scene) {
       colony(foot, -0.3, 1.24, 0.39, 0.61)
     }
     // A low turquoise threshold remains legible in the overhead view.
-    if (level.id !== 'temple') {
+    if (currentReef.id !== 'temple') {
       for (let i = 0; i < 9; i++) {
         const angle = ((i + 0.5) * Math.PI) / 9
         const step = add(entrance, wedge(1.12, 1.47, 0.29, 0.06), inset)

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { level, seed, type Point } from './layout.ts'
+import { chartImage, currentReef, seed, type Point } from './layout.ts'
 import {
   cameraBounds,
   chartFrame,
@@ -132,7 +132,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     frame(p, Math.min(controls.getDistance(), 17, 22 / camera.aspect), 0.56)
   }
   function locateEntry(index: number) {
-    const gate = level.entries[index]
+    const gate = currentReef.entries[index]
     if (gate) {
       lastGate = index
       locate(gate)
@@ -168,7 +168,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       if (Math.abs(p.x) > halfX || Math.abs(p.z) > halfZ) {
         return
       }
-      const gate = level.entries.findIndex((g) => Math.hypot(g.x - p.x, g.z - p.z) <= gateRadius)
+      const gate = currentReef.entries.findIndex((g) => Math.hypot(g.x - p.x, g.z - p.z) <= gateRadius)
       if (gate >= 0) {
         locateEntry(gate)
         return
@@ -251,10 +251,10 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
             const py = (1 - p.y) * innerHeight / 2
             return `${index ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`
           }).join('')
-        currents.setAttribute('d', level.lanes.map(course).join(' '))
+        currents.setAttribute('d', currentReef.lanes.map(course).join(' '))
         // On a multi-entry reef, trace the last visited gate all the way to the seed.
-        const selected = lastGate !== undefined && level.entries.length > 1
-          ? level.routes[lastGate]
+        const selected = lastGate !== undefined && currentReef.entries.length > 1
+          ? currentReef.routes[lastGate]
           : undefined
         focusRoute.setAttribute('d', selected ? course(selected) : '')
         const target = pinPosition.set(seed.x, 0, seed.z).applyMatrix4(view)
@@ -266,8 +266,8 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       pins.forEach((pin, index) => {
         pin.hidden = !overview
         if (overview) {
-          pin.classList.toggle('visited', index === lastGate && level.entries.length > 1)
-          const gate = level.entries[index]
+          pin.classList.toggle('visited', index === lastGate && currentReef.entries.length > 1)
+          const gate = currentReef.entries[index]
           const point = pinPosition.set(gate.x, 0, gate.z).applyMatrix4(view)
           pin.style.left = `${(1 + point.x) * 50}%`
           pin.style.top = `${(1 - point.y) * 50}%`
@@ -276,7 +276,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     }
     if (
       moved ||
-      game.towers.length !== lastCount ||
+      game.turrets.length !== lastCount ||
       now - lastDraw > (game.enemies.length ? 50 : 400)
     ) {
       const w = innerWidth,
@@ -288,7 +288,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
         unproject(0, h, corners[3])
       drawChart(game, valid ? corners : undefined)
       lastCamera.copy(view)
-      lastCount = game.towers.length
+      lastCount = game.turrets.length
       lastDraw = now
     }
     return controls.getDistance()
@@ -305,7 +305,7 @@ function chart(canvas: HTMLCanvasElement) {
   const frame = chartFrame(canvas.width, canvas.height)
   const { halfX, halfZ, scale } = frame
   const unit = 10 / scale
-  const numbered = level.entries.length > 1
+  const numbered = currentReef.entries.length > 1
   const gateRadius = (numbered ? 2.3 : 1.16) * unit
   bg.fillStyle = '#04131c'
   bg.fillRect(0, 0, base.width, base.height)
@@ -340,8 +340,8 @@ function chart(canvas: HTMLCanvasElement) {
   function paintTerrain() {
     bg.save()
     if (seabed.naturalWidth) {
-      const w = level.bounds.x + 2
-      const h = level.bounds.z + 2
+      const w = currentReef.bounds.x + 2
+      const h = currentReef.bounds.z + 2
       bg.imageSmoothingQuality = 'high'
       bg.drawImage(seabed, -w, -h, 2 * w, 2 * h)
       bg.fillStyle = '#00101e4d'
@@ -349,7 +349,7 @@ function chart(canvas: HTMLCanvasElement) {
     }
     bg.lineCap = 'round'
     bg.lineJoin = 'round'
-    for (const lane of level.lanes) {
+    for (const lane of currentReef.lanes) {
       line(bg, lane)
       bg.lineWidth = 1.1 * unit
       bg.strokeStyle = '#002033df'
@@ -370,7 +370,7 @@ function chart(canvas: HTMLCanvasElement) {
   }
   paintTerrain()
   seabed.onload = paintTerrain
-  seabed.src = `/charts/${level.id}.webp`
+  seabed.src = chartImage(currentReef)
 
   ctx.font = `bold ${3.1 * unit}px sans-serif`
   ctx.textAlign = 'center'
@@ -399,7 +399,7 @@ function chart(canvas: HTMLCanvasElement) {
         dot(ctx, p, 0.54 * unit, '#fff3bc')
       }
     }
-    for (const t of game.towers) {
+    for (const t of game.turrets) {
       dot(ctx, t, 0.95 * unit, '#011118')
       dot(ctx, t, 0.68 * unit, '#8cffbe')
     }
@@ -407,7 +407,7 @@ function chart(canvas: HTMLCanvasElement) {
       dot(ctx, e, 1.02 * unit, '#510b19')
       dot(ctx, e, 0.75 * unit, '#ff654e')
     }
-    level.entries.forEach((gate, index) => {
+    currentReef.entries.forEach((gate, index) => {
       dot(ctx, gate, gateRadius, '#032337')
       dot(ctx, gate, gateRadius - 0.36 * unit, '#93f4ff')
       if (numbered) {

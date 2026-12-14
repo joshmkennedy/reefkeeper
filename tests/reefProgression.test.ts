@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { encounter, planWave, reefEncounters } from '../src/encounters.ts'
+import { Expedition } from '../src/expedition.ts'
+import { Game } from '../src/game.ts'
+import { battleMap } from '../src/layout.ts'
+
+test('authored alternatives vary the threat without rerolling the pearl budget', () => {
+  const plans = { kelp: new Set<string>(), ember: new Set<string>() }
+  for (let seed = 0; seed < 4096; seed++) {
+    for (const reef of ['kelp', 'ember'] as const) {
+      plans[reef].add(reefEncounters(reef, seed).join(','))
+    }
+  }
+  for (const reef of ['kelp', 'ember'] as const) {
+    assert.equal(plans[reef].size, 8)
+    for (const plan of plans[reef]) {
+      const sizes = plan.split(',').map(id => encounter(Number(id)).size)
+      assert.deepEqual(sizes, reef === 'kelp' ? [17, 17, 27] : [21, 31, 37])
+    }
+  }
+})
+
+test('the north and south portraits match the actual swimmers after a mid-wave reload', () => {
+  const map = battleMap('ember')
+  for (const id of [9, 10, 11, 12, 13, 14]) {
+    const colony = new Expedition({ seed: 0 }).colony
+    const battle = { colony, encounters: [id] }
+    const game = new Game(map, undefined, battle)
+    const expected = game.routePreview
+    assert.ok(game.start())
+    assert.deepEqual(game.snapshot().queue, planWave(id, 2))
+    game.update(1)
+    const loaded = new Game(map, undefined, battle, game.snapshot())
+    const seen = new Set<number>()
+    const actual = [new Map<string, number>(), new Map<string, number>()]
+    for (let frame = 0; frame < 240 && seen.size < encounter(id).size; frame++) {
+      for (const enemy of loaded.enemies) {
+        if (!seen.has(enemy.id)) {
+          const counts = actual[enemy.routeIndex]
+          counts.set(enemy.kind, (counts.get(enemy.kind) ?? 0) + 1)
+          seen.add(enemy.id)
+        }
+      }
+      loaded.update(0.25)
+    }
+    assert.deepEqual(actual, expected)
+  }
+})
+
+function clear(run: Expedition) {
+  assert.ok(run.start())
+  assert.ok(run.update(180))
+}
+
+function upgrade(run: Expedition, index: number) {
+  assert.ok(run.game.upgrade(run.game.turrets[index].id))
+}
+
+function reachAtoll(seed: number) {
+  const run = new Expedition({ seed })
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+  clear(run)
+  upgrade(run, 0)
+  clear(run)
+  assert.ok(run.choose('spore'))
+  assert.ok(run.deploy(1, { x: -19, z: -7 }))
+  assert.ok(run.deploy(2, { x: -18, z: -8 }))
+  assert.ok(run.game.plant({ x: -20, z: -8 }, 'spore'))
+  upgrade(run, 0)
+  clear(run)
+  upgrade(run, 2)
+  clear(run)
+  upgrade(run, 1)
+  clear(run)
+  return run
+}
+
+test('moving one Coral changes which final school the defense handles better', () => {
+  for (const seed of [0, 1]) {
+    const run = reachAtoll(seed)
+    assert.ok(run.choose('anemone'))
+    assert.ok(run.deploy(1, { x: 29, z: -1 }))
+    assert.ok(run.deploy(2, { x: -23, z: 16 }))
+    assert.ok(run.deploy(3, { x: 28, z: -2 }))
+    assert.ok(run.game.plant({ x: 30, z: -3 }, 'anemone'))
+    upgrade(run, 2)
+    upgrade(run, 1)
+    upgrade(run, 3)
+    clear(run)
+    assert.ok(run.game.plant({ x: 31, z: -1 }, 'coral'))
+    clear(run)
+    upgrade(run, 4)
+    upgrade(run, 4)
+
+    const north = new Expedition({ saved: run.snapshot() })
+    assert.ok(north.game.sell(north.game.turrets[1].id))
+    assert.ok(north.game.plant({ x: -17, z: -12 }, 'coral'))
+    upgrade(north, 4)
+    upgrade(north, 4)
+    assert.equal(run.colony.pearls, north.colony.pearls)
+    const northHeavy = run.game.routePreview[0].has('crab')
+    assert.equal(northHeavy, seed === 0)
+    clear(run)
+    clear(north)
+    const [favored, other] = northHeavy ? [north, run] : [run, north]
+    assert.equal(favored.result?.outcome, 'won')
+    assert.ok(favored.colony.health > other.colony.health)
+  }
+})
+
+test('a second Pod can take the place of a third species', () => {
+  const run = reachAtoll(0)
+  assert.ok(run.choose('stowaway'))
+  assert.ok(run.deploy(1, { x: 31, z: -5 }))
+  assert.ok(run.deploy(2, { x: -19, z: 18 }))
+  assert.ok(run.deploy(3, { x: 28, z: -6 }))
+  assert.ok(run.game.plant({ x: 30, z: -3 }, 'spore'))
+  upgrade(run, 1)
+  upgrade(run, 2)
+  clear(run)
+  upgrade(run, 3)
+  clear(run)
+  upgrade(run, 3)
+  assert.ok(run.game.plant({ x: 32, z: -7 }, 'coral'))
+  clear(run)
+  assert.equal(run.result?.outcome, 'won')
+})

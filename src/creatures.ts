@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Kind as Plant, EnemyKind as Swimmer, Variant, Enemy } from './game.ts'
+import type { Species, EnemyKind as Swimmer, Variant, Enemy } from './game.ts'
 
 import {
   Surface,
@@ -19,7 +19,7 @@ import {
   type Finish,
   type Living,
 } from './marine.ts'
-import { level, type Level } from './layout.ts'
+import { currentReef, type Reef } from './layout.ts'
 import { enemyForm } from './enemies/progression.ts'
 import { createJelly } from './enemies/jelly.ts'
 import { buildCrab, crabMotion } from './enemies/crab.ts'
@@ -29,7 +29,7 @@ import { buildRay, rayMotion } from './enemies/manta.ts'
 import { createManta } from './manta.ts'
 import { createEel } from './eel.ts'
 import { createPuffer } from './puffer.ts'
-import { rigCoral, rigAnemone, rigPod, type Branch, type Arm } from './towerMotion.ts'
+import { rigCoral, rigAnemone, rigPod, type Branch, type Arm } from './turretMotion.ts'
 export type { Living } from './marine.ts'
 
 const { sin, cos } = Math
@@ -573,7 +573,7 @@ function crab() {
   return [shell.mesh(), claws.mesh()]
 }
 
-export function createTower(kind: Plant, level: number): Living {
+export function createTurret(kind: Species, level: number): Living {
   const { root, actor } = instance(kind + level, () => ({ coral, anemone, spore })[kind](level))
   const height = 1 + (level - 1) * 0.043
   const breadth = { coral: 1, anemone: 0.995, spore: 1.108 }[kind]
@@ -650,7 +650,7 @@ export type SwimmerModel = Living & { dispose?: () => void }
 export function createEnemy(
   kind: Swimmer,
   variant: Variant = 'standard',
-  map: Level = level,
+  map: Reef = currentReef,
   enemy?: Enemy,
 ): SwimmerModel {
   const { stage, size: formScale } = enemyForm(kind, map)

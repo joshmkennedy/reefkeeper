@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Game } from '../src/game.ts'
-import { level, route } from '../src/layout.ts'
+import { currentReef, route } from '../src/layout.ts'
 
 const step = 1 / 60
 
 test('rounding to the last route sample is safe and does not trigger an early leak', () => {
   const path = route.slice(0, 18)
-  const game = new Game({ ...level, routes: [path], lanes: [path], seed: path.at(-1)! })
+  const game = new Game({ ...currentReef, routes: [path], lanes: [path], seed: path.at(-1)! })
   game.start()
   game.update(step)
 
@@ -44,7 +44,7 @@ test('defeat removes the leaking swimmer, leaves survivors and never awards a ki
 test('a long update reports each kill once, including the one that finishes the wave', () => {
   const game = new Game()
   assert.ok(game.plant({ x: -4, z: -1 }, 'coral'))
-  assert.equal(game.towers[0].exposed, false)
+  assert.equal(game.turrets[0].exposed, false)
   const expected = game.remaining
   game.start()
   game.update(100)
@@ -63,7 +63,7 @@ test('a spore kill records the moving victim’s position and clears on the next
   game.update(0.2)
   const [enemy] = game.enemies
   const [shot] = game.shots
-  assert.ok(game.sell(game.towers[0].id))
+  assert.ok(game.sell(game.turrets[0].id))
   assert.equal(shot.fromTower, true)
   assert.deepEqual(game.kills, [])
 
@@ -74,7 +74,7 @@ test('a spore kill records the moving victim’s position and clears on the next
   assert.deepEqual(game.kills, [])
 })
 
-test('chain hops have distinct origins even when their coordinates match a tower', () => {
+test('chain hops have distinct origins even when their coordinates match a turret', () => {
   const game = new Game()
   game.start()
   game.update(1.9)
@@ -83,9 +83,9 @@ test('chain hops have distinct origins even when their coordinates match a tower
     Object.assign(enemy, spot, { distance: 3, speed: 0 })
   }
   assert.ok(game.plant(spot, 'coral'))
-  assert.equal(game.towers[0].exposed, true)
+  assert.equal(game.turrets[0].exposed, true)
   game.update(step)
-  assert.ok(game.sell(game.towers[0].id))
+  assert.ok(game.sell(game.turrets[0].id))
 
   assert.deepEqual(
     game.shots.map((shot) => shot.from),

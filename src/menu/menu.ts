@@ -1,14 +1,18 @@
 import crest from './crest.svg'
 import './menu.css'
-import { campaign, level, type Level } from '../layout.ts'
+import type { Expedition } from '../expedition.ts'
+import type { Lineage } from '../lineage.ts'
 import { howToPlay, icon as symbol, menuIcon as icon } from '../ui.ts'
-import { reefMap, selectLevel } from './atlas.ts'
+import { reefMap, route, selectReef } from './atlas.ts'
+import { lineageView, navigateLineage, selectLineagePage } from './lineage.ts'
 import { enabled, remember } from './preferences.ts'
 import './atlas.css'
 
 type MenuActions = {
-  enter: (action: 'restart' | 'resume') => void
-  launch: (map: Level) => void
+  enter: (action: 'new-expedition' | 'continue-expedition') => void
+  getExpedition: () => Expedition | null
+  getLineage: () => Lineage
+  unlockCatalyst: (id: string) => Promise<boolean>
   toggleSound: () => boolean
 }
 
@@ -27,7 +31,8 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       </div>
       <div class="title-options">
         <button class="primary" data-menu="play" autofocus>${icon('play')}<span></span></button>
-        <button data-menu="new">${icon('restart')}New run</button>
+        <button data-menu="new">${icon('restart')}New expedition</button>
+        <button data-menu="lineage">${symbol('flower')}Lineage</button>
         <button data-menu="guide">${icon('guide')}How to play</button>
         <button data-menu="settings">${icon('settings')}Settings</button>
       </div>
@@ -42,21 +47,22 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   const panel = dialog.querySelector('section')!
   const content = panel.querySelector('div')!
   const play = options.querySelector('button')!
-  const newRun = options.querySelector<HTMLButtonElement>('[data-menu="new"]')!
+  const newExpedition = options.querySelector<HTMLButtonElement>('[data-menu="new"]')!
   let opener = play
-  let resumeWave: number | undefined
+  let purchasing = false
   let sound = true
   let drift = enabled('drift') && !matchMedia('(prefers-reduced-motion: reduce)').matches
   let markers = enabled('markers')
-  let selected = level
+  let selected = route[0]
 
-  function show(soundEnabled: boolean, wave?: number) {
+  function show(soundEnabled: boolean) {
+    const expedition = actions.getExpedition()
     sound = soundEnabled
-    resumeWave = wave
-    newRun.hidden = wave === undefined
-    selected = wave === undefined ? campaign.current : level
+    newExpedition.hidden = !expedition
+    selected = route[expedition?.index ?? 0]
+    const status = !expedition ? `${route.length} reefs` : expedition.evolution ? 'Evolution' : `Wave ${expedition.game.wave}`
     play.querySelector('span')!.innerHTML =
-      `Continue<small>${selected.name}${wave === undefined ? '' : ' · Wave ' + wave}</small>`
+      `${expedition ? 'Continue' : 'New expedition'}<small>${selected.name} · ${status}</small>`
     content.replaceChildren()
 
     dialog.setAttribute('aria-labelledby', 'game-title')
@@ -67,10 +73,6 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   }
 
   function back() {
-    if (content.querySelector('[data-menu="confirm"]') && opener === play) {
-      showMap()
-      return
-    }
     content.replaceChildren()
     panel.hidden = true
     options.hidden = false
@@ -78,10 +80,46 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     opener.focus()
   }
 
-  function showMap() {
-    open(play, reefMap(campaign.takeReveal()))
-    selectLevel(panel, selected, resumeWave)
+  function selectCurrent(expedition: Expedition | null) {
+    selected = route[expedition?.index ?? 0]
+    selectReef(panel, selected, expedition)
     panel.querySelector<HTMLButtonElement>('[data-menu="launch"]')!.focus({ preventScroll: true })
+  }
+
+  function showMap() {
+    const expedition = actions.getExpedition()
+    open(play, reefMap(expedition))
+    selectCurrent(expedition)
+  }
+
+  function showLineage() {
+    const button = options.querySelector<HTMLButtonElement>('[data-menu="lineage"]')!
+    open(button, lineageView(actions.getLineage(), photos, !!actions.getExpedition()))
+  }
+
+  async function unlock(button: HTMLButtonElement, id: string) {
+    if (button.disabled || actions.getExpedition()) {
+      return
+    }
+
+    purchasing = true
+    panel.setAttribute('aria-busy', 'true')
+    button.textContent = 'Saving…'
+    try {
+      const success = await actions.unlockCatalyst(id).catch(() => false)
+      const scrollTop = content.querySelector('.lineage-scroll')!.scrollTop
+      content.innerHTML = lineageView(actions.getLineage(), photos, !!actions.getExpedition())
+      selectLineagePage(content.querySelector('.lineage')!, 'catalysts')
+      const next = content.querySelector<HTMLElement>('.lineage-scroll')!
+      next.scrollTop = scrollTop
+      next.focus({ preventScroll: true })
+      if (!success) {
+        content.querySelector('[role="status"]')!.textContent = 'Could not unlock this Catalyst.'
+      }
+    } finally {
+      purchasing = false
+      panel.removeAttribute('aria-busy')
+    }
   }
 
   function open(button: HTMLButtonElement, html: string) {
@@ -91,12 +129,13 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     content.querySelector('h2')!.id = 'menu-heading'
     dialog.setAttribute('aria-labelledby', 'menu-heading')
     panel.hidden = false
-    panel.querySelector('button')!.focus({ preventScroll: true })
+    const focus = panel.querySelector<HTMLElement>('.lineage-scroll') ?? panel.querySelector('button')!
+    focus.focus({ preventScroll: true })
     dialog.scrollTop = 0
   }
 
   dialog.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element)) {
+    if (purchasing || !(event.target instanceof Element)) {
       return
     }
     const button = event.target.closest('button')
@@ -106,36 +145,36 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     }
 
     if (id === 'play') {
-      selected = resumeWave === undefined ? campaign.current : level
       showMap()
-    } else if (id === 'level') {
-      const map = campaign.destination(button.dataset.level ?? null)
+    } else if (id === 'reef') {
+      const map = route.find((reef) => reef.id === button.dataset.reef)
       if (map) {
         selected = map
-        selectLevel(panel, selected, resumeWave)
+        selectReef(panel, selected, actions.getExpedition())
       }
-    } else if (id === 'launch' && resumeWave !== undefined && selected === level) {
+    } else if (id === 'current') {
+      selectCurrent(actions.getExpedition())
+    } else if (id === 'launch' || id === 'confirm') {
       dialog.close()
-      actions.enter('resume')
-    } else if (id === 'confirm' || (id === 'launch' && resumeWave === undefined)) {
-      if (selected === level) {
-        dialog.close()
-      }
-      actions.launch(selected)
+      actions.enter(id === 'confirm' || !actions.getExpedition() ? 'new-expedition' : 'continue-expedition')
     } else if (id === 'back') {
       back()
+    } else if (id === 'lineage') {
+      showLineage()
+    } else if (id === 'entries' || id === 'catalysts') {
+      selectLineagePage(content.querySelector('.lineage')!, id)
+    } else if (button.dataset.catalyst) {
+      void unlock(button, button.dataset.catalyst)
     } else if (id === 'guide') {
       open(button, '<h2>How to play</h2>' + howToPlay(photos))
-    } else if (id === 'new' || id === 'launch') {
-      if (id === 'new') {
-        selected = level
-      }
+    } else if (id === 'new') {
       open(
-        id === 'new' ? button : opener,
-        `<h2>Start a new run?</h2>
-        <p>Replace your run on ${level.name} with a new run on ${selected.name}?</p>
-        <button class="primary" data-menu="confirm">Start new run</button>`,
+        button,
+        `<h2>Abandon expedition?</h2>
+        <p>You’ll lose your turrets, pearls and mutations. Start again at ${route[0].name}.</p>
+        <button class="primary" data-menu="confirm">New expedition</button>`,
       )
+      panel.querySelector<HTMLButtonElement>('[data-menu="back"]')!.focus()
     } else if (id === 'settings') {
       open(
         button,
@@ -160,18 +199,32 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
 
   function cancel(event: Event) {
     event.preventDefault()
-    if (!panel.hidden) {
+    if (!purchasing && !panel.hidden) {
       back()
     }
   }
   dialog.addEventListener('cancel', cancel)
   dialog.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && event.repeat) {
+    if (purchasing || (event.key === 'Enter' && event.repeat)) {
       event.preventDefault()
       return
     }
     if (event.key === 'Escape') {
       cancel(event)
+      return
+    }
+    const lineage = content.querySelector<HTMLElement>('.lineage')
+    if (lineage) {
+      navigateLineage(lineage, event)
+      if (event.defaultPrevented) {
+        return
+      }
+    }
+    const manual = content.querySelector('.manual')
+    if (manual && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(event.key)) {
+      event.preventDefault()
+      const step = event.key.startsWith('Page') ? manual.clientHeight * 0.85 : 50
+      manual.scrollBy(0, event.key.endsWith('Down') ? step : -step)
       return
     }
     const horizontal =
@@ -182,19 +235,19 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     event.preventDefault()
     const group = panel.hidden ? options : panel
     const buttons = Array.from(
-      group.querySelectorAll<HTMLButtonElement>(
-        horizontal ? '[data-level]:enabled' : 'button:enabled:not([hidden])',
+      group.querySelectorAll<HTMLElement>(
+        horizontal ? '[data-reef]:enabled' : 'button:enabled:not([hidden]), .lineage-scroll',
       ),
-    )
-    const active = document.activeElement as HTMLButtonElement
+    ).filter(button => button.offsetWidth)
+    const active = document.activeElement as HTMLElement
     const index =
-      horizontal && !active.dataset.level
-        ? buttons.findIndex((button) => button.dataset.level === selected.id)
+      horizontal && !active.dataset.reef
+        ? buttons.findIndex((button) => button.dataset.reef === selected.id)
         : buttons.indexOf(active)
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
     const next = buttons[(index + step + buttons.length) % buttons.length]
     next.focus()
-    if (next.dataset.level) {
+    if (next.dataset.reef) {
       next.click()
     }
   })
@@ -202,6 +255,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   return {
     show,
     showMap,
+    showLineage,
     get onMap() {
       return !panel.hidden && !!content.querySelector('.campaign')
     },

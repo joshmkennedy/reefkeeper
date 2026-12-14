@@ -1,0 +1,149 @@
+/* The roster is a hand of one to three species. Keep it centered in the
+   same footprint as the largest hand, even when the reserve is full. */
+#hud #deck:has(#preparation:not([hidden])) #choices { justify-content: center }
+#hud #deck:has(#inspect:not([hidden]), #intel:not([hidden])) #preparation { display: none }
+@media (min-width: 975px) {
+  #hud #deck:has(.specimen[hidden]) #intel { left: 50% }
+}
+#preparation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: min(53vw, 830px);
+  margin: 0 auto 14px;
+  gap: 5px;
+  pointer-events: auto;
+}
+#preparation .stock {
+  min-width: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+#preparation .turrets {
+  display: flex;
+  position: relative;
+  gap: 6px;
+  width: max-content;
+  padding: 3px;
+}
+#preparation :is(.owned,.restore,[data-action="shop"],.more-stock),
+#inspect .tide-control {
+  background: var(--enamel);
+  border: 1px solid #c99f68;
+  color: var(--cream);
+  border-radius: 13px 4px;
+  box-shadow: inset 0 1px #ffefbb55, inset 0 -2px #00101eb3;
+  scroll-snap-align: start;
+}
+#preparation :is(.owned,.restore,[data-action="shop"],.more-stock) {
+  display: flex;
+  flex: none;
+  min-height: 50px;
+  font: 800 13px/1.25 var(--body);
+}
+#preparation [data-action="shop"] {
+  font: 800 16px var(--display);
+  color: var(--gold);
+  padding-inline: 16px;
+  background: radial-gradient(ellipse at top,#28736c, #022431 90%);
+  box-shadow: var(--rail);
+}
+#preparation .more-stock { width: 38px }
+#preparation svg, #inspect .tide-control svg { width: 20px; height: 20px; color: var(--mint) }
+#preparation img {
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 0 6px var(--glow));
+}
+#preparation :is(.deploy,.restore) {
+  text-align: left;
+  gap: 5px;
+  padding: 2px 10px 2px 4px;
+  border-radius: inherit;
+}
+#preparation .deploy { touch-action: none; cursor: grab }
+#preparation .restore { border-color: #ec9979; border-radius: 13px 4px }
+#preparation small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  text-transform: capitalize;
+  color: var(--mint);
+}
+#preparation .restore small { color: #ffb79c; text-transform: none }
+#preparation .sell-reserve {
+  padding-inline: 10px;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  color: #ffb79c;
+  border-left: 1px solid var(--line);
+}
+#preparation strong { display: flex; align-items: center; gap: 4px; color: var(--gold) }
+#preparation .pearl { width: 12px; height: 12px }
+#preparation .owned:has([aria-pressed="true"]) {
+  border-color: var(--edge);
+  background: radial-gradient(ellipse at left,var(--glow),transparent),var(--dark);
+  box-shadow: 0 0 0 2px var(--edge);
+}
+#preparation button:focus-visible { outline-offset: -3px }
+#preparation button:hover:enabled, #inspect .tide-control:hover { filter: brightness(1.3) }
+#hud #inspect .charge {
+  color: var(--gold);
+  font: 750 12px var(--body);
+  margin-top: 3px;
+}
+#hud #inspect.coral .targets span { display: none }
+#hud #inspect .tide-control {
+  display: flex;
+  margin-top: 5px;
+  min-height: 38px;
+  padding: 6px 10px;
+  font: 800 13px var(--body);
+}
+#hud [data-action="collection"] {
+  min-width: 66px;
+  min-height: 44px;
+  border: 1px solid #b38d5b;
+  color: var(--gold);
+}
+#hud [data-action="collection"] svg { width: 26px; height: 26px; color: var(--mint) }
+#hud .earned { --gem: #ffb05f }
+#hud .earned[data-type="support"] { --gem: #cab4ff }
+@media (max-width: 460px) {
+  #hud .earned .relic { width: 44px }
+}
+@media (max-width: 974px), (max-height: 500px) {
+  #preparation { max-width: 74vw; margin: 0 0 8px }
+  #hud #deck:has(#preparation:not([hidden])) #choices { justify-content: flex-start }
+  #preparation [data-action="shop"] { padding-inline: 9px; font-size: 14px }
+  #preparation img { width: 36px; height: 36px }
+}
+@media (max-height: 500px) {
+  #preparation { max-width: calc(100vw - var(--gap) * 2) }
+  #preparation :is(.owned,.restore,[data-action="shop"],.more-stock) { min-height: 43px }
+  #hud #deck #tip { bottom: calc(100% + 5px) }
+}
+@media (max-width: 700px) and (min-height: 501px) {
+  #preparation { max-width: calc(100vw - 2 * var(--gap)); margin-inline: auto }
+  #hud #choices { justify-content: center }
+  #hud #choices .specimen { max-width: 190px }
+  #hud:has(#preparation:not([hidden])) :is([data-chart],[data-action="collection"]) {
+    bottom: calc(var(--gap) + 213px);
+  }
+  #hud #deck:has(#preparation:not([hidden])) #choices { justify-content: center }
+  #hud:has(#preparation:not([hidden])) #chart { top: auto; bottom: calc(var(--gap) + 263px) }
+  #hud:has(#inspect:not([hidden])) [data-chart] { bottom: calc(var(--inspector-height,190px) + var(--gap) + 10px) }
+  #hud:has(#inspect:not([hidden])) #chart { top: auto; bottom: calc(var(--inspector-height,190px) + var(--gap) + 60px) }
+  #hud #deck #tip { bottom: calc(100% + 60px) }
+}
+@media (max-width: 450px) {
+  #preparation [data-action="shop"] { flex-direction: column; gap: 0; padding-inline: 7px }
+  #preparation .sell-reserve { padding-inline: 6px }
+  #preparation .more-stock { width: 32px }
+  #preparation :is(.deploy,.restore) { padding-inline: 3px 6px }
+}

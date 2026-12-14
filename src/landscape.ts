@@ -45,7 +45,7 @@ export function mobileLandscape() {
     if (!orientation?.lock) {
       return
     }
-    // Loading another level replaces the page and consumes the Play gesture.
+    // Loading another reef replaces the page and consumes the Play gesture.
     // Fullscreen needs a new tap on that page.
     if (afterNavigation && !document.fullscreenElement && document.fullscreenEnabled) {
       lockButton.hidden = false

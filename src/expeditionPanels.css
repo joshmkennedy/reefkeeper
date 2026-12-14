@@ -1,0 +1,233 @@
+#expedition-panel {
+  --space: clamp(10px, 1.8vh, 18px);
+  --art: clamp(72px, 13vh, 130px);
+  width: min(94vw, 896px);
+  max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 8px);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px);
+  padding: clamp(22px, 3vh, 34px) clamp(20px, 4vw, 48px);
+  border: 1px solid var(--gold);
+  border-image: url('./menu/bronze.svg') 90 / clamp(30px, 8vh, 74px);
+  border-radius: 4px;
+  color: #e0f4ed;
+  text-align: center;
+  font: 580 15px/1.35 var(--body);
+  background: radial-gradient(ellipse at 50% -30%, #248885a1, transparent 63%), var(--enamel);
+  box-shadow: inset 0 0 0 6px #010e1a, inset 0 0 38px 6px #010a16, 0 22px 56px #000a;
+  overscroll-behavior: contain;
+  scrollbar-color: #588680 transparent;
+  scrollbar-width: thin;
+}
+#expedition-panel[open] { animation: surface .22s ease-out }
+#expedition-panel::backdrop { background: #001322b5; backdrop-filter: blur(5px) }
+body:has(#expedition-panel[open]) #hud { visibility: hidden }
+#expedition-panel h2 {
+  margin: 3px auto var(--space);
+  color: var(--cream);
+  font: 720 clamp(24px, 4vh, 40px)/1.15 var(--display);
+  text-shadow: 0 2px #85562a, 0 3px 14px #02111c;
+}
+#expedition-panel .expedition-tag {
+  color: var(--mint);
+  text-transform: uppercase;
+  font: 850 12px/1.4 var(--body);
+  letter-spacing: .14em;
+}
+#expedition-panel :is(.expedition-ledger, .expedition-balance, .expedition-forecast, .expedition-school, .expedition-team, .expedition-buttons, .expedition-links) {
+  display: flex;
+  gap: var(--space);
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#expedition-panel :is(.expedition-balance, .expedition-team, .expedition-school) span, #expedition-panel .expedition-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#expedition-panel .expedition-ledger {
+  border-block: 1px solid var(--line);
+  background: linear-gradient(90deg, transparent, #0018279e 15% 85%, transparent);
+  padding: 10px 0;
+}
+#expedition-panel .expedition-ledger strong { color: var(--gold) }
+#expedition-panel .expedition-balance { font-weight: 780 }
+#expedition-panel .expedition-balance svg, #expedition-panel .expedition-forecast > svg { color: var(--mint) }
+#expedition-panel .expedition-offers {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--space);
+  margin-block: var(--space);
+}
+#expedition-panel .expedition-card {
+  --gem: #ffb05f;
+  min-width: 0;
+  padding: 18px 14px 14px;
+  gap: 8px;
+  flex-direction: column;
+  justify-content: flex-start;
+  background: radial-gradient(ellipse at 50% 26%, color-mix(in srgb, var(--gem) 28%, transparent), transparent 45%),
+    linear-gradient(160deg, #11303e, #021421 74%);
+  border: 1px solid #d4ac71;
+  border-radius: 36px 36px 10px 10px;
+  box-shadow: var(--metal);
+  transition: transform .18s, filter .18s;
+}
+#expedition-panel [data-type="recruit"] { --gem: #8ef3d8 }
+#expedition-panel [data-type="support"] { --gem: #cab4ff }
+#expedition-panel .expedition-card:enabled:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+  filter: brightness(1.17);
+  box-shadow: var(--metal), 0 0 16px color-mix(in srgb, var(--gem) 48%, transparent);
+}
+#expedition-panel .expedition-card:disabled { opacity: .77; filter: saturate(.48) }
+#expedition-panel .expedition-card .expedition-tag { color: var(--gem); font-size: 11px; letter-spacing: .09em }
+#expedition-panel .expedition-art {
+  width: 100%;
+  height: var(--art);
+  background: url('./menu/crest.svg') center / contain no-repeat, url('./menu/plankton.svg') center;
+}
+#expedition-panel .expedition-art :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px #0008);
+}
+#expedition-panel .expedition-card strong {
+  font: 750 clamp(17px, 2.3vw, 21px)/1.15 var(--display);
+  color: var(--cream);
+  text-wrap: balance;
+}
+#expedition-panel .expedition-effect { text-wrap: pretty; margin-bottom: 5px }
+#expedition-panel .expedition-cta {
+  min-height: 36px;
+  margin-top: auto;
+  width: 100%;
+  color: var(--cream);
+  font-weight: 800;
+  background: linear-gradient(90deg, transparent, #eeb37f20, transparent);
+  border-top: 1px solid #ffcf794f;
+  padding-top: 6px;
+}
+#expedition-panel .expedition-card:enabled:is(:hover, :focus-visible) .expedition-cta { color: var(--gem) }
+#expedition-panel .expedition-alert { color: #ffcf9f; font-size: .9em; margin-top: .5em }
+#expedition-panel .expedition-forecast { font-size: 14px }
+#expedition-panel .expedition-forecast strong {
+  display: block;
+  color: var(--gold);
+  font-size: 1.1em;
+}
+
+#expedition-panel .expedition-school img { width: 42px; height: 42px }
+#expedition-panel .expedition-buttons { margin-top: var(--space) }
+#expedition-panel .expedition-buttons button:not(.primary) {
+  min-height: 48px;
+  min-width: 185px;
+  padding-inline: 16px;
+  color: var(--cream);
+  font-weight: 750;
+  background: var(--glaze);
+  border: 1px solid #d4ac7194;
+  border-radius: 10px;
+}
+#expedition-panel .expedition-buttons button:enabled:hover { filter: brightness(1.2) }
+#expedition-panel .expedition-menu { padding: 0 12px; min-height: 40px; color: var(--gold) }
+#expedition-panel .expedition-buttons button.expedition-menu { min-width: auto }
+#expedition-panel .expedition-links { font-size: .94em; margin-top: 6px; border-top: 1px solid var(--line) }
+#expedition-panel:is([data-view="won"], [data-view="lost"]) { width: min(94vw, 650px) }
+#expedition-panel .expedition-crown { height: clamp(54px, 10vh, 116px); background: url('./menu/shell-crown.svg') center / contain no-repeat }
+#expedition-panel[data-view="lost"] { background: radial-gradient(ellipse at 50% -20%, #8a3b4e, transparent 72%), var(--enamel) }
+#expedition-panel[data-view="lost"] .expedition-tag { color: #ffbc92 }
+#expedition-panel[data-view="lost"] .expedition-crown { filter: sepia(.7) hue-rotate(314deg) }
+#expedition-panel p { margin: var(--space) auto }
+#expedition-panel .expedition-team { margin: var(--space) auto }
+#expedition-panel .expedition-team span { flex-direction: column; color: var(--cream) }
+#expedition-panel .expedition-team img { width: 76px; height: 76px }
+
+@media (max-width: 800px), (max-height: 640px) {
+  #expedition-panel {
+    --space: 9px;
+    --art: clamp(42px, 11vh, 82px);
+    width: 98vw;
+    padding: 18px 20px;
+    font-size: 13px;
+  }
+  #expedition-panel .expedition-card { gap: 5px; padding: 12px 11px 10px; border-radius: 20px 20px 9px 9px }
+  #expedition-panel .expedition-effect { margin: 0 }
+  #expedition-panel .expedition-cta { min-height: 28px; padding-top: 3px }
+  #expedition-panel .expedition-forecast { font-size: 12px }
+  #expedition-panel .expedition-buttons button, #expedition-panel .expedition-buttons button:not(.primary) {
+    min-width: 0;
+    padding-inline: 12px;
+    min-height: 42px;
+    font-size: 14px;
+  }
+  #expedition-panel .expedition-ledger { padding: 6px 0 }
+
+  #expedition-panel .expedition-school img { width: 34px; height: 34px }
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  #expedition-panel { --space: 6px; padding: 13px 16px; font-size: 12px }
+  #expedition-panel > .expedition-tag { margin-right: 12px; font-size: 10px; display: inline }
+  #expedition-panel h2 { display: inline; font-size: 20px }
+  #expedition-panel .expedition-ledger { padding: 3px 0; margin-top: 4px }
+  #expedition-panel .expedition-card { gap: 3px; padding: 9px }
+  #expedition-panel .expedition-card .expedition-tag { font-size: 10px; letter-spacing: .04em }
+  #expedition-panel .expedition-card strong { font-size: 15px }
+  #expedition-panel .expedition-buttons button, #expedition-panel .expedition-buttons button:not(.primary) { min-height: 37px; font-size: 13px }
+  #expedition-panel .expedition-forecast strong { display: inline; margin-right: 7px }
+
+  #expedition-panel .expedition-crown { height: 38px }
+  #expedition-panel .expedition-team img { width: 45px; height: 45px }
+  #expedition-panel .expedition-links { margin-top: 2px; font-size: 12px }
+  #expedition-panel .expedition-menu { min-height: 32px }
+  #expedition-panel .expedition-card:enabled:is(:hover, :focus-visible) { transform: none }
+}
+@media (max-height: 385px) and (min-width: 560px) {
+  #expedition-panel { --art: 30px; --space: 5px; padding: 11px 15px }
+  #expedition-panel .expedition-school img { width: 26px; height: 26px }
+  #expedition-panel .expedition-cta { min-height: 21px }
+}
+@media (max-height: 344px) and (min-width: 560px) {
+  #expedition-panel { line-height: 1.2 }
+  #expedition-panel .expedition-art { display: none }
+
+  #expedition-panel .expedition-forecast { font-size: 11px }
+  #expedition-panel .expedition-buttons button, #expedition-panel .expedition-buttons button:not(.primary) { min-height: 34px }
+}
+@media (max-width: 559px) {
+  #expedition-panel { --art: 56px; padding: 18px 13px; font-size: 13px }
+  #expedition-panel h2 { font-size: 19px }
+  #expedition-panel .expedition-offers { grid-auto-flow: row }
+  #expedition-panel .expedition-card {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    text-align: left;
+    gap: 3px 5px;
+    border-radius: 14px;
+  }
+  #expedition-panel .expedition-art { grid-row: 1 / 5 }
+  #expedition-panel .expedition-cta { min-height: 22px }
+  #expedition-panel .expedition-forecast, #expedition-panel .expedition-ledger { row-gap: 3px }
+  #expedition-panel .expedition-team img { width: 52px; height: 52px }
+  #expedition-panel .expedition-school { gap: 4px }
+  #expedition-panel .expedition-school img { width: 24px; height: 24px }
+  #expedition-panel .expedition-links { row-gap: 2px }
+  #expedition-panel .expedition-links span { width: 100%; order: -1; padding-top: 4px }
+}
+
+#expedition-panel .expedition-essence { color: var(--mint) }
+#expedition-panel [data-expedition="lineage"] {
+  color: var(--mint);
+  font-weight: 750;
+  margin-top: var(--space);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (min-width: 560px) and (max-width: 740px) {
+  #expedition-panel .expedition-offers:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

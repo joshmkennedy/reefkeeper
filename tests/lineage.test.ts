@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  advanceLineage, availableEssence, canUnlock, catalystIds, catalysts, discover, earnedEssence,
+  emptyLineage, entryIds, includesProgress, milestoneCount, unlockCatalyst, validLineage,
+} from '../src/lineage.ts'
+import { mutations } from '../src/mutations.ts'
+import { speciesIds } from '../src/species.ts'
+
+test('passing an offer, taking it later and winning pay once at each milestone', () => {
+  const start = emptyLineage()
+  const seen = discover(start, ['stowaway', 'stowaway', 'power', 'pearls', 'eel'])
+  assert.deepEqual(seen.entries, { stowaway: 'discovered' })
+  assert.equal(availableEssence(seen), 1)
+  assert.equal(discover(seen, ['stowaway']), seen)
+
+  const owned = { roster: ['coral', 'spore'], mutations: ['stowaway'] }
+  const integrated = advanceLineage(seen, owned)
+  assert.equal(earnedEssence(integrated), 9)
+  assert.equal(integrated.entries.stowaway, 'integrated')
+  assert.equal(advanceLineage(integrated, { roster: ['coral'], mutations: [] }), integrated)
+  assert.equal(discover(integrated, ['spore']), integrated)
+
+  const won = advanceLineage(integrated, owned, true)
+  assert.equal(won.entries.stowaway, 'flourished')
+  assert.equal(earnedEssence(won), 18)
+  assert.equal(advanceLineage(won, owned, true), won)
+  assert.ok(includesProgress(won, seen))
+  assert.ok(!includesProgress(seen, won))
+  assert.deepEqual(start, emptyLineage())
+})
+
+test('all 36 milestones are needed to buy all five Catalysts in any order', () => {
+  const owned = { roster: speciesIds, mutations: Object.keys(mutations) }
+  const almost = advanceLineage(advanceLineage(emptyLineage(), owned),
+    { ...owned, mutations: owned.mutations.slice(1) }, true)
+  assert.equal(milestoneCount(almost), 35)
+  assert.equal(availableEssence(almost), 69)
+  assert.equal(entryIds.length, 12)
+  assert.equal(catalystIds.length, 5)
+  assert.equal(catalystIds.reduce((cost, id) => cost + catalysts[id].cost, 0), 72)
+
+  for (const last of catalystIds) {
+    let lineage = almost
+    for (const id of catalystIds.filter(id => id !== last)) {
+      assert.ok(canUnlock(lineage, id))
+      lineage = unlockCatalyst(lineage, id)
+      assert.equal(unlockCatalyst(lineage, id), lineage)
+    }
+    assert.equal(unlockCatalyst(lineage, last), lineage)
+    const complete = advanceLineage(lineage, owned, true)
+    assert.equal(milestoneCount(complete), 36)
+    assert.equal(availableEssence(complete), catalysts[last].cost)
+    const purchased = unlockCatalyst(complete, last)
+    assert.equal(earnedEssence(purchased), 72)
+    assert.equal(availableEssence(purchased), 0)
+    assert.ok(validLineage(purchased))
+  }
+})
+
+test('malformed entries, duplicate unlocks and unaffordable purchases cannot form a valid Lineage', () => {
+  const won = advanceLineage(emptyLineage(), { roster: speciesIds, mutations: ['stowaway'] }, true)
+  assert.ok(validLineage(won))
+  assert.equal(unlockCatalyst(won, 'constructor'), won)
+  for (const entries of [[], null, { eel: 'integrated' }, { coral: 'won' }, { power: 'flourished' }]) {
+    assert.ok(!validLineage({ ...won, entries }))
+  }
+  for (const ids of [['missing'], ['tidalShift', 'tidalShift'], ['adaptiveRadiation', 'resilience']]) {
+    assert.ok(!validLineage({ ...won, catalysts: ids }))
+  }
+})

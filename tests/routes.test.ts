@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Game, onRoute } from '../src/game.ts'
-import { level, levels, type Level } from '../src/layout.ts'
+import { currentReef, reefMaps, type Reef } from '../src/layout.ts'
 
 test('the wave guide matches the actual distribution across one, two and three routes', () => {
-  for (const map of levels) {
+  for (const map of reefMaps) {
     const game = new Game(map)
     // Let all swimmers reach the seed so every spawn can be counted.
     game.health = 1000
@@ -45,7 +45,7 @@ test('the wave guide matches the actual distribution across one, two and three r
 
 test('swimmers emerge from their assigned gates and travel both sides of the atoll', () => {
   for (const id of ['ember', 'mirror', 'crown']) {
-    const map = levels.find((m) => m.id === id)!
+    const map = reefMaps.find((m) => m.id === id)!
     const game = new Game(map)
     const entered = new Set<number>()
     const separated = new Set<number>()
@@ -78,12 +78,12 @@ test('swimmers emerge from their assigned gates and travel both sides of the ato
 })
 
 // A dart on the short route spawns later, travels less, and still reaches the seed first.
-function unequalRoutes(): Level {
+function unequalRoutes(): Reef {
   const routes = [-14, 7].map((x) =>
     Array.from({ length: Math.abs(x) * 10 + 1 }, (_, i) => ({ x: x - (Math.sign(x) * i) / 10, z: 0 })),
   )
   return {
-    ...level,
+    ...currentReef,
     routes,
     lanes: routes,
     entries: routes.map((path) => path[0]),
@@ -99,7 +99,7 @@ test('First and Last use remaining path length, and Strong breaks ties in favor 
     game.update(1.7)
     assert.equal(game.enemies.length, 2)
     assert.ok(game.plant({ x: 0, z: 3 }, 'spore'))
-    assert.ok(game.setTarget(game.towers[0].id, target))
+    assert.ok(game.setTarget(game.turrets[0].id, target))
     game.update(1 / 60)
     const expected = game.enemies.find((e) => e.routeIndex === (target === 'last' ? 0 : 1))!
     assert.equal(game.shots[0].to.x, expected.x)
@@ -131,7 +131,7 @@ test('placement and contact checks include the second gate and its exclusive lan
   assert.ok(game.plant(spot, 'anemone'))
   game.start()
   game.update(0.8)
-  assert.equal(game.towers[0].hp, 100)
+  assert.equal(game.turrets[0].hp, 100)
   game.update(20)
-  assert.equal(game.towers[0].hp, 50)
+  assert.equal(game.turrets[0].hp, 50)
 })

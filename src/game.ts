@@ -1,12 +1,20 @@
-import { level, terrainError, type Level, type Point } from './layout.ts'
+import { allEncounters, encounter, planWave, previewEncounter, type Spawn } from './encounters.ts'
+import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
+import type { Colony, TurretRecord } from './expeditionTypes.ts'
+import { species, type Species } from './species.ts'
+import type { MutationId, SupportId } from './mutations.ts'
 
-export type Kind = 'coral' | 'anemone' | 'spore'
+export { species, type Species } from './species.ts'
 export type EnemyKind = 'dart' | 'crab' | 'jelly' | 'puffer' | 'eel' | 'manta'
 export type Variant = 'standard' | 'large'
 export type Target = 'first' | 'strong' | 'last'
-export type Tower = Point & {
+export type Turret = Point & {
   id: number
-  kind: Kind
+  plantId?: number
+  paid?: number
+  primaryId?: number
+  charge?: number
+  kind: Species
   level: number
   target: Target
   hp: number
@@ -16,6 +24,7 @@ export type Tower = Point & {
 }
 export type Enemy = Point & {
   id: number
+  bud?: number
   kind: EnemyKind
   variant: Variant
   speed: number
@@ -31,7 +40,12 @@ export type Enemy = Point & {
 }
 export type Shot = {
   id: number
-  kind: Kind
+  charged?: boolean
+  spark?: boolean
+  radius?: number
+  burst?: boolean
+  remote?: Point
+  kind: Species
   fromId: number
   toId: number
   from: Point
@@ -42,11 +56,45 @@ export type Shot = {
 }
 export type Reward = (typeof gifts)[keyof typeof gifts]
 type Phase = 'build' | 'wave' | 'reward' | 'won' | 'lost'
+type TideOrder = { towerId: number; point: Point }
+type BattleShot = Shot & { blast: number }
+type ExpeditionBattle = { colony: Colony; encounters: readonly number[] }
 
-export const species = {
-  coral: { name: 'Arc Coral', cost: 30 },
-  anemone: { name: 'Tide Anemone', cost: 20 },
-  spore: { name: 'Spore Pod', cost: 35 },
+// Preserve the v1 keys towers, towerId and fromTower for saved battles.
+export type GameSnapshot = {
+  phase: Phase
+  wave: number
+  encounters: number[]
+  towers: Turret[]
+  enemies: (Omit<Enemy, 'crossed'> & { crossed: number[] })[]
+  shots: BattleShot[]
+  fireAt: [number, number][]
+  queue: Spawn[]
+  elapsed: number
+  remainder: number
+  nextId: number
+  sparkUntil: number
+  tideOrder: TideOrder | null
+}
+
+export function turretRecord({ plantId, kind, level, target, paid }: Turret): TurretRecord {
+  if (plantId === undefined || paid === undefined) {
+    throw new Error('Missing turret ownership')
+  }
+
+  return { plantId, kind, level, target, paid }
+}
+
+function upgradePrice(kind: Species, fromLevel: number) {
+  return Math.round(species[kind].cost * (fromLevel === 1 ? 0.8 : 1.2))
+}
+
+export function costAtLevel(kind: Species, level: number) {
+  let cost = species[kind].cost
+  for (let from = 1; from < level; from++) {
+    cost += upgradePrice(kind, from)
+  }
+  return cost
 }
 
 const attacks = {
@@ -66,13 +114,15 @@ const swimmers = {
 
 export const slowFraction = 0.52
 export const sporeRadius = 3.8
+export const burstRadius = 2.5
+export const relayLifetime = 6
 export const stunTime = 1.6
 export const mantaBonus = 0.3
 export const mantaRadius = 4.5
 export const surgeDuration = 1.2
 export const counterBonus = 0.2
 export const areaModifier = 0.4
-export const counters: Record<EnemyKind, Kind> = {
+export const counters: Record<EnemyKind, Species> = {
   dart: 'anemone',
   eel: 'anemone',
   puffer: 'coral',
@@ -87,7 +137,7 @@ export function speedBoosted(enemy: Enemy) {
 
 // Resolve each impact separately. A speed burst replaces area resistance,
 // and an already vulnerable target only takes the bonus once.
-function damageFactor(enemy: Enemy, kind: Kind) {
+function damageFactor(enemy: Enemy, kind: Species) {
   if (kind !== 'coral' && speedBoosted(enemy)) {
     return 1 + areaModifier
   }
@@ -102,50 +152,13 @@ function damageFactor(enemy: Enemy, kind: Kind) {
 
 export const inflateTime = 0.55
 
-// Large swimmers bring up the rear and count toward the pack size.
-// Gaps between packs leave room to watch the new arrivals and adjust defenses.
-type Pack = [kind: EnemyKind, count: number, gap: number, large?: number]
-type Spawn = { at: number; kind: EnemyKind; variant: Variant; routeIndex: number }
-const waves: Pack[][] = [
-  [
-    ['dart', 5, 0.9],
-    ['dart', 5, 0.75, 2],
-  ],
-  [
-    ['jelly', 6, 0.48],
-    ['puffer', 5, 0.85, 1],
-    ['jelly', 6, 0.46, 2],
-  ],
-  [
-    ['crab', 2, 1.9],
-    ['eel', 6, 0.7, 2],
-    ['jelly', 7, 0.48],
-    ['crab', 2, 1.65, 1],
-  ],
-  [
-    ['dart', 8, 0.65, 2],
-    ['manta', 3, 1.1, 1],
-    ['jelly', 9, 0.4, 3],
-    ['eel', 7, 0.56, 2],
-  ],
-  [
-    ['crab', 4, 1.4, 1],
-    ['manta', 2, 1.05, 1],
-    ['jelly', 8, 0.36, 2],
-    ['puffer', 6, 0.65, 2],
-    ['eel', 7, 0.6, 2],
-    ['dart', 6, 0.5, 2],
-  ],
-]
-
-export const waveCount = waves.length
-const waveSizes = waves.map((wave) => wave.reduce((total, [, count]) => total + count, 0))
+export const waveCount = allEncounters.length
 
 const gifts = {
   power: { id: 'power', name: 'Deep Current', description: 'All attacks deal 20% more damage.' },
-  reach: { id: 'reach', name: 'Long Fronds', description: 'Every organism gains 1.3 range.' },
+  reach: { id: 'reach', name: 'Long Fronds', description: 'Every turret gains 1.3 range.' },
   harvest: { id: 'harvest', name: 'Pearl Cache', description: 'Gain 30 pearls immediately.' },
-  haste: { id: 'haste', name: 'Spring Tide', description: 'All organisms attack 20% faster.' },
+  haste: { id: 'haste', name: 'Spring Tide', description: 'All turrets attack 20% faster.' },
   restore: { id: 'restore', name: 'New Bloom', description: 'Restore up to 4 seed health and gain 20 pearls.' },
 } as const
 const offers = [
@@ -165,21 +178,21 @@ const step = 1 / 60
 export const contactRadius = 0.9
 
 // Match the placement warning to the same footprint used during combat.
-function touchesTower(tower: Point, startX: number, startZ: number, end: Point) {
+function touchesTurret(turret: Point, startX: number, startZ: number, end: Point) {
   const dx = end.x - startX
   const dz = end.z - startZ
-  const x = tower.x - startX
-  const z = tower.z - startZ
+  const x = turret.x - startX
+  const z = turret.z - startZ
   const lengthSquared = dx * dx + dz * dz
   const t = lengthSquared ? Math.max(0, Math.min(1, (x * dx + z * dz) / lengthSquared)) : 0
   return (x - t * dx) ** 2 + (z - t * dz) ** 2 <= contactRadius ** 2
 }
 
-export function onRoute(point: Point, map: Level = level) {
+export function onRoute(point: Point, map: Reef = currentReef) {
   for (const lane of map.lanes) {
     for (let i = 1; i < lane.length; i++) {
       const start = lane[i - 1]
-      if (touchesTower(point, start.x, start.z, lane[i])) {
+      if (touchesTurret(point, start.x, start.z, lane[i])) {
         return true
       }
     }
@@ -188,20 +201,21 @@ export function onRoute(point: Point, map: Level = level) {
 }
 
 export class Game {
-  readonly map: Level
+  readonly encounters: readonly number[]
+  readonly colony?: Colony
+  private readonly wallet: Pick<Colony, 'pearls' | 'health' | 'maxHealth'>
+  readonly map: Reef
   private readonly onRock?: (point: Point) => boolean
   private readonly routeLengths: number[]
   phase: Phase = 'build'
   wave = 1
-  maxHealth = 10
-  health = this.maxHealth
-  pearls = 60
-  towers: Tower[] = []
+  turrets: Turret[] = []
   enemies: Enemy[] = []
   rewards: Reward[] = []
   readonly blessings: Reward[] = []
-  shots: (Shot & { blast: number })[] = []
-  // Keep launches for one render frame, even if the last hit cleared the wave.
+  shots: BattleShot[] = []
+  tideOrder: TideOrder | null = null
+  // Keep launches for one render frame, even if the last hit ended the wave.
   readonly fired: Shot[] = []
   readonly kills: Point[] = []
 
@@ -215,47 +229,138 @@ export class Game {
   private elapsed = 0
   private remainder = 0
   private nextId = 1
+  private sparkUntil = 0
 
-  constructor(map: Level = level, onRock?: (point: Point) => boolean) {
+  constructor(map: Reef = currentReef, onRock?: (point: Point) => boolean, expedition?: ExpeditionBattle, saved?: GameSnapshot) {
     this.map = map
     this.onRock = onRock
     this.routeLengths = map.routes.map((route) => (route.length - 1) * segment)
+    this.colony = expedition?.colony
+    this.wallet = expedition?.colony ?? { pearls: 60, health: 10, maxHealth: 10 }
+    this.encounters = expedition?.encounters ?? allEncounters
+    if (saved) {
+      this.restore(saved)
+    }
+  }
+
+  get pearls() {
+    return this.wallet.pearls
+  }
+
+  set pearls(value: number) {
+    this.wallet.pearls = value
+  }
+
+  get health() {
+    return this.wallet.health
+  }
+
+  set health(value: number) {
+    this.wallet.health = value
+  }
+
+  get maxHealth() {
+    return this.wallet.maxHealth
+  }
+
+  snapshot(): GameSnapshot {
+    return structuredClone({
+      phase: this.phase,
+      wave: this.wave,
+      encounters: [...this.encounters],
+      towers: this.turrets,
+      enemies: this.enemies.map((enemy) => ({ ...enemy, crossed: [...enemy.crossed] })),
+      shots: this.shots,
+      fireAt: [...this.fireAt],
+      queue: this.queue,
+      elapsed: this.elapsed,
+      remainder: this.remainder,
+      nextId: this.nextId,
+      sparkUntil: this.sparkUntil,
+      tideOrder: this.tideOrder,
+    })
+  }
+
+  private restore(snapshot: GameSnapshot) {
+    const saved = structuredClone(snapshot)
+    if (!this.colony || saved.encounters.length !== this.waveCount ||
+        saved.encounters.some((id, index) => id !== this.encounters[index])) {
+      throw new Error('This battle belongs to a different expedition')
+    }
+
+    for (const turret of saved.towers) {
+      if (this.siteError(turret) || !this.colony.roster.includes(turret.kind)) {
+        throw new Error('Invalid saved turret position or species')
+      }
+      turret.exposed = onRoute(turret, this.map)
+      this.turrets.push(turret)
+    }
+    if (saved.tideOrder && !onRoute(saved.tideOrder.point, this.map)) {
+      throw new Error('Invalid saved Tide destination')
+    }
+
+    this.phase = saved.phase
+    this.wave = saved.wave
+    this.enemies = saved.enemies.map((enemy) => ({ ...enemy, crossed: new Set(enemy.crossed) }))
+    this.shots = saved.shots
+    this.fireAt = new Map(saved.fireAt)
+    this.queue = saved.queue
+    this.elapsed = saved.elapsed
+    this.remainder = saved.remainder
+    this.nextId = saved.nextId
+    this.sparkUntil = saved.sparkUntil
+    this.tideOrder = saved.tideOrder
+  }
+
+  private hasMutation(id: MutationId) {
+    return this.colony?.mutations.includes(id) ?? false
+  }
+
+  private hasSupport(id: SupportId) {
+    return this.colony?.supports.includes(id) ?? false
+  }
+
+  get waveCount() {
+    return this.encounters.length
+  }
+
+  get encounterId() {
+    return this.encounters[this.wave - 1]
   }
 
   get preview() {
-    const counts = new Map<EnemyKind, { kind: EnemyKind; count: number; large: number }>()
-    for (const [kind, count, , large = 0] of waves[this.wave - 1]) {
-      const pack = counts.get(kind) ?? { kind, count: 0, large: 0 }
-      pack.count += count
-      pack.large += large
-      counts.set(kind, pack)
-    }
-    return [...counts.values()]
+    return previewEncounter(this.encounterId)
   }
 
-  // Round-robin spawns give the first few routes any leftover swimmers.
+  get routePreview() {
+    const routes = this.map.routes.map(() => new Map<EnemyKind, number>())
+    for (const { routeIndex, kind } of planWave(this.encounterId, routes.length)) {
+      const counts = routes[routeIndex]
+      counts.set(kind, (counts.get(kind) ?? 0) + 1)
+    }
+    return routes
+  }
+
   get routeCounts() {
-    const total = waveSizes[this.wave - 1]
-    const n = this.map.routes.length
-    return this.map.routes.map((_, i) => Math.floor(total / n) + (i < total % n ? 1 : 0))
+    return this.routePreview.map(route => [...route.values()].reduce((sum, count) => sum + count, 0))
   }
 
   enemyStats(kind: EnemyKind, variant: Variant) {
     const { hp, speed } = swimmers[kind][variant]
     return {
-      hp: Math.round(hp * [1.25, 1.9, 3.1, 4.7, 7][this.wave - 1]),
+      hp: Math.round(hp * encounter(this.encounterId).hpScale),
       speed,
       impact: swimmers[kind].impact,
     }
   }
 
-  disabled(tower: Tower) {
-    return this.phase === 'wave' && tower.disabledUntil > this.elapsed
+  disabled(turret: Turret) {
+    return this.phase === 'wave' && turret.disabledUntil > this.elapsed
   }
 
   get remaining() {
     if (this.phase === 'build') {
-      return waveSizes[this.wave - 1]
+      return encounter(this.encounterId).size
     }
     return this.queue.length + this.enemies.length
   }
@@ -264,32 +369,30 @@ export class Game {
     return this.phase === 'build' || this.phase === 'wave'
   }
 
-  range(kind: Kind, level: number) {
-    return attacks[kind].reach + this.reach + (level - 1) * 0.65
+  range(kind: Species, level: number) {
+    return attacks[kind].reach + this.reach + (level - 1) * 0.65 + (this.hasSupport('reach') ? 1 : 0)
   }
 
-  stats(kind: Kind, level: number) {
+  stats(kind: Species, level: number) {
+    const power = this.hasSupport('power') ? 1.15 : this.power
+    const haste = this.hasSupport('haste') ? 1.15 : this.haste
     return {
-      damage: attacks[kind].damage * [0, 1, 1.85, 3.2][level] * this.power,
+      damage: attacks[kind].damage * [0, 1, 1.85, 3.2][level] * power,
       range: this.range(kind, level),
-      cooldown: attacks[kind].cooldown / this.haste,
+      cooldown: attacks[kind].cooldown / haste,
     }
   }
 
-  upgradeCost(tower: Tower) {
-    return Math.round(species[tower.kind].cost * (tower.level === 1 ? 0.8 : 1.2))
+  upgradeCost(turret: Turret) {
+    return upgradePrice(turret.kind, turret.level)
   }
 
-  sellValue(tower: Tower) {
-    const investment = species[tower.kind].cost * [0, 1, 1.8, 3][tower.level]
+  sellValue(turret: Turret) {
+    const investment = turret.paid ?? costAtLevel(turret.kind, turret.level)
     return Math.round(investment * (this.phase === 'build' ? 1 : 0.7))
   }
 
-  placementError(point: Point, kind: Kind): string | null {
-    if (!this.canBuild) {
-      return 'Plant during preparation or combat.'
-    }
-
+  private siteError(point: Point) {
     if (!Number.isFinite(point?.x) || !Number.isFinite(point?.z)) {
       return 'Choose a spot on the reef.'
     }
@@ -299,12 +402,33 @@ export class Game {
       return blocked
     }
 
-    if (this.towers.some((tower) => distanceSquared(tower, point) < 1.35 ** 2)) {
-      return 'Too close to another organism.'
+    if (this.turrets.some((turret) => distanceSquared(turret, point) < 1.35 ** 2)) {
+      return 'Too close to another turret.'
     }
 
+    return null
+  }
+
+  placementError(point: Point, kind: Species, plantId?: number): string | null {
+    if (!this.canBuild) {
+      return 'Plant during preparation or combat.'
+    }
+    const error = this.siteError(point)
+    if (error) {
+      return error
+    }
     if (!Object.hasOwn(species, kind)) {
-      return 'Choose an organism.'
+      return 'Choose a turret species.'
+    }
+    if (this.colony && !this.colony.roster.includes(kind)) {
+      return 'Recruit this species first.'
+    }
+    if (plantId !== undefined) {
+      if (this.phase !== 'build') {
+        return 'Deploy reserves during preparation.'
+      }
+      const owned = this.colony?.reserve.some((turret) => turret.plantId === plantId && turret.kind === kind)
+      return owned ? null : 'This turret is no longer in reserve.'
     }
 
     const shortage = species[kind].cost - this.pearls
@@ -315,79 +439,124 @@ export class Game {
     return null
   }
 
-  plant(point: Point, kind: Kind) {
+  plant(point: Point, kind: Species) {
     if (this.placementError(point, kind)) {
       return false
     }
 
-    this.pearls -= species[kind].cost
-    this.towers.push({
-      x: point.x,
-      z: point.z,
-      id: this.nextId++,
-      kind,
-      level: 1,
-      target: 'first',
-      hp: 100,
-      maxHp: 100,
-      disabledUntil: 0,
-      exposed: onRoute(point, this.map),
-    })
+    const paid = species[kind].cost
+    const plantId = this.colony ? this.colony.nextPlantId++ : this.nextId
+    this.pearls -= paid
+    this.addTurret(point, { kind, plantId, paid, level: 1, target: 'first' })
     return true
   }
 
+  deploy(point: Point, plantId: number) {
+    const reserve = this.colony?.reserve
+    const turret = reserve?.find((item) => item.plantId === plantId)
+    if (!reserve || !turret || this.placementError(point, turret.kind, plantId)) {
+      return false
+    }
+
+    reserve.splice(reserve.indexOf(turret), 1)
+    this.addTurret(point, turret)
+    return true
+  }
+
+  private addTurret(point: Point, turret: TurretRecord) {
+    const maxHp = 100 + 35 * (turret.level - 1)
+    this.turrets.push({
+      ...turret,
+      x: point.x,
+      z: point.z,
+      id: this.nextId++,
+      hp: maxHp,
+      maxHp,
+      disabledUntil: 0,
+      exposed: onRoute(point, this.map),
+    })
+  }
+
   setTarget(id: number, target: Target) {
-    const tower = this.towers.find((t) => t.id === id)
+    const turret = this.turrets.find((t) => t.id === id)
     if (
       !this.canBuild ||
-      !tower ||
-      tower.kind === 'anemone' ||
+      !turret ||
+      turret.kind === 'anemone' ||
       !['first', 'strong', 'last'].includes(target)
     ) {
       return false
     }
 
-    tower.target = target
+    turret.target = target
     return true
   }
 
   upgrade(id: number) {
-    const tower = this.towers.find((t) => t.id === id)
-    if (!this.canBuild || !tower || tower.level >= 3 || this.pearls < this.upgradeCost(tower)) {
+    const turret = this.turrets.find((t) => t.id === id)
+    if (!this.canBuild || !turret || turret.level >= 3 || this.pearls < this.upgradeCost(turret)) {
       return false
     }
 
-    this.pearls -= this.upgradeCost(tower)
-    tower.level++
-    tower.maxHp += 35
-    tower.hp += 35
+    const cost = this.upgradeCost(turret)
+    this.pearls -= cost
+    if (turret.paid !== undefined) {
+      turret.paid += cost
+    }
+    turret.level++
+    turret.maxHp += 35
+    turret.hp += 35
     return true
   }
 
   sell(id: number) {
-    const tower = this.towers.find((t) => t.id === id)
-    if (!this.canBuild || !tower) {
+    const turret = this.turrets.find((t) => t.id === id)
+    if (!this.canBuild || !turret) {
       return false
     }
 
-    this.pearls += this.sellValue(tower)
-    this.fireAt.delete(id)
-    this.towers.splice(this.towers.indexOf(tower), 1)
+    this.pearls += this.sellValue(turret)
+    this.removeTurret(turret)
     return true
   }
 
-  private planWave() {
-    const spawns: Spawn[] = []
-    let at = 0
-    for (const [kind, count, gap, large = 0] of waves[this.wave - 1]) {
-      for (let i = 0; i < count; i++) {
-        const routeIndex = spawns.length % this.map.routes.length
-        spawns.push({ at, kind, routeIndex, variant: i >= count - large ? 'large' : 'standard' })
-        at += gap
-      }
-      at += 1.25
+  private removeTurret(turret: Turret) {
+    const relay = this.relay
+    if (relay && (relay.sender === turret || relay.receiver === turret)) {
+      this.sparkUntil = 0
     }
-    return spawns
+    if (this.tideOrder?.towerId === turret.id) {
+      this.tideOrder = null
+    }
+    this.fireAt.delete(turret.id)
+    this.turrets.splice(this.turrets.indexOf(turret), 1)
+  }
+
+  get relay() {
+    if (!this.hasMutation('stormRelay')) {
+      return null
+    }
+    const [sender, receiver] = this.turrets.filter((turret) => turret.kind === 'coral')
+    return receiver ? { sender, receiver, seconds: Math.max(0, this.sparkUntil - this.elapsed) } : null
+  }
+
+  armTide(towerId: number, point: Point) {
+    if (this.phase !== 'build' || !this.hasSupport('borrowedTide') ||
+        !this.turrets.some((turret) => turret.id === towerId && turret.kind === 'anemone') ||
+        !Number.isFinite(point?.x) || !Number.isFinite(point?.z) || !onRoute(point, this.map)) {
+      return false
+    }
+
+    this.tideOrder = { towerId, point: { x: point.x, z: point.z } }
+    return true
+  }
+
+  cancelTide() {
+    if (!this.canBuild || !this.tideOrder) {
+      return false
+    }
+    this.tideOrder = null
+    return true
   }
 
   start() {
@@ -395,11 +564,14 @@ export class Game {
       return false
     }
 
+    if (this.colony) {
+      this.colony.destroyed.length = 0
+    }
     this.phase = 'wave'
     this.elapsed = 0
     this.remainder = 0
     this.fireAt.clear()
-    this.queue = this.planWave()
+    this.queue = planWave(this.encounterId, this.map.routes.length)
     return true
   }
 
@@ -430,9 +602,9 @@ export class Game {
 
     this.blessings.push(reward)
     this.rewards = []
-    for (const tower of this.towers) {
-      tower.hp = tower.maxHp
-      tower.disabledUntil = 0
+    for (const turret of this.turrets) {
+      turret.hp = turret.maxHp
+      turret.disabledUntil = 0
     }
     this.phase = 'build'
     this.wave++
@@ -451,12 +623,15 @@ export class Game {
     this.remainder += dtSeconds
     while (this.remainder + 1e-9 >= step && this.phase === 'wave') {
       this.tick()
-      this.remainder -= step
+      this.remainder = this.phase === 'wave' ? Math.max(0, this.remainder - step) : 0
     }
   }
 
   private tick() {
     this.elapsed += step
+    if (this.sparkUntil && this.elapsed + 1e-9 >= this.sparkUntil) {
+      this.sparkUntil = 0
+    }
     while (this.queue.length && this.queue[0].at <= this.elapsed) {
       const { kind, variant, routeIndex } = this.queue.shift()!
       const { hp, speed } = this.enemyStats(kind, variant)
@@ -501,9 +676,9 @@ export class Game {
     this.enemies.sort(this.closestToSeed)
     this.updateShots()
 
-    for (const tower of this.towers) {
-      if (!this.disabled(tower) && this.elapsed >= (this.fireAt.get(tower.id) ?? 0)) {
-        this.fire(tower)
+    for (const turret of this.turrets) {
+      if (!this.disabled(turret) && this.elapsed >= (this.fireAt.get(turret.id) ?? 0)) {
+        this.fire(turret)
       }
     }
 
@@ -514,15 +689,46 @@ export class Game {
       }
     }
     this.enemies.length = alive
-    if (this.remaining === 0) {
-      this.shots.length = 0
-      if (this.wave === waveCount) {
-        this.phase = 'won'
-      } else {
-        this.phase = 'reward'
-        this.pearls += 20
-        this.rewards = [...offers[this.wave - 1]]
+    for (const turret of this.turrets) {
+      if (turret.primaryId !== undefined) {
+        const primary = this.enemies.find((enemy) => enemy.id === turret.primaryId)
+        if (!primary || distanceSquared(turret, primary) > this.range(turret.kind, turret.level) ** 2) {
+          turret.charge = 0
+          delete turret.primaryId
+        }
       }
+    }
+
+    if (this.remaining === 0) {
+      this.clearWave()
+    }
+  }
+
+  private clearWave() {
+    this.shots.length = 0
+    const final = this.wave === this.waveCount
+    if (this.colony) {
+      this.fireAt.clear()
+      this.sparkUntil = 0
+      this.tideOrder = null
+      this.colony.supports = this.colony.supports.filter((id) => !final && id === 'borrowedTide')
+      for (const turret of this.turrets) {
+        turret.hp = turret.maxHp
+        turret.disabledUntil = 0
+      }
+    }
+
+    if (final) {
+      this.phase = 'won'
+      return
+    }
+    this.pearls += 20
+    if (this.colony) {
+      this.wave++
+      this.phase = 'build'
+    } else {
+      this.phase = 'reward'
+      this.rewards = [...offers[this.wave - 1]]
     }
   }
 
@@ -565,14 +771,46 @@ export class Game {
 
       // A spore lands where the target was when it fired, even if it has died.
       if (shot.kind === 'spore') {
-        for (const enemy of this.enemies) {
-          if (enemy.hp > 0 && distanceSquared(shot.to, enemy) <= sporeRadius ** 2) {
-            this.hit(enemy, shot.kind, shot.blast)
-          }
-        }
+        this.landSpore(shot)
       }
     }
     this.shots.length = active
+  }
+
+  private landSpore(shot: BattleShot) {
+    const radiusSquared = (shot.radius ?? sporeRadius) ** 2
+    let carrier: Enemy | undefined
+    for (const enemy of this.enemies) {
+      if (enemy.hp <= 0 || distanceSquared(shot.to, enemy) > radiusSquared) {
+        continue
+      }
+      const bonus = enemy.slow > 0 && this.hasMutation('pressureBloom') ? 1.25 : 1
+      this.hit(enemy, 'spore', shot.blast * bonus)
+      // The list is sorted by progress, so the first survivor is the fallback.
+      if (enemy.hp > 0 && !enemy.bud && (!carrier || enemy.id === shot.toId)) {
+        carrier = enemy
+      }
+    }
+    if (carrier && this.hasMutation('stowaway')) {
+      carrier.bud = shot.blast * 0.5
+    }
+  }
+
+  private burstBud(carrier: Enemy, damage: number) {
+    delete carrier.bud
+    for (const enemy of this.enemies) {
+      if (enemy.hp > 0 && distanceSquared(carrier, enemy) <= burstRadius ** 2) {
+        this.hit(enemy, 'spore', damage)
+      }
+    }
+
+    // This is an instant impact, never a projectile capable of making a new bud.
+    const point = { x: carrier.x, z: carrier.z }
+    this.fired.push({
+      kind: 'spore', burst: true, fromTower: false, radius: burstRadius,
+      fromId: carrier.id, toId: carrier.id, from: point, to: point,
+      id: this.nextId++, duration: 0.01, age: 0,
+    })
   }
 
   private move(enemy: Enemy) {
@@ -604,24 +842,24 @@ export class Game {
     enemy.z = a.z + (b.z - a.z) * (progress - index)
     enemy.heading = Math.atan2(b.x - a.x, b.z - a.z)
 
-    // Swimming over a plant is one impact, even when a slow keeps the enemy above it.
-    for (let i = this.towers.length - 1; i >= 0; i--) {
-      const tower = this.towers[i]
-      if (!enemy.crossed.has(tower.id) && touchesTower(tower, previousX, previousZ, enemy)) {
-        enemy.crossed.add(tower.id)
-        tower.hp = Math.max(0, tower.hp - stats.impact)
+    // Swimming over a turret is one impact, even when a slow keeps the enemy above it.
+    for (let i = this.turrets.length - 1; i >= 0; i--) {
+      const turret = this.turrets[i]
+      if (!enemy.crossed.has(turret.id) && touchesTurret(turret, previousX, previousZ, enemy)) {
+        enemy.crossed.add(turret.id)
+        turret.hp = Math.max(0, turret.hp - stats.impact)
         if (enemy.kind === 'eel') {
-          tower.disabledUntil = this.elapsed + stunTime
+          turret.disabledUntil = this.elapsed + stunTime
         }
-        if (tower.hp === 0) {
-          this.fireAt.delete(tower.id)
-          this.towers.splice(i, 1)
+        if (turret.hp === 0) {
+          this.colony?.destroyed.push(turretRecord(turret))
+          this.removeTurret(turret)
         }
       }
     }
   }
 
-  private hit(enemy: Enemy, kind: Kind, baseDamage: number) {
+  private hit(enemy: Enemy, kind: Species, baseDamage: number) {
     const damage = baseDamage * damageFactor(enemy, kind)
     if (enemy.kind === 'puffer' && enemy.hp === enemy.maxHp && damage < enemy.hp) {
       enemy.surge = inflateTime + surgeDuration
@@ -633,13 +871,88 @@ export class Game {
     }
   }
 
-  private fire(tower: Tower) {
-    const { kind, level } = tower
+  private trace(
+    kind: Species,
+    from: Turret | Enemy,
+    to: Enemy,
+    effect: Pick<Shot, 'charged' | 'spark' | 'remote' | 'radius'> & { blast?: number } = {},
+  ) {
+    const shot = {
+      kind,
+      blast: 0,
+      ...effect,
+      fromId: from.id,
+      toId: to.id,
+      id: this.nextId++,
+      duration: attacks[kind].duration,
+      age: 0,
+      fromTower: 'level' in from,
+      from: { x: from.x, z: from.z },
+      to: { x: to.x, z: to.z },
+    }
+    this.shots.push(shot)
+    this.fired.push(shot)
+  }
+
+  private fireCoral(turret: Turret, target: Enemy, damage: number) {
+    if (this.colony) {
+      const streak = turret.primaryId === target.id ? turret.charge ?? 0 : 0
+      turret.primaryId = target.id
+      turret.charge = (streak + 1) % 3
+    }
+    const charged = turret.charge === 0 && !!this.colony
+    const relay = this.relay
+    const spark = relay?.receiver === turret && relay.seconds > 0
+    if (spark) {
+      this.sparkUntil = 0
+    }
+    if (charged && relay?.sender === turret) {
+      this.sparkUntil = this.elapsed + relayLifetime
+    }
+
+    const base = charged ? damage * 1.5 : damage
+    let primary = charged && this.hasMutation('patientHunter') ? damage * 2 : base
+    if (charged && target.slow > 0 && this.hasMutation('conductiveTide')) {
+      primary *= 1.25
+    }
+    this.trace('coral', turret, target, { charged, spark })
+    this.hit(target, 'coral', primary + (spark ? damage * 0.5 : 0))
+
+    const shares = this.colony ? [0.25, 0.15, 0.1] : [0.7, 0.7 ** 2]
+    if (charged && this.hasMutation('forkedDischarge')) {
+      shares.push(0.1)
+    }
+    const hopSquared = (this.hasMutation('longArc') ? 6.2 : 5.2) ** 2
+    const visited = [target]
+    let previous = target
+    for (const share of shares) {
+      const next = this.enemies.find((enemy) => enemy.hp > 0 &&
+        !visited.includes(enemy) && distanceSquared(previous, enemy) <= hopSquared)
+      if (!next) {
+        break
+      }
+      this.trace('coral', previous, next, { charged })
+      this.hit(next, 'coral', base * share)
+      visited.push(next)
+      previous = next
+    }
+    if (target.bud) {
+      this.burstBud(target, target.bud)
+    }
+  }
+
+  private fire(turret: Turret) {
+    const { kind, level } = turret
     const rangeSquared = this.range(kind, level) ** 2
+    const order = this.tideOrder
+    const remote = order && order.towerId === turret.id &&
+      this.enemies.some((enemy) => enemy.hp > 0 && distanceSquared(order.point, enemy) <= rangeSquared)
+      ? order.point : null
+
     const inRange = this.inRange
     inRange.length = 0
     for (const enemy of this.enemies) {
-      if (enemy.hp > 0 && distanceSquared(tower, enemy) <= rangeSquared) {
+      if (enemy.hp > 0 && distanceSquared(remote ?? turret, enemy) <= rangeSquared) {
         inRange.push(enemy)
       }
     }
@@ -647,67 +960,36 @@ export class Game {
       return
     }
 
+    const { damage, cooldown } = this.stats(kind, level)
+    this.fireAt.set(turret.id, this.elapsed + cooldown)
+    if (kind === 'anemone') {
+      if (remote && this.colony) {
+        this.tideOrder = null
+        this.colony.supports = this.colony.supports.filter((id) => id !== 'borrowedTide')
+      }
+      for (const enemy of inRange) {
+        this.trace(kind, turret, enemy, remote ? { remote } : {})
+        const duration = (1 + 0.15 * (level - 1)) * (counters[enemy.kind] === kind ? 1 + counterBonus : 1)
+        const bonus = enemy.variant === 'large' && this.hasMutation('deepHold') ? 0.5 : 0
+        enemy.slow = Math.max(enemy.slow, duration + bonus)
+        this.hit(enemy, kind, damage)
+      }
+      return
+    }
+
     // The list is sorted by progress. Ties for highest remaining health favor the leader.
     let target = inRange[0]
-    if (tower.target === 'last') {
+    if (turret.target === 'last') {
       target = inRange[inRange.length - 1]
-    } else if (tower.target === 'strong') {
+    } else if (turret.target === 'strong') {
       target = inRange.reduce((best, enemy) => (enemy.hp > best.hp ? enemy : best))
     }
 
-    const { damage, cooldown } = this.stats(kind, level)
-    this.fireAt.set(tower.id, this.elapsed + cooldown)
-
-    const trace = (from: Tower | Enemy, to: Enemy, blast = 0) => {
-      const shot = {
-        kind,
-        blast,
-        fromId: from.id,
-        toId: to.id,
-        id: this.nextId++,
-        duration: attacks[kind].duration,
-        age: 0,
-        fromTower: from === tower,
-        from: { x: from.x, z: from.z },
-        to: { x: to.x, z: to.z },
-      }
-      this.shots.push(shot)
-      this.fired.push(shot)
-    }
-
     if (kind === 'coral') {
-      trace(tower, target)
-      this.hit(target, kind, damage)
-      let previous = target
-      for (let hop = 1; hop <= 2; hop++) {
-        let next: Enemy | undefined
-        for (const enemy of this.enemies) {
-          if (
-            enemy.hp > 0 &&
-            enemy !== target &&
-            enemy !== previous &&
-            distanceSquared(previous, enemy) <= 5.2 ** 2
-          ) {
-            next = enemy
-            break
-          }
-        }
-        if (!next) {
-          break
-        }
-        trace(previous, next)
-        this.hit(next, kind, damage * 0.7 ** hop)
-        previous = next
-      }
-    } else if (kind === 'anemone') {
-      for (const enemy of inRange) {
-        trace(tower, enemy)
-        const duration = (1 + 0.15 * (level - 1)) * (counters[enemy.kind] === kind ? 1 + counterBonus : 1)
-        enemy.slow = Math.max(enemy.slow, duration)
-        this.hit(enemy, kind, damage)
-      }
+      this.fireCoral(turret, target, damage)
     } else {
-      trace(tower, target, damage)
+      const radius = sporeRadius + (target.variant === 'large' && this.hasMutation('giantBloom') ? 1 : 0)
+      this.trace(kind, turret, target, { blast: damage, radius })
     }
   }
 }

@@ -1,4 +1,4 @@
-#title-menu .title-content:has(.campaign) {
+#title-menu .title-content:has(.title-panel:not([hidden]) .campaign) {
   width: 100%;
   padding: 0;
 }
@@ -63,7 +63,8 @@
 
 .waters {
   position: absolute;
-  inset: 4% 0 10%;
+  inset: 4% auto max(96px, 12%) 0;
+  width: calc(100% * 1000 / 610);
   background: #041c2e url('./reefs.webp') center / 100% 100%;
 }
 .waters::before {
@@ -73,7 +74,7 @@
   z-index: 1;
   background:
     linear-gradient(#010e1e 4.5%, #021329b0 12%, transparent 24% 66%, #01132680 79%, #010e1e 90%),
-    radial-gradient(ellipse, #0022390d 40%, #00122766 92%);
+    radial-gradient(ellipse at 30.5% 50%, #0022390d 40%, #00122766 92%);
   pointer-events: none;
 }
 .waters::after {
@@ -235,4 +236,53 @@
 #title-menu .briefing .primary {
   min-height: clamp(52px,7.2vh,88px);
   font-size: clamp(16px,1.4vw,25px);
+}
+@media (max-width: 720px), (max-height: 600px) {
+  #title-menu .title-panel:has(.campaign) {
+    --top: max(40px, env(safe-area-inset-top));
+    --edge: max(42px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  #title-menu .title-panel:has(.campaign) button.return {
+    min-width: 0;
+    padding-inline: 12px;
+  }
+  #title-menu .campaign h2 {
+    font-size: 23px;
+    translate: -50% -50%;
+    width: auto;
+  }
+  #title-menu .title-panel .campaign h2::after { display: none }
+  .briefing {
+    bottom: max(18px, env(safe-area-inset-bottom));
+    width: min(92vw, 610px);
+    grid-template-columns: auto 1fr 37%;
+    padding: 10px 16px;
+    gap: 10px;
+  }
+  .course { width: 90px; height: 62px }
+  .briefing h3 { font-size: 19px }
+  #title-menu .briefing .primary { font-size: 14px; min-height: 46px }
+  .waypoint strong { top: calc(100% + 4px); font-size: 12px; padding: 4px 1em }
+}
+@media (max-width: 540px) {
+  #title-menu .title-panel:has(.campaign) { --edge: 32px }
+  .tally { gap: 5px; font-size: 12px }
+  #title-menu .campaign h2 { top: calc(var(--top) + 46px) }
+  .waters { top: 10%; bottom: max(174px, 24%) }
+  .waters::before { top: -16%; background-image: linear-gradient(#010e1e 14%, transparent 35% 70%, #021327 90%) }
+  .briefing {
+    width: min(90vw, 380px);
+    grid-template-columns: auto 1fr;
+    padding: 12px;
+  }
+  .briefing .primary { grid-column: 1 / -1 }
+  .briefing p { font-size: 12px }
+  .course { width: min(22vw, 100px) }
+  .waypoint strong { font-size: min(3.4vw, 14px) }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .waters { inset-block: 6% 106px }
+  #title-menu .campaign button.waypoint { width: 42px }
+  .waypoint strong { font-size: 11px; top: 100% }
+  .briefing { padding-block: 7px }
 }

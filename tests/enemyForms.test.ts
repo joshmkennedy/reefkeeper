@@ -4,13 +4,13 @@ import { Mesh, SkinnedMesh, type Group } from 'three'
 import { createEnemy } from '../src/creatures.ts'
 import { enemyForm } from '../src/enemies/progression.ts'
 import { Game } from '../src/game.ts'
-import { levels } from '../src/layout.ts'
+import { reefMaps } from '../src/layout.ts'
 import { lightSwimmer, variantScale } from '../src/marine.ts'
 
 const families = ['dart', 'crab', 'manta', 'jelly', 'puffer', 'eel'] as const
 
 test('each reef has its own six forms in Counters', () => {
-  const names = levels.map((map) => families.map((kind) => enemyForm(kind, map).name))
+  const names = reefMaps.map((map) => families.map((kind) => enemyForm(kind, map).name))
   assert.deepEqual(names, [
     ['Reef Dart', 'Reef Crab', 'Reef Manta', 'Moon Jelly', 'Reef Puffer', 'Reef Eel'],
     ['Needlefin', 'Sunclaw', 'Moonveil', 'Sun Nettle', 'Tiger Burr', 'Ribbon Eel'],
@@ -37,7 +37,7 @@ function meshes(root: Group) {
 for (const kind of families) {
   test(`${kind} models change per reef and share geometry across sizes without sharing animation`, () => {
     const bodies = new Set()
-    for (const map of levels) {
+    for (const map of reefMaps) {
       const standard = createEnemy(kind, 'standard', map)
       const large = createEnemy(kind, 'large', map)
       const parts = meshes(standard.root)
@@ -74,12 +74,12 @@ for (const kind of families) {
       standard.dispose?.()
       large.dispose?.()
     }
-    assert.equal(bodies.size, levels.length)
+    assert.equal(bodies.size, reefMaps.length)
   })
 }
 
 test('a crab only advances its leg cycle as it travels along its route', () => {
-  for (const map of levels) {
+  for (const map of reefMaps) {
     const game = new Game(map)
     game.wave = 3
     game.start()
@@ -102,7 +102,7 @@ test('a crab only advances its leg cycle as it travels along its route', () => {
 })
 
 test('the jelly bell contracts, refills and glides while the tentacles keep moving', () => {
-  for (const map of levels) {
+  for (const map of reefMaps) {
     const jelly = createEnemy('jelly', 'standard', map)
     const bell = jelly.root.getObjectByName('bell') as Mesh
     const train = meshes(jelly.root).find((part) => part.morphTargetInfluences?.length === 6)!
@@ -121,7 +121,7 @@ test('the jelly bell contracts, refills and glides while the tentacles keep movi
 })
 
 test('puffers inflate on the first hit and fold their spines back during the dash', () => {
-  for (const map of levels) {
+  for (const map of reefMaps) {
     const game = new Game(map)
     game.wave = 2
     game.start()
@@ -132,8 +132,10 @@ test('puffers inflate on the first hit and fold their spines back during the das
     const body = model.root.getObjectByName('body') as Mesh
     const inflation = () => body.morphTargetInfluences![0]
     assert.equal(inflation(), 0)
-    assert.ok(game.plant(map.routes[target.routeIndex][30], 'coral'))
-    game.setTarget(game.towers[0].id, 'last')
+    // On Ember, keep swimmers on the longer rim out of this Coral's reach.
+    const sample = map.id === 'ember' ? 64 : 30
+    assert.ok(game.plant(map.routes[target.routeIndex][sample], 'coral'))
+    game.setTarget(game.turrets[0].id, 'last')
     game.update(0.5)
     model.animate(0.25)
     assert.equal(inflation(), 1, map.id)
@@ -150,7 +152,7 @@ test('puffers inflate on the first hit and fold their spines back during the das
 })
 
 test('Stormcoil arcs follow their own swimmer and release their buffers with the skeleton', () => {
-  const crown = levels.find((map) => map.id === 'crown')!
+  const crown = reefMaps.find((map) => map.id === 'crown')!
   const a = createEnemy('eel', 'standard', crown)
   const b = createEnemy('eel', 'standard', crown)
   const skin = meshes(a.root).find((m) => m instanceof SkinnedMesh)!
@@ -177,7 +179,7 @@ test('Stormcoil arcs follow their own swimmer and release their buffers with the
 })
 
 test('the HUD keeps the original portraits when combat adds rim lighting to marked swimmers', () => {
-  const mirror = levels.find((map) => map.id === 'mirror')!
+  const mirror = reefMaps.find((map) => map.id === 'mirror')!
   for (const kind of ['jelly', 'eel'] as const) {
     const portrait = createEnemy(kind, 'large', mirror)
     const swimmer = createEnemy(kind, 'large', mirror)

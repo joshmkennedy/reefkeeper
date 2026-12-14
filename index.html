@@ -8,11 +8,15 @@
     <link rel="icon" href="/shell.svg" />
   </head>
   <body>
+    <div id="opening" role="status">
+      <img src="/shell.svg" alt="" width="74" height="74" />
+      <span>Opening Reefkeeper…</span>
+    </div>
     <canvas
       id="ocean"
       aria-label="Reef arena. Drag to pan, right-drag to orbit and scroll to zoom."
     ></canvas>
     <main id="hud"></main>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/boot.ts"></script>
   </body>
 </html>

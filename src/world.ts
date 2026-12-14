@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { noiseGLSL, radialTexture } from './textures.ts'
-import { bounds, floorDrop, level, seed, reefs } from './layout.ts'
+import { bounds, floorDrop, currentReef, seed, reefs } from './layout.ts'
 
 // Keep the channels easy to read against each reef's mineral deposits.
 const waters = {
@@ -10,7 +10,7 @@ const waters = {
   mirror: { fog: 0x06527a, basin: [0.98, 1.18, 1.28], sand: [1.62, 1.29, 1.14] },
   crown: { fog: 0x16265a, basin: [1.32, 0.7, 1.08], sand: [1.55, 0.81, 1.22] },
 }
-const water = waters[level.id]
+const water = waters[currentReef.id]
 const sandSize = new T.Vector2(bounds.x + 6, bounds.z + 6).multiplyScalar(2)
 
 const clock = { value: 0 }
@@ -55,7 +55,7 @@ function seabed() {
   ctx.fillRect(-sandSize.x / 2, -sandSize.y / 2, sandSize.x, sandSize.y)
   // A single stroke per width avoids bright seams where currents rejoin.
   ctx.beginPath()
-  for (const lane of level.lanes) {
+  for (const lane of currentReef.lanes) {
     ctx.moveTo(lane[0].x, lane[0].z)
     for (const p of lane) {
       ctx.lineTo(p.x, p.z)
@@ -95,7 +95,7 @@ function seabed() {
   }
   for (const { x, z, radius } of reefs) {
     const angle = 0.37 + 0.66 * Math.sin(x * 0.32 + z * 0.26)
-    const length = radius * (level.id === 'mirror' ? 2.8 : 2.15)
+    const length = radius * (currentReef.id === 'mirror' ? 2.8 : 2.15)
     bank(x, z, 2.7 * radius, 2.1 * radius, angle, 0.96)
     bank(x + length * Math.cos(angle), z + length * Math.sin(angle), length * 1.6, radius, angle, 0.45)
   }
@@ -166,16 +166,22 @@ function buildRoute(scene: T.Scene) {
   const tracks: number[] = []
   const uvs: number[] = []
   const indices: number[] = []
-  for (const lane of level.lanes) {
+  for (const lane of currentReef.lanes) {
     // Center arrow repetitions between junctions, keeping the fork itself clear.
-    const intervals = Math.max(1, Math.round((lane.length - 1) / 40))
+    // A short shared inlet sits under the portal. Leave the first marks
+    // on the two distinct branches, beyond the sharpest part of the turn.
+    if (lane.length < 30) {
+      continue
+    }
+    const branching = currentReef.lanes.length > 1
+    const intervals = Math.max(1, Math.round((lane.length - 1) / 40) - 1)
     for (let i = 0; i < lane.length; i++) {
       const a = lane[Math.max(0, i - 1)]
       const b = lane[Math.min(lane.length - 1, i + 1)]
       const theta = Math.atan2(b.z - a.z, b.x - a.x)
       const p = lane[i]
       const n = tracks.length / 3
-      const along = level.lanes.length === 1 ? i * 0.1 : 2 + (i * intervals * 4) / (lane.length - 1)
+      const along = branching ? 0.5 + (i * (intervals * 4 + 2)) / (lane.length - 1) : i * 0.1
       for (const side of [-1, 1]) {
         tracks.push(p.x - side * Math.sin(theta), 0.046, p.z + side * Math.cos(theta))
         uvs.push(along, side)

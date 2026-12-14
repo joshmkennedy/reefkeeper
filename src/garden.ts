@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import { rockFootprints } from './rockFootprints.ts'
 import { gardenClearance } from './gardenClearance.ts'
-import { bounds, floorDrop, landmark, level, reefs, type Point } from './layout.ts'
+import { bounds, floorDrop, landmark, currentReef, reefs, type Point } from './layout.ts'
 import { seeded32 } from './random.ts'
 
 const { cos, sin, PI } = Math
 const tau = 2 * PI
 const { Color, Vector3 } = THREE
-const temple = level.id === 'temple'
+const temple = currentReef.id === 'temple'
 type V = THREE.Vector3
 type Ring = number[]
 
@@ -108,14 +108,14 @@ class Contacts {
 function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) {
   // Even the largest colony needs at most its size plus a unit of open water.
   const maxColonySize = 3.3
-  const laneDistance = gardenClearance(level, maxColonySize + 1)
+  const laneDistance = gardenClearance(currentReef, maxColonySize + 1)
   const palette = {
     temple: { stone: 0x24435c, algae: 0x508783, root: 0x0266cb, body: 0x36d4e0, tip: 0x6effaa },
     kelp: { stone: 0x163f4b, algae: 0x70ab59, root: 0x105442, body: 0x45ba68, tip: 0xc8f474 },
     ember: { stone: 0x291f36, algae: 0xb36946, root: 0x8a173c, body: 0xfe5021, tip: 0xffbc4a },
     mirror: { stone: 0x356686, algae: 0x9dc8c8, root: 0x2465a3, body: 0x68deda, tip: 0xfff8ec },
     crown: { stone: 0x201955, algae: 0x8462a1, root: 0x450f91, body: 0xa251ef, tip: 0xf799ff },
-  }[level.id]
+  }[currentReef.id]
 
   // Keep complete plants in the same batch so a pan can cull most of the
   // marine life without splitting any branches or stipes at a tile seam.
@@ -175,8 +175,9 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
         ]
     const phase = random(0, tau)
     const slope = random(0.04, 0.16)
-    const base = new Color(palette.stone).lerp(new Color(0x497883), random())
-    const encrustation = new Color(palette.algae).lerp(new Color(0x94a384), random())
+    const volcanic = currentReef.id === 'ember'
+    const base = new Color(palette.stone).lerp(new Color(volcanic ? 0x675267 : 0x497883), random())
+    const encrustation = new Color(palette.algae).lerp(new Color(volcanic ? 0xe38359 : 0x94a384), random())
     const radii = Array.from({ length: sides }, () => random(0.84, 1.1))
     const stretch = foundation ? 1 : random(0.6, 0.94)
     let previous: Ring = []
@@ -230,8 +231,9 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
       contacts.add(p, size * 0.42)
     }
     const start = new Color(0x092c46)
-    const mid = new Color(0x078772).lerp(new Color(0x008c9b), random())
-    const end = new Color(0x18ffde).lerp(new Color(0x6bf6b5), random())
+    const chasm = currentReef.id === 'kelp'
+    const mid = new Color(0x078772).lerp(new Color(chasm ? 0x52a03f : 0x008c9b), random())
+    const end = new Color(chasm ? 0xb2ec55 : 0x18ffde).lerp(new Color(0x6bf6b5), random())
     const steps = size > 0.7 ? 8 : 3
     const section = size > 0.7 ? [-1, 0, 1] : [-1, 1]
     for (let i = 0; i < count; i++) {
@@ -698,7 +700,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     ember: [rose, coral, pagoda, rose, bells, plates, fan],
     mirror: [clam, bells, pagoda, fan, clam, rose, seaPens, anemone],
     crown: [seaPens, sponges, pagoda, seaPens, bells, fan, coral],
-  }[level.id]
+  }[currentReef.id]
 
   function allowableHeight(p: V, target: number, spread: number) {
     for (let h = 0.4; h < target; h += 0.27) {
@@ -707,6 +709,116 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
       }
     }
     return target
+  }
+
+  // Broken drums by the gate, west court and upper bend. The near side
+  // has fallen away, revealing the colony growing inside the glazed stone.
+  const drums = [
+    { x: -18.5, z: -0.6 },
+    { x: -11, z: 13.4 },
+    { x: -3, z: -14 },
+  ]
+
+  function relief(p: V, r: number, h: number, phase: number) {
+    const stone = new Color(0xa6b6a4)
+    const worn = new Color(0x729586)
+    const recess = new Color(0x284955)
+    const glaze = new Color(0x46e3c3)
+    const step = tau / 16
+    for (let i = 0; i < 16; i++) {
+      if (i === 4 || i === 5 || i === 11) {
+        continue
+      }
+      const angle = i * step + 0.3 * sin(phase)
+      const top = h * (0.58 - 0.26 * sin(angle) + 0.14 * sin(i * 3 + phase))
+      const face = (a: number) => {
+        const block = (radius: number, y: number, tint: THREE.Color, glow = -1) =>
+          reef.vertex(offset(p, a, radius * r, y), tint, 0, glow)
+        return [
+          block(0.38, -0.91 * r, recess),
+          block(0.38, top - 0.08 * r, worn),
+          block(0.44, top, stone),
+          block(0.61, top, i % 2 ? worn : stone),
+          block(0.68, top - 0.06 * r, stone),
+          block(0.64, top - 0.12 * r, recess, 0),
+          block(0.64, top - 0.16 * r, glaze, 0.48),
+          block(0.64, top - 0.19 * r, recess, 0),
+          block(0.68, top - 0.22 * r, worn),
+          block(0.67, -0.91 * r, recess),
+        ]
+      }
+      // Separate end faces preserve the sharp corners of each broken block.
+      for (const side of [-1, 1]) {
+        const a = angle + side * 0.47 * step
+        const end = face(a)
+        reef.cap(end, reef.vertex(offset(p, a, 0.51 * r, top - 0.26 * r), recess))
+      }
+      reef.join(face(angle - 0.47 * step), face(angle + 0.47 * step))
+    }
+  }
+
+  // Broad blades grow up through the lower fronds and roll over together in
+  // the current. The central vein folds each blade into two rippling planes.
+  function canopy(p: V, r: number, h: number, phase: number) {
+    const holdfast = new Color(0x073246)
+    const green = new Color(0x23a86a)
+    const gold = new Color(0xd4eb68)
+    for (let i = 0; i < 9; i++) {
+      const angle = phase + i * 2.4
+      const height = h * (0.78 + 0.21 * sin(angle * 3))
+      const base = offset(p, angle, r * 0.34, -0.43 * r)
+      let last: Ring = []
+      for (let j = 0; j <= 14; j++) {
+        const t = j / 14
+        const lift = height * (t + 0.21 * sin(PI * t) - 0.14 * t ** 8) + 0.4 * r * t
+        const spine = offset(base, angle, r * t * (0.27 + 0.11 * sin(8 * t + phase)), lift)
+        spine.x += 0.31 * r * t ** 3
+        const width = r * (0.018 + 0.103 * sin(PI * t ** 1.4)) * (1 + 0.15 * sin(29 * t + i))
+        const tint = holdfast.clone().lerp(green, t).lerp(gold, 0.8 * t ** 3)
+        const fold = angle + 1.32 * t + 0.45 * sin(phase + 7 * t)
+        const blade = [-1, 0, 1].map((side) => {
+          const v = offset(spine, fold, side * width, side * width * sin(10 * t + angle))
+          const vein = side === 0
+          if (vein) {
+            v.z += 0.38 * width
+          }
+          return reef.vertex(v, vein ? tint.clone().lerp(gold, 0.22 * t) : tint, 0.085 * h * t * t, 0.18 * t)
+        })
+        reef.join(last, blade, false)
+        last = blade
+      }
+    }
+  }
+
+  // Hexagonal basalt steps around the main chimney. A narrow hot seam
+  // under the lip and a recessed throat let the basalt silhouette stay dark.
+  function vents(p: V, r: number, h: number, phase: number) {
+    const basalt = new Color(0x342439)
+    const mineral = new Color(0x8f5c61)
+    const cinder = new Color(0xff6222)
+    const heart = new Color(0xffb24a)
+    for (let i = 0; i < 5; i++) {
+      const angle = phase + (i * tau) / 5
+      const base = offset(p, angle, 0.46 * r)
+      const height = h * (0.62 + 0.32 * sin(phase + 4 * i))
+      const width = r * (0.2 + 0.042 * sin(3 * i + phase))
+      const hot = height > 0.66 * h
+      const course = (rise: number, size: number, tint: THREE.Color, glow = 0) =>
+        ring(6, (a) => reef.vertex(offset(base, a + phase, size * width, rise), tint, 0, glow))
+      const foot = course(-0.85 * r, 1, basalt)
+      const shoulder = course(height - 0.48 * width, 0.96, mineral)
+      const seam = course(height - 0.39 * width, 0.9, hot ? cinder : basalt, hot ? 0.84 : 0)
+      const lip = course(height - 0.3 * width, 0.94, basalt)
+      const rim = course(height, 0.86, mineral)
+      const throat = course(height - 0.09 * width, 0.58, hot ? cinder : basalt, hot ? 0.65 : 0)
+      reef.join(foot, shoulder)
+      reef.join(shoulder, seam)
+      reef.join(seam, lip)
+      reef.join(lip, rim)
+      reef.join(rim, throat)
+      const core = offset(base, 0, 0, height - 0.28 * width)
+      reef.cap(throat, reef.vertex(core, hot ? heart : basalt, 0, hot ? 1 : 0))
+    }
   }
 
   for (const outcrop of reefs) {
@@ -738,6 +850,19 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
       ledge(shelf, r, rise + 0.1)
       contacts.add(shelf, r * 1.51)
       const bed = ground(shelf.clone(), rise * 0.86)
+      // Dress the tops of existing foundations. Keep these independent of
+      // the garden's random stream so no placement outline changes with art.
+      if (i === 0) {
+        const summit = p.clone().setY(rise)
+        const available = allowableHeight(p, rise + 1.58 * radius, radius) - rise
+        if (temple && available > 0.6 && drums.some((site) => x === site.x && z === site.z)) {
+          relief(summit, radius, Math.min(available, radius * 0.86), phase)
+        } else if (currentReef.id === 'kelp' && radius >= 2.1 && available > 2) {
+          canopy(summit, radius, available, phase)
+        } else if (currentReef.id === 'ember' && radius >= 2.2 && available > 0.75) {
+          vents(summit, radius, Math.min(available, radius * 0.94), phase)
+        }
+      }
       const target = Math.min(maxColonySize, radius * (i === 0 ? random(0.89, 1.47) : random(0.45, 0.85)))
       const limit = allowableHeight(bed, rise + target * 1.26, target * 0.41)
       const size = Math.min(target, (limit - rise) / 1.26, Math.max(0.2, laneDistance(bed) - 0.98))
@@ -805,7 +930,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     }
     const top = ground(p.clone(), rise * 0.86)
     leaves(top, random(1.45, 2.84), 6)
-    const stalks = temple || level.id === 'kelp' ? 4 : 2
+    const stalks = temple || currentReef.id === 'kelp' ? 4 : 2
     for (let i = 0; i < (exposure > 0.5 ? stalks : 1); i++) {
       const start = offset(top, random(0, tau), random(0.27, 1.27))
       kelp(start, random(1.69, 4.12))
@@ -824,7 +949,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
 
   // Broken bands of eelgrass and washed-up shell grit along both sides
   // of the lane give way to lighter patches of open sand.
-  const shore = level.lanes.flatMap((points) =>
+  const shore = currentReef.lanes.flatMap((points) =>
     points.slice(1).map((next, i) => ({ here: points[i], next })),
   )
   const along = temple ? 610 : Math.round(shore.length * 0.46)
@@ -930,7 +1055,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     }
   }
 
-  for (const path of level.lanes) {
+  for (const path of currentReef.lanes) {
     for (let i = 8; i < path.length; i += Math.floor(random(22, 49))) {
       const p = path[i]
       const axis = Math.atan2(p.z - path[i - 1].z, p.x - path[i - 1].x)

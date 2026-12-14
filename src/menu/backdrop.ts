@@ -1,6 +1,6 @@
 import { Group, PerspectiveCamera, Vector3 } from 'three'
 import { seed } from '../layout.ts'
-import { createEnemy, createTower } from '../creatures.ts'
+import { createEnemy, createTurret } from '../creatures.ts'
 
 const shrine = new Vector3(seed.x, 2.04, seed.z)
 const angle = 2.69
@@ -16,11 +16,11 @@ export function titleGarden() {
     ['spore', -2.7, 2.7, 0.85],
     ['coral', -3.4, 1.6, 1.3],
   ] as const).map(([kind, x, z, scale]) => {
-    const plant = createTower(kind, 1)
-    plant.root.position.set(x, -2.12, z)
-    plant.root.scale.setScalar(scale)
-    root.add(plant.root)
-    return plant
+    const turret = createTurret(kind, 1)
+    turret.root.position.set(x, -2.12, z)
+    turret.root.scale.setScalar(scale)
+    root.add(turret.root)
+    return turret
   })
 
   const school = Array.from({ length: 6 }, (_, i) => {
@@ -31,8 +31,8 @@ export function titleGarden() {
   })
 
   function update(time: number) {
-    for (const plant of garden) {
-      plant.animate(time)
+    for (const turret of garden) {
+      turret.animate(time)
     }
 
     school.forEach((fish, i) => {

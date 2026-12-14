@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { sporeRadius, type Game, type Shot } from './game.ts'
-import type { towerMotion } from './towerMotion.ts'
+import { relayLifetime, sporeRadius, type Game, type Shot } from './game.ts'
+import type { turretMotion } from './turretMotion.ts'
 
-type Motion = ReturnType<typeof towerMotion>
-type Plant = { motion: Motion }
+type Motion = ReturnType<typeof turretMotion>
+type TurretActor = { motion: Motion }
 type Swimmer = { root: T.Group }
 type Strike = {
   shot: Shot
@@ -22,6 +22,7 @@ const pink = new T.Color(0xff62de)
 const gold = new T.Color(0xff9432)
 const lime = new T.Color(0xadff33)
 const cream = new T.Color(0xffed91)
+const electric = new T.Color(0x9af9ff)
 
 // One shared soft starburst for the luminous head of each arc and spore.
 function sparkTexture() {
@@ -116,7 +117,7 @@ export function attackEffects(scene: T.Object3D) {
     first = new T.Vector3(),
     other = new T.Vector3()
   const path = new T.CatmullRomCurve3(Array.from({ length: 13 }, () => new T.Vector3()))
-  let run: Game | undefined
+  let previousGame: Game | undefined
 
   function bolt(a: T.Vector3, b: T.Vector3, color: T.Color, age: number, power: number, strand: number) {
     const length = a.distanceTo(b)
@@ -158,7 +159,7 @@ export function attackEffects(scene: T.Object3D) {
     particles.add(part, color, gain)
   }
 
-  function scatter(center: T.Vector3, t: number, spore: boolean) {
+  function scatter(center: T.Vector3, t: number, spore: boolean, spread = sporeRadius) {
     if (t <= 0 || t >= 1) {
       return
     }
@@ -169,7 +170,7 @@ export function attackEffects(scene: T.Object3D) {
       const u = Math.min(1, t / (0.63 + 0.37 * size))
       const extent = (1 - (1 - u) ** 3.7) * (0.66 + 0.34 * cos(8.203 * i))
       const h = 1 - (2 * (i + 0.5)) / count
-      const d = extent * (spore ? sporeRadius : 0.56)
+      const d = extent * (spore ? spread : 0.56)
       const r = d * Math.sqrt(1 - h * h)
       point.copy(center)
       point.x += cos(a) * r
@@ -191,6 +192,11 @@ export function attackEffects(scene: T.Object3D) {
 
   function spore(strike: Strike, age: number) {
     const { shot, motion, tips, origin } = strike
+    if (shot.burst) {
+      scatter(strike.target, age / 0.48, true, shot.radius)
+      glint(strike.target, lime, 2.4, 1 - age / 0.22)
+      return
+    }
     const launch = 0.14
     const travel = shot.duration - launch
     const u = Math.max(0, (age - launch) / travel)
@@ -214,7 +220,7 @@ export function attackEffects(scene: T.Object3D) {
         mote(point, radius * 0.16, j % 3 ? lime : cream, j % 3 ? 0.67 : 2.3)
       }
     } else {
-      scatter(strike.target, (age - shot.duration) / 0.64, true)
+      scatter(strike.target, (age - shot.duration) / 0.64, true, shot.radius)
     }
     for (let j = 1; j <= 16; j++) {
       const v = u - j * 0.028
@@ -235,21 +241,31 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
-  function discharge(strike: Strike, age: number, swimmers: Map<number, Swimmer>) {
+  function discharge(strike: Strike, age: number, swimmers: Map<number, Swimmer>, relay: Game['relay']) {
     const { shot, motion, origin, target, tips, hop } = strike
     const tide = shot.kind === 'anemone'
     const onset = tide ? 0.108 : 0.052 + hop * 0.038
     const u = (age - onset) / shot.duration
     const power = smooth(u, 0, 0.28) * (1 - smooth(u, 0.44, 1))
     follow(target, swimmers.get(shot.toId))
-    if (!shot.fromTower) {
+    if (!shot.fromTower && !shot.remote) {
       follow(origin, swimmers.get(shot.fromId))
     }
     if (power > 0) {
-      glint(target, tide ? pink : cream, 1.65 - u * 0.95, power * 0.83)
-      for (let i = 0; i < (motion ? tips.length : 1); i++) {
-        const start = motion ? motion.tip(tips[i], first) : origin
-        bolt(start, target, tide ? pink : gold, age, power, i)
+      const surge = shot.charged || shot.spark
+      const color = tide ? pink : surge ? electric : gold
+      const strength = power * (surge ? 3.2 : 1) / (1 + hop * 0.55)
+      glint(target, tide ? pink : surge ? electric : cream, (surge ? 2.6 : 1.65) - u * 0.95, power * 0.83)
+      // Borrowed Tide radiates from its remote patch, never across the entire board.
+      const emitter = shot.remote ? undefined : motion
+      for (let i = 0; i < (emitter ? tips.length : 1); i++) {
+        const start = emitter ? emitter.tip(tips[i], first) : origin
+        bolt(start, target, color, age, strength, i)
+      }
+      // The receiver can spend its spark in the very same simulation step.
+      if (shot.charged && shot.fromTower && relay && relay.sender.id === shot.fromId) {
+        other.set(relay.receiver.x, 2.15, relay.receiver.z)
+        bolt(origin, other, electric, age, power, 0)
       }
     }
     if (!tide) {
@@ -257,32 +273,86 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
-  return (game: Game, time: number, plants: Map<number, Plant>, swimmers: Map<number, Swimmer>) => {
-    if (game !== run) {
+  function cues(
+    game: Game,
+    time: number,
+    turrets: Map<number, TurretActor>,
+    swimmers: Map<number, Swimmer>,
+    relay: Game['relay'],
+  ) {
+    for (const turret of game.turrets) {
+      if (!turret.charge) {
+        continue
+      }
+      const motion = turrets.get(turret.id)?.motion
+      if (motion) {
+        for (let i = 0; i < Math.min(turret.charge, motion.chargeTips.length); i++) {
+          motion.tip(motion.chargeTips[i], point)
+          mote(point, 0.104, cream, 2)
+          glint(point, cream, 1.1, 0.78)
+        }
+      }
+    }
+    if (relay && (game.phase === 'build' || relay.seconds > 0)) {
+      const { sender, receiver, seconds } = relay
+      first.set(sender.x, 2.15, sender.z)
+      other.set(receiver.x, 2.15, receiver.z)
+      const build = game.phase === 'build'
+      point.lerpVectors(first, other, build ? time % 1 : 1)
+      const size = build ? 0.16 : 0.08 + 0.1 * (seconds / relayLifetime)
+      mote(point, size, electric, 1.7)
+      glint(point, electric, 10 * size, 0.9)
+    }
+    for (const enemy of game.enemies) {
+      if (enemy.bud) {
+        point.set(enemy.x, 0.7, enemy.z)
+        follow(point, swimmers.get(enemy.id))
+        point.y += 0.6
+        mote(point, 0.19, lime, 1.5)
+        glint(point, lime, 1.35, 0.9)
+      }
+    }
+  }
+
+  function launch(shot: Shot, time: number, turrets: Map<number, TurretActor>, hop: number) {
+    const start = time - shot.age
+    const motion = shot.fromTower ? turrets.get(shot.fromId)?.motion : undefined
+    const tips = motion?.fire(start, shot.to, shot.charged) ?? []
+    const from = shot.remote ?? shot.from
+    strikes.push({
+      shot,
+      start,
+      motion,
+      tips,
+      hop,
+      origin: new T.Vector3(from.x, shot.fromTower && !shot.remote ? 1.5 : 0.67, from.z),
+      target: new T.Vector3(shot.to.x, 0.67, shot.to.z),
+    })
+  }
+
+  return (game: Game, time: number, turrets: Map<number, TurretActor>, swimmers: Map<number, Swimmer>) => {
+    if (game !== previousGame) {
       strikes.length = 0
-      run = game
+      previousGame = game
+      // Restored projectiles already have a simulation age, but no new launch event.
+      for (const shot of game.shots) {
+        if (shot.kind === 'spore' && !game.fired.includes(shot)) {
+          launch(shot, time, turrets, 0)
+        }
+      }
     }
     let hop = 0
     for (const shot of game.fired) {
-      const start = time - shot.age
-      const motion = shot.fromTower ? plants.get(shot.fromId)?.motion : undefined
-      const tips = motion?.fire(start, shot.to) ?? []
       hop = shot.fromTower ? 0 : hop + 1
-      strikes.push({
-        shot,
-        start,
-        motion,
-        tips,
-        hop,
-        origin: new T.Vector3(shot.from.x, shot.fromTower ? 1.5 : 0.67, shot.from.z),
-        target: new T.Vector3(shot.to.x, 0.67, shot.to.z),
-      })
+      launch(shot, time, turrets, hop)
     }
     game.fired.length = 0
-    for (const plant of plants.values()) plant.motion.update(time)
+    for (const turret of turrets.values()) turret.motion.update(time)
 
     activeFlashes = 0
     arcs.mesh.count = particles.mesh.count = halos.mesh.count = 0
+    const relay = game.relay
+    cues(game, time, turrets, swimmers, relay)
     let active = 0
     for (const strike of strikes) {
       const age = time - strike.start
@@ -290,7 +360,7 @@ export function attackEffects(scene: T.Object3D) {
       if (age > shot.duration + (shot.kind === 'spore' ? 0.64 : 0.29)) continue
       // Beams need their original emitter. A launched seed survives a sale,
       // upgrade or destruction and still lands at the simulation's fixed point.
-      if (shot.fromTower && (!strike.motion || strike.motion !== plants.get(shot.fromId)?.motion)) {
+      if (shot.fromTower && (!strike.motion || strike.motion !== turrets.get(shot.fromId)?.motion)) {
         if (shot.kind !== 'spore') continue
         strike.motion = undefined
       }
@@ -298,7 +368,7 @@ export function attackEffects(scene: T.Object3D) {
       if (shot.kind === 'spore') {
         spore(strike, age)
       } else {
-        discharge(strike, age, swimmers)
+        discharge(strike, age, swimmers, relay)
       }
     }
     strikes.length = active

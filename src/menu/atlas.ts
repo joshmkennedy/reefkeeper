@@ -1,7 +1,11 @@
 import current from './current.webp'
 import { icon } from '../ui.ts'
-import { waveCount } from '../game.ts'
-import { campaign, level, levels, type Level, type Point } from '../layout.ts'
+import { expeditionEncounters } from '../encounters.ts'
+import { chartImage, reefMaps, type Reef, type Point } from '../layout.ts'
+import type { Expedition } from '../expedition.ts'
+import { expeditionRoute } from '../expeditionTypes.ts'
+
+export const route = expeditionRoute.map((id) => reefMaps.find((map) => map.id === id)!)
 
 function course(points: Point[]) {
   return points
@@ -13,7 +17,7 @@ function course(points: Point[]) {
 const lotus =
   '<path d="M0 2q-3-1-3.5-4Q-1-2 0 2Q1-2 3.5-2 3 1 0 2ZM0 1q-3-2 0-5 3 3 0 5Z" fill="#ffd685" stroke="#fc924a" stroke-width=".24"/>'
 
-export function chart(map: Level) {
+export function chart(map: Reef) {
   const { bounds, seed, entries, lanes } = map
   const w = bounds.x + 2
   const h = bounds.z + 2
@@ -27,10 +31,10 @@ export function chart(map: Level) {
     .join('')
   const svg = `<svg aria-hidden="true" viewBox="${-w} ${-h} ${2 * w} ${2 * h}" fill="none" stroke-linecap="round" stroke-linejoin="round">`
 
-  // The seabed is an overhead render of this level with a two-unit margin.
+  // The seabed is an overhead render of this reef with a two-unit margin.
   // Routes and destinations stay tied to the live simulation data.
   return `${svg}
-    <image href="/charts/${map.id}.webp" x="${-w}" y="${-h}" width="${2 * w}" height="${2 * h}" preserveAspectRatio="none"/>
+    <image href="${chartImage(map)}" x="${-w}" y="${-h}" width="${2 * w}" height="${2 * h}" preserveAspectRatio="none"/>
     <path d="${path}" stroke="#021126" stroke-width="1.3" opacity=".72"/>
     <path d="${path}" stroke="currentColor" stroke-width="3.4" opacity=".1" />
     <path d="${path}" stroke="currentColor" stroke-width="1.6" opacity=".16" />
@@ -45,13 +49,11 @@ export function chart(map: Level) {
   </svg>`
 }
 
-// Marker coordinates and curved approaches on the 1000 × 500 painting.
+// The first three reefs occupy the left 610 units of the 1000 × 500 painting.
 const sites = {
-  temple: { x: 136, y: 340, approach: '' },
-  kelp: { x: 302, y: 180, approach: 'C235 338 170 180' },
-  ember: { x: 492, y: 365, approach: 'C447 152 344 350' },
-  mirror: { x: 676, y: 170, approach: 'C612 326 509 175' },
-  crown: { x: 863, y: 350, approach: 'C838 150 705 330' },
+  temple: { x: 136, y: 296, approach: '' },
+  kelp: { x: 302, y: 147, approach: 'C235 294 170 147' },
+  ember: { x: 492, y: 310, approach: 'C447 119 344 295' },
 }
 
 const lock =
@@ -59,15 +61,15 @@ const lock =
 const check =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="m4 12 5 5L21 5"/></svg>'
 
-function passage(map: Level, i: number, reveal?: Level) {
-  if (!i || !campaign.unlocked(map)) {
+function passage(i: number, reveal: boolean) {
+  if (!i) {
     return ''
   }
 
-  const from = sites[levels[i - 1].id]
-  const { x, y, approach } = sites[map.id]
+  const from = sites[expeditionRoute[i - 1]]
+  const { x, y, approach } = sites[expeditionRoute[i]]
   const d = `M${from.x} ${from.y} ${approach} ${x} ${y}`
-  return `<g class="${map === reveal ? 'tracing' : ''}">
+  return `<g class="${reveal ? 'tracing' : ''}">
     <mask id="route-${i}"><path d="${d}" stroke="white" stroke-width="10" pathLength="1"/></mask>
     <g mask="url(#route-${i})" stroke-dasharray=".5 8">
       <path d="${d}" stroke="#231512" stroke-width="5.5"/>
@@ -81,22 +83,17 @@ function passage(map: Level, i: number, reveal?: Level) {
 const inkEdge = {
   temple: 'M167 -80 C201 20 92 70 149 136 C195 185 277 165 279 251 C292 341 230 428 257 580',
   kelp: 'M463 -80 C520 14 447 102 409 136 C363 178 308 188 299 251 C312 341 256 428 303 580',
-  ember: 'M508 -80 C569 14 463 102 496 136 C535 192 645 171 656 251 C672 341 615 428 630 580',
-  mirror: 'M842 -80 C921 43 833 98 786 136 C755 173 690 181 683 251 C692 341 647 428 689 580',
-  crown: 'M1130 -80 C1150 30 1110 100 1123 136 C1100 181 1120 209 1110 251 C1140 321 1100 409 1130 580',
+  ember: 'M730 -80 C750 30 710 100 723 136 C700 181 720 209 710 251 C740 321 700 409 730 580',
 }
 
-function ink(reveal?: Level) {
-  const last = campaign.current
-  const previous = reveal && levels[levels.indexOf(reveal) - 1]
-  const moving = previous && !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const clearing = last === levels.at(-1)
+function ink(last: number, moving: boolean) {
+  const clearing = last === route.length - 1
   if (clearing && !moving) {
     return ''
   }
 
-  const edge = (map: Level) => inkEdge[map.id] + ' H1250 V-80 Z'
-  const from = edge(moving ? previous : last)
+  const edge = (index: number) => inkEdge[expeditionRoute[index]] + ' H1250 V-80 Z'
+  const from = edge(moving ? last - 1 : last)
   const animate = moving
     ? `<animate attributeName="d" from="${from}" to="${edge(last)}"
          begin=".2s" dur="1.65s" calcMode="spline" keySplines=".36 0 .24 1" fill="freeze"/>`
@@ -118,53 +115,56 @@ function ink(reveal?: Level) {
   </svg>`
 }
 
-function marker(map: Level, i: number, reveal?: Level) {
-  const { x, y } = sites[map.id]
+function marker(map: Reef, i: number, reclaimed: number, reveal: boolean) {
+  const { x, y } = sites[expeditionRoute[i]]
   const position = `left:${x / 10}%;top:${y / 5}%`
-  if (!campaign.unlocked(map)) {
+  if (i > reclaimed) {
     return `<button class="waypoint" style="${position}" disabled aria-label="Reef ${i + 1} locked">
       ${lock}</button>`
   }
 
-  const defended = i < campaign.defended
-  return `<button class="waypoint ${map === reveal ? 'discovered' : ''}" style="${position}"
-    data-menu="level" data-level="${map.id}" aria-label="${map.name}, ${defended ? 'defended' : 'unlocked'}">
-    ${defended ? check : icon('flower')}
+  return `<button class="waypoint ${reveal ? 'discovered' : ''}" style="${position}"
+    data-menu="reef" data-reef="${map.id}" aria-label="${map.name}, ${i < reclaimed ? 'reclaimed' : 'unlocked'}">
+    ${i < reclaimed ? check : icon('flower')}
     <strong>${map.name}</strong>
   </button>`
 }
 
-export function reefMap(reveal?: Level) {
+export function reefMap(expedition: Expedition | null) {
+  const reclaimed = (expedition?.index ?? 0) + (expedition?.evolution ? 1 : 0)
+  const reveal = !!expedition?.evolution && !matchMedia('(prefers-reduced-motion: reduce)').matches
   return `<div class="campaign">
     <div class="waters" role="group" aria-label="Reefs">
-      ${ink(reveal)}
+      ${ink(reclaimed, reveal)}
       <svg class="passages" aria-hidden="true" viewBox="0 0 1000 500" preserveAspectRatio="none" fill="none" stroke-linecap="round">
-        ${levels.map((map, i) => passage(map, i, reveal)).join('')}
+        ${route.slice(0, reclaimed + 1).map((_, i) => passage(i, reveal && i === reclaimed)).join('')}
       </svg>
-      ${levels.map((map, i) => marker(map, i, reveal)).join('')}
+      ${route.map((map, i) => marker(map, i, reclaimed, reveal && i === reclaimed)).join('')}
     </div>
     <h2>Reef Map</h2>
-    <div class="tally">${icon('flower')}${campaign.defended} / ${levels.length} defended</div>
+    <div class="tally">${icon('flower')}${reclaimed} / ${route.length} reclaimed</div>
     <div class="briefing" aria-live="polite"></div>
   </div>`
 }
 
-export function selectLevel(panel: HTMLElement, map: Level, resumeWave?: number) {
-  for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-level]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.level === map.id))
+export function selectReef(panel: HTMLElement, map: Reef, expedition: Expedition | null) {
+  for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-reef]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.reef === map.id))
   }
 
-  const index = levels.indexOf(map)
-  const resume = map === level && resumeWave !== undefined
-  const defended = index < campaign.defended
+  const index = route.indexOf(map)
+  const active = expedition?.index ?? 0
+  const status = index > active ? 'Up next' : index < active || expedition?.evolution ? 'Reclaimed' : 'Current'
+  const launch = !expedition ? 'Defend reef' : expedition.evolution ? 'Evolve' : 'Resume wave ' + expedition.game.wave
+  const waves = expeditionEncounters[expeditionRoute[index]].length
   const gates = map.entries.length
   const routes = map.routes.length
   const briefing = panel.querySelector<HTMLElement>('.briefing')!
-  briefing.innerHTML = `<div class="course" style="color:${map.accent}">${chart(map)}</div>
+  briefing.innerHTML = `<div class="course" style="color:${map.accent}">${chart(index === active && expedition ? expedition.game.map : map)}</div>
     <div>
-      <small>Reef ${String(index + 1).padStart(2, '0')} · ${defended ? 'Defended' : 'Unlocked'}</small>
+      <small>Reef ${String(index + 1).padStart(2, '0')} · ${status}</small>
       <h3>${map.name}</h3>
-      <p>${gates} ${gates === 1 ? 'gate' : 'gates'} · ${routes} ${routes === 1 ? 'route' : 'routes'} · ${waveCount} waves</p>
+      <p>${gates} ${gates === 1 ? 'gate' : 'gates'} · ${routes} ${routes === 1 ? 'route' : 'routes'} · ${waves} waves</p>
     </div>
-    <button class="primary" data-menu="launch">${resume ? 'Resume wave ' + resumeWave : defended ? 'Replay reef' : 'Defend reef'}</button>`
+    <button class="primary" data-menu="${index === active ? 'launch' : 'current'}">${index === active ? launch : 'Current reef'}</button>`
 }

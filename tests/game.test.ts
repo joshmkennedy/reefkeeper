@@ -24,15 +24,15 @@ test('free placement accepts a lane point and arbitrary offsets but rejects over
   assert.equal(game.plant(point, 'coral'), false)
   point.x += 0.02
   assert.ok(game.plant(point, 'coral'))
-  assert.equal(game.towers[0].x, route[100].x)
-  assert.equal(game.towers[1].x, point.x)
-  assert.notEqual(game.towers[0].id, game.towers[1].id)
+  assert.equal(game.turrets[0].x, route[100].x)
+  assert.equal(game.turrets[1].x, point.x)
+  assert.notEqual(game.turrets[0].id, game.turrets[1].id)
 })
 
 test('building is reversible, combat sales cost pearls, and sold IDs stay invalid', () => {
   const game = new Game()
   assert.ok(game.plant(leftBend, 'anemone'))
-  const first = game.towers[0].id
+  const first = game.turrets[0].id
   assert.equal(game.setTarget(first, 'strong'), false)
   assert.ok(game.upgrade(first))
   assert.ok(game.upgrade(first))
@@ -45,7 +45,7 @@ test('building is reversible, combat sales cost pearls, and sold IDs stay invali
 
   assert.ok(game.start())
   assert.ok(game.plant(leftBend, 'coral'))
-  const second = game.towers[0].id
+  const second = game.turrets[0].id
   assert.equal(game.sell(first), false)
   assert.equal(game.upgrade(first), false)
   assert.equal(game.setTarget(first, 'last'), false)
@@ -85,9 +85,9 @@ test('first, strong and last change the actual target of a shot in a live wave',
     game.enemies[0].hp -= 1
     game.enemies[2].hp -= 1
     assert.ok(game.plant(route[52], 'spore'))
-    const tower = game.towers[0]
-    assert.equal(tower.target, 'first')
-    assert.ok(game.setTarget(tower.id, target))
+    const turret = game.turrets[0]
+    assert.equal(turret.target, 'first')
+    assert.ok(game.setTarget(turret.id, target))
     game.update(1 / 60)
     const { x, z } = game.enemies[index]
     assert.deepEqual(game.shots[0].to, { x, z })
@@ -118,7 +118,7 @@ test('different frame intervals produce the same combat state and shot history',
 test('a clear pays once, waits for one choice and only then advances the preview', () => {
   const game = new Game()
   game.plant(leftBend, 'coral')
-  const tower = game.towers[0]
+  const turret = game.turrets[0]
   game.start()
   game.update(100)
   assert.equal(game.phase, 'reward')
@@ -127,9 +127,9 @@ test('a clear pays once, waits for one choice and only then advances the preview
   assert.equal(game.rewards.length, 3)
   assert.equal(game.pearls, 60)
   assert.equal(game.plant(rightBend, 'anemone'), false)
-  assert.equal(game.upgrade(tower.id), false)
-  assert.equal(game.sell(tower.id), false)
-  assert.equal(game.setTarget(tower.id, 'strong'), false)
+  assert.equal(game.upgrade(turret.id), false)
+  assert.equal(game.sell(turret.id), false)
+  assert.equal(game.setTarget(turret.id, 'strong'), false)
   assert.equal(game.start(), false)
   assert.equal(game.choose(-1), false)
   game.update(100)
@@ -164,7 +164,7 @@ test('mixed plantings and reinvestment protect the seed through five waves', () 
       if (wave === 1) {
         assert.ok(game.plant(middle, 'spore'))
       } else {
-        assert.ok(game.upgrade(game.towers[wave === 3 ? 2 : 0].id))
+        assert.ok(game.upgrade(game.turrets[wave === 3 ? 2 : 0].id))
       }
     }
   }
@@ -187,7 +187,7 @@ test('covering multiple bends and upgrading both change the result', () => {
       }
       game.choose(0)
       if (upgrade) {
-        assert.ok(game.upgrade(game.towers[i % 2].id))
+        assert.ok(game.upgrade(game.turrets[i % 2].id))
       }
     }
     return game.phase
@@ -205,7 +205,7 @@ test('a spore travels before it lands and pays once even if its pod was sold', (
   game.update(0.2)
   assert.equal(game.shots.length, 1)
   assert.equal(game.enemies[0].hp, game.enemies[0].maxHp)
-  assert.ok(game.sell(game.towers[0].id))
+  assert.ok(game.sell(game.turrets[0].id))
   const balance = game.pearls
   game.update(0.4)
   assert.equal(game.shots.length, 0)
@@ -214,7 +214,7 @@ test('a spore travels before it lands and pays once even if its pod was sold', (
   assert.equal(game.remaining, 9)
 })
 
-test('displayed damage, range and cooldown include upgrades and run bonuses', () => {
+test('displayed damage, range and cooldown include upgrades and expedition bonuses', () => {
   const game = new Game()
   const base = game.stats('coral', 1)
   assert.ok(game.plant(leftBend, 'coral'))
@@ -222,7 +222,7 @@ test('displayed damage, range and cooldown include upgrades and run bonuses', ()
   game.start()
   game.update(100)
   assert.ok(game.choose(0))
-  assert.ok(game.upgrade(game.towers[0].id))
+  assert.ok(game.upgrade(game.turrets[0].id))
   const improved = game.stats('coral', 2)
   assert.equal(improved.damage, base.damage * 1.85 * 1.2)
   assert.equal(improved.range, base.range + 0.65)

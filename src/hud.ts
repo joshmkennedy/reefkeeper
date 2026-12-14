@@ -9,64 +9,68 @@ import {
   sporeRadius,
   stunTime,
   surgeDuration,
-  waveCount,
   type EnemyKind,
   type Game,
-  type Reward,
-  type Kind,
-  type Tower,
+  type Species,
+  type Turret,
 } from './game.ts'
+import { speciesIds } from './species.ts'
 import { enemyForm } from './enemies/progression.ts'
-import { level } from './layout.ts'
-import { blessing, bonus, medallion, trophies } from './blessings.ts'
+import type { Reef } from './layout.ts'
+import { mutationInfo, supportInfo } from './mutations.ts'
+import { restoreCost, type Expedition } from './expedition.ts'
+import type { Colony, TurretRecord } from './expeditionTypes.ts'
 import crest from './menu/crest.svg'
 import { chart } from './menu/atlas.ts'
-import { howToPlay, icon, menuIcon } from './ui.ts'
+import { enemyNames, howToPlay, icon, menuIcon, offerArt } from './ui.ts'
+import './expeditionHud.css'
 
 const pearl = '<i class="pearl"></i>'
-export const kinds = Object.keys(species) as Kind[]
 const slowPercent = Math.round(slowFraction * 100) + '%'
 const roles = { coral: 'Chain damage', anemone: `${slowPercent} slow`, spore: 'Area damage' }
 const details = {
   coral:
-    'Lightning jumps to two more nearby enemies. Each jump deals 30% less damage. Best along crowded bends.',
-  anemone: `Slows all enemies in range by ${slowPercent} for 1 second. Pair this low-damage pulse with a coral or pod.`,
-  spore: `Spores burst after 0.35 seconds within ${sporeRadius} units of the target’s original position. Slow groups to keep them in the blast.`,
-}
-const enemyNames = {
-  dart: 'Darts',
-  crab: 'Crabs',
-  jelly: 'Jellies',
-  puffer: 'Puffers',
-  eel: 'Eels',
-  manta: 'Mantas',
+    'Lightning hits up to four different enemies for 100%, 25%, 15% and 10% damage. Every third consecutive hit on the same primary target charges the chain.',
+  anemone: `Slows all enemies in range by ${slowPercent} for 1 second. The pulse deals light damage.`,
+  spore: `Spores burst after 0.35 seconds within ${sporeRadius} units of the target’s original position.`,
 }
 const areaPercent = areaModifier * 100 + '%'
 const traits = {
-  dart: 'Plant beside Arc Coral to keep darts in lightning range longer.',
-  crab: 'Set the coral to Strong. Each crab that slips through costs 2 seed health.',
+  dart: 'Darts swim quickly. Large darts trade some speed for health.',
+  crab: 'Each crab that slips through costs 2 seed health.',
   jelly: 'Jellies swim in tight groups. One blast can hit the whole pack.',
   puffer: `Puffers resist ${areaPercent} area damage. Their first hit triggers a ${surgeDuration}-second dash.`,
-  eel: `Plant beside the route. Eels stun defenses they cross for ${stunTime} seconds.`,
-  manta: `Mantas speed up other species within ${mantaRadius} units by ${Math.round(mantaBonus * 100)}%. Each manta costs 2 seed health.`,
+  eel: `Eels stun turrets they cross for ${stunTime} seconds.`,
+  manta: `Mantas speed up other swimmers within ${mantaRadius} units by ${Math.round(mantaBonus * 100)}%. Each manta costs 2 seed health.`,
 }
 
-function counterEffect(kind: Kind) {
+function counterEffect(kind: Species) {
   return kind === 'anemone' ? `${counterBonus * 100}% longer slow` : `+${counterBonus * 100}% damage`
 }
 
-function towerMatchups(tower: Kind, photos: Record<string, string>) {
+function turretMatchups(turret: Species, photos: Record<string, string>) {
   const targets = (Object.keys(counters) as EnemyKind[])
-    .filter((kind) => counters[kind] === tower)
+    .filter((kind) => counters[kind] === turret)
     .map((kind) => `<span><img alt="" src="${photos[kind]}">${enemyNames[kind]}</span>`)
     .join('')
-  return `<div class="matchup"><strong>${counterEffect(tower)}</strong>${targets}</div>`
+  return `<div class="matchup"><strong>${counterEffect(turret)}</strong>${targets}</div>`
 }
 
-function waveDetails(game: Game, photos: Record<string, string>) {
+function routeForecast(game: Game, photos: Record<string, string>) {
+  return game.routePreview.map((route, i) => {
+    const label = game.map.entries.length === 1 ? ['North rim', 'South rim'][i] : 'Gate ' + (i + 1)
+    const swimmers = [...route].map(([kind, count]) =>
+      `<span title="${enemyNames[kind]}"><img src="${photos[kind]}" alt="${enemyNames[kind]}">${count}</span>`,
+    ).join('')
+    return `<div class="traffic"><b>${label}</b>${swimmers}</div>`
+  }).join('')
+}
+
+function waveDetails(game: Game, photos: Record<string, string>, roster: Species[]) {
   const preview = game.preview
   const rows = preview.map(({ kind, count, large }) => {
-    const tower = counters[kind]
+    const turret = counters[kind]
+    const recruited = roster.includes(turret)
     const variants = (['standard', 'large'] as const).map((variant) => {
       const number = variant === 'large' ? large : count - large
       if (!number) {
@@ -79,11 +83,11 @@ function waveDetails(game: Game, photos: Record<string, string>) {
       return `<div class="variant"><img src="${photo}" alt=""><b>${number} × ${label}</b>
         <span>${hp} HP</span><span>${speed.toFixed(1)} speed</span><span>${impact} hit</span></div>`
     }).join('')
-    return `<section class="counter ${tower}">
+    return `<section class="counter ${turret}">
       <div class="pair">
         <img src="${photos[kind]}" alt=""><b>${count} ${enemyNames[kind]}</b>
         <span class="versus"><i>vs</i></span>
-        <img src="${photos[tower]}" alt=""><div><b>${species[tower].name}</b><strong>${counterEffect(tower)}</strong></div>
+        <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${recruited ? counterEffect(turret) : 'Not recruited'}</strong></div>
       </div>
       <p>${traits[kind]}</p>
       <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}
@@ -93,20 +97,134 @@ function waveDetails(game: Game, photos: Record<string, string>) {
   const boost = preview.some(({ kind }) => kind === 'puffer' || kind === 'manta')
     ? `<div class="boost"><strong>${icon('surge')} Boosted</strong><span>During a dash or speed boost, blue chevrons signal <b>+${areaPercent} area damage</b> from pods and anemones. This replaces resistance.</span></div>`
     : ''
-  const counts = game.routeCounts
-  const traffic =
-    counts.length < 2
-      ? ''
-      : game.map.entries.length === 1
-        ? `<p class="traffic">Fork on the minimap &nbsp; Upper · ${counts[0]} &nbsp; / &nbsp; Lower · ${counts[1]}</p>`
-        : `<p class="traffic">${counts.map((count, i) => `Gate ${i + 1} · ${count}`).join(' &nbsp; / &nbsp; ')}</p>`
+  const traffic = game.map.routes.length < 2 ? '' : routeForecast(game, photos)
   return `<div class="roster" tabindex="0" aria-label="Enemy stats and counters">${traffic}${rows}${boost}</div>
     <button class="return" data-action="resume">${menuIcon('back')}Back to reef</button>`
 }
 const button = (id: string, title: string, body: string) =>
   `<button class="tool" data-action="${id}" aria-label="${title}" title="${title}">${body}</button>`
 
-function metrics(game: Game, k: Kind, level: number, compare = false) {
+function abilities(colony: Colony) {
+  return [
+    ...colony.mutations.map((id) => ({ id, ...mutationInfo(id)!, scope: 'Mutation · this expedition' })),
+    ...colony.supports.map((id) => ({
+      id,
+      ...supportInfo(id)!,
+      scope: id === 'borrowedTide' ? 'Support · once this reef' : 'Support · this wave',
+    })),
+  ]
+}
+
+function collectionDetails(colony: Colony) {
+  const entries = abilities(colony).map(({ id, name, description, scope }) =>
+    `<div class="earned" data-type="${colony.supports.includes(id) ? 'support' : 'mutation'}">
+      <span class="relic">${offerArt(id, 'earned-' + id)}</span>
+      <div><small>${scope}</small><b>${name}</b><p>${description.replace('next wave', 'this wave')}</p></div>
+    </div>`
+  )
+  return `<div class="blessing-list" tabindex="0" aria-label="Mutations and support">${entries.join('')}</div>
+    <button class="return" data-action="resume">${menuIcon('back')} Back to reef</button>`
+}
+
+function preparation(tray: HTMLElement, photos: Record<string, string>) {
+  const shop = tray.querySelector<HTMLButtonElement>('[data-action=shop]')!
+  const stock = tray.querySelector<HTMLElement>('.stock')!
+  const scroll = tray.querySelector<HTMLButtonElement>('.more-stock')!
+  const list = stock.querySelector<HTMLElement>('.turrets')!
+
+  function turretCard(turret: TurretRecord, destroyed: boolean) {
+    const { plantId, kind, level, target, paid } = turret
+    const label = `${species[kind].name}, level ${level}`
+    const photo = `<img src="${photos[kind]}" draggable="false" alt="">`
+    const priority = kind === 'anemone' ? 'All' : target
+    if (destroyed) {
+      const price = restoreCost(turret)
+      return `<button class="restore ${kind}" data-action="restore-${plantId}" data-cost="${price}"
+        title="Restore ${label} before starting this wave" aria-label="Restore ${label} for ${price} pearls before starting this wave">
+        ${photo}<span>Restore · Lv ${level}<small>Before start</small></span><strong>${pearl}${price}</strong>
+      </button>`
+    }
+
+    return `<div class="owned ${kind}">
+      <button class="deploy" data-action="deploy-${plantId}" data-reserve="${plantId}" data-kind="${kind}"
+        title="Deploy ${label} for free" aria-label="Deploy ${label} for free, target ${priority}">
+        ${photo}<span>Deploy · Lv ${level}<small>Free · ${priority}</small></span>
+      </button>
+      <button class="sell-reserve" data-action="sell-reserve-${plantId}" data-turret="${plantId}" aria-label="Sell ${label} for ${paid} pearls">
+        Sell<strong>${pearl}+${paid}</strong>
+      </button>
+    </div>`
+  }
+
+  function checkOverflow() {
+    scroll.hidden = list.offsetWidth <= stock.clientWidth + (scroll.hidden ? 0 : scroll.offsetWidth)
+  }
+  const observer = new ResizeObserver(checkOverflow)
+  observer.observe(stock)
+  observer.observe(list)
+  scroll.addEventListener('click', () => {
+    const right = stock.getBoundingClientRect().right
+    const next = Array.from(list.children).find((turret) => turret.getBoundingClientRect().right > right + 1)
+    stock.scrollLeft = next instanceof HTMLElement ? next.offsetLeft : 0
+  })
+
+  let inventory = ''
+  let previousExpedition: Expedition | undefined
+  let previousBalance: number | undefined
+  let previousTurrets = -1
+  let selected: number | undefined
+  return (expedition: Expedition, reserveId?: number) => {
+    const { reserve, destroyed, pearls } = expedition.colony
+    const available = expedition.game.phase === 'build' && !expedition.result && !expedition.evolution
+    const visible = available && !!(expedition.shop || reserve.length || destroyed.length)
+    if (tray.hidden === visible) {
+      tray.hidden = !visible
+    }
+    if (!visible) {
+      inventory = ''
+      return
+    }
+    if (shop.hidden === !!expedition.shop) {
+      shop.hidden = !expedition.shop
+    }
+
+    // Keep the deployment button mounted during pointer capture, even as selection changes.
+    const key = `${destroyed.map((p) => p.plantId)}|${reserve.map((p) => p.plantId)}`
+    const changed = key !== inventory || expedition !== previousExpedition
+    if (changed) {
+      previousExpedition = expedition
+      inventory = key
+      const focus = document.activeElement
+      const hadFocus = list.contains(focus)
+      list.innerHTML = destroyed.map((p) => turretCard(p, true)).join('') + reserve.map((p) => turretCard(p, false)).join('')
+      stock.hidden = !list.childElementCount
+      if (hadFocus) {
+        const next = list.querySelector<HTMLButtonElement>(`[data-reserve="${reserveId}"]`)
+          ?? list.querySelector<HTMLButtonElement>('.deploy') ?? shop
+        next.focus()
+      }
+    }
+    if (changed || previousBalance !== pearls || previousTurrets !== expedition.game.turrets.length) {
+      previousBalance = pearls
+      previousTurrets = expedition.game.turrets.length
+      for (const restore of list.querySelectorAll<HTMLButtonElement>('.restore')) {
+        restore.disabled = pearls < Number(restore.dataset.cost)
+      }
+      for (const sale of list.querySelectorAll<HTMLButtonElement>('.sell-reserve')) {
+        sale.disabled = !expedition.canSellReserve(Number(sale.dataset.turret))
+        sale.title = sale.disabled ? 'Keep your last affordable turret' : ''
+      }
+    }
+    if (changed || selected !== reserveId) {
+      selected = reserveId
+      for (const deploy of list.querySelectorAll<HTMLButtonElement>('.deploy')) {
+        deploy.setAttribute('aria-pressed', String(Number(deploy.dataset.reserve) === selected))
+      }
+    }
+  }
+}
+
+function metrics(game: Game, k: Species, level: number, compare = false) {
   const stats = game.stats(k, level)
   const next = compare && level < 3 ? game.stats(k, level + 1) : undefined
   const values = [
@@ -130,16 +248,17 @@ function metrics(game: Game, k: Kind, level: number, compare = false) {
   )
 }
 
-function inspectTower(panel: HTMLElement, game: Game, tower: Tower, photo: string) {
-  const { kind, level } = tower
-  const cost = game.upgradeCost(tower)
+function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turret, photo: string, aimingTide: boolean) {
+  const { game } = expedition
+  const { kind, level } = turret
+  const cost = game.upgradeCost(turret)
   const targets =
     kind === 'anemone'
-      ? `<span class="slow">All in range · ${slowPercent} slow</span>`
+      ? `<span class="slow">All in range · ${slowPercent} slow</span>${tideControl(game, turret, aimingTide)}`
       : `<div class="targets" role="group" aria-label="Target priority"><span>${icon('reset')} Target</span>${['first', 'strong', 'last'].map((t, i) => `<button data-action="target-${t}" title="${['Nearest to seed', 'Most health', 'Nearest to gate'][i]}">${['First', 'Strong', 'Last'][i]}</button>`).join('')}</div>`
   panel.className = kind
   panel.innerHTML = `<div class="selected-photo"><img alt="" src="${photo}"><small>Lv ${level}</small></div><div class="summary"><b>${species[kind].name} <small class="compact-level">Lv ${level}</small></b>
-    <div class="condition"><span></span><em></em></div>${targets}</div>
+    <div class="condition"><span></span><em></em></div>${kind === 'coral' ? '<div class="charge"></div>' : ''}${targets}</div>
     <div class="projection"><b><span>Stats</span><span>Lv ${level}</span>${level < 3 ? '<span>Lv ' + (level + 1) + '</span>' : ''}</b>
       ${metrics(game, kind, level, true)}
     </div>
@@ -149,27 +268,37 @@ function inspectTower(panel: HTMLElement, game: Game, tower: Tower, photo: strin
 
   const hp = panel.querySelector('.condition span')!
   const condition = panel.querySelector('.condition em')!
+  const charge = panel.querySelector<HTMLElement>('.charge')
   const upgrade = panel.querySelector<HTMLButtonElement>('[data-action="upgrade"]')!
-  const sell = panel.querySelector('[data-action="sell"] span')!
+  const sell = panel.querySelector<HTMLButtonElement>('[data-action="sell"]')!
   const buttons = panel.querySelectorAll<HTMLButtonElement>('.targets button')
   let health: number | undefined
   let stunned: boolean | undefined
-  let target: Tower['target'] | undefined
+  let target: Turret['target'] | undefined
   let pricePhase: Game['phase'] | undefined
 
   function update() {
-    if (health !== tower.hp) {
-      health = tower.hp
-      panel.style.setProperty('--condition', (100 * health / tower.maxHp) + '%')
-      hp.textContent = `${health} / ${tower.maxHp} HP`
+    if (charge) {
+      const relay = game.relay
+      const role = relay?.sender === turret ? ' · Sender'
+        : relay?.receiver === turret ? (relay.seconds > 0 ? ' · +50%' : ' · Receiver') : ''
+      const status = `Charge ${turret.charge ?? 0}/3${role}`
+      if (charge.textContent !== status) {
+        charge.textContent = status
+      }
     }
-    const disabled = game.disabled(tower)
+    if (health !== turret.hp) {
+      health = turret.hp
+      panel.style.setProperty('--condition', (100 * health / turret.maxHp) + '%')
+      hp.textContent = `${health} / ${turret.maxHp} HP`
+    }
+    const disabled = game.disabled(turret)
     if (stunned !== disabled) {
       stunned = disabled
-      condition.textContent = stunned ? ' · Stunned' : tower.exposed ? ' · On route' : ''
+      condition.textContent = stunned ? ' · Stunned' : turret.exposed ? ' · On route' : ''
     }
-    if (target !== tower.target) {
-      target = tower.target
+    if (target !== turret.target) {
+      target = turret.target
       for (const button of buttons) {
         button.setAttribute('aria-pressed', String(button.dataset.action === 'target-' + target))
       }
@@ -180,13 +309,31 @@ function inspectTower(panel: HTMLElement, game: Game, tower: Tower, photo: strin
     }
     if (pricePhase !== game.phase) {
       pricePhase = game.phase
-      sell.textContent = '+' + game.sellValue(tower)
+      sell.querySelector('span')!.textContent = '+' + game.sellValue(turret)
+    }
+    const cannotSell = !expedition.canSell(turret.id)
+    if (sell.disabled !== cannotSell) {
+      sell.disabled = cannotSell
+      sell.title = sell.disabled ? 'Keep your last affordable turret' : ''
     }
   }
-  return { tower, level, update, upgrade }
+  return { turret, level, update, upgrade }
 }
 
-export function initHud(photos: Record<string, string>, map = level) {
+function tideControl(game: Game, turret: Turret, aiming: boolean) {
+  if (!game.colony?.supports.includes('borrowedTide')) {
+    return ''
+  }
+  if (aiming || game.tideOrder?.towerId === turret.id) {
+    return `<button class="tide-control" data-action="cancel-tide">${icon('cross')} Cancel tide</button>`
+  }
+  if (game.phase !== 'build') {
+    return ''
+  }
+  return `<button class="tide-control" data-action="aim-tide" title="Divert one pulse to a spot on the route">${icon('current')} Aim tide</button>`
+}
+
+export function initHud(photos: Record<string, string>, map: Reef, getExpedition: () => Expedition) {
   const hud = document.querySelector('#hud')!
   hud.innerHTML = `
   <div id="overview" aria-hidden="true" hidden>
@@ -212,18 +359,18 @@ export function initHud(photos: Record<string, string>, map = level) {
     <div class="wave">
       <div class="wave-controls">
         <button data-action="scout" title="Enemy counters and stats" aria-label="Enemy counters and stats" aria-haspopup="dialog">${icon('crab')}</button>
-        <div class="count"><span></span> <small>/ ${String(waveCount).padStart(2, '0')}</small></div>
+        <div class="count"><span></span> <small></small></div>
         <button data-action="speed" title="Toggle game speed" aria-label="Double game speed">1×</button>
       </div>
       <div class="surge" hidden><i></i></div>
-      <div id="pips">${'<i></i>'.repeat(waveCount)}</div>
+      <div id="pips"></div>
       <div id="incoming" role="img"></div>
       <button class="primary" aria-label="Start wave" title="Start wave (Space)" data-action="start">${icon('play')}<span>Start<span> wave</span></span></button>
     </div>
     <div class="utilities">
       ${button('help', 'How to play', icon('help'))}
       ${button('sound', 'Toggle sound', icon('sound'))}
-      ${button('pause', 'Pause game', icon('pause'))}
+      ${button('pause', 'Pause expedition', icon('pause'))}
     </div>
   </header>
   <button class="tool" data-chart aria-label="Toggle reef map" aria-expanded="false">${icon("chart")}</button>
@@ -240,12 +387,17 @@ export function initHud(photos: Record<string, string>, map = level) {
   <section id="deck">
    <div id="tip" role="status"></div>
    <div id="intel" hidden></div>
-   <div class="tutorial" hidden><b>Plant a defense</b><span> · </span>Drag or ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} a card</div>
-   <div id="choices">${kinds
+   <div class="tutorial" hidden><b>Plant a turret</b><span> · </span>Drag or ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} a card</div>
+   <div id="preparation" hidden>
+     <button data-action="shop" aria-haspopup="dialog">${icon('shop')} Shop</button>
+     <div class="stock"><div class="turrets" role="group" aria-label="Restore or deploy turrets"></div></div>
+     <button class="more-stock" aria-label="More turrets" hidden>${icon('surge')}</button>
+   </div>
+   <div id="choices">${speciesIds
      .map(
        (k, i) => `
     <div class="specimen ${k}">
-     <button class="card" data-action="${k}" aria-label="${species[k].name}, ${roles[k]}, ${species[k].cost} pearls">
+     <button class="card" data-action="${k}" data-kind="${k}" aria-label="Plant ${species[k].name}, ${roles[k]}, ${species[k].cost} pearls">
        <span class="portrait"><img draggable="false" alt="" src="${photos[k]}"></span>
        <span class="copy"><b>${species[k].name}</b><small>${roles[k]}</small><strong>${pearl}${species[k].cost}</strong></span>
        <kbd>${i + 1}</kbd>
@@ -259,7 +411,7 @@ export function initHud(photos: Record<string, string>, map = level) {
   </section>
   <button data-action="collection" aria-haspopup="dialog" hidden></button>
   <div id="drop" role="status" hidden></div>
-  <button id="back" data-action="back">Back to game</button>
+  <button id="back" data-action="back">Back to expedition</button>
   <div id="damage"></div>
   <dialog aria-labelledby="dialogTitle"></dialog>`
   const el = (s: string) => hud.querySelector<HTMLElement>(s)!
@@ -272,7 +424,7 @@ export function initHud(photos: Record<string, string>, map = level) {
   dialog.addEventListener('keydown', (event) => {
     const vertical = ['ArrowDown', 'ArrowUp'].includes(event.key)
     const lateral = ['ArrowLeft', 'ArrowRight'].includes(event.key)
-    if ((!vertical && !lateral) || dialog.querySelector('.roster')) {
+    if ((!vertical && !lateral) || dialog.querySelector('.roster, .blessing-list, .manual')) {
       return
     }
 
@@ -289,7 +441,8 @@ export function initHud(photos: Record<string, string>, map = level) {
   const damage = el('#damage')
   const pearls = el('#pearls')
   const waveLabel = el('.count span')
-  const pips = hud.querySelectorAll('#pips i')
+  const totalLabel = el('.count small')
+  const drawPreparation = preparation(el('#preparation'), photos)
   const tutorial = el('.tutorial')
   const progress = el('.surge')
   const wavePips = el('#pips')
@@ -307,8 +460,10 @@ export function initHud(photos: Record<string, string>, map = level) {
     }
   }).observe(inspect)
   const intel = el('#intel')
-  const cards = kinds.map((kind) => ({
+  const cards = speciesIds.map((kind) => ({
     kind,
+    item: el(`.specimen.${kind}`),
+    key: el(`.specimen.${kind} kbd`),
     card: el(`[data-action="${kind}"]`) as HTMLButtonElement,
     about: el(`[data-action="info-${kind}"]`),
   }))
@@ -319,14 +474,18 @@ export function initHud(photos: Record<string, string>, map = level) {
   let maxHp: number | undefined
   let balance: number | undefined
   let wave: number | undefined
+  let previousGame: Game | undefined
+  let lastRoster = ''
+  let lastEffects = ''
+  let lastTide = ''
   let running: boolean | undefined
   let waveSize = 0
   let count: number | undefined
   let lastSpeed: number | undefined
   let lastSound: boolean | undefined
-  let lastKind: Kind | undefined
-  let lastInfo: Kind | undefined
-  let inspector: ReturnType<typeof inspectTower> | undefined
+  let lastKind: Species | undefined
+  let lastInfo: Species | undefined
+  let inspector: ReturnType<typeof inspectTurret> | undefined
   let exploring = false
   let timer = 0
   let pendingWarning = ''
@@ -347,22 +506,14 @@ export function initHud(photos: Record<string, string>, map = level) {
   function message(text: string) {
     clearRejection()
     window.clearTimeout(timer)
-    tip.classList.remove('received')
     if (tip.textContent !== text || tip.childElementCount) {
       tip.textContent = text
     }
     if (text) {
       timer = window.setTimeout(() => {
-        tip.classList.remove('received')
         tip.textContent = ''
       }, 3500)
     }
-  }
-
-  function celebrate(gift: Reward) {
-    message(gift.name)
-    tip.classList.add('received')
-    tip.innerHTML = `${medallion(gift, 'received')}<div><small>Blessing claimed</small><b>${gift.name}</b>${bonus(gift)}</div>`
   }
 
   function showPlacement(x: number, y: number, warning: string, invalid: boolean) {
@@ -416,12 +567,44 @@ export function initHud(photos: Record<string, string>, map = level) {
   function draw(
     game: Game,
     selected: number,
-    kind: Kind | undefined,
+    kind: Species | undefined,
     speed: number,
     sound: boolean,
     modal: string,
-    info?: Kind,
+    info?: Species,
+    reserveId?: number,
+    aimingTide = false,
   ) {
+    const expedition = getExpedition()
+    const { colony } = expedition
+    const fresh = previousGame !== game
+    previousGame = game
+    const roster = colony.roster.join(',')
+    const rosterChanged = fresh || lastRoster !== roster
+    if (rosterChanged) {
+      lastRoster = roster
+      for (const { kind, item, key } of cards) {
+        const index = colony.roster.indexOf(kind)
+        item.hidden = index < 0
+        key.textContent = String(index + 1)
+      }
+      for (const kind of colony.roster) {
+        choices.append(cards.find((card) => card.kind === kind)!.item)
+      }
+    }
+    drawPreparation(expedition, reserveId)
+
+    const effects = colony.mutations.join(',') + '|' + colony.supports.join(',')
+    const effectsChanged = fresh || effects !== lastEffects
+    if (effectsChanged) {
+      lastEffects = effects
+      const active = abilities(colony)
+      collection.hidden = !active.length
+      collection.innerHTML = icon('flower') + `<b>${active.length}</b>`
+      collection.title = active.map((ability) => ability.name).join(' · ')
+      collection.setAttribute('aria-label', 'Mutations and support · ' + collection.title)
+    }
+
     if (hp !== game.health || maxHp !== game.maxHealth) {
       if (hp !== undefined && hp > game.health) {
         damage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 550 })
@@ -433,18 +616,16 @@ export function initHud(photos: Record<string, string>, map = level) {
       healthTrack.style.setProperty('--health', (100 * hp) / maxHp + '%')
     }
 
-    const waveChanged = wave !== game.wave
+    const waveChanged = fresh || wave !== game.wave
     const active = game.phase === 'wave'
     if (waveChanged) {
       wave = game.wave
-      collection.hidden = !game.blessings.length
-      collection.innerHTML = trophies(game.blessings, 'earned-')
-      collection.setAttribute('aria-label', 'Blessings · ' + game.blessings.map((gift) => gift.name).join(', '))
-      collection.title = game.blessings.map((gift) => gift.name).join(' · ')
       waveLabel.textContent = 'Wave ' + String(wave).padStart(2, '0')
-      pips.forEach((pip, i) => pip.classList.toggle('lit', i < game.wave))
+      totalLabel.textContent = '/ ' + String(game.waveCount).padStart(2, '0')
+      wavePips.innerHTML = '<i class="lit"></i>'.repeat(wave) + '<i></i>'.repeat(game.waveCount - wave)
     }
-    if (running !== active) {
+    const phaseChanged = fresh || running !== active
+    if (phaseChanged) {
       progress.hidden = !active
       wavePips.hidden = active
       if (active) {
@@ -452,13 +633,20 @@ export function initHud(photos: Record<string, string>, map = level) {
       }
       start.hidden = active
     }
-    if (waveChanged || running !== active) {
+    if (waveChanged || phaseChanged) {
       running = active
       const preview = game.preview
       incoming.classList.toggle('compact', !active && preview.length >= 3)
       incoming.replaceChildren(remaining)
       count = undefined
-      if (!active) {
+      const split = !active && game.map.routes.length > 1
+      incoming.classList.toggle('split', split)
+      if (split) {
+        incoming.removeAttribute('role')
+        incoming.removeAttribute('aria-label')
+        incoming.innerHTML = routeForecast(game, photos)
+      } else if (!active) {
+        incoming.setAttribute('role', 'img')
         remaining.data = ''
         incoming.insertAdjacentHTML(
           'afterbegin',
@@ -477,6 +665,7 @@ export function initHud(photos: Record<string, string>, map = level) {
     }
     if (active && count !== game.remaining) {
       count = game.remaining
+      incoming.setAttribute('role', 'img')
       progress.style.setProperty('--left', (count / waveSize) * 100 + '%')
       remaining.data = count + ' remaining'
       incoming.setAttribute('aria-label', remaining.data)
@@ -493,11 +682,10 @@ export function initHud(photos: Record<string, string>, map = level) {
       soundButton.setAttribute('aria-pressed', String(sound))
     }
 
-    const firstDraw = balance === undefined
-    if (balance !== game.pearls) {
+    if (rosterChanged || balance !== game.pearls) {
       balance = game.pearls
       pearls.textContent = String(balance)
-      if (!firstDraw && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         pearls.animate([{ color: '#95ffe0', scale: '1.25' }, { scale: '1' }], { duration: 330 })
       }
       for (const { card, kind } of cards) {
@@ -507,64 +695,60 @@ export function initHud(photos: Record<string, string>, map = level) {
         }
       }
     }
-    if (firstDraw || lastKind !== kind || lastInfo !== info) {
+    const purchase = reserveId === undefined ? kind : undefined
+    if (rosterChanged || lastKind !== purchase || lastInfo !== info) {
       for (const { card, about, kind: k } of cards) {
-        if (firstDraw || (lastKind === k) !== (kind === k)) {
-          card.setAttribute('aria-pressed', String(kind === k))
-        }
-        if (firstDraw || (lastInfo === k) !== (info === k)) {
-          about.setAttribute('aria-expanded', String(info === k))
-        }
+        card.setAttribute('aria-pressed', String(purchase === k))
+        about.setAttribute('aria-expanded', String(info === k))
       }
-      lastKind = kind
+      lastKind = purchase
     }
-    if (lastInfo !== info || (info && waveChanged)) {
+    if (lastInfo !== info || (info && (waveChanged || effectsChanged))) {
       lastInfo = info
       intel.hidden = !info
       tip.hidden = !!info
       if (info) {
         intel.className = info
-        intel.innerHTML = `<div class="intel-title"><img alt="" src="${photos[info]}"><b>${species[info].name}</b></div>${button('cancel', 'Close details', icon('cross'))}<p>${details[info]}</p>${towerMatchups(info, photos)}${metrics(game, info, 1)}`
+        intel.innerHTML = `<div class="intel-title"><img alt="" src="${photos[info]}"><b>${species[info].name}</b></div>${button('cancel', 'Close details', icon('cross'))}<p>${details[info]}</p>${turretMatchups(info, photos)}${metrics(game, info, 1)}`
       }
     }
 
-    const instruct = !modal && game.wave === 1 && !game.towers.length && !info && !kind && !active
+    const instruct = !modal && expedition.index === 0 && game.wave === 1 && !game.turrets.length && !info && !kind && !active
     if (tutorial.hidden === instruct) {
       tutorial.hidden = !instruct
     }
 
-    const tower = selected < 0 ? undefined : game.towers.find((t) => t.id === selected)
-    if (tower !== inspector?.tower) {
-      choices.hidden = !!tower
-      inspect.hidden = !tower
+    const turret = selected < 0 ? undefined : game.turrets.find((t) => t.id === selected)
+    if (turret !== inspector?.turret) {
+      choices.hidden = !!turret
+      inspect.hidden = !turret
     }
-    if (!tower) {
+    if (!turret) {
       inspector = undefined
     } else {
-      if (inspector?.tower !== tower || inspector.level !== tower.level || waveChanged) {
-        inspector = inspectTower(inspect, game, tower, photos[tower.kind])
+      const tide = `${game.tideOrder?.towerId}/${aimingTide}`
+      if (inspector?.turret !== turret || inspector.level !== turret.level || waveChanged || effectsChanged || phaseChanged || lastTide !== tide) {
+        lastTide = tide
+        inspector = inspectTurret(inspect, expedition, turret, photos[turret.kind], aimingTide)
       }
       inspector.update()
     }
 
     const explore = modal === 'explore'
     if (exploring !== explore) {
-      el('#back').innerHTML = menuIcon('back') + (game.phase === 'reward' ? 'Back to blessings' : 'Back to game')
+      el('#back').innerHTML = menuIcon('back') + (expedition.evolution ? 'Back to evolution' : 'Back to expedition')
       exploring = explore
       hud.classList.toggle('exploring', explore)
     }
-    const phase = game.phase
-    const view =
-      explore || modal === 'menu'
-        ? ''
-        : modal || (phase === 'lost' || phase === 'won' || phase === 'reward' ? phase : '')
+
+    const view = ['help', 'scout', 'collection', 'pause'].includes(modal) ? modal : ''
     if (view === 'pause' && view === modalKey) {
       const audio = dialog.querySelector('[data-action=sound]')!
       if (audio.getAttribute('aria-pressed') !== String(sound)) {
         audio.setAttribute('aria-pressed', String(sound))
       }
     }
-    if (view === modalKey) {
+    if (view === modalKey && !effectsChanged && !waveChanged && !rosterChanged) {
       return
     }
     modalKey = view
@@ -574,62 +758,31 @@ export function initHud(photos: Record<string, string>, map = level) {
     }
     const title: Record<string, string> = {
       scout: 'Wave counters',
-      collection: 'Your blessings',
+      collection: 'Mutations & support',
       help: 'How to play',
-      pause: 'Game paused',
-      reward: 'Choose a blessing',
-      won: 'The reef flourishes',
-      lost: 'The seed has faded',
+      pause: 'Expedition paused',
     }
     let body = ''
-    if (view === 'reward') {
-      body =
-        '<div id="blessings">' +
-        game.rewards.map(blessing).join('') +
-        `</div><button data-action="explore">${icon('view')} View reef</button>`
-    } else if (view === 'collection') {
-      const history = game.blessings.map((gift, i) =>
-        `<div class="earned">${medallion(gift, 'history-' + i)}<div><small>${gift.id === 'restore' || gift.id === 'harvest' ? 'Instant' : 'Rest of run'}</small><b>${gift.name}</b><p>${bonus(gift)}</p></div></div>`
-      ).join('')
-      body = `<div class="blessing-list" tabindex="0" aria-label="Chosen blessings">${history}</div>
-        <button class="return" data-action="resume">${menuIcon('back')} Back to reef</button>`
+    if (view === 'collection') {
+      body = collectionDetails(colony)
     } else if (view === 'scout') {
-      body = waveDetails(game, photos)
+      body = waveDetails(game, photos, colony.roster)
     } else if (view === 'help') {
       body = howToPlay(photos, game.map) + `<button class="return" data-action="resume">${menuIcon('back')}Back to reef</button>`
     } else if (view === 'pause') {
       body = `<aside class="pause-map" style="--reef:${game.map.accent}">
           <div class="pause-chart">${chart(game.map)}</div>
           <strong>${game.map.name}</strong>
-          <span>Wave ${game.wave} of ${waveCount}</span>
+          <span>Wave ${game.wave} of ${game.waveCount}</span>
         </aside>
         <button class="primary" data-action="resume">${icon('play')} Resume</button>
         <button data-action="explore">${icon('chart')} Explore reef</button>
         <button data-action="sound" aria-pressed="${sound}">${icon('sound')} Sound effects</button>
-        <button data-action="restart">${menuIcon('restart')} Restart run</button>`
-    } else {
-      const won = view === 'won'
-      const recap = `<div class="run-summary">
-        <span><b>${icon('current')}${game.wave} / ${waveCount}</b>${won ? 'Waves cleared' : 'Wave reached'}</span>
-        <span><b>${icon('seed')}${game.health} / ${game.maxHealth}</b>Seed health</span>
-        <span><b>${icon('flower')}${game.blessings.length}</b>${game.blessings.length === 1 ? 'Blessing' : 'Blessings'}</span>
-      </div>`
-      body = won
-        ? recap + `<div class="trophies">${trophies(game.blessings, 'final-')}</div>`
-        : recap + '<p>Try pairing a Tide Anemone with an Arc Coral near a bend to slow the next wave.</p>'
-      if (won) {
-        body += '<button class="primary" data-action="next">Reef map</button>'
-      }
-      body += `<button class="${won ? '' : 'primary'}" data-action="restart">${menuIcon('restart')} Play again</button>`
-      if (won) {
-        body += `<button data-action="explore">${icon('chart')} Explore reef</button>`
-      }
-    }
-    if (['pause', 'lost', 'won', 'reward'].includes(view)) {
-      body += `<button data-action="menu">${menuIcon('back')} Main menu</button>`
+        <button data-action="restart">${menuIcon('restart')} Restart expedition</button>
+        <button data-action="menu">${menuIcon('back')} Main menu</button>`
     }
     dialog.dataset.view = view
-    dialog.innerHTML = `<img class="crown" src="${crest}" alt=""><div class="eyebrow">${game.map.name} · ${view === 'won' ? 'Victory' : 'Wave ' + game.wave + (view === 'reward' ? ' cleared' : ' of ' + waveCount)}</div>${view === 'reward' ? `<div class="payout">${pearl} +20 Pearls</div>` : ''}<h1 id="dialogTitle">${title[view]}</h1>${body}`
+    dialog.innerHTML = `<img class="crown" src="${crest}" alt=""><div class="eyebrow">Reef ${expedition.index + 1} of ${expedition.route.length} · ${game.map.name} · Wave ${game.wave} of ${game.waveCount}</div><h1 id="dialogTitle">${title[view]}</h1>${body}`
     dialog.showModal()
     dialog.scrollTop = 0
   }
@@ -638,5 +791,5 @@ export function initHud(photos: Record<string, string>, map = level) {
     return !!button && (button === document.activeElement || button.matches(':hover'))
   }
 
-  return { draw, message, celebrate, placement, hidePreview, rejectPlacement, dialog, previewUpgrade }
+  return { draw, message, placement, hidePreview, rejectPlacement, dialog, previewUpgrade }
 }

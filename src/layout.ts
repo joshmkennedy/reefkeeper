@@ -1,14 +1,17 @@
-import { createCampaign } from './campaign.ts'
+import { previousCharts } from './previousCharts.ts'
+import type { ReefId } from './expeditionTypes.ts'
+import { previousChart, sceneReef } from './sceneReef.ts'
 import { seeded32 } from './random.ts'
 
 export type Point = { x: number; z: number }
 type Shelf = Point & { radius: number }
 
-export type Level = {
+export type Reef = {
   id: 'temple' | 'kelp' | 'ember' | 'mirror' | 'crown'
   name: string
   description: string
   accent: string
+  previous?: boolean
   bounds: Point
   entries: Point[]
   seed: Point
@@ -18,8 +21,8 @@ export type Level = {
   reefs: Shelf[]
 }
 
-// Sample the spline at roughly ten points per unit. Preserve the original
-// sampling density at Sunken Temple so distances and targeting stay unchanged.
+// Sample the spline at roughly ten points per unit. Shared stretches are
+// sampled once, so swimmers on different routes follow the same channel.
 function lane(bends: [number, number][], subdivisions = 200): Point[] {
   const samples: Point[] = []
   const lengths = [0]
@@ -96,17 +99,17 @@ function shelves(bounds: Point, lanes: Point[][], landmarks: [number, number, nu
   return reefs
 }
 
-type Course = Pick<Level, 'entries' | 'seed' | 'routes' | 'lanes'>
-type LevelInfo = Omit<Level, keyof Course | 'reefs'>
+type Course = Pick<Reef, 'entries' | 'seed' | 'routes' | 'lanes'>
+type ReefInfo = Omit<Reef, keyof Course | 'reefs'>
 
-// The menu and Next level use the metadata only. Atlas thumbnails need the
+// The menu and Next reef use the metadata only. Atlas thumbnails need the
 // course, but only a full survey or the active game needs the rock formations.
-function defineLevel(
-  info: LevelInfo,
+function defineReef(
+  info: ReefInfo,
   buildCourse: () => Course,
   formations: [number, number, number][],
   reefSeed?: number,
-): Level {
+): Reef {
   let course: Course | undefined
   let reefs: Shelf[] | undefined
 
@@ -138,6 +141,8 @@ function defineLevel(
 }
 
 function templeCourse(): Course {
+  // The western court holds a swimmer in view through a whole turn.
+  // In the east it passes the same bank twice, with a long sweep between.
   const temple = lane(
     [
       [-23, -6],
@@ -152,17 +157,19 @@ function templeCourse(): Course {
       [-4.7, 2.6],
       [-6.4, -3.6],
       [-4.1, -8],
-      [1, -8.9],
+      [1, -9],
       [5, -6.1],
       [5.6, -2.6],
       [3.4, 2],
-      [4.8, 6.1],
-      [8.8, 7.2],
-      [12.5, 4.3],
-      [13.1, 0.2],
-      [16, -1.8],
-      [19.1, -0.1],
-      [19.9, 3.5],
+      [3.7, 6.1],
+      [8, 8.7],
+      [13.2, 7.4],
+      [14.7, 3.6],
+      [11.4, -1.8],
+      [12.4, -5.3],
+      [16.6, -6.3],
+      [20.1, -3.8],
+      [20.6, 1.9],
       [22, 5],
     ],
     80,
@@ -177,33 +184,35 @@ function templeCourse(): Course {
 }
 
 function kelpCourse(): Course {
-  // The current doubles back between the two long kelp ridges.
+  // A narrow throat brings the current back past the entrance to the
+  // tide wheel basin. The eastern hook folds more tightly around open sand.
   const chasm = lane([
-    [-22, -25],
-    [-26, -20],
-    [-23, -14],
-    [-17, -12],
-    [-12, -7],
-    [-14, -1],
-    [-20, 2],
-    [-23, 9],
-    [-19, 14],
-    [-12, 14],
-    [-6, 8],
-    [-4, -2],
-    [-3, -12],
-    [2, -19],
-    [9, -18],
-    [12, -13],
-    [8, -7],
-    [6, -1],
-    [11, 4],
-    [19, 4],
-    [24, 9],
-    [23, 15],
-    [16, 18],
-    [15, 22],
-    [21, 25],
+    [-25, -25],
+    [-26, -18],
+    [-23, -13],
+    [-17, -11],
+    [-12, -8],
+    [-13, -3],
+    [-20, 1],
+    [-23, 7],
+    [-20, 13],
+    [-13, 15],
+    [-6, 10],
+    [-5, 2],
+    [-6, -7],
+    [-4, -15],
+    [3, -18],
+    [9, -14],
+    [9, -7],
+    [6, 1],
+    [8, 8],
+    [14, 9],
+    [20, 3],
+    [25, 4],
+    [25, 10],
+    [18, 17],
+    [17, 21],
+    [20, 25],
   ])
 
   return {
@@ -215,59 +224,61 @@ function kelpCourse(): Course {
 }
 
 function emberCourse(): Course {
-  // Both routes share the inlet and outlet. Sample each once so that the
-  // paths stay coincident all the way up to the fork and after the merge.
+  // The rims run close together at the saddle between two calderas. A shot
+  // can reach across the gap, but swimmers only rejoin near the seed.
   const inlet = lane([
     [-32, 2],
-    [-32, -6],
-    [-28, -10],
-    [-23, -7],
-    [-24, -2],
-    [-22, -0.2],
-    [-20, 0],
+    [-31, 2],
+    [-30, 2],
   ])
   const northRim = lane([
-    [-20, 0],
-    [-18, -0.4],
-    [-16, -4],
-    [-15, -12],
-    [-11, -18],
-    [-4, -21],
-    [2, -19],
-    [4, -14],
-    [9, -11],
-    [15, -13],
-    [20, -9],
-    [19, -4],
-    [15, -1],
-    [14, 2],
-    [16, 3.6],
-    [18, 4],
+    [-30, 2],
+    [-28.5, 1.52],
+    [-27.6, 0.2],
+    [-26.7, -3],
+    [-24, -12],
+    [-19, -18],
+    [-13, -17],
+    [-11, -11],
+    [-10, -4],
+    [-5, -1.7],
+    [1, -2.9],
+    [5, -9],
+    [5, -16],
+    [10, -21],
+    [17, -19],
+    [19, -11],
+    [17, -5],
+    [20, -2.5],
+    [25, -2.5],
+    [29.35, -4.1],
+    [29.9, -5.6],
   ])
   const southRim = lane([
-    [-20, 0],
-    [-18, 0.4],
-    [-17, 6],
-    [-20, 12],
-    [-17, 18],
-    [-11, 21],
-    [-5, 18],
-    [-3, 13],
-    [3, 12],
-    [10, 16],
-    [15, 15],
-    [14, 9],
-    [16, 4.4],
-    [18, 4],
+    [-30, 2],
+    [-28.5, 2.48],
+    [-28, 3.8],
+    [-28.1, 7],
+    [-28, 14],
+    [-25, 21],
+    [-17, 22],
+    [-13, 17],
+    [-14, 9],
+    [-11, 4],
+    [-5, 2.7],
+    [2, 5],
+    [8, 10],
+    [14, 17],
+    [25, 19],
+    [33, 15],
+    [33.3, 7],
+    [34, 0],
+    [30.25, -4.1],
+    [29.9, -5.6],
   ])
   const outlet = lane([
-    [18, 4],
-    [20, 4],
-    [23, 5],
-    [26, 10],
-    [31, 9],
-    [32, 3],
-    [29, -2],
+    [29.9, -5.6],
+    [30, -6.7],
     [30, -8],
   ])
   const emberLanes = [inlet, northRim, southRim, outlet]
@@ -418,13 +429,13 @@ function crownCourse(): Course {
   }
 }
 
-export const levels: Level[] = [
-  defineLevel(
+export const reefMaps: Reef[] = [
+  defineReef(
     {
       id: 'temple',
       name: 'Sunken Temple',
       accent: '#ff9b55',
-      description: 'Follow one winding channel through the ruins.',
+      description: 'A single current winds through two sunken courtyards.',
       bounds: { x: 27, z: 16 },
     },
     templeCourse,
@@ -432,86 +443,94 @@ export const levels: Level[] = [
       [-25, -11, 2.6],
       [-21, -10, 1.4],
       [-17.5, -9.2, 1.3],
-      [-13, -9, 2.3],
-      [-9.2, -12.4, 2.6],
+      [-13.3, -9.5, 1.92],
+      [-9.6, -12.6, 2.1],
       [-24, -1.6, 2],
       [-22.3, 1.1, 1.55],
       [-18.5, -0.6, 1.55],
       [-16.7, -2.3, 0.95],
-      [-9.1, 1.4, 1.15],
-      [-19, 6.5, 2.5],
+      [-9.1, 1.5, 1],
+      [-20.8, 7.4, 2.4],
       [-24, 11.6, 2.3],
-      [-16.3, 12.6, 2.45],
-      [-7.5, 12.1, 1.55],
-      [-2.7, 10.4, 1.4],
-      [-1.3, 4.4, 1.45],
-      [-1.1, -1.6, 2.35],
-      [1.9, -3.4, 1.05],
-      [0, -13, 1.65],
-      [7.2, -12.4, 1.8],
-      [11, -10, 2.3],
-      [9.8, -5.8, 1.5],
-      [8.1, 2, 1.25],
-      [3.2, 11, 1.6],
-      [11.8, 12, 2.55],
-      [16.8, 8.2, 1.5],
-      [23.6, 11, 2.1],
-      [22.9, -3.4, 1.9],
-      [17.5, -7, 2.2],
-      [22, -11, 2.3],
-      [15, -13, 1.35],
+      [-16.4, 13.1, 2.05],
+      [-11, 13.4, 1.7],
+      [-4.2, 11.8, 2.4],
+      [-0.8, 5.4, 1.65],
+      [-1.1, -2.1, 1.6],
+      [1, -5.4, 1.2],
+      [-3, -14, 1.65],
+      [4.5, -14, 1.9],
+      [11.3, -10.44, 2.3],
+      [8.5, -8, 1.15],
+      [8.5, 3.8, 1.35],
+      [1.1, 12.6, 1.7],
+      [8.1, 13.8, 2.1],
+      [17.3, 10.3, 2.35],
+      [18.5, 6.7, 0.95],
+      [16.4, -1.6, 1.25],
+      [25.2, -0.6, 1.5],
+      [23, -8.3, 2.2],
+      [16, -13, 1.8],
+      [-20.8, 3.4, 1.25],
+      [19, -11, 1.6],
+      [22.7, 11.5, 2.25],
     ],
   ),
-  defineLevel(
+  defineReef(
     {
       id: 'kelp',
       name: 'Kelp Chasm',
       accent: '#7ae4b2',
-      description: 'Trace long switchbacks between two kelp ridges.',
+      description: 'Wind past a sunken tide wheel and towering kelp.',
       bounds: { x: 32, z: 31 },
     },
     kelpCourse,
     [
-      [-10, -21, 3.1],
-      [-9, -15, 2.2],
-      [-9, 2, 2.1],
-      [-15, 8, 2.5],
-      [17, -18, 2.6],
-      [19, -12, 3],
-      [15, -7, 2],
-      [1, 8, 2.7],
-      [7, 13, 3.2],
-      [8, 20, 2.6],
-      [1, 25, 2.5],
+      [-15, 6, 3.3],
+      [-10, 3, 1.8],
+      [-13, 11, 1.4],
+      [-17, -18, 2.3],
+      [-11, -16, 2],
+      [-9, -22, 2.5],
+      [2, -11, 2.65],
+      [0, -5, 1.6],
+      [13, 2, 2.25],
+      [15, -4, 2.4],
+      [18, -10, 2.7],
+      [22, -15, 2.25],
+      [26, -20, 2.9],
+      [10, 17, 2.8],
+      [5, 20, 2.2],
+      [1, 24, 2.1],
     ],
-    7301,
+    7304,
   ),
-  defineLevel(
+  defineReef(
     {
       id: 'ember',
       name: 'Ember Atoll',
       accent: '#ff875d',
-      description: 'One current forks around the caldera and rejoins beyond it.',
+      description: 'A split current winds around two volcanic basins.',
       bounds: { x: 38, z: 29 },
     },
     emberCourse,
     [
-      [-10, 0, 3.2],
-      [-7, -6, 2.6],
-      [-1, -8, 2.9],
-      [5, -6, 2.5],
-      [9, -1, 2.9],
-      [7, 5, 2.2],
-      [1, 7, 2.6],
-      [-6, 6, 3.1],
-      [-28, 10, 2.5],
-      [27, -17, 3.1],
-      [-7, -14, 1.9],
-      [12, 21, 2.2],
+      [11, -2, 3.6],
+      [-17, 2, 3.1],
+      [-19, -6, 2.6],
+      [-20, 11, 2.2],
+      [-4, -12, 2.5],
+      [12, -12, 2.8],
+      [14, 6, 2.2],
+      [4, 19, 3],
+      [-31, -12, 2.3],
+      [29, -17, 2.4],
+      [25, 25, 2.3],
+      [-1, 23, 2.4],
     ],
-    3059,
+    3062,
   ),
-  defineLevel(
+  defineReef(
     {
       id: 'mirror',
       name: 'Mirror Shoals',
@@ -534,7 +553,7 @@ export const levels: Level[] = [
     ],
     4199,
   ),
-  defineLevel(
+  defineReef(
     {
       id: 'crown',
       name: 'Crown Trench',
@@ -557,18 +576,49 @@ export const levels: Level[] = [
   ),
 ]
 
-export const campaign = createCampaign(levels)
-const selected = new URLSearchParams(globalThis.location?.search).get('level')
-export const level = campaign.destination(selected) ?? levels[0]
-export const { bounds, seed, reefs } = level
-export const entry = level.entries[0]
-export const route = level.routes[0]
+const archived = new Map<ReefId, Reef>()
+
+export function battleMap(id: ReefId, previous = false) {
+  const map = reefMaps.find(reef => reef.id === id)!
+  if (!previous) {
+    return map
+  }
+
+  const cached = archived.get(id)
+  if (cached) {
+    return cached
+  }
+
+  const { name, description, accent, bounds } = map
+  const chart = previousCharts[id]
+  const original = defineReef({ id, name, description, accent, bounds, previous: true }, () => {
+    const lanes = chart.lanes.map(points => lane(points, id === 'temple' ? 80 : 200))
+    const [inlet, north, south, outlet] = lanes
+    const routes = id === 'ember' ? [join(inlet, north, outlet), join(inlet, south, outlet)] : lanes
+    return { entries: [inlet[0]], seed: routes[0].at(-1)!, routes, lanes }
+  }, chart.formations, chart.seed)
+  archived.set(id, original)
+  return original
+}
+
+export function chartImage(map: Reef) {
+  return `/charts/${map.previous ? 'previous/' : ''}${map.id}.webp`
+}
+
+// Boot resolves the saved expedition before any renderer imports this module.
+const selected = sceneReef ?? new URLSearchParams(globalThis.location?.search).get('level')
+export const currentReef = sceneReef
+  ? battleMap(sceneReef, previousChart)
+  : reefMaps.find((map) => map.id === selected) ?? reefMaps[0]
+export const { bounds, seed, reefs } = currentReef
+export const entry = currentReef.entries[0]
+export const route = currentReef.routes[0]
 export const landmark =
-  level.id === 'temple'
+  currentReef.id === 'temple'
     ? undefined
     : reefs.reduce((largest, reef) => (reef.radius > largest.radius ? reef : largest))
 
-export function terrainError(p: Point, map: Level = level, onRock?: (point: Point) => boolean) {
+export function terrainError(p: Point, map: Reef = currentReef, onRock?: (point: Point) => boolean) {
   if (
     !Number.isFinite(p.x) ||
     !Number.isFinite(p.z) ||

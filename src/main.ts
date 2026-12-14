@@ -1,20 +1,27 @@
 import { water } from './water.ts'
 import { mobileLandscape } from './landscape.ts'
 import { frameClock } from './frameClock.ts'
-import './style.css'
+import type { ExpeditionSnapshot } from './expeditionTypes.ts'
+import { Expedition } from './expedition.ts'
+import {
+  arriving, blocked, changingReef, checkpoint, discoverOffers, getLineage, notice,
+  purchaseCatalyst, savedExpedition, verifyCurrent,
+} from './session.ts'
+import { createExpeditionPanels } from './expeditionPanels.ts'
 import './encounters.css'
 import { createMenu } from './menu/menu.ts'
 import { enabled, remember } from './menu/preferences.ts'
 import { titleCamera, titleGarden } from './menu/backdrop.ts'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
-import { campaign, level, type Level, type Point } from './layout.ts'
+import { currentReef, type Point } from './layout.ts'
 import { createWorld } from './world.ts'
 import { createTemple } from './temple.ts'
 import { createGarden } from './garden.ts'
 import { cast, portraits, project } from './actors.ts'
-import { Game, species, type Target, type Kind } from './game.ts'
-import { initHud, kinds } from './hud.ts'
+import { species, type Target, type Species } from './game.ts'
+import { initHud } from './hud.ts'
+import { speciesIds } from './species.ts'
 import './ornaments.css'
 import './victory.css'
 import './landscape.css'
@@ -34,8 +41,8 @@ renderer.shadowMap.autoUpdate = false
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(35, 1, 0.1, 170)
 const photos = portraits(renderer)
-const hud = initHud(photos)
-const nav = navigation(canvas, camera)
+const saved = savedExpedition()
+let active = !!saved
 const updateWorld = createWorld(scene)
 const updateTemple = createTemple(scene)
 const garden = createGarden(scene)
@@ -48,11 +55,23 @@ const sanctuary = titleGarden()
 scene.add(sanctuary.root)
 const composite = water(renderer, scene, camera)
 renderer.shadowMap.needsUpdate = true
-let game = new Game(level, garden.onRock)
-let kind: Kind | undefined
+
+function loadExpedition(snapshot?: ExpeditionSnapshot) {
+  return new Expedition({ saved: snapshot, onRock: garden.onRock, catalysts: getLineage().catalysts })
+}
+
+let expedition = loadExpedition(saved)
+const hud = initHud(photos, currentReef, () => expedition)
+const nav = navigation(canvas, camera)
+let game = expedition.game
+let reserveId: number | undefined
+let aimingTide = false
+let shopOpen = false
+let nextSave = 0
+let kind: Species | undefined
 let selected = -1
 let modal = 'menu'
-let info: Kind | undefined
+let info: Species | undefined
 let speed = 1
 let sound = enabled('sound')
 let audio: AudioContext | undefined
@@ -87,7 +106,7 @@ function chime(...notes: number[]) {
     osc.stop(start + 0.51)
   })
 }
-function attackNote(kind: Kind) {
+function attackNote(kind: Species) {
   if (!sound || !audio) {
     return
   }
@@ -107,45 +126,21 @@ function attackNote(kind: Kind) {
   tone.stop(start + 0.18)
 }
 
-// A reef owns its WebGL resources for the lifetime of this page. Changing
-// maps starts a fresh scene, while Resume keeps the existing simulation.
-function launch(map: Level) {
-  if (map === level) {
-    action('restart')
-    return
-  }
-
-  const url = new URL(location.href)
-  url.searchParams.set('level', map.id)
-  url.hash = 'play'
-  history.replaceState(history.state, '', url)
-  location.reload()
-}
-
 const landscape = mobileLandscape()
+const panels = createExpeditionPanels(photos, action, offers => {
+  discoverOffers(expedition, offers.map(offer => offer.id))
+  return getLineage()
+})
 const menu = createMenu(photos, {
   enter: action,
-  launch,
+  getLineage,
+  unlockCatalyst: purchaseCatalyst,
+  getExpedition: () => active && !expedition.result ? expedition : null,
   toggleSound: () => {
     action('sound')
     return sound
   },
 })
-const requested = new URLSearchParams(location.search).get('level')
-if (requested !== null && requested !== level.id) {
-  const url = new URL(location.href)
-  url.searchParams.delete('level')
-  url.hash = ''
-  history.replaceState(history.state, '', url)
-  menu.show(sound)
-  menu.showMap()
-} else if (location.hash === '#play') {
-  void landscape.enter(true)
-  modal = ''
-  history.replaceState(history.state, '', location.pathname + location.search)
-} else {
-  menu.show(sound)
-}
 
 const frames = frameClock()
 function resize() {
@@ -173,6 +168,7 @@ canvas.addEventListener('webglcontextlost', (event) => {
   deselect()
   if (!modal && game.phase === 'wave') {
     modal = 'pause'
+    checkpoint(expedition)
   }
   redraw()
   graphicsNotice.showPopover()
@@ -189,10 +185,21 @@ window.addEventListener('resize', resize)
 resize()
 
 let cursor: { x: number; y: number } | undefined
-let drag: { id: number; x: number; y: number; kind: Kind; moving: boolean } | undefined
+let drag: { id: number; x: number; y: number; kind: Species; reserve?: number; moving: boolean } | undefined
 let click: { x: number; y: number; id: number } | undefined
 
+if (arriving) {
+  void landscape.enter(true)
+  modal = game.phase === 'wave' ? 'pause' : ''
+  redraw()
+} else {
+  menu.show(sound)
+}
+
 function deselect() {
+  reserveId = undefined
+  aimingTide = false
+  click = undefined
   kind = undefined
   info = undefined
   selected = -1
@@ -201,14 +208,24 @@ function deselect() {
   hud.hidePreview()
 }
 function redraw() {
-  hud.draw(game, selected, kind, speed, sound, modal, info)
+  if (changingReef) {
+    return
+  }
+  hud.draw(game, selected, kind, speed, sound, modal, info, reserveId, aimingTide)
+  if (modal || landscape.waiting) {
+    panels.close()
+  } else {
+    panels.draw(expedition, shopOpen, getLineage())
+  }
 }
-function plant(p: Point | undefined, k: Kind, event: PointerEvent) {
-  const reason = p ? game.placementError(p, k) : 'Choose a spot on the reef.'
+
+function plant(p: Point | undefined, k: Species, event: PointerEvent) {
+  const reason = p ? game.placementError(p, k, reserveId) : 'Choose a spot on the reef.'
   if (reason) {
     cursor = undefined
     hud.rejectPlacement(event.clientX, event.clientY, reason)
-  } else if (p && game.plant(p, k)) {
+  } else if (p && (reserveId === undefined ? game.plant(p, k) : expedition.deploy(reserveId, p))) {
+    checkpoint(expedition)
     chime(440, 659, 880)
     hud.message('')
     deselect()
@@ -216,8 +233,52 @@ function plant(p: Point | undefined, k: Kind, event: PointerEvent) {
   redraw()
 }
 
+function newExpedition() {
+  const next = loadExpedition()
+  if (next.game.map !== currentReef) {
+    checkpoint(next, true)
+    return
+  }
+  expedition = next
+  active = true
+  game = expedition.game
+  shopOpen = false
+  modal = ''
+  speed = 1
+  combatTime = 0
+  lastNote = 0
+  deselect()
+  nav.reset()
+  checkpoint(expedition)
+  redraw()
+}
+
+async function restart() {
+  const answer = await notice('Start over?', 'Your colony and pearls will be lost. Start again at Sunken Temple?', ['Keep playing', 'Start over'])
+  if (answer === 1 && !blocked) {
+    newExpedition()
+  }
+}
+
+function shopAction(id: string) {
+  if (id === 'expedition-close') {
+    shopOpen = false
+    return
+  }
+  const success = id === 'expedition-repair' ? expedition.repair()
+    : id === 'expedition-refresh' ? expedition.refresh()
+    : id.startsWith('expedition-buy-') && expedition.buy(id.slice('expedition-buy-'.length))
+  if (success) {
+    checkpoint(expedition)
+    chime(523, 659, 784)
+  }
+}
+
 function action(id: string) {
-  if (modal === 'menu' && (id === 'restart' || id === 'resume')) {
+  if (blocked || changingReef) {
+    return
+  }
+  if (modal === 'menu' && (id === 'new-expedition' || id === 'continue-expedition')) {
     void landscape.enter()
   }
   const wasExploring = modal === 'explore'
@@ -225,16 +286,34 @@ function action(id: string) {
     ensureAudio()
   }
   hud.message('')
-  if (id === 'menu' || (id === 'next' && game.phase === 'won')) {
+  if (id === 'menu' || id === 'expedition-menu' || id === 'expedition-lineage') {
+    if (active && !expedition.result) {
+      checkpoint(expedition)
+    }
     landscape.leave()
     modal = 'menu'
+    shopOpen = false
     deselect()
     redraw()
-    menu.show(sound, game.phase === 'won' || game.phase === 'lost' ? undefined : game.wave)
-    if (id === 'next') {
-      menu.showMap()
+    menu.show(sound)
+    if (id === 'expedition-lineage') {
+      menu.showLineage()
     }
     return
+  } else if (id === 'new-expedition' || id === 'expedition-again') {
+    newExpedition()
+    return
+  } else if (id === 'continue-expedition' && active) {
+    modal = game.phase === 'wave' ? 'pause' : ''
+    frames.reset()
+  } else if (id.startsWith('expedition-choose-') && expedition.evolution) {
+    if (expedition.choose(id.slice('expedition-choose-'.length))) {
+      panels.close()
+      checkpoint(expedition, true)
+    }
+    return
+  } else if (shopOpen) {
+    shopAction(id)
   } else if (id === 'sound') {
     sound = !sound
     ensureAudio()
@@ -248,29 +327,54 @@ function action(id: string) {
   } else if (id === 'resume') {
     modal = ''
   } else if (id === 'restart') {
-    modal = ''
-    game = new Game(level, garden.onRock)
-    speed = 1
-    deselect()
-    nav.reset()
+    void restart()
+    return
   } else if ((!modal || modal === 'explore') && (id === 'reset' || id === 'fit')) {
     nav.reset(id === 'fit')
   } else if ((!modal || modal === 'explore') && (id === 'in' || id === 'out')) {
     nav.zoom(id === 'in' ? 0.74 : 1 / 0.74)
   } else if (modal) {
     return
-  } else if (id.startsWith('gift-')) {
-    if (game.choose(Number(id.slice(5)))) {
-      chime(523, 659, 784)
-      hud.celebrate(game.blessings.at(-1)!)
-    }
-  } else if (game.phase === 'build' || game.phase === 'wave') {
+  } else if (!expedition.result && !expedition.evolution && (game.phase === 'build' || game.phase === 'wave')) {
     if (id === 'pause' || (id === 'start' && game.phase === 'wave')) {
       modal = 'pause'
       deselect()
+      checkpoint(expedition)
     } else if (id === 'help' || id === 'scout' || id === 'collection') {
       modal = id
       deselect()
+    } else if (id === 'shop' && expedition.shop) {
+      deselect()
+      shopOpen = true
+    } else if (id.startsWith('restore-')) {
+      const idToRestore = Number(id.slice(8))
+      if (expedition.restore(idToRestore)) {
+        checkpoint(expedition)
+        action('deploy-' + idToRestore)
+        return
+      }
+    } else if (id.startsWith('sell-reserve-')) {
+      if (expedition.sellReserve(Number(id.slice(13)))) {
+        deselect()
+        checkpoint(expedition)
+      }
+    } else if (id.startsWith('deploy-') && game.phase === 'build') {
+      const turret = expedition.colony.reserve.find(p => p.plantId === Number(id.slice(7)))
+      const same = turret && reserveId === turret.plantId
+      deselect()
+      if (turret && !same) {
+        reserveId = turret.plantId
+        kind = turret.kind
+      }
+    } else if (id === 'aim-tide') {
+      aimingTide = !aimingTide
+      if (aimingTide) {
+        hud.message('Choose a spot on a swim route for the borrowed pulse')
+      }
+    } else if (id === 'cancel-tide') {
+      game.cancelTide()
+      aimingTide = false
+      checkpoint(expedition)
     } else if (id === 'seed') {
       nav.locateSeed()
     } else if (id.startsWith('gate-')) {
@@ -280,33 +384,42 @@ function action(id: string) {
     } else if (id === 'cancel') {
       deselect()
     } else if (id === 'start') {
-      if (!game.towers.length) {
-        hud.message('Plant a defense before starting the wave')
+      if (!game.turrets.length) {
+        hud.message('Plant a turret before starting the wave')
       } else {
         deselect()
-        game.start()
+        if (expedition.start()) {
+          checkpoint(expedition)
+        }
         chime(294, 440, 587)
       }
-    } else if (kinds.includes(id as Kind)) {
-      const k = id as Kind
+    } else if (speciesIds.includes(id as Species)) {
+      const k = id as Species
+      if (!expedition.colony.roster.includes(k)) {
+        return
+      }
       if (game.pearls < species[k].cost) {
         hud.message('You need ' + species[k].cost + ' pearls')
       } else {
-        const active = kind === k
+        const active = kind === k && reserveId === undefined
         deselect()
         kind = active ? undefined : k
         chime(523)
       }
     } else if (id.startsWith('info-')) {
-      const k = id.slice(5) as Kind
+      const k = id.slice(5) as Species
       const open = info === k
       deselect()
       info = open ? undefined : k
     } else if (id.startsWith('target-')) {
-      game.setTarget(selected, id.slice(7) as Target)
+      if (game.setTarget(selected, id.slice(7) as Target)) {
+        checkpoint(expedition)
+      }
     } else if (id === 'upgrade' && game.upgrade(selected)) {
+      checkpoint(expedition)
       chime(523, 659, 784, 1046)
-    } else if (id === 'sell' && game.sell(selected)) {
+    } else if (id === 'sell' && expedition.sell(selected)) {
+      checkpoint(expedition)
       deselect()
       chime(660, 440)
     }
@@ -317,66 +430,90 @@ function action(id: string) {
   }
 }
 
+const cardSelector = '.card[data-kind], .deploy[data-reserve]'
 document.addEventListener('click', (e) => {
   const button = e.target instanceof Element ? e.target.closest('button') : null
-  // Pointer cards are handled by the drag gesture. Enter / assistive clicks have detail zero.
-  if (button?.dataset.action && (!button.classList.contains('card') || e.detail === 0)) {
+  // Pointer cards use the drag gesture. Assistive and keyboard clicks have detail zero.
+  if (button?.dataset.action && (!button.matches(cardSelector) || e.detail === 0)) {
     action(button.dataset.action)
   }
 })
-for (const card of document.querySelectorAll<HTMLButtonElement>('.card')) {
-  card.addEventListener('pointerdown', (e) => {
-    if (card.disabled || e.button !== 0 || drag) {
-      return
-    }
-    ensureAudio()
-    card.setPointerCapture(e.pointerId)
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, kind: card.dataset.action as Kind, moving: false }
-  })
-  card.addEventListener('pointermove', (e) => {
-    if (!drag || drag.id !== e.pointerId) {
-      return
-    }
-    if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) {
-      drag.moving = true
-      kind = drag.kind
-      selected = -1
-      info = undefined
-      hud.message('')
+
+// Capture on the stable deck container. Its cards may be replaced during a drag.
+const deck = document.querySelector<HTMLElement>('#hud')!
+deck.addEventListener('pointerdown', (e) => {
+  const card = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(cardSelector) : null
+  if (!card || card.disabled || e.button !== 0 || drag || modal || blocked || changingReef) {
+    return
+  }
+  ensureAudio()
+  deck.setPointerCapture(e.pointerId)
+  drag = {
+    id: e.pointerId, x: e.clientX, y: e.clientY, kind: card.dataset.kind as Species,
+    reserve: card.dataset.reserve ? Number(card.dataset.reserve) : undefined,
+    moving: false,
+  }
+})
+deck.addEventListener('pointermove', (e) => {
+  if (!drag || drag.id !== e.pointerId) {
+    return
+  }
+  if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) {
+    drag.moving = true
+    kind = drag.kind
+    reserveId = drag.reserve
+    aimingTide = false
+    selected = -1
+    info = undefined
+    hud.message('')
+    redraw()
+  }
+  if (drag.moving) {
+    cursor = document.elementFromPoint(e.clientX, e.clientY) === canvas
+      ? { x: e.clientX, y: e.clientY } : undefined
+  }
+})
+deck.addEventListener('pointerup', (e) => {
+  if (!drag || drag.id !== e.pointerId || blocked || changingReef) {
+    return
+  }
+  const gesture = drag
+  drag = undefined
+  if (!gesture.moving && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) <= 5) {
+    action(gesture.reserve === undefined ? gesture.kind : 'deploy-' + gesture.reserve)
+  } else {
+    deselect()
+    if (document.elementFromPoint(e.clientX, e.clientY) === canvas) {
+      reserveId = gesture.reserve
+      plant(nav.unproject(e.clientX, e.clientY), gesture.kind, e)
+      reserveId = undefined
+    } else {
       redraw()
     }
-    if (drag.moving) {
-      cursor =
-        document.elementFromPoint(e.clientX, e.clientY) === canvas
-          ? { x: e.clientX, y: e.clientY }
-          : undefined
-    }
-  })
-  card.addEventListener('pointerup', (e) => {
-    if (!drag || drag.id !== e.pointerId) {
-      return
-    }
-    const gesture = drag
-    drag = undefined
-    // Some quick flicks deliver the release before the first move event.
-    if (!gesture.moving && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) <= 5) {
-      action(gesture.kind)
-    } else {
-      deselect()
-      if (document.elementFromPoint(e.clientX, e.clientY) === canvas) {
-        plant(nav.unproject(e.clientX, e.clientY), gesture.kind, e)
-      } else {
-        redraw()
+  }
+})
+deck.addEventListener('lostpointercapture', (e) => {
+  if (drag?.id === e.pointerId) {
+    deselect()
+    redraw()
+  }
+})
+
+function nearestRoute(point: Point) {
+  let best = currentReef.routes[0][0]
+  let distance = Infinity
+  for (const route of currentReef.routes) {
+    for (const p of route) {
+      const d = (point.x - p.x) ** 2 + (point.z - p.z) ** 2
+      if (d < distance) {
+        best = p
+        distance = d
       }
     }
-  })
-  card.addEventListener('lostpointercapture', (e) => {
-    if (drag?.id === e.pointerId) {
-      deselect()
-      redraw()
-    }
-  })
+  }
+  return best
 }
+
 canvas.addEventListener('pointerdown', (e) => {
   click = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined
 })
@@ -391,6 +528,7 @@ canvas.addEventListener('pointerleave', () => {
 })
 canvas.addEventListener('pointerup', (e) => {
   if (
+    blocked || changingReef || shopOpen || expedition.evolution || expedition.result ||
     !click ||
     click.id !== e.pointerId ||
     modal ||
@@ -400,6 +538,15 @@ canvas.addEventListener('pointerup', (e) => {
   }
   click = undefined
   const p = nav.unproject(e.clientX, e.clientY)
+  if (aimingTide && p) {
+    if (game.armTide(selected, nearestRoute(p))) {
+      checkpoint(expedition)
+      aimingTide = false
+      hud.message('Borrowed Tide armed')
+      redraw()
+    }
+    return
+  }
   if (kind) {
     plant(p, kind, e)
     return
@@ -410,16 +557,16 @@ canvas.addEventListener('pointerup', (e) => {
   // Use both the base and vertical silhouette, particularly at low camera angles.
   let closest = Infinity
   let id = -1
-  for (const tower of game.towers) {
-    const base = project(tower, 0, camera),
-      top = project(tower, 1.7, camera)
+  for (const turret of game.turrets) {
+    const base = project(turret, 0, camera),
+      top = project(turret, 1.7, camera)
     if (!base || !top) {
       continue
     }
     const error = Math.hypot(e.clientX - base.x, e.clientY - T.MathUtils.clamp(e.clientY, top.y, base.y))
-    const ground = Math.hypot(p.x - tower.x, p.z - tower.z)
+    const ground = Math.hypot(p.x - turret.x, p.z - turret.z)
     if ((error < Math.max(15, (base.y - top.y) * 0.62) || ground < 1) && error < closest) {
-      id = tower.id
+      id = turret.id
       closest = error
     }
   }
@@ -436,7 +583,7 @@ hud.dialog.addEventListener('cancel', (e) => {
   redraw()
 })
 document.addEventListener('keydown', (e) => {
-  if (landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
+  if (blocked || changingReef || panels.dialog.open || landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
     return
   }
   if (hud.dialog.open) {
@@ -448,10 +595,13 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (e.key === ' ' && document.activeElement?.matches('button:focus-visible')) {
+    return
+  }
   const key: Record<string, string> = {
-    '1': 'coral',
-    '2': 'anemone',
-    '3': 'spore',
+    '1': expedition.colony.roster[0],
+    '2': expedition.colony.roster[1],
+    '3': expedition.colony.roster[2],
     ' ': 'start',
     Escape: !modal && !kind && !info && selected < 0 ? 'pause' : 'cancel',
     r: 'reset',
@@ -466,11 +616,27 @@ document.addEventListener('keydown', (e) => {
     action(binding)
   }
 })
-document.addEventListener('visibilitychange', () => {
+function suspend() {
   frames.reset()
-  if (document.hidden && game.phase === 'wave' && !modal) {
+  if (game.phase === 'wave' && !modal) {
     modal = 'pause'
+    deselect()
     redraw()
+    checkpoint(expedition)
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    suspend()
+  } else {
+    frames.reset()
+    void verifyCurrent()
+  }
+})
+window.addEventListener('pagehide', suspend)
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    void verifyCurrent()
   }
 })
 
@@ -491,7 +657,7 @@ window.addEventListener('pointermove', (event) => {
 })
 
 renderer.setAnimationLoop((ms) => {
-  if (document.hidden || contextLost || !innerWidth || !innerHeight) {
+  if (blocked || changingReef || document.hidden || contextLost || !innerWidth || !innerHeight) {
     return
   }
 
@@ -503,7 +669,7 @@ renderer.setAnimationLoop((ms) => {
   const still =
     (modal === 'menu' && menu.onMap) ||
     landscape.waiting ||
-    (hud.dialog.open && (modal !== '' || ms >= finishEffectUntil))
+    ((hud.dialog.open || panels.dialog.open) && (modal !== '' || ms >= finishEffectUntil))
   const dt = frames.tick(ms, still ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
     return
@@ -525,16 +691,24 @@ renderer.setAnimationLoop((ms) => {
     time += dt
   }
   if (!modal && !landscape.waiting) {
-    const phase = game.phase
-    const health = game.health
-    const towerCount = game.towers.length
     combatTime += dt * speed
-    game.update(dt * speed)
-    if (game.towers.length < towerCount) {
-      if (selected >= 0 && !game.towers.some((tower) => tower.id === selected)) {
+    if (game.phase !== 'wave' && (game.fired.length || game.kills.length)) {
+      expedition.update(0)
+    }
+  }
+  if (!modal && !landscape.waiting && game.phase === 'wave') {
+    const health = game.health
+    const turretCount = game.turrets.length
+    const settled = expedition.update(dt * speed)
+    if (settled || ms >= nextSave) {
+      checkpoint(expedition)
+      nextSave = ms + 1000
+    }
+    if (game.turrets.length < turretCount) {
+      if (selected >= 0 && !game.turrets.some((turret) => turret.id === selected)) {
         deselect()
       }
-      hud.message('Defense destroyed on the route')
+      hud.message('Turret destroyed on the route')
     }
     const fired = game.fired.at(-1)
     if (fired && time - lastNote > 0.15) {
@@ -544,12 +718,9 @@ renderer.setAnimationLoop((ms) => {
     if (game.health < health) {
       chime(196, 147)
     }
-    if (phase !== game.phase) {
+    if (settled) {
       deselect()
-      if (game.phase === 'won') {
-        campaign.win(game.map)
-      }
-      if (game.phase === 'lost') {
+      if (expedition.result?.outcome === 'lost') {
         chime(330, 294, 220, 147)
       } else {
         finishEffectUntil = ms + 1000 / speed
@@ -567,15 +738,18 @@ renderer.setAnimationLoop((ms) => {
   updateTemple(time)
   garden.update(
     time,
-    game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.towers.length * 0.06),
+    game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.turrets.length * 0.06),
   )
   const point = kind && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
+  const aim = aimingTide && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
+  const source = aim && game.turrets.find(turret => turret.id === selected)
+  const tideAim = aim && source ? { point: nearestRoute(aim), radius: game.range('anemone', source.level) } : undefined
   const { covers, exposed, error } = actors(
-    game, time, combatTime, selected, menu.markers, kind, point, !modal && hud.previewUpgrade(),
+    game, time, combatTime, selected, menu.markers, kind, point, !modal && hud.previewUpgrade(), reserveId, tideAim,
   )
   if (point && cursor && kind) {
     const warning = exposed
-      ? 'On route · Enemies will damage this defense'
+      ? 'On route · Enemies will damage this turret'
       : covers
         ? ''
         : 'Route out of range'
@@ -591,8 +765,8 @@ renderer.setAnimationLoop((ms) => {
     sanctuary.update(time)
     const ending = game.phase === 'won' ? victory : backdrop
     updateWorld(time, ending.update(0))
-    composite.render(time, game.towers, ending.camera)
+    composite.render(time, game.turrets, ending.camera)
   } else {
-    composite.render(time, game.towers)
+    composite.render(time, game.turrets)
   }
 })

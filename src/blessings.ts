@@ -34,6 +34,6 @@ export function bonus(reward: Reward) {
 export function blessing(reward: Reward, index: number) {
   return `<button data-action="gift-${index}" style="--gem:${colors[reward.id]}">
     <i class="finial"></i>${relicArt(reward.id)}
-    <span class="lifetime">${reward.id === 'restore' || reward.id === 'harvest' ? 'Instant' : 'Rest of run'}</span>
+    <span class="lifetime">${reward.id === 'restore' || reward.id === 'harvest' ? 'Instant' : 'Rest of expedition'}</span>
     <b>${reward.name}</b><small>${bonus(reward)}</small></button>`
 }

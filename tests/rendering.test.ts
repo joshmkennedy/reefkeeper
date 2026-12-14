@@ -7,12 +7,12 @@ import { shadow } from '../src/world.ts'
 
 test('contact shadows share geometry and a falloff map but retain independent footprints', () => {
   const enemy = shadow(1.52, 1.52)
-  const tower = shadow(2.7, 2.3)
+  const turret = shadow(2.7, 2.3)
 
-  assert.equal(enemy.geometry, tower.geometry)
-  assert.equal(enemy.material, tower.material)
+  assert.equal(enemy.geometry, turret.geometry)
+  assert.equal(enemy.material, turret.material)
   assert.deepEqual(enemy.scale.toArray(), [1.52, 1, 1.52])
-  assert.deepEqual(tower.scale.toArray(), [2.7, 1, 2.3])
+  assert.deepEqual(turret.scale.toArray(), [2.7, 1, 2.3])
 })
 
 test('radial falloff is symmetric about the center texel with transparent corners', () => {

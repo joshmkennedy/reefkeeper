@@ -36,7 +36,7 @@ test('the preview matches all five waves and large swimmers trade speed for heal
   }
 })
 
-test('a slowed swimmer damages each exposed defense once and leaves nearby defenses unharmed', () => {
+test('a slowed swimmer damages each exposed turret once and leaves nearby turrets unharmed', () => {
   const game = new Game()
   const beside = { x: route[30].x, z: route[30].z + 1.7 }
   assert.equal(onRoute(beside), false)
@@ -44,7 +44,7 @@ test('a slowed swimmer damages each exposed defense once and leaves nearby defen
   for (const p of [route[30], route[46], beside]) {
     assert.ok(game.plant(p, 'anemone'))
   }
-  const [first, second, safe] = game.towers
+  const [first, second, safe] = game.turrets
   game.start()
   game.update(0.9)
   assert.ok(game.enemies[0].slow > 0)
@@ -53,7 +53,7 @@ test('a slowed swimmer damages each exposed defense once and leaves nearby defen
   game.update(0.25)
   assert.equal(first.hp, 90)
   assert.equal(second.hp, 100)
-  // With the longer slow, the next dart reaches the first plant as the leader reaches the second.
+  // With the longer slow, the next dart reaches the first turret as the leader reaches the second.
   game.update(0.25)
   assert.equal(first.hp, 80)
   assert.equal(second.hp, 90)
@@ -63,39 +63,39 @@ test('a slowed swimmer damages each exposed defense once and leaves nearby defen
   assert.equal(safe.hp, 100)
 })
 
-test('contact damage is frame independent and removes a destroyed tower without a refund', () => {
+test('contact damage is frame independent and removes a destroyed turret without a refund', () => {
   for (const frames of [1, 120, 720]) {
     const game = new Game()
     assert.ok(game.plant(route[30], 'anemone'))
-    const [tower] = game.towers
+    const [turret] = game.turrets
     game.start()
     for (let i = 0; i < frames; i++) {
       game.update(12 / frames)
     }
-    assert.equal(tower.hp, 0)
-    assert.equal(game.towers.length, 0)
+    assert.equal(turret.hp, 0)
+    assert.equal(game.turrets.length, 0)
     assert.equal(game.pearls, 40)
-    assert.equal(game.upgrade(tower.id), false)
-    assert.equal(game.sell(tower.id), false)
+    assert.equal(game.upgrade(turret.id), false)
+    assert.equal(game.sell(turret.id), false)
     assert.ok(game.plant(route[30], 'anemone'))
   }
 })
 
-test('upgrades retain damage and surviving defenses regrow between waves', () => {
+test('upgrades retain damage and surviving turrets regrow between waves', () => {
   const game = new Game()
   game.plant(route[30], 'coral')
-  const [tower] = game.towers
+  const [turret] = game.turrets
   game.start()
   game.update(0.6)
-  assert.equal(tower.hp, 90)
-  assert.ok(game.upgrade(tower.id))
-  assert.equal(tower.maxHp, 135)
-  assert.equal(tower.hp, 125)
+  assert.equal(turret.hp, 90)
+  assert.ok(game.upgrade(turret.id))
+  assert.equal(turret.maxHp, 135)
+  assert.equal(turret.hp, 125)
   game.update(100)
   assert.equal(game.phase, 'reward')
-  assert.ok(tower.hp > 0 && tower.hp < tower.maxHp)
+  assert.ok(turret.hp > 0 && turret.hp < turret.maxHp)
   assert.ok(game.choose(0))
-  assert.equal(tower.hp, tower.maxHp)
+  assert.equal(turret.hp, turret.maxHp)
 })
 
 test('a turret planted directly under a live enemy is exposed immediately', () => {
@@ -105,5 +105,5 @@ test('a turret planted directly under a live enemy is exposed immediately', () =
   const [dart] = game.enemies
   assert.ok(game.plant(dart, 'coral'))
   game.update(1 / 60)
-  assert.equal(game.towers[0].hp, 90)
+  assert.equal(game.turrets[0].hp, 90)
 })

@@ -9,7 +9,7 @@ import {
   overheadTilt,
   overviewPose,
 } from '../src/cameraBounds.ts'
-import { levels } from '../src/layout.ts'
+import { reefMaps } from '../src/layout.ts'
 
 const fov = 35
 const aspects = [390 / 844, 1, 1204 / 763, 16 / 9, 21 / 9]
@@ -18,7 +18,7 @@ const signs = [-1, 1]
 
 test('panning to any corner keeps the inner viewport on every reef across zoom, tilt and rotation', () => {
   const ray = new Raycaster()
-  for (const { bounds } of levels) {
+  for (const { bounds } of reefMaps) {
     for (const aspect of aspects) {
       const camera = new PerspectiveCamera(fov, aspect)
       for (const tilt of [overheadTilt, 0.72, 1.08]) {
@@ -62,7 +62,7 @@ test('zooming in restores room to pan to the entrance and seed', () => {
 })
 
 test('the overview frames every corner in landscape and portrait', () => {
-  for (const { bounds } of levels) {
+  for (const { bounds } of reefMaps) {
     for (const aspect of aspects) {
       const camera = new PerspectiveCamera(fov, aspect)
       const { distance, yaw } = overviewPose(aspect, fov, bounds)
@@ -82,7 +82,7 @@ test('the overview frames every corner in landscape and portrait', () => {
 })
 
 test('a minimap click returns the gate or seed position including the chart margins', () => {
-  for (const { bounds, entries, seed } of levels) {
+  for (const { bounds, entries, seed } of reefMaps) {
     const frame = chartFrame(560, 340, bounds)
     const { scale, pointAt } = frame
     assert.ok(scale * (bounds.x + 1) <= 280 + 1e-6)
@@ -97,7 +97,7 @@ test('a minimap click returns the gate or seed position including the chart marg
 })
 
 test('every gate and seed is visible at the camera focus distance on desktop and mobile', () => {
-  for (const { bounds, entries, seed } of levels) {
+  for (const { bounds, entries, seed } of reefMaps) {
     for (const aspect of aspects) {
       const camera = new PerspectiveCamera(fov, aspect)
       const limits = cameraBounds(aspect, fov, 0.56, 0, bounds)
@@ -117,7 +117,7 @@ test('every gate and seed is visible at the camera focus distance on desktop and
 })
 
 test('large maps open on the first gate with room to pan in both axes', () => {
-  for (const map of levels.slice(1)) {
+  for (const map of reefMaps.slice(1)) {
     for (const aspect of aspects) {
       const camera = new PerspectiveCamera(fov, aspect)
       const { target, distance, tilt } = openingPose(aspect, map)
@@ -141,13 +141,13 @@ test('large maps open on the first gate with room to pan in both axes', () => {
 })
 
 test('the opening camera stops at the last sample of a short approach', () => {
-  const map = levels[1]
+  const map = reefMaps[1]
   const path = map.routes[0].slice(0, 8)
   assert.equal(openingPose(1, { ...map, routes: [path] }).target, path.at(-1))
 })
 
 test('the overview clears the wave preview and deck while keeping every reef in frame', () => {
-  for (const map of levels) {
+  for (const map of reefMaps) {
     for (const [width, height, top, bottom] of [
       [960, 620, 76, 100],
       [1280, 800, 96, 132],

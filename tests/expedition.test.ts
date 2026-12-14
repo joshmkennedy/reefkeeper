@@ -1,0 +1,339 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Expedition, restoreCost } from '../src/expedition.ts'
+import type { Species } from '../src/game.ts'
+import { catalystIds, type CatalystId } from '../src/lineage.ts'
+
+function resume(expedition: Expedition, catalysts?: readonly CatalystId[]) {
+  const saved = expedition.snapshot()
+  assert.ok(saved)
+  const loaded = new Expedition({ saved, catalysts })
+  assert.deepEqual(loaded.snapshot(), saved)
+  return loaded
+}
+
+function play(expedition: Expedition) {
+  assert.ok(expedition.start())
+  assert.equal(expedition.shop, null)
+  assert.ok(expedition.update(180))
+  // Duplicate ticks must not pay another bounty or start another wave.
+  const balance = expedition.colony.pearls
+  assert.equal(expedition.update(180), false)
+  assert.equal(expedition.colony.pearls, balance)
+}
+
+function templeShop() {
+  const expedition = new Expedition({ seed: 80 })
+  assert.equal(expedition.start(), false)
+  assert.equal(expedition.shop, null)
+  assert.equal(expedition.game.plant({ x: -4, z: -1 }, 'spore'), false)
+  assert.ok(expedition.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(expedition.game.plant({ x: 8, z: 0 }, 'coral'))
+  play(expedition)
+  assert.equal(expedition.game.phase, 'build')
+  assert.equal(expedition.game.wave, 2)
+  assert.equal(expedition.colony.pearls, 30)
+  assert.ok(expedition.shop)
+  return expedition
+}
+
+test('three reefs, two free recruits and three shops can reach victory on the normal budget', () => {
+  const temple = templeShop()
+  assert.ok(temple.game.upgrade(temple.game.turrets[0].id))
+  play(temple)
+  assert.equal(temple.colony.pearls, 83) // 30 - 24 upgrade + 17 kills + 60 clear
+  assert.equal(temple.evolution?.bounty, 60)
+  assert.equal(temple.evolution?.healed, 0)
+  assert.equal(temple.nextGame?.map.id, 'kelp')
+  assert.equal(temple.index, 0)
+  assert.equal(temple.start(), false)
+  assert.equal(temple.choose('pearls'), false)
+
+  const evolution = resume(temple)
+  assert.ok(evolution.choose('spore'))
+  assert.equal(evolution.choose('anemone'), false)
+  const kelp = resume(evolution)
+  assert.equal(kelp.game.map.id, 'kelp')
+  assert.equal(kelp.game.wave, 1)
+  assert.equal(kelp.game.turrets.length, 0)
+  assert.deepEqual(kelp.colony.roster, ['coral', 'spore'])
+  assert.deepEqual(kelp.colony.reserve, [
+    { plantId: 1, kind: 'coral', level: 2, target: 'first', paid: 54 },
+    { plantId: 2, kind: 'coral', level: 1, target: 'first', paid: 30 },
+  ])
+  assert.ok(kelp.deploy(1, { x: -23, z: -20 }))
+  assert.equal(kelp.deploy(1, { x: -23, z: -22 }), false)
+  assert.equal(kelp.deploy(2, { x: -23, z: -20 }), false)
+  assert.ok(kelp.deploy(2, { x: -23, z: -22 }))
+  assert.equal(kelp.colony.pearls, 83)
+
+  assert.ok(kelp.game.plant({ x: -8, z: -5 }, 'spore'))
+  // This seed offers a crossover only after the Pod has joined.
+  assert.ok(kelp.buy('stowaway'))
+  assert.equal(kelp.colony.pearls, 18)
+  assert.equal(kelp.buy('stowaway'), false)
+  play(kelp)
+  assert.equal(kelp.shop, null)
+  assert.ok(kelp.game.upgrade(kelp.game.turrets[2].id))
+  play(kelp)
+  assert.ok(kelp.game.upgrade(kelp.game.turrets[0].id))
+  play(kelp)
+  assert.equal(kelp.evolution?.next, 'ember')
+  const health = kelp.colony.health
+  assert.ok(kelp.choose('anemone'))
+
+  const ember = resume(kelp)
+  assert.equal(ember.game.map.id, 'ember')
+  assert.ok(ember.shop)
+  assert.equal(ember.colony.health, health)
+  assert.deepEqual(ember.colony.mutations, ['stowaway'])
+  assert.ok(ember.deploy(1, { x: 29, z: -1 }))
+  assert.ok(ember.deploy(2, { x: -23, z: 16 }))
+  assert.ok(ember.deploy(3, { x: 28, z: -2 }))
+  assert.ok(ember.game.plant({ x: 30, z: -3 }, 'anemone'))
+  assert.ok(ember.game.plant({ x: 31, z: -1 }, 'coral'))
+  assert.ok(ember.game.upgrade(ember.game.turrets[2].id))
+  assert.ok(ember.game.upgrade(ember.game.turrets[3].id))
+  play(ember)
+  assert.ok(ember.game.upgrade(ember.game.turrets[1].id))
+  assert.ok(ember.game.upgrade(ember.game.turrets[4].id))
+  play(ember)
+  assert.ok(ember.game.upgrade(ember.game.turrets[1].id))
+  const balance = ember.colony.pearls
+  play(ember)
+  assert.equal(ember.result?.reason, 'victory')
+  assert.equal(ember.result?.pearls, balance + 37 + 60)
+  assert.equal(ember.evolution, null)
+  assert.equal(ember.snapshot(), null)
+  assert.equal(ember.start(), false)
+})
+
+test('shop purchases, refresh cost, support expiry and free specialization survive reloads', () => {
+  const expedition = templeShop()
+  assert.equal(expedition.repair(), false)
+  const support = expedition.shop!.offers.find(offer => offer.type === 'support')!
+  assert.ok(expedition.buy(support.id))
+  assert.deepEqual(expedition.colony.supports, [support.id])
+  assert.equal(expedition.refreshPrice, 5)
+  assert.ok(expedition.refresh())
+  const loaded = resume(expedition)
+  assert.equal(loaded.refreshPrice, 10)
+  assert.equal(loaded.colony.pearls, 10)
+  assert.equal(loaded.buy(support.id), false)
+  assert.equal(loaded.buy('stowaway'), false)
+  assert.equal(loaded.colony.pearls, 10)
+  assert.ok(loaded.start())
+  assert.equal(loaded.refresh(), false)
+  assert.equal(loaded.start(), false)
+  assert.equal(loaded.update(2.5), false)
+
+  const battle = resume(loaded)
+  assert.ok(battle.update(180))
+  assert.ok(loaded.update(180))
+  assert.deepEqual(battle.snapshot(), loaded.snapshot())
+  assert.deepEqual(battle.colony.supports, [])
+  const mutation = battle.evolution!.offers.find(offer => offer.type === 'mutation')!
+  assert.ok(battle.choose(mutation.id))
+  assert.deepEqual(battle.colony.roster, ['coral'])
+  assert.deepEqual(battle.colony.mutations, [mutation.id])
+  assert.ok(!battle.shop!.offers.some(card => card.id === mutation.id))
+})
+
+test('both Corals lost on the lane require paid restoration and undeployed wrecks expire', () => {
+  const expedition = new Expedition({ seed: 80 })
+  for (const index of [25, 40]) {
+    assert.ok(expedition.game.plant(expedition.game.map.routes[0][index], 'coral'))
+  }
+  play(expedition)
+  assert.equal(expedition.colony.pearls, 29)
+  assert.equal(expedition.colony.health, 9)
+  assert.equal(expedition.game.turrets.length, 0)
+  assert.equal(expedition.colony.destroyed.length, 2)
+  const support = expedition.shop!.offers.find(offer => offer.type === 'support')!
+  assert.match(expedition.buyError(support.id)!, /15 pearls to restore/)
+  assert.equal(expedition.buy(support.id), false)
+  assert.equal(expedition.start(), false)
+  assert.equal(expedition.sellReserve(1), false)
+  assert.equal(expedition.deploy(1, { x: -4, z: -1 }), false)
+  assert.ok(expedition.restore(1))
+  assert.equal(expedition.restore(1), false)
+  assert.equal(expedition.restore(2), false)
+
+  const loaded = resume(expedition)
+  assert.equal(loaded.colony.pearls, 14)
+  assert.equal(loaded.colony.reserve[0].paid, 15)
+  assert.equal(loaded.deploy(1, loaded.game.map.seed), false)
+  assert.ok(loaded.deploy(1, { x: -4, z: -1 }))
+  assert.equal(loaded.game.sellValue(loaded.game.turrets[0]), 15)
+  assert.ok(loaded.start())
+  assert.equal(loaded.colony.destroyed.length, 0)
+  assert.equal(loaded.restore(2), false)
+  assert.ok(loaded.update(180))
+  assert.equal(loaded.result?.reason, 'seed')
+  assert.equal(loaded.result?.health, 0)
+  assert.equal(loaded.snapshot(), null)
+  assert.equal(loaded.repair(), false)
+  const fresh = new Expedition()
+  assert.notEqual(fresh.id, loaded.id)
+  assert.equal(fresh.game.map.id, 'temple')
+  assert.equal(fresh.colony.pearls, 60)
+  assert.equal(fresh.colony.health, 10)
+  assert.deepEqual(fresh.colony.roster, ['coral'])
+  assert.deepEqual(fresh.colony.destroyed, [])
+})
+
+test('last-wave destruction crosses reefs and a restored turret only refunds the new investment', () => {
+  const expedition = templeShop()
+  assert.ok(expedition.sell(expedition.game.turrets[1].id))
+  assert.ok(expedition.game.plant(expedition.game.map.routes[0][25], 'coral'))
+  const target = expedition.game.turrets[1]
+  assert.ok(expedition.game.setTarget(target.id, 'strong'))
+  assert.ok(expedition.game.upgrade(expedition.game.turrets[0].id))
+  play(expedition)
+  assert.equal(expedition.evolution?.healed, 2)
+  assert.equal(expedition.restore(3), false)
+  const loaded = resume(expedition)
+  assert.ok(loaded.choose('spore'))
+  assert.deepEqual(loaded.colony.destroyed.map(turret => turret.plantId), [3])
+  const balance = loaded.colony.pearls
+  assert.ok(loaded.restore(3))
+  assert.ok(loaded.deploy(3, { x: -23, z: -20 }))
+  const coral = loaded.game.turrets[0]
+  assert.equal(coral.target, 'strong')
+  assert.ok(loaded.game.upgrade(coral.id))
+  assert.equal(loaded.game.sellValue(coral), 39)
+  assert.ok(loaded.sell(coral.id))
+  assert.equal(loaded.colony.pearls, balance)
+  assert.equal(loaded.restore(3), false)
+  assert.ok(loaded.sellReserve(1))
+  assert.equal(loaded.sellReserve(1), false)
+  assert.equal(loaded.colony.pearls, balance + 54)
+})
+
+test('repair charges for actual missing health and leaves a restoration affordable', () => {
+  const expedition = new Expedition({ seed: 80 })
+  for (const index of [25, 40]) {
+    assert.ok(expedition.game.plant(expedition.game.map.routes[0][index], 'coral'))
+  }
+  play(expedition)
+  assert.equal(expedition.repairHP, 1)
+  assert.equal(expedition.repairPrice, 10)
+  assert.ok(expedition.repair())
+  assert.equal(expedition.colony.pearls, 19)
+  assert.equal(expedition.colony.health, 10)
+  assert.equal(expedition.refresh(), false) // 14 pearls would strand the player
+  assert.ok(expedition.restore(1))
+  assert.equal(expedition.canSellReserve(1), true)
+  assert.ok(expedition.sellReserve(1))
+  assert.equal(expedition.colony.pearls, 19)
+  assert.equal(expedition.repair(), false)
+})
+
+test('a two-point repair remains spent after refreshing and loading the next reef shop', () => {
+  const expedition = new Expedition({ seed: 80 })
+  assert.ok(expedition.game.plant({ x: -18, z: -4 }, 'coral'))
+  assert.ok(expedition.game.plant({ x: -16, z: -4 }, 'coral'))
+  play(expedition)
+  play(expedition)
+  assert.ok(expedition.choose('anemone'))
+  const { pearls, health } = expedition.colony
+  assert.ok(expedition.repair())
+  assert.equal(expedition.colony.pearls, pearls - 20)
+  assert.equal(expedition.colony.health, health + 2)
+  assert.ok(expedition.refresh())
+
+  const loaded = resume(expedition)
+  assert.ok(loaded.colony.health < loaded.colony.maxHealth)
+  assert.equal(loaded.repair(), false)
+  assert.equal(loaded.colony.pearls, pearls - 25)
+})
+
+test('ending a wave without an affordable turret is terminal even with seed health left', () => {
+  const expedition = templeShop()
+  assert.ok(expedition.sell(2))
+  assert.ok(expedition.game.upgrade(1))
+  assert.ok(expedition.game.plant({ x: -19, z: -8 }, 'coral'))
+  play(expedition)
+  assert.ok(expedition.choose('spore'))
+  assert.ok(expedition.sellReserve(1))
+  assert.ok(expedition.sellReserve(3))
+  assert.equal(expedition.colony.pearls, 165)
+  // Commit everything to one exposed Pod III and two mutations.
+  assert.ok(expedition.game.plant(expedition.game.map.routes[0][19], 'spore'))
+  assert.ok(expedition.game.upgrade(1))
+  assert.ok(expedition.game.upgrade(1))
+  assert.ok(expedition.game.setTarget(1, 'strong'))
+  assert.ok(expedition.buy('patientHunter'))
+  assert.ok(expedition.buy('forkedDischarge'))
+  assert.equal(expedition.colony.pearls, 0)
+  play(expedition)
+  assert.equal(expedition.result?.reason, 'stranded')
+  assert.equal(expedition.result?.health, 1)
+  assert.equal(expedition.result?.pearls, 28)
+  assert.equal(expedition.snapshot(), null)
+  assert.equal(expedition.game.plant({ x: -23, z: -20 }, 'coral'), false)
+})
+
+test('restoration halves ordinary cost at each level and rounds up once', () => {
+  function costs(kind: Species) {
+    return [1, 2, 3].map(level => restoreCost({ plantId: 1, level, kind, target: 'first', paid: 1 }))
+  }
+  assert.deepEqual(costs('coral'), [15, 27, 45])
+  assert.deepEqual(costs('anemone'), [10, 18, 30])
+  assert.deepEqual(costs('spore'), [18, 32, 53])
+})
+
+test('all Catalysts apply together across reloads without raising the shop repair limit', () => {
+  const catalysts = catalystIds
+  const temple = new Expedition({ seed: 80, catalysts })
+  assert.equal(temple.colony.pearls, 70)
+  assert.equal(temple.colony.health, 11)
+  assert.equal(temple.colony.maxHealth, 11)
+  assert.ok(temple.game.plant({ x: -18, z: -4 }, 'coral'))
+  assert.ok(temple.game.plant({ x: -16, z: -4 }, 'coral'))
+  assert.equal(temple.game.plant({ x: -4, z: -1 }, 'coral'), false)
+  play(temple)
+  assert.equal(temple.refreshPrice, 0)
+  assert.equal(temple.refreshError(), null)
+  const balance = temple.colony.pearls
+  assert.ok(temple.refresh())
+  assert.equal(temple.colony.pearls, balance)
+  assert.equal(temple.snapshot()?.freeRefreshShop, temple.shop!.id)
+
+  const loaded = resume(temple, catalysts)
+  assert.equal(loaded.refreshPrice, 5)
+  assert.ok(loaded.refresh())
+  assert.equal(loaded.colony.pearls, balance - 5)
+  assert.equal(loaded.refreshPrice, 10)
+  play(loaded)
+  assert.equal(loaded.evolution?.healed, 3)
+  assert.equal(loaded.evolution?.offers.length, 4)
+
+  const kelp = resume(loaded, catalysts)
+  assert.ok(kelp.choose(kelp.evolution!.offers[3].id))
+  assert.equal(kelp.choose('anemone'), false)
+  assert.equal(kelp.refreshPrice, 5)
+  const { pearls, health, maxHealth } = kelp.colony
+  assert.ok(maxHealth - health > 2)
+  assert.ok(kelp.repair())
+  assert.equal(kelp.colony.health, health + 2)
+  assert.equal(kelp.colony.pearls, pearls - 20)
+  assert.ok(kelp.refresh())
+  assert.equal(kelp.refreshPrice, 10)
+})
+
+test('Tidal Shift carries an unused refresh to a later shop', () => {
+  const catalysts = ['tidalShift'] as const
+  const temple = new Expedition({ seed: 80, catalysts })
+  assert.equal(temple.refresh(), false)
+  assert.ok(temple.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(temple.game.plant({ x: 8, z: 0 }, 'coral'))
+  play(temple)
+  play(temple)
+  assert.ok(temple.choose('spore'))
+  const kelp = resume(temple, catalysts)
+  assert.equal(kelp.refreshPrice, 0)
+  assert.ok(kelp.refresh())
+  assert.equal(kelp.refreshPrice, 5)
+  assert.equal(kelp.snapshot()?.freeRefreshShop, kelp.shop!.id)
+})

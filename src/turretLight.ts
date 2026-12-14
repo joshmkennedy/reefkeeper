@@ -1,9 +1,9 @@
 import { DataTexture, LinearFilter, MathUtils } from 'three'
-import type { Tower } from './game.ts'
+import type { Turret } from './game.ts'
 import { bounds } from './layout.ts'
 
 // Linear RGB irradiance. Bake the overlapping pools in world space so the
-// water pass only needs one texture sample regardless of the tower count.
+// water pass only needs one texture sample regardless of the turret count.
 const pigment = {
   coral: [1, 0.29, 0.055],
   anemone: [0.68, 0.095, 1],
@@ -16,18 +16,18 @@ const width = bounds.x * 2 * resolution
 const height = bounds.z * 2 * resolution
 const radius = 3.4 * resolution
 
-export function towerLight() {
+export function turretLight() {
   const pixels = new Uint8ClampedArray(width * height * 4)
   const texture = new DataTexture(new Uint8Array(pixels.buffer), width, height)
   texture.minFilter = texture.magFilter = LinearFilter
   texture.needsUpdate = true
-  const planted = new Map<Tower, number>()
+  const planted = new Map<Turret, number>()
   let settling = false
 
-  function paint(tower: Tower, strength: number) {
-    const cx = (tower.x + bounds.x) * resolution - 0.5
-    const cy = (tower.z + bounds.z) * resolution - 0.5
-    const [r, g, b] = pigment[tower.kind]
+  function paint(turret: Turret, strength: number) {
+    const cx = (turret.x + bounds.x) * resolution - 0.5
+    const cy = (turret.z + bounds.z) * resolution - 0.5
+    const [r, g, b] = pigment[turret.kind]
     for (let y = Math.max(0, Math.ceil(cy - radius)); y <= Math.min(height - 1, cy + radius); y++) {
       for (let x = Math.max(0, Math.ceil(cx - radius)); x <= Math.min(width - 1, cx + radius); x++) {
         const d = ((x - cx) ** 2 + (y - cy) ** 2) / (radius * radius)
@@ -43,30 +43,30 @@ export function towerLight() {
     }
   }
 
-  function update(towers: readonly Tower[] | null, time: number) {
-    // The menu binds Three's empty sampler, preserving the run's baked light.
-    // A new run passes an empty list and actually clears the map.
-    if (towers === null) {
+  function update(turrets: readonly Turret[] | null, time: number) {
+    // The menu binds Three's empty sampler, preserving the expedition's baked light.
+    // A new expedition passes an empty list and actually clears the map.
+    if (turrets === null) {
       return null
     }
 
-    if (!settling && towers.length === planted.size && towers.every((tower) => planted.has(tower))) {
+    if (!settling && turrets.length === planted.size && turrets.every((turret) => planted.has(turret))) {
       return texture
     }
 
-    for (const tower of planted.keys()) {
-      if (!towers.includes(tower)) {
-        planted.delete(tower)
+    for (const turret of planted.keys()) {
+      if (!turrets.includes(turret)) {
+        planted.delete(turret)
       }
     }
     pixels.fill(0)
     settling = false
-    for (const tower of towers) {
-      const start = planted.get(tower) ?? time
-      planted.set(tower, start)
+    for (const turret of turrets) {
+      const start = planted.get(turret) ?? time
+      planted.set(turret, start)
       const strength = MathUtils.smoothstep(time - start, 0, 0.65)
       settling ||= strength < 1
-      paint(tower, strength)
+      paint(turret, strength)
     }
     texture.needsUpdate = true
     return texture

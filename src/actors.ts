@@ -1,16 +1,16 @@
 import * as T from 'three'
 import { attackEffects } from './attackEffects.ts'
-import { towerMotion } from './towerMotion.ts'
-import { createEnemy, createTower, type Living, type SwimmerModel } from './creatures.ts'
+import { turretMotion } from './turretMotion.ts'
+import { createEnemy, createTurret, type Living, type SwimmerModel } from './creatures.ts'
 import { lightSwimmer, variantScale } from './marine.ts'
-import { contactRadius, onRoute, speedBoosted, type Game, type Kind, type Enemy } from './game.ts'
-import { level, type Point, type Level } from './layout.ts'
+import { contactRadius, onRoute, speedBoosted, type Game, type Species, type Enemy } from './game.ts'
+import { currentReef, type Point, type Reef } from './layout.ts'
 import { stageFor } from './enemies/progression.ts'
 import { shadow } from './world.ts'
 
 // Frame each silhouette in the portrait sheet. The center shifts toward
 // trailing fins and tentacles, while health bars stay over the body.
-const reefStage = stageFor[level.id]
+const reefStage = stageFor[currentReef.id]
 const views = {
   dart: [
     { x: 0, y: 0.63, zoom: 2.57, bar: 1.1 },
@@ -83,13 +83,13 @@ export function portraits(renderer: T.WebGLRenderer) {
     'eel',
     'manta',
   ] as const) {
-    const plant = kind === 'coral' || kind === 'anemone' || kind === 'spore'
-    const view = plant ? { x: 0, y: 0.91, zoom: 0.97 } : views[kind]
+    const isTurret = kind === 'coral' || kind === 'anemone' || kind === 'spore'
+    const view = isTurret ? { x: 0, y: 0.91, zoom: 0.97 } : views[kind]
     for (const variant of ['standard', 'large'] as const) {
-      if (plant && variant === 'large') {
+      if (isTurret && variant === 'large') {
         continue
       }
-      const model: SwimmerModel = plant ? createTower(kind, 1) : createEnemy(kind, variant)
+      const model: SwimmerModel = isTurret ? createTurret(kind, 1) : createEnemy(kind, variant)
       const { root } = model
       const size = variantScale(variant)
       const centerX = view.x * size
@@ -98,7 +98,7 @@ export function portraits(renderer: T.WebGLRenderer) {
       cam.lookAt(centerX, y, 0)
       cam.zoom = view.zoom / size
       cam.updateProjectionMatrix()
-      root.rotation.y = plant ? 0.3 : portraitYaw[kind]
+      root.rotation.y = isTurret ? 0.3 : portraitYaw[kind]
       stage.add(root)
       const x = (names.length % columns) * cell
       const bottom = side - (Math.floor(names.length / columns) + 1) * cell
@@ -159,9 +159,9 @@ function healthBar(className: string) {
   document.querySelector('#bars')!.append(bar)
   let previous = 1
   const screen = { x: 0, y: 0 }
-  function update(p: Point, height: number, camera: T.Camera, fraction: number, tower = false) {
+  function update(p: Point, height: number, camera: T.Camera, fraction: number, turret = false) {
     const visible =
-      !(tower && fraction === 1) &&
+      !(turret && fraction === 1) &&
       !!project(p, height, camera, screen) &&
       screen.x >= -24 &&
       screen.x <= innerWidth + 24 &&
@@ -173,8 +173,8 @@ function healthBar(className: string) {
     if (!visible) {
       return
     }
-    const x = Math.round(screen.x) - (tower ? 0 : 19)
-    const y = Math.round(screen.y) + (tower ? 10 : -10)
+    const x = Math.round(screen.x) - (turret ? 0 : 19)
+    const y = Math.round(screen.y) + (turret ? 10 : -10)
     bar.style.transform = `translate(${x}px,${y}px)`
     if (fraction !== previous) {
       fill.style.transform = `scaleX(${fraction})`
@@ -239,7 +239,7 @@ const wakeMaterial = new T.MeshBasicMaterial({
   color: 0xffac79, transparent: true, opacity: 0.65, depthWrite: false,
 })
 
-function swimmer(enemy: Enemy, map: Level) {
+function swimmer(enemy: Enemy, map: Reef) {
   const actor = createEnemy(enemy.kind, enemy.variant, map, enemy)
   lightSwimmer(actor.root)
   const scale = enemy.kind === 'dart' ? 1.22 : 1.1
@@ -259,10 +259,10 @@ function swimmer(enemy: Enemy, map: Level) {
 
 export function cast(scene: T.Object3D, camera: T.Camera) {
   const bursts = pearlBursts(scene)
-  const plants = new Map<
+  const turrets = new Map<
     number,
     Living & {
-      motion: ReturnType<typeof towerMotion>
+      motion: ReturnType<typeof turretMotion>
       level: number
       born: number
       bar: ReturnType<typeof healthBar>
@@ -300,8 +300,19 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   range.add(fill, rim, projection)
   scene.add(range)
 
+  // Keep the diverted pulse legible next to the selected model's home range.
+  const tide = new T.Group()
+  const patch = new T.Mesh(disk, fill.material.clone())
+  patch.material.color.set(0xff77cc)
+  const boundary = new T.Mesh(dashes, projection.material.clone())
+  boundary.material.color.set(0xffacd9)
+  const center = new T.Mesh(circle, boundary.material)
+  center.scale.setScalar(0.1)
+  tide.add(patch, boundary, center)
+  scene.add(tide)
+
   // Sample each lane once so shared approaches don't stack their range markers.
-  const samples = level.lanes.flatMap((lane) => lane.filter((_, i) => i % 4 === 0))
+  const samples = currentReef.lanes.flatMap((lane) => lane.filter((_, i) => i % 4 === 0))
   const covered = new T.BufferAttribute(new Float32Array(samples.length * 3), 3)
   const markers = new T.Points(
     new T.BufferGeometry().setAttribute('position', covered),
@@ -319,7 +330,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const footprint = new T.Mesh(circle, rim.material.clone())
   footprint.scale.setScalar(contactRadius)
   scene.add(footprint)
-  const previews = new Map<Kind, Living>()
+  const previews = new Map<string, Living>()
   const baseShadow = shadow(2.7, 2.3)
   const foundation = rootCrest()
   baseShadow.position.y = 0.04
@@ -329,34 +340,75 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     lastRadius = NaN
   let exposed = false
   let count = 0
-  return (game: Game, time: number, combatTime: number, selected: number, showMarkers: boolean, kind?: Kind, point?: Point, upgrading = false) => {
-    const tower = game.towers.find((t) => t.id === selected)
-    const preview = tower?.kind ?? kind
-    const location = tower ?? point
+  let current: Game | undefined
+
+  function remove(actor: SwimmerModel & { bar: ReturnType<typeof healthBar> }) {
+    scene.remove(actor.root)
+    actor.bar.node.remove()
+    actor.dispose?.()
+  }
+
+  return (
+    game: Game,
+    time: number,
+    combatTime: number,
+    selected: number,
+    showMarkers: boolean,
+    kind?: Species,
+    point?: Point,
+    upgrading = false,
+    reserveId?: number,
+    tideAim?: { point: Point; radius: number },
+  ) => {
+    if (current !== game) {
+      // An attempt can restart on the same reef and reuse the old simulation IDs.
+      turrets.forEach(remove)
+      enemies.forEach(remove)
+      turrets.clear()
+      enemies.clear()
+      bursts.clear()
+      current = game
+    }
+
+    const order = game.tideOrder
+    const source = order && game.turrets.find((t) => t.id === order.towerId)
+    const aim = tideAim?.point ?? order?.point
+    const reach = tideAim?.radius ?? (source && game.range('anemone', source.level))
+    tide.visible = !!aim && !!reach
+    if (aim && reach) {
+      tide.position.set(aim.x, 0.105, aim.z)
+      tide.scale.setScalar(reach)
+    }
+
+    const turret = game.turrets.find((t) => t.id === selected)
+    const owned = reserveId === undefined ? undefined : game.colony?.reserve.find((p) => p.plantId === reserveId)
+    const previewLevel = turret?.level ?? owned?.level ?? 1
+    const preview = turret?.kind ?? kind
+    const location = turret ?? point
     range.visible = footprint.visible = !!location && !!preview
     for (const ghost of previews.values()) {
       ghost.root.visible = false
     }
     markers.visible = false
-    const error = location && kind ? game.placementError(location, kind) : null
+    const error = location && kind ? game.placementError(location, kind, reserveId) : null
     if (location && preview) {
       const invalid = !!error
       const moved = location.x !== lastX || location.z !== lastZ
       if (moved) {
         lastX = location.x
         lastZ = location.z
-        exposed = tower?.exposed ?? onRoute(location, game.map)
+        exposed = turret?.exposed ?? onRoute(location, game.map)
       }
       rim.material.color.set(invalid ? 0xff5634 : 0xa3f9ed)
       footprint.material.color.set(exposed && !invalid ? 0xff9e45 : rim.material.color)
       fill.material.color.set(invalid ? 0xff4530 : 0x51dbd2)
-      range.scale.setScalar(game.range(preview, tower?.level ?? 1))
+      range.scale.setScalar(game.range(preview, previewLevel))
       range.position.set(location.x, 0.078, location.z)
       footprint.position.copy(range.position)
-      projection.visible = !!tower && tower.level < 3 && upgrading
+      projection.visible = !!turret && turret.level < 3 && upgrading
       let radius = invalid ? 0 : range.scale.x
-      if (projection.visible && tower) {
-        radius = game.range(tower.kind, tower.level + 1)
+      if (projection.visible && turret) {
+        radius = game.range(turret.kind, turret.level + 1)
         projection.scale.setScalar(radius / range.scale.x)
       }
       if (moved || radius !== lastRadius) {
@@ -374,11 +426,12 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       }
       markers.visible = count > 0
       if (kind) {
-        let ghost = previews.get(kind)
+        const key = kind + previewLevel
+        let ghost = previews.get(key)
         if (!ghost) {
-          ghost = createTower(kind, 1)
+          ghost = createTurret(kind, previewLevel)
           scene.add(ghost.root)
-          previews.set(kind, ghost)
+          previews.set(key, ghost)
         }
         ghost.root.position.set(location.x, 0.12, location.z)
         ghost.root.visible = true
@@ -386,41 +439,43 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       }
     }
     present.clear()
-    for (const t of game.towers) {
+    for (const t of game.turrets) {
       present.add(t.id)
-      let actor = plants.get(t.id)
+      let actor = turrets.get(t.id)
       if (actor?.level !== t.level) {
         if (actor) {
-          scene.remove(actor.root)
-          actor.bar.node.remove()
+          remove(actor)
         }
-        const plant = createTower(t.kind, t.level)
+        const model = createTurret(t.kind, t.level)
         actor = {
-          ...plant,
-          motion: towerMotion(t.kind, plant.root),
+          ...model,
+          motion: turretMotion(t.kind, model.root),
           level: t.level,
           born: time,
-          bar: healthBar('hp tower'),
+          bar: healthBar('hp turret'),
         }
         actor.root.position.set(t.x, 0, t.z)
         actor.root.add(baseShadow.clone(), foundation.clone())
         scene.add(actor.root)
-        plants.set(t.id, actor)
+        turrets.set(t.id, actor)
       }
       const f = Math.min(1, (time - actor.born) * 2.8)
       actor.root.scale.setScalar(0.06 + 0.94 * (1 - (1 - f) ** 3) + Math.sin(f * Math.PI) * 0.13)
       actor.animate(time)
+      if (t.charge && f < 1) {
+        // On a restored board the crown can already hold charge before its first shot.
+        actor.root.updateMatrixWorld()
+      }
       actor.bar.update(t, 0, camera, t.hp / t.maxHp, true)
       if (t.hp < t.maxHp) {
         actor.bar.node.classList.toggle('critical', t.hp <= t.maxHp * 0.3)
         actor.bar.node.classList.toggle('disabled', game.disabled(t))
       }
     }
-    for (const [id, actor] of plants) {
+    for (const [id, actor] of turrets) {
       if (!present.has(id)) {
-        scene.remove(actor.root)
-        actor.bar.node.remove()
-        plants.delete(id)
+        remove(actor)
+        turrets.delete(id)
       }
     }
     for (const location of game.kills) {
@@ -438,13 +493,13 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         enemies.set(e.id, actor)
       }
       let rise = 0
-      for (const tower of game.towers) {
-        const d2 = (tower.x - e.x) ** 2 + (tower.z - e.z) ** 2
+      for (const turret of game.turrets) {
+        const d2 = (turret.x - e.x) ** 2 + (turret.z - e.z) ** 2
         if (d2 < 2.1 ** 2) {
           rise = Math.max(rise, 1.8 * (1 - T.MathUtils.smoothstep(Math.sqrt(d2), 0.5, 2.1)))
         }
       }
-      // Ease back down if the plant below this swimmer was just destroyed.
+      // Ease back down if the model below this swimmer was just destroyed.
       rise = Math.max(rise, actor.root.position.y - (time - actor.lastTime) * 6)
       actor.lastTime = time
       actor.root.position.set(e.x, rise, e.z)
@@ -459,13 +514,11 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     }
     for (const [id, actor] of enemies) {
       if (!present.has(id)) {
-        scene.remove(actor.root)
-        actor.bar.node.remove()
-        actor.dispose?.()
+        remove(actor)
         enemies.delete(id)
       }
     }
-    attacks(game, combatTime, plants, enemies)
+    attacks(game, combatTime, turrets, enemies)
     return { covers: markers.visible, exposed: range.visible && exposed, error }
   }
 }
@@ -519,5 +572,8 @@ function pearlBursts(scene: T.Object3D) {
     geometry.setDrawRange(0, index)
     positions.needsUpdate = index > 0
   }
-  return { emit, animate }
+  function clear() {
+    origins.length = 0
+  }
+  return { emit, animate, clear }
 }

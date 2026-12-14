@@ -16,7 +16,7 @@ test('puffers inflate once, dash and then return to cruising speed', () => {
   const game = encounter(2, 4.2)
   const puffer = game.enemies.find((e) => e.kind === 'puffer')!
   assert.ok(game.plant(route[30], 'coral'))
-  game.setTarget(game.towers[0].id, 'last')
+  game.setTarget(game.turrets[0].id, 'last')
   game.update(1 / 60)
   assert.ok(puffer.surge > surgeDuration)
   const before = puffer.distance
@@ -35,18 +35,18 @@ test('puffers inflate once, dash and then return to cruising speed', () => {
   assert.ok(Math.abs(puffer.distance - cruise - puffer.speed * 0.1) < 1e-8)
 })
 
-test('an eel disables an exposed tower on contact, and the tower resumes firing automatically', () => {
+test('an eel disables an exposed turret on contact, and the turret resumes firing automatically', () => {
   const game = encounter(3, 9.2)
   const eel = game.enemies.at(-1)!
   assert.equal(eel.kind, 'eel')
   assert.ok(game.plant(eel, 'spore'))
-  const [tower] = game.towers
+  const [turret] = game.turrets
   game.update(1.5)
-  assert.equal(tower.hp, 90)
-  assert.ok(game.disabled(tower))
+  assert.equal(turret.hp, 90)
+  assert.ok(game.disabled(turret))
   assert.equal(game.shots.length, 0)
   game.update(0.2)
-  assert.equal(game.disabled(tower), false)
+  assert.equal(game.disabled(turret), false)
   assert.equal(game.shots[0].kind, 'spore')
 })
 

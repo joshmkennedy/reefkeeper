@@ -282,18 +282,18 @@ dd {
   margin-left: -4px;
   border-inline: 2px solid #ffe8b7;
 }
-.hp.tower {
+.hp.turret {
   width: 44px;
   height: 6px;
   margin-left: -22px;
   border-radius: 2px;
 }
-.hp.tower i {
+.hp.turret i {
   height: 4px;
   background: #7fe4c5;
   transition: transform 160ms ease-out;
 }
-.hp.tower.critical i {
+.hp.turret.critical i {
   background: #ff974c;
 }
 .hp.disabled,
@@ -374,6 +374,27 @@ dialog::backdrop {
   transform: translateX(-50%);
   padding: 12px 21px;
 }
+#incoming.split {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  padding: 3px 0 6px;
+}
+.traffic, .traffic span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.traffic b, #incoming.split .traffic b {
+  display: block;
+  min-width: 70px;
+  color: var(--mint);
+  text-align: left;
+  font: 750 12px var(--body);
+}
+.traffic img { width: 32px; height: 32px; object-fit: contain }
+#incoming.split .traffic img { width: 25px; height: 25px }
+#incoming.split .traffic span { gap: 2px; font-size: 13px }
 .roster .traffic {
   color: #95eee7;
   margin: 0 0 10px;

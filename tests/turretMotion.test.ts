@@ -2,21 +2,21 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Group, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { attackEffects } from '../src/attackEffects.ts'
-import { createTower } from '../src/creatures.ts'
-import { Game, type Kind } from '../src/game.ts'
+import { createTurret } from '../src/creatures.ts'
+import { Game, type Species } from '../src/game.ts'
 import { route } from '../src/layout.ts'
-import { towerMotion } from '../src/towerMotion.ts'
+import { turretMotion } from '../src/turretMotion.ts'
 
-function planted(kind: Kind, level = 1) {
-  const plant = createTower(kind, level)
-  const mesh = plant.root.children[0].children[kind === 'coral' ? 0 : 1] as Mesh
-  const motion = towerMotion(kind, plant.root)
-  plant.root.position.set(-2, 0, 1)
-  plant.animate(0)
-  return { ...plant, mesh, motion }
+function planted(kind: Species, level = 1) {
+  const model = createTurret(kind, level)
+  const mesh = model.root.children[0].children[kind === 'coral' ? 0 : 1] as Mesh
+  const motion = turretMotion(kind, model.root)
+  model.root.position.set(-2, 0, 1)
+  model.animate(0)
+  return { ...model, mesh, motion }
 }
 
-test('attacking towers share template geometry but never drive another tower or portrait', () => {
+test('attacking turrets share template geometry but never drive another turret or portrait', () => {
   for (const kind of ['anemone', 'coral', 'spore'] as const) {
     for (const level of [1, 2, 3]) {
       const a = planted(kind, level)
@@ -73,51 +73,51 @@ test('one pulse reaches multiple bearings independently, including across the an
   assert.ok(motion.tip(right[0], new Vector3()).x > -1)
 })
 
-function launch(kind: Kind) {
+function launch(kind: Species) {
   const game = new Game()
   assert.ok(game.plant(route[45], kind))
-  const tower = game.towers[0]
-  const plant = planted(kind)
-  plant.root.position.set(tower.x, 0, tower.z)
-  const plants = new Map([[tower.id, plant]])
+  const turret = game.turrets[0]
+  const model = planted(kind)
+  model.root.position.set(turret.x, 0, turret.z)
+  const models = new Map([[turret.id, model]])
   const scene = new Group()
   const update = attackEffects(scene)
   const [beams, particles] = scene.children as InstancedMesh[]
   game.start()
   game.update(1 / 60)
   const [shot] = game.fired
-  assert.equal(shot.fromId, tower.id)
+  assert.equal(shot.fromId, turret.id)
   assert.equal(shot.toId, game.enemies[0].id)
   const render = (time: number) => {
-    plant.animate(time)
-    update(game, time, plants, new Map())
+    model.animate(time)
+    update(game, time, models, new Map())
   }
   render(0)
-  return { game, shot, plant, plants, render, beams, particles }
+  return { game, shot, model, models, render, beams, particles }
 }
 
 test('selling the emitter ends its arc even if the same spot is immediately reused', () => {
-  const { game, shot, plants, render, beams } = launch('anemone')
+  const { game, shot, models, render, beams } = launch('anemone')
   render(0.23)
   assert.ok(beams.count > 0)
   assert.ok(game.sell(shot.fromId))
-  plants.clear()
+  models.clear()
   assert.ok(game.plant(shot.from, 'coral'))
-  plants.set(game.towers[0].id, planted('coral'))
+  models.set(game.turrets[0].id, planted('coral'))
   render(0.26)
   assert.equal(beams.count, 0)
 })
 
 test('the seed starts at the moving rim, survives sale and bursts at the recorded point', () => {
-  const { game, shot, plant, plants, render, particles } = launch('spore')
+  const { game, shot, model, models, render, particles } = launch('spore')
   const matrix = new Matrix4()
   render(0.14)
   particles.getMatrixAt(0, matrix)
   const seed = new Vector3().setFromMatrixPosition(matrix)
-  assert.ok(seed.y > 1.8 && seed.distanceTo(plant.root.position) > 1.85)
-  assert.ok(seed.x < plant.root.position.x - 0.45)
+  assert.ok(seed.y > 1.8 && seed.distanceTo(model.root.position) > 1.85)
+  assert.ok(seed.x < model.root.position.x - 0.45)
   assert.ok(game.sell(shot.fromId))
-  plants.clear()
+  models.clear()
   render(0.28)
   particles.getMatrixAt(0, matrix)
   const halfway = new Vector3().setFromMatrixPosition(matrix)

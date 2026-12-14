@@ -1,0 +1,404 @@
+import assert from 'node:assert/strict'
+import { test, type TestContext } from 'node:test'
+import { Expedition } from '../src/expedition.ts'
+import type { ExpeditionResult } from '../src/expeditionTypes.ts'
+import { advanceLineage, availableEssence, catalystIds, discover, emptyLineage } from '../src/lineage.ts'
+import { mutations } from '../src/mutations.ts'
+import { openSave, StaleSaveError } from '../src/save.ts'
+
+const key = 'reefkeeper.temporary.v1'
+
+const victory: ExpeditionResult = {
+  outcome: 'won', reason: 'victory', index: 2, wave: 3, pearls: 60, health: 10,
+  roster: ['coral', 'anemone'], mutations: ['conductiveTide'],
+}
+
+function tab(t: TestContext) {
+  const values = new Map<string, string>()
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  }
+  for (const [key, value] of Object.entries({ sessionStorage: storage, localStorage: storage, history: { state: { defended: 2 } } })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key)
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+    t.after(() => {
+      if (original) {
+        Object.defineProperty(globalThis, key, original)
+      } else {
+        Reflect.deleteProperty(globalThis, key)
+      }
+    })
+  }
+  return storage
+}
+
+test('old victories are recorded once and cannot grant direct access to later reefs', async t => {
+  const storage = tab(t)
+  storage.setItem('reefkeeper.defended', '7')
+  const first = await openSave(true)
+  assert.equal(first.current.profile.legacyDefended, 2)
+  assert.equal(availableEssence(first.current.profile.lineage), 0)
+  assert.equal(first.current.active, null)
+  storage.setItem('reefkeeper.defended', '5')
+
+  const reopened = await openSave()
+  assert.equal(reopened.temporary, true)
+  assert.equal(reopened.current.profile.legacyDefended, 2)
+  assert.equal(storage.getItem('reefkeeper.defended'), '5')
+  assert.equal(new Expedition({ saved: reopened.current.active ?? undefined }).game.map.id, 'temple')
+})
+
+test('a stale tab cannot resurrect a lost attempt, even at the same reef and wave', async t => {
+  tab(t)
+  const writer = await openSave(true)
+  const expedition = new Expedition({ seed: 42 })
+  const living = expedition.snapshot()!
+  await writer.write(living)
+  const other = await openSave()
+  const outcome: ExpeditionResult = {
+    outcome: 'lost', reason: 'seed', index: 0, wave: 1, pearls: 0,
+    health: 0, roster: ['coral'], mutations: [],
+  }
+  await writer.write(null, outcome)
+  await assert.rejects(other.check(), StaleSaveError)
+  await assert.rejects(other.write(living), StaleSaveError)
+
+  const restored = await openSave()
+  assert.equal(restored.current.active, null)
+  assert.deepEqual(restored.current.lastResult, outcome)
+  assert.equal(restored.current.revision, 2)
+})
+
+test('queue captures immutable snapshots and keeps the previous checkpoint through failed writes', async t => {
+  const storage = tab(t)
+  const saves = await openSave(true)
+  const initial = new Expedition({ seed: 7 }).snapshot()!
+  const first = saves.write(initial)
+  initial.colony.pearls = -1
+  const rejected = saves.write(initial)
+  await first
+  await assert.rejects(rejected, /incomplete data/)
+  assert.equal(saves.current.active?.colony.pearls, 60)
+  assert.equal(saves.current.revision, 1)
+
+  const normal = storage.setItem
+  initial.colony.pearls = 30
+  storage.setItem = () => { throw new Error('Storage quota') }
+  await assert.rejects(saves.write(initial), /quota/)
+  assert.equal((await openSave()).current.active?.colony.pearls, 60)
+  storage.setItem = normal
+  await Promise.all([saves.write(initial), saves.check()])
+  assert.equal(saves.current.active?.colony.pearls, 30)
+  assert.equal(saves.current.revision, 2)
+})
+
+test('invalid turret ownership and unknown save versions cannot replace a valid expedition', async t => {
+  const storage = tab(t)
+  const saves = await openSave(true)
+  const expedition = new Expedition({ seed: 1 })
+  assert.ok(expedition.game.plant({ x: -4, z: -1 }, 'coral'))
+  const snapshot = expedition.snapshot()!
+  await saves.write(snapshot)
+
+  snapshot.colony.destroyed.push({ plantId: snapshot.game.towers[0].plantId!, paid: 30, kind: 'coral', level: 1, target: 'first' })
+  await assert.rejects(saves.write(snapshot), /incomplete data/)
+  assert.equal((await openSave()).current.active?.colony.destroyed.length, 0)
+
+  const future = JSON.stringify({ ...saves.current, schema: 3 })
+  storage.setItem(key, future)
+  await assert.rejects(openSave(), /another version/)
+  assert.equal(storage.getItem(key), future)
+})
+
+test('v1 shop wording and pending evolution survive the terminology change', async t => {
+  const storage = tab(t)
+  const expedition = new Expedition({ seed: 80 })
+  expedition.game.plant({ x: -4, z: -1 }, 'coral')
+  expedition.game.plant({ x: 8, z: 0 }, 'coral')
+  expedition.start()
+  expedition.update(120)
+  const serialized = JSON.stringify({
+    schema: 1, rulesVersion: 1, revision: 9,
+    profile: { legacyDefended: 4, discoveries: ['spore', 'power', 'eel'] },
+    active: expedition.snapshot(), lastResult: null,
+  })
+  assert.match(serialized, /All turrets /)
+  storage.setItem(key, serialized.replaceAll('All turrets ', 'All defenses '))
+  const reopened = await openSave()
+  assert.equal(reopened.current.schema, 2)
+  assert.equal(reopened.current.profile.legacyDefended, 4)
+  assert.deepEqual(reopened.current.profile.lineage.entries, { coral: 'integrated', spore: 'discovered' })
+  assert.equal(reopened.current.revision, 10)
+  assert.equal((await openSave()).current.revision, 10)
+  const resumed = new Expedition({ saved: reopened.current.active })
+  assert.deepEqual(resumed.shop, JSON.parse(serialized).active.shop)
+  assert.equal(resumed.game.turrets.length, 2)
+  resumed.game.upgrade(resumed.game.turrets[0].id)
+  resumed.start()
+  resumed.update(120)
+  storage.setItem(key, JSON.stringify({ ...JSON.parse(serialized), active: resumed.snapshot() }))
+  const pending = (await openSave()).current
+  assert.deepEqual(pending.active?.growth?.offers.map(card => card.id), ['anemone', 'spore', 'stormRelay'])
+  assert.deepEqual(pending.profile.lineage, reopened.current.profile.lineage)
+  const restored = new Expedition({ saved: pending.active })
+  assert.ok(restored.choose('spore'))
+  assert.equal(restored.game.map.id, 'kelp')
+})
+
+test('a mid-wave reload preserves the simulation, shop purchases, pending evolution and next reef', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const original = new Expedition({ seed: 34 })
+  assert.ok(original.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(original.game.plant({ x: -1, z: 1 }, 'coral'))
+  assert.ok(original.start())
+  while (original.game.phase === 'wave' && !original.game.turrets.some(turret => turret.charge)) {
+    original.update(0.067)
+  }
+  const wave = original.snapshot()!
+  assert.ok(wave.game.shots.length && wave.game.towers.some(turret => turret.charge))
+  await saves.write(wave)
+
+  const resumed = new Expedition({ saved: (await openSave()).current.active })
+  original.update(120)
+  while (resumed.game.phase === 'wave') {
+    resumed.update(0.3)
+  }
+  assert.deepEqual(resumed.snapshot(), original.snapshot())
+
+  const support = resumed.shop!.offers.find(card => card.type === 'support')!
+  assert.ok(resumed.buy(support.id))
+  assert.ok(resumed.refresh())
+  await saves.write(resumed.snapshot())
+  const shopping = new Expedition({ saved: (await openSave()).current.active })
+  assert.equal(shopping.shop?.roll, 1)
+  assert.equal(shopping.buy(support.id), false)
+  assert.equal(shopping.colony.pearls, resumed.colony.pearls)
+  assert.ok(shopping.start())
+  shopping.update(120)
+  assert.ok(shopping.evolution)
+  await saves.write(shopping.snapshot())
+
+  const evolution = new Expedition({ saved: (await openSave()).current.active })
+  assert.deepEqual(evolution.evolution, shopping.evolution)
+  assert.equal(evolution.colony.pearls, shopping.colony.pearls)
+  assert.ok(evolution.choose('spore'))
+  await saves.write(evolution.snapshot())
+  const next = new Expedition({ saved: (await openSave()).current.active })
+  assert.equal(next.game.map.id, 'kelp')
+  assert.deepEqual(next.colony.roster, ['coral', 'spore'])
+  assert.ok(next.colony.reserve.length)
+  assert.equal(next.choose('spore'), false)
+})
+
+test('invalid live timers, altered prices and mismatched visits cannot replace the checkpoint', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const expedition = new Expedition({ seed: 34 })
+  assert.ok(expedition.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(expedition.start())
+  await saves.write(expedition.snapshot())
+  const wave = expedition.snapshot()!
+  wave.game.queue[0].at = NaN
+  await assert.rejects(saves.write(wave), /incomplete data/)
+  expedition.update(120)
+  const cheap = expedition.snapshot()!
+  cheap.shop!.offers[0].price = 0
+  await assert.rejects(saves.write(cheap), /incomplete data/)
+  const wrongShop = expedition.snapshot()!
+  wrongShop.shop!.id = '34:1:1'
+  await assert.rejects(saves.write(wrongShop), /incomplete data/)
+  assert.equal(saves.current.revision, 1)
+})
+
+test('a denied temporary read cannot initialize a fresh record over an existing expedition', async t => {
+  const storage = tab(t)
+  const saves = await openSave(true)
+  const expedition = new Expedition({ seed: 7 })
+  await saves.write(expedition.snapshot())
+  const getItem = storage.getItem
+  storage.getItem = () => { throw new Error('Read blocked') }
+  await assert.rejects(openSave(true), /Read blocked/)
+  storage.getItem = getItem
+  const retry = await openSave()
+  assert.equal(retry.current.active?.id, expedition.id)
+  assert.equal(retry.current.revision, 1)
+})
+
+test('migration credits only a recorded victory and leaves an unreadable legacy record untouched', async t => {
+  const storage = tab(t)
+  const legacy = {
+    schema: 1, rulesVersion: 1, revision: 3, active: null,
+    profile: { legacyDefended: 5, discoveries: [] }, lastResult: victory,
+  }
+  const malformed = JSON.stringify({ ...legacy, lastResult: { ...victory, health: 11 } })
+  storage.setItem(key, malformed)
+  await assert.rejects(openSave(), /incomplete data/)
+  assert.equal(storage.getItem(key), malformed)
+
+  storage.setItem(key, JSON.stringify(legacy))
+  const save = await openSave()
+  assert.deepEqual(save.current.profile.lineage.entries, {
+    coral: 'flourished', anemone: 'flourished', conductiveTide: 'flourished',
+  })
+  assert.equal(availableEssence(save.current.profile.lineage), 18)
+  assert.equal(await save.unlock('resilience'), true)
+  const resumed = await openSave()
+  assert.deepEqual(resumed.current.lastResult, victory)
+  assert.equal(availableEssence(resumed.current.profile.lineage), 4)
+  assert.equal(await resumed.unlock('tidalShift'), false)
+})
+
+test('new sightings survive abandonment and a late checkpoint cannot undo milestones or spend Essence', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const active = new Expedition({ seed: 14 }).snapshot()!
+  await saves.write(active)
+  const illegal = structuredClone(active)
+  illegal.freeRefreshShop = '14:0:2'
+  await assert.rejects(saves.write(illegal), /incomplete data/)
+  const enhanced = new Expedition({ catalysts: ['resilience'] })
+  await assert.rejects(saves.write(enhanced.snapshot()), /incomplete data/)
+  const before = saves.current.profile.lineage
+  const seen = discover(before, ['anemone', 'spore'])
+  await saves.write(active, null, seen)
+  await assert.rejects(saves.write(active, null, before))
+  await saves.write(null)
+  const reloaded = await openSave()
+  assert.deepEqual(reloaded.current.profile.lineage, seen)
+  assert.equal(availableEssence(seen), 5)
+
+  await reloaded.write(null, victory)
+  const lineage = reloaded.current.profile.lineage
+  await assert.rejects(reloaded.write(null, null, { ...lineage, catalysts: ['tidalShift'] }))
+  assert.equal(availableEssence((await openSave()).current.profile.lineage), 19)
+})
+
+test('Catalyst purchases serialize with checkpoints and cannot double-spend after a retry or stale write', async t => {
+  const storage = tab(t)
+  const saves = await openSave(true)
+  assert.equal(await saves.unlock('tidalShift'), false)
+  assert.equal(await saves.unlock('unknown'), false)
+  await saves.write(null, victory)
+  await saves.write(new Expedition().snapshot())
+  assert.equal(await saves.unlock('tidalShift'), false)
+  const stale = await openSave()
+  const original = storage.setItem
+  storage.setItem = () => { throw new Error('Storage quota') }
+  await assert.rejects(saves.write(null, victory), /quota/)
+  assert.equal(await saves.unlock('tidalShift'), false)
+  storage.setItem = original
+  await saves.write(null, victory)
+  storage.setItem = () => { throw new Error('Storage quota') }
+  await assert.rejects(saves.unlock('tidalShift'), /quota/)
+  assert.equal(saves.current.revision, 3)
+  storage.setItem = original
+  const competing = await openSave()
+  const results = await Promise.all([saves.unlock('tidalShift'), saves.unlock('tidalShift')])
+  assert.deepEqual(results, [true, false])
+  await assert.rejects(competing.unlock('nutrientUpwelling'), StaleSaveError)
+  await assert.rejects(stale.write(null), StaleSaveError)
+
+  const saved = (await openSave()).current
+  assert.equal(saved.revision, 4)
+  assert.equal(availableEssence(saved.profile.lineage), 8)
+  assert.deepEqual(saved.profile.lineage.catalysts, ['tidalShift'])
+})
+
+test('all five Catalysts survive a reload with one free refresh, three health recovered and four offers', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const complete = advanceLineage(emptyLineage(), {
+    roster: ['coral', 'anemone', 'spore'], mutations: Object.keys(mutations),
+  }, true)
+  await saves.write(null, victory, complete)
+  for (const id of catalystIds) {
+    assert.equal(await saves.unlock(id), true)
+  }
+  const { lineage } = saves.current.profile
+  assert.equal(availableEssence(lineage), 0)
+  const expedition = new Expedition({ seed: 80, catalysts: lineage.catalysts })
+  assert.equal(expedition.colony.health, 11)
+  assert.equal(expedition.colony.pearls, 70)
+  expedition.game.plant({ x: -4, z: -1 }, 'coral')
+  expedition.game.plant({ x: 8, z: 0 }, 'coral')
+  expedition.start()
+  expedition.update(120)
+  assert.ok(expedition.refresh())
+  await saves.write(expedition.snapshot())
+  const malformed = expedition.snapshot()!
+  malformed.freeRefreshShop = '80:1:1'
+  await assert.rejects(saves.write(malformed), /incomplete data/)
+  delete malformed.freeRefreshShop
+  await assert.rejects(saves.write(malformed), /incomplete data/)
+
+  const restored = (await openSave()).current
+  const resumed = new Expedition({ saved: restored.active, catalysts: restored.profile.lineage.catalysts })
+  assert.equal(resumed.refreshPrice, 5)
+  resumed.game.upgrade(resumed.game.turrets[0].id)
+  resumed.colony.health = 7
+  resumed.start()
+  resumed.update(120)
+  await saves.write(resumed.snapshot())
+  const pending = (await openSave()).current.active!
+  assert.equal(pending.growth?.offers.length, 4)
+  assert.equal(pending.growth?.healed, 3)
+  assert.equal(pending.freeRefreshShop, '80:0:2')
+
+  await saves.write(null, { ...victory, health: 11 })
+  assert.equal((await openSave()).current.lastResult?.health, 11)
+})
+
+test('defeat keeps discoveries and integrations without awarding Flourished or carrying the roster forward', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const seen = discover(emptyLineage(), ['spore', 'anemone', 'stormRelay'])
+  const loss: ExpeditionResult = {
+    outcome: 'lost', reason: 'seed', index: 1, wave: 3, pearls: 29, health: 0,
+    roster: ['coral', 'spore'], mutations: ['stowaway'],
+  }
+  await saves.write(null, loss, seen)
+
+  const resumed = await openSave()
+  const lineage = resumed.current.profile.lineage
+  assert.equal(availableEssence(lineage), 11)
+  assert.deepEqual(lineage.entries, {
+    coral: 'integrated', spore: 'integrated', stowaway: 'integrated',
+    anemone: 'discovered', stormRelay: 'discovered',
+  })
+  assert.ok(await resumed.unlock('tidalShift'))
+  const next = new Expedition({ catalysts: resumed.current.profile.lineage.catalysts })
+  await resumed.write(next.snapshot())
+  const saved = (await openSave()).current
+  assert.equal(availableEssence(saved.profile.lineage), 1)
+  assert.deepEqual(saved.active?.colony.roster, ['coral'])
+  assert.deepEqual(saved.active?.colony.mutations, [])
+  assert.deepEqual(saved.profile.lineage.entries, lineage.entries)
+})
+
+test('a pre-redesign checkpoint finishes its original chart then joins the new route', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const old = new Expedition({ seed: 80 }).snapshot()!
+  delete old.chartVersion
+  old.game.encounters = [1, 2]
+  const original = new Expedition({ saved: old })
+  assert.ok(original.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(original.game.plant({ x: 8, z: 0 }, 'coral'))
+  assert.ok(original.start())
+  original.update(2)
+  await saves.write(original.snapshot())
+  const loaded = new Expedition({ saved: (await openSave()).current.active })
+  assert.equal(loaded.game.map.previous, true)
+  assert.deepEqual(loaded.snapshot(), original.snapshot())
+  loaded.update(180)
+  assert.ok(loaded.game.upgrade(loaded.game.turrets[0].id))
+  assert.ok(loaded.start())
+  loaded.update(180)
+  assert.ok(loaded.choose('spore'))
+  assert.equal(loaded.snapshot()?.chartVersion, 2)
+  assert.deepEqual(loaded.game.map.entries[0], { x: -25, z: -25 })
+  await saves.write(loaded.snapshot())
+  assert.deepEqual(new Expedition({ saved: (await openSave()).current.active }).snapshot(), loaded.snapshot())
+})

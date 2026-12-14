@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { gardenClearance } from '../src/gardenClearance.ts'
-import { levels, type Point } from '../src/layout.ts'
+import { reefMaps, type Point } from '../src/layout.ts'
 
 test('foliage clearance matches a full lane scan up to the largest colony reach', () => {
   const reach = 4.3
-  for (const map of levels) {
+  for (const map of reefMaps) {
     const clearance = gardenClearance(map, reach)
     const samples = map.lanes.flatMap((lane) => lane.filter((_, i) => i % 3 === 0))
     const temple = map.id === 'temple'

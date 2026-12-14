@@ -1,4 +1,4 @@
-import type { Level } from './layout.ts'
+import type { Reef } from './layout.ts'
 
 const key = 'reefkeeper.defended'
 
@@ -16,12 +16,12 @@ function readProgress(total: number) {
   }
 }
 
-export function createCampaign(levels: Level[]) {
-  let defended = readProgress(levels.length)
-  let reveal: Level | undefined
+export function createCampaign(reefMaps: Reef[]) {
+  let defended = readProgress(reefMaps.length)
+  let reveal: Reef | undefined
 
-  function unlocked(map: Level) {
-    const index = levels.indexOf(map)
+  function unlocked(map: Reef) {
+    const index = reefMaps.indexOf(map)
     return index >= 0 && index <= defended
   }
 
@@ -30,21 +30,21 @@ export function createCampaign(levels: Level[]) {
       return defended
     },
     get current() {
-      return levels[Math.min(defended, levels.length - 1)]
+      return reefMaps[Math.min(defended, reefMaps.length - 1)]
     },
     unlocked,
     destination(id: string | null) {
-      return levels.find((map) => map.id === id && unlocked(map))
+      return reefMaps.find((map) => map.id === id && unlocked(map))
     },
-    win(map: Level) {
+    win(map: Reef) {
       // An older tab or a replay must never roll back another victory.
-      defended = Math.max(defended, readProgress(levels.length))
-      if (map !== levels[defended]) {
+      defended = Math.max(defended, readProgress(reefMaps.length))
+      if (map !== reefMaps[defended]) {
         return
       }
 
       defended++
-      reveal = levels[defended]
+      reveal = reefMaps[defended]
       try {
         localStorage.setItem(key, String(defended))
       } catch {

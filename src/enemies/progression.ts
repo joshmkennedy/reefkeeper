@@ -1,5 +1,5 @@
 import type { EnemyKind } from '../game.ts'
-import type { Level } from '../layout.ts'
+import type { Reef } from '../layout.ts'
 
 // Forms follow the reef, independent of wave number and combat variant.
 export const stageFor = {
@@ -8,9 +8,9 @@ export const stageFor = {
   ember: 2,
   mirror: 3,
   crown: 4,
-} as const satisfies Record<Level['id'], number>
+} as const satisfies Record<Reef['id'], number>
 
-export type Stage = (typeof stageFor)[Level['id']]
+export type Stage = (typeof stageFor)[Reef['id']]
 
 const forms = {
   dart: [
@@ -57,7 +57,7 @@ const forms = {
   ],
 } as const
 
-export function enemyForm(kind: EnemyKind, map: Level) {
+export function enemyForm(kind: EnemyKind, map: Reef) {
   const stage = stageFor[map.id]
   const [name, size] = forms[kind][stage]
   return { stage, name, size }

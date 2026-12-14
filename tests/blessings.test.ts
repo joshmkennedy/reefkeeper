@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { trophies } from '../src/blessings.ts'
 import { Game } from '../src/game.ts'
 
-test('the compact tray groups repeated blessings without changing the run history', () => {
+test('the compact tray groups repeated blessings without changing the expedition history', () => {
   const game = new Game()
   assert.equal(trophies(game.blessings, 'earned-'), '')
 

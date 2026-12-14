@@ -1,8 +1,8 @@
-import type { Level, Point } from './layout.ts'
+import type { Reef, Point } from './layout.ts'
 
 // Return the clearance available for foliage, capped at its maximum reach.
 // Index each sample in every cell it can affect so placement needs one lookup.
-export function gardenClearance(map: Level, reach: number) {
+export function gardenClearance(map: Reef, reach: number) {
   const cell = 2
   const margin = map.id === 'temple' ? 0 : 0.2
   const gateRadius = map.id === 'temple' ? 0.7 : 1.4

@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { mutations } from '../src/mutations.ts'
+import {
+  canBuy, evolutionOffers, isEligibleEvolution, openShop, refreshCost, refreshShop, validOffer,
+  type Context, type Offer,
+} from '../src/offers.ts'
+
+const temple: Context = { seed: 48, index: 0, wave: 2, roster: ['coral'], mutations: [], coralPair: true }
+const ids = (cards: Offer[]) => cards.map(card => card.id)
+
+test('a saved Temple hand and next refresh are reproducible independently of the free draft', () => {
+  const visit = openShop(temple)
+  assert.deepEqual(ids(visit.offers), ['longArc', 'power', 'haste'])
+  const saved = JSON.parse(JSON.stringify(visit))
+
+  const next = refreshShop(temple, visit)!
+  assert.deepEqual(ids(next.offers), ['patientHunter', 'reach', 'power'])
+  assert.deepEqual(ids(evolutionOffers(temple)), ['anemone', 'spore', 'longArc'])
+  assert.deepEqual(refreshShop(temple, saved), next)
+  assert.equal(refreshCost(visit), 5)
+  assert.equal(refreshCost(next), 10)
+  assert.equal(visit.roll, 0)
+})
+
+test('both recruitment choices and four different Coral strategies can appear in the opening draft', () => {
+  const seen = new Set<string>()
+  for (let seed = 0; seed < 128; seed++) {
+    const ctx = { ...temple, seed }
+    const cards = evolutionOffers(ctx)
+    assert.deepEqual(ids(cards.slice(0, 2)).sort(), ['anemone', 'spore'])
+    assert.ok(cards.every(card => card.price === 0 && validOffer(card, 'evolution')))
+    seen.add(cards[2].id)
+    assert.ok(!ids(evolutionOffers({ ...ctx, coralPair: false })).includes('stormRelay'))
+  }
+  assert.deepEqual([...seen].sort(), ['forkedDischarge', 'longArc', 'patientHunter', 'stormRelay'])
+})
+
+test('Adaptive Radiation extends the same seeded draw with a distinct eligible fourth choice when possible', () => {
+  for (const ctx of [temple, { ...temple, index: 1, wave: 3 }]) {
+    const extended = evolutionOffers(ctx, 4)
+    assert.deepEqual(extended.slice(0, 3), evolutionOffers(ctx))
+    assert.equal(new Set(ids(extended)).size, 4)
+    assert.ok(extended.every(card => isEligibleEvolution(ctx, card.id) && card.price === 0))
+  }
+
+  const limited = { ...temple, mutations: ['forkedDischarge', 'patientHunter'], coralPair: false }
+  assert.deepEqual(ids(evolutionOffers(limited, 4)).sort(), ['anemone', 'longArc', 'spore'])
+})
+
+test('recruiting a species changes the next shop and future evolution options', () => {
+  for (const recruit of ['spore', 'anemone'] as const) {
+    const shopIds = new Set<string>()
+    const draftIds = new Set<string>()
+    for (let seed = 0; seed < 96; seed++) {
+      const ctx: Context = { ...temple, seed, index: 1, wave: 1, roster: ['coral', recruit], mutations: ['longArc'] }
+      const shop = openShop(ctx)
+      const draft = evolutionOffers({ ...ctx, wave: 3 })
+      assert.equal(draft[0].id, recruit === 'spore' ? 'anemone' : 'spore')
+      assert.equal(draft[1].type, 'mutation')
+      assert.equal(new Set(ids(draft)).size, 3)
+      assert.equal(new Set(ids(shop.offers)).size, 3)
+      assert.ok(shop.offers.every(card => card.type !== 'recruit' && validOffer(card, 'shop')))
+      for (const id of ids(shop.offers)) {
+        shopIds.add(id)
+      }
+      for (const id of ids(draft)) {
+        draftIds.add(id)
+      }
+    }
+    for (const set of [shopIds, draftIds]) {
+      assert.equal(set.has('stowaway'), recruit === 'spore')
+      assert.equal(set.has('conductiveTide'), recruit === 'anemone')
+      assert.equal(set.has('pressureBloom'), false)
+      assert.equal(set.has('longArc'), false)
+    }
+    assert.equal(shopIds.has('borrowedTide'), recruit === 'anemone')
+    assert.equal(shopIds.has('stormRelay'), false)
+    assert.equal(draftIds.has('borrowedTide'), false)
+  }
+})
+
+test('sold slots and repair persist across refresh, and Temple reserves future Coral choices', () => {
+  const visit = openShop(temple)
+  visit.repaired = true
+  visit.sold.push('longArc')
+  const ctx = { ...temple, mutations: ['longArc'] }
+  assert.equal(canBuy(ctx, visit, 'longArc'), false)
+  assert.equal(canBuy(ctx, visit, 'patientHunter'), false)
+  const next = refreshShop(ctx, visit)!
+  assert.equal(next.repaired, true)
+  assert.deepEqual(next.sold, ['longArc'])
+  assert.deepEqual(next.offers[0], visit.offers[0])
+  assert.ok(next.offers.slice(1).every(card => card.type === 'support'))
+  assert.ok(ids(next.offers).includes('reach'))
+  assert.equal(refreshShop({ ...ctx, index: 1 }, next), null)
+
+  const kelp = { ...ctx, index: 1, wave: 1, mutations: ['longArc', 'patientHunter'] }
+  const supportsOnly = openShop(kelp)
+  assert.ok(supportsOnly.offers.every(card => card.type === 'support'))
+  assert.equal(refreshShop(kelp, supportsOnly), null)
+  assert.ok(ids(evolutionOffers({ ...kelp, wave: 3 })).includes('forkedDischarge'))
+})
+
+test('the full roster unlocks Pressure Bloom and a refresh can replace just the last unsold card', () => {
+  const ember: Context = {
+    seed: 73, index: 2, wave: 1,
+    roster: ['coral', 'anemone', 'spore'], mutations: ['longArc', 'giantBloom'],
+  }
+  const visit = openShop(ember)
+  assert.deepEqual(ids(visit.offers), ['pressureBloom', 'haste', 'reach'])
+  assert.ok(canBuy(ember, visit, 'pressureBloom'))
+  assert.equal(canBuy({ ...ember, roster: ['coral', 'spore'] }, visit, 'pressureBloom'), false)
+  visit.sold.push('haste', 'reach')
+
+  const next = refreshShop(ember, visit)!
+  assert.deepEqual(ids(next.offers), ['forkedDischarge', 'haste', 'reach'])
+  assert.equal(canBuy(ember, next, 'haste'), false)
+  assert.equal(canBuy(ember, next, 'pressureBloom'), false)
+  assert.ok(canBuy(ember, next, 'forkedDischarge'))
+  next.sold.push('forkedDischarge')
+  assert.deepEqual(visit.sold, ['haste', 'reach'])
+  assert.equal(refreshShop(ember, next), null)
+})
+
+test('an exhausted catalog grants a single cache, and edited prices and unknown IDs fail validation', () => {
+  const all: Context = { ...temple, roster: ['coral', 'anemone', 'spore'], mutations: Object.keys(mutations) }
+  assert.deepEqual(ids(evolutionOffers(all)), ['pearls'])
+  assert.ok(isEligibleEvolution(all, 'pearls'))
+  assert.equal(isEligibleEvolution(temple, 'pearls'), false)
+  const card = openShop(temple).offers[0]
+  assert.equal(validOffer({ ...card, price: 0 }, 'shop'), false)
+  assert.equal(validOffer({ ...card, id: '__proto__' }, 'shop'), false)
+  assert.equal(validOffer({ ...card, name: 'Bad card' }, 'shop'), false)
+})

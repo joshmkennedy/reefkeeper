@@ -1,18 +1,19 @@
 import { MathUtils } from 'three'
-import { bounds, level, type Point } from './layout.ts'
+import { bounds, currentReef, type Point } from './layout.ts'
 
 export const overheadTilt = 0.13
 
-export function openingPose(aspect: number, map = level) {
+export function openingPose(aspect: number, map = currentReef) {
   if (map.id === 'temple') {
     return { target: { x: -12.7, z: 0.35 }, distance: MathUtils.clamp(37 / aspect, 23.5, 36), tilt: 0.72 }
   }
   // Look just beyond the first gate. Limiting the horizontal span keeps gates
   // near a side wall visible above the minimap, even on an ultrawide display.
-  const distance = Math.min(24, 29 / aspect)
+  const wide = map.id === 'kelp' || map.id === 'ember'
+  const distance = wide ? Math.min(31, 41 / aspect) : Math.min(24, 29 / aspect)
   const path = map.routes[0]
   const lead = Math.min(path.length - 1, Math.round(distance * Math.min(1, aspect)))
-  return { target: path[lead], distance, tilt: 0.56 }
+  return { target: path[lead], distance, tilt: wide ? 0.48 : 0.56 }
 }
 
 // Fit the near corners too, where the perspective view is narrowest.
@@ -31,7 +32,7 @@ export function overviewPose(aspect: number, fov: number, extent = bounds) {
 
 // Leave room for the HUD around gates and the seed without shrinking all the
 // decorative reef into the gap between the controls. Insets are screen fractions.
-export function framedOverview(aspect: number, fov: number, top: number, bottom: number, map = level) {
+export function framedOverview(aspect: number, fov: number, top: number, bottom: number, map = currentReef) {
   const pose = overviewPose(aspect, fov, map.bounds)
 
   const turned = pose.yaw !== 0

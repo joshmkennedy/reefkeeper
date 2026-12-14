@@ -1,10 +1,22 @@
-import { waveCount } from './game.ts'
-import type { Level } from './layout.ts'
+import { expeditionEncounters } from './encounters.ts'
+import { expeditionRoute } from './expeditionTypes.ts'
+import { relicArt } from './relics.ts'
+import type { Reef } from './layout.ts'
+
+export const enemyNames = {
+  dart: 'Darts',
+  crab: 'Crabs',
+  jelly: 'Jellies',
+  puffer: 'Puffers',
+  eel: 'Eels',
+  manta: 'Mantas',
+}
 
 const icons = {
   crab: '<g stroke-width="1.7"><path d="M6 14a6 4.5 0 1 0 12 0 6 4.5 0 1 0-12 0ZM6 13 3 10m15 3 3-3M6 15l-3 1-1 2m6-1-2 2v2m12-6 3 1 1 2m-6-1 2 2v2"/><path d="M2 4q-3 6 3 6 4-1 2-6L5 7Zm20 0q3 6-3 6-4-1-2-6l2 3Z" fill="currentColor" stroke="none"/><path d="M10 13h.1m3.8 0h.1" stroke-width="2.3"/></g>',
   current: '<path d="M2 14q5 3 8-3t11-4q-5 0-4 4t5 3M2 18q3 3 7 0 3 3 6 0 4 3 7 0"/>',
   flower: '<path d="M12 18Q4 10 12 2q8 8 0 16Zm0 2Q3 19 2 8q8 2 10 12Zm0 0q9-1 10-12-8 2-10 12Z"/>',
+  shop: '<path d="M5 3h14l3 7a3.3 3.3 0 0 1-6.6 0 3.4 3.4 0 0 1-6.8 0A3.3 3.3 0 0 1 2 10ZM4 13v8h16v-8m-10 8v-5h4v5M9 4l-.4 6M15 4l.4 6"/>',
   pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
   play: '<path d="M6 4v16L20 12z" fill="currentColor"/>',
   sound: '<path d="M3 9v6h4l5 5V4L7 9zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
@@ -46,8 +58,19 @@ export function menuIcon(name: keyof typeof menuIcons) {
   return svg(menuIcons[name], 1.95)
 }
 
-export function howToPlay(photos: Record<string, string>, map?: Level) {
+const art: Record<string, Parameters<typeof relicArt>[0]> = {
+  patientHunter: 'power', forkedDischarge: 'power', longArc: 'reach', stormRelay: 'power',
+  deepHold: 'haste', conductiveTide: 'haste', giantBloom: 'restore', pressureBloom: 'restore',
+  stowaway: 'harvest', power: 'power', reach: 'reach', haste: 'haste', borrowedTide: 'restore',
+}
+
+export function offerArt(id: string, prefix: string) {
+  return relicArt(art[id] ?? 'harvest', prefix)
+}
+
+export function howToPlay(photos: Record<string, string>, map?: Reef) {
   const route = map?.description ?? 'Swimmers enter through the blue gates.'
+  const waves = expeditionRoute.map((id) => expeditionEncounters[id].length).join(' / ')
   const touch = matchMedia('(pointer: coarse)').matches
   const select = touch ? 'tap' : 'click'
   const routeArt = (body: string) => `<svg viewBox="0 0 120 76" aria-hidden="true">
@@ -59,17 +82,17 @@ export function howToPlay(photos: Record<string, string>, map?: Level) {
     {
       picture: routeArt(`<image href="${photos.dart}" x="5" y="23" width="51" height="51"/>`),
       title: 'Guard the seed',
-      text: `${route} Each escape costs health. Survive ${waveCount} waves.`,
+      text: `${route} Reclaim ${expeditionRoute.length} reefs (${waves} waves). Escapes drain shared seed health. At zero, the expedition ends.`,
     },
     {
       picture: routeArt(`<ellipse cx="63" cy="45" rx="45" ry="27" fill="#36c4aa33" stroke="#ffdc83"/><path d="M21 52Q49 33 89 22" fill="none" stroke="#ff9139" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="4"/><image href="${photos.coral}" x="37" y="9" width="53" height="53"/>`),
-      title: 'Plant a defense',
-      text: `Drag a card onto the seabed or select it and ${select} to plant. Orange dots show your reach.`,
+      title: 'Plant a turret',
+      text: `Drag Arc Coral onto the seabed or select it and ${select} to plant. Orange dots show reach. Each swimmer that crosses your turret damages it.`,
     },
     {
       picture: routeArt(`<image href="${photos.jelly}" x="3" y="20" width="50" height="50"/><image href="${photos.spore}" x="67" width="52" height="52"/><path d="M77 25Q53-5 35 32" fill="none" stroke="#c5f279" stroke-width="3" stroke-dasharray="3 4"/>`),
-      title: 'Meet the wave',
-      text: 'Use the crab icon for counters. Upgrade with pearls. Pick blessings between waves.',
+      title: 'Choose an evolution',
+      text: 'Between reefs, choose one free evolution. Recruit a new species or mutate one on your roster. Mutations affect all its turrets for the rest of the expedition.',
     },
     {
       picture: `<svg viewBox="0 0 120 76" aria-hidden="true">
@@ -79,14 +102,13 @@ export function howToPlay(photos: Record<string, string>, map?: Level) {
         <path d="m90 47 4 17 3-5 8-1Z" fill="#fffcd4" stroke="#164450"/>
       </svg>`,
       title: 'Explore the reef',
-      text: `Drag to pan, ${touch ? 'pinch' : 'scroll'} to zoom. ${touch ? 'Tap' : 'Click'} the map to travel or the seed to find the shrine.`,
+      text: `Drag to pan, ${touch ? 'pinch' : 'scroll'} to zoom. ${touch ? 'Tap' : 'Click'} the map to travel, seed health to find the shrine or the crab for counters.`,
     },
   ]
-  const fieldNotes = map
-    ? `<p class="notes"><b>On the route</b> An orange ring warns of crossing damage. Surviving defenses recover between waves.</p>
-       <p class="notes"><b>Managing defenses</b> Use ⓘ to see stats. Select a plant to target, upgrade or sell. Selling refunds 100% between waves and 70% in combat.</p>`
-    : ''
-  return `<div class="manual">
+  const fieldNotes = `<p class="notes"><b>Earn pearls</b> Defeat swimmers and survive waves. When the shop opens, buy mutations, support or seed repairs before starting the wave. Select a turret to upgrade, change targets or sell for 100% before a wave and 70% during combat.</p>
+    <p class="notes"><b>Bring survivors along</b> Turrets recover between waves. Deploy survivors for free on the next reef with upgrades intact. Restore a destroyed turret before the next wave for half its normal cost including upgrades.</p>
+    <p class="notes"><b>Advance your Lineage</b> Earn Essence by discovering species and mutations, adding them to your expedition and winning with them. Open Lineage between expeditions to unlock lasting advantages called Catalysts.</p>`
+  return `<div class="manual" tabindex="0" aria-label="How to play">
     ${chapters.map(({ picture, title, text }) => `<section>
       <div class="seal">${picture}</div><div><h3>${title}</h3><p>${text}</p></div>
     </section>`).join('')}

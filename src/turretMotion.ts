@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Kind } from './game.ts'
+import type { Species } from './game.ts'
 import type { Point as Location } from './layout.ts'
 import type { Point, Ring } from './marine.ts'
 
@@ -155,7 +155,7 @@ export function rigPod(mesh: T.Mesh, tubes: number[], rim: number, sides: number
   return mesh
 }
 
-export function towerMotion(kind: Kind, root: T.Group) {
+export function turretMotion(kind: Species, root: T.Group) {
   const actor = root.children[0]
   const mesh = actor.children[kind === 'coral' ? 0 : 1] as T.Mesh
   const weights = mesh.morphTargetInfluences!
@@ -165,7 +165,7 @@ export function towerMotion(kind: Kind, root: T.Group) {
   let bearing = 0
   let started = -Infinity
 
-  function fire(time: number, to: Location) {
+  function fire(time: number, to: Location, charged = false) {
     if (started !== time) {
       strengths.fill(0)
       started = time
@@ -182,6 +182,10 @@ export function towerMotion(kind: Kind, root: T.Group) {
       strengths[index] = 1
       const tips = groups[index].tips
       return [tips[0], tips[1], tips[tips.length - 1]]
+    }
+    if (charged) {
+      // A charged strike opens the whole crown, even on the side away from the target.
+      strengths.fill(0.85)
     }
     return ranked
       .filter(({ dot }) => dot > 0)
@@ -240,5 +244,7 @@ export function towerMotion(kind: Kind, root: T.Group) {
     return mesh.getVertexPosition(index, out).applyMatrix4(mesh.matrixWorld)
   }
 
-  return { fire, update, tip }
+  // Adjacent fan indices spiral around the stem, keeping the two charge cues apart.
+  const chargeTips = kind === 'coral' ? groups.slice(-2).map((group) => group.tips[0]) : []
+  return { fire, update, tip, chargeTips }
 }

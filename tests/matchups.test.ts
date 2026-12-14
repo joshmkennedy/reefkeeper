@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Game, speedBoosted, type Enemy, type EnemyKind, type Kind } from '../src/game.ts'
+import { Game, speedBoosted, type Enemy, type EnemyKind, type Species } from '../src/game.ts'
 import { route } from '../src/layout.ts'
 
 // Hold a mixed group together at the gate so each attack hits the same targets.
-function group(tower: Kind, ...kinds: EnemyKind[]) {
+function group(turret: Species, ...kinds: EnemyKind[]) {
   const game = new Game()
   game.start()
   game.update(1 / 60)
@@ -19,7 +19,7 @@ function group(tower: Kind, ...kinds: EnemyKind[]) {
     crossed: new Set<number>(),
   }))
   game.enemies = [...swimmers]
-  assert.ok(game.plant(route[30], tower))
+  assert.ok(game.plant(route[30], turret))
   game.update(1 / 60)
   return { game, swimmers }
 }

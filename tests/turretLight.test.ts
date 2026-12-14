@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Tower } from '../src/game.ts'
-import { towerLight } from '../src/towerLight.ts'
+import type { Turret } from '../src/game.ts'
+import { turretLight } from '../src/turretLight.ts'
 import { bounds } from '../src/layout.ts'
 
-const coral: Tower = {
+const coral: Turret = {
   id: 1,
   kind: 'coral',
   level: 1,
@@ -17,7 +17,7 @@ const coral: Tower = {
   z: 3,
 }
 
-function sample(light: ReturnType<typeof towerLight>, x: number, z: number) {
+function sample(light: ReturnType<typeof turretLight>, x: number, z: number) {
   const { data, width, height } = light.texture.image
   assert.ok(data)
   const col = Math.floor(((x / bounds.x + 1) * width) / 2)
@@ -26,8 +26,8 @@ function sample(light: ReturnType<typeof towerLight>, x: number, z: number) {
   return [data[index], data[index + 1], data[index + 2]]
 }
 
-test('tower light grows gently, falls off locally and then stays steady', () => {
-  const light = towerLight()
+test('turret light grows gently, falls off locally and then stays steady', () => {
+  const light = turretLight()
   light.update([coral], 0)
   assert.deepEqual(sample(light, -4, 3), [0, 0, 0])
   light.update([coral], 0.3)
@@ -45,8 +45,8 @@ test('tower light grows gently, falls off locally and then stays steady', () => 
   assert.equal(light.texture.version, version)
 })
 
-test('the menu hides tower light without resetting its fade or re-uploading it on resume', () => {
-  const light = towerLight()
+test('the menu hides turret light without resetting its fade or re-uploading it on resume', () => {
+  const light = turretLight()
   light.update([coral], 0)
   light.update([coral], 1)
   const before = sample(light, coral.x, coral.z)
@@ -64,9 +64,9 @@ test('the menu hides tower light without resetting its fade or re-uploading it o
   assert.deepEqual(sample(light, coral.x, coral.z), [0, 0, 0])
 })
 
-test('nearby towers blend their colors, and selling or restarting clears their light', () => {
-  const light = towerLight()
-  const anemone: Tower = { ...coral, id: 2, x: -2, kind: 'anemone' }
+test('nearby turrets blend their colors, and selling or restarting clears their light', () => {
+  const light = turretLight()
+  const anemone: Turret = { ...coral, id: 2, x: -2, kind: 'anemone' }
   light.update([coral, anemone], 0)
   light.update([coral, anemone], 1)
   const blended = sample(light, -3, 3)
@@ -74,7 +74,7 @@ test('nearby towers blend their colors, and selling or restarting clears their l
   const purple = sample(light, -3, 3)
   assert.ok(blended[0] > purple[0] && purple[2] > purple[0])
 
-  const spore: Tower = { ...coral, kind: 'spore' }
+  const spore: Turret = { ...coral, kind: 'spore' }
   light.update([spore], 3)
   light.update([spore], 4)
   const [r, g, b] = sample(light, -4, 3)

@@ -1,0 +1,409 @@
+// This module is used before loading a reef. Its runtime dependencies must be scene-independent.
+import { expeditionRoute, type TurretRecord, type ExpeditionResult, type ExpeditionSnapshot } from './expeditionTypes.ts'
+import { expeditionEncounters, reefEncounters } from './encounters.ts'
+import {
+  advanceLineage, catalystEffects, discover, emptyLineage, includesProgress,
+  unlockCatalyst, validLineage, type Lineage,
+} from './lineage.ts'
+import { mutationInfo, supportInfo } from './mutations.ts'
+import { shopWave, validOffer, visitId } from './offers.ts'
+import { species } from './species.ts'
+
+type Save = {
+  schema: 2
+  rulesVersion: 1
+  revision: number
+  profile: { legacyDefended: number, lineage: Lineage }
+  active: ExpeditionSnapshot | null
+  lastResult: ExpeditionResult | null
+}
+
+type LegacySave = Omit<Save, 'schema' | 'profile'> & {
+  schema: 1
+  profile: { legacyDefended: number, discoveries: string[] }
+}
+
+export type ExpeditionSave = {
+  readonly current: Save
+  readonly temporary: boolean
+  write(active: ExpeditionSnapshot | null, lastResult?: ExpeditionResult | null, lineage?: Lineage): Promise<void>
+  unlock(id: string): Promise<boolean>
+  check(): Promise<void>
+  close(): void
+}
+
+export class StaleSaveError extends Error {
+  constructor() {
+    super('This expedition changed in another tab. Reload to continue with the latest progress.')
+    this.name = 'StaleSaveError'
+  }
+}
+
+function integer(value: number, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  return Number.isSafeInteger(value) && value >= min && value <= max
+}
+
+function initialSave(): Save {
+  let defended = 0
+  try {
+    defended = Number(globalThis.localStorage?.getItem('reefkeeper.defended'))
+  } catch {
+    // A private browser session may only have the old in-tab history entry.
+  }
+  const inTab = globalThis.history?.state?.defended
+  const legacyDefended = Math.max(integer(inTab, 0, 5) ? inTab : 0, integer(defended, 0, 5) ? defended : 0)
+  return {
+    schema: 2,
+    rulesVersion: 1,
+    revision: 0,
+    profile: { legacyDefended, lineage: emptyLineage() },
+    active: null,
+    lastResult: null,
+  }
+}
+
+const tabKey = 'reefkeeper.temporary.v1'
+// Keep the v1 object store and snapshot keys readable across terminology changes.
+const store = 'runs'
+const key = 'current'
+
+function database(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (!globalThis.indexedDB) {
+      throw new Error('Your browser does not support persistent expeditions.')
+    }
+    const request = indexedDB.open('reefkeeper', 1)
+    let blocked = false
+    request.onblocked = () => {
+      blocked = true
+      reject(new Error('Close other Reefkeeper tabs to open your save.'))
+    }
+    request.onerror = () => reject(request.error)
+    request.onupgradeneeded = () => request.result.createObjectStore(store)
+    request.onsuccess = () => {
+      const db = request.result
+      if (blocked) {
+        db.close()
+        return
+      }
+
+      db.onversionchange = () => db.close()
+      resolve(db)
+    }
+  })
+}
+
+// Check the revision and replace the record in the same transaction.
+type Update = (stored: Save | LegacySave | undefined) => Save
+
+function transact(db: IDBDatabase, update: Update): Promise<Save> {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(store, 'readwrite')
+    const records = transaction.objectStore(store)
+    const request = records.get(key)
+    let result: Save
+    let failure: unknown
+    request.onsuccess = () => {
+      try {
+        const previous = request.result
+        result = update(previous)
+        if (result !== previous) {
+          records.put(result, key)
+        }
+      } catch (error) {
+        failure = error
+        transaction.abort()
+      }
+    }
+    transaction.oncomplete = () => resolve(result)
+    transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Save interrupted.'))
+  })
+}
+
+async function inTab(update: Update): Promise<Save> {
+  const raw = sessionStorage.getItem(tabKey)
+  const stored = raw === null ? undefined : JSON.parse(raw)
+  const next = update(stored)
+  if (next !== stored) {
+    const text = JSON.stringify(next)
+    sessionStorage.setItem(tabKey, text)
+    if (sessionStorage.getItem(tabKey) !== text) {
+      throw new Error('This tab cannot keep your expedition across reefs.')
+    }
+  }
+  return next
+}
+
+function usingTemporarySave() {
+  try {
+    return sessionStorage.getItem(tabKey) !== null
+  } catch {
+    return false
+  }
+}
+
+// A tab-only expedition must keep using its own record even if durable storage becomes available again.
+export async function openSave(temporary = false): Promise<ExpeditionSave> {
+  const db = temporary || usingTemporarySave() ? null : await database()
+  const access = (update: Update) => db ? transact(db, update) : inTab(update)
+  let current: Save
+  try {
+    current = await access(stored => stored === undefined ? initialSave() : validateSave(stored))
+  } catch (error) {
+    db?.close()
+    throw error
+  }
+
+  let pending = Promise.resolve()
+  function enqueue(update?: (stored: Save) => Save) {
+    const task = pending.then(async () => {
+      current = await access(stored => {
+        if (!stored || stored.schema !== current.schema || stored.revision !== current.revision ||
+            stored.active?.id !== current.active?.id) {
+          throw new StaleSaveError()
+        }
+        validateSave(stored)
+        const next = update?.(stored)
+        if (!next || next === stored) {
+          return stored
+        }
+        return validateSave({ ...next, revision: stored.revision + 1 })
+      })
+    })
+    // Keep the queue usable for an explicit retry. The caller still sees the original error.
+    pending = task.catch(() => {})
+    return task
+  }
+
+  return {
+    get current() {
+      return current
+    },
+    temporary: !db,
+    async write(active, lastResult = null, lineage) {
+      // Capture before awaiting earlier writes, while this exact frame is still available.
+      const checkpoint = structuredClone({ active, lastResult, lineage })
+      await enqueue(stored => {
+        const previous = stored.profile.lineage
+        const next = checkpoint.lineage ?? previous
+        // Only unlock() can spend Essence. A late checkpoint cannot undo a purchase or a milestone.
+        usable(validLineage(next) && includesProgress(next, previous) &&
+          next.catalysts.length === previous.catalysts.length && previous.catalysts.every(id => next.catalysts.includes(id)))
+        const profile = { ...stored.profile, lineage: earned(next, checkpoint) }
+        return { ...stored, active: checkpoint.active, lastResult: checkpoint.lastResult, profile }
+      })
+    },
+    async unlock(id) {
+      let purchased = false
+      await enqueue(stored => {
+        if (stored.active) {
+          return stored
+        }
+        const lineage = unlockCatalyst(stored.profile.lineage, id)
+        if (lineage === stored.profile.lineage) {
+          return stored
+        }
+        purchased = true
+        return { ...stored, profile: { ...stored.profile, lineage } }
+      })
+      return purchased
+    },
+    check: () => enqueue(),
+    close: () => db?.close(),
+  }
+}
+
+function unique(values: unknown[]) {
+  return Array.isArray(values) && new Set(values).size === values.length
+}
+
+function nonnegative(value: number) {
+  return Number.isFinite(value) && value >= 0
+}
+
+function point(p: { x: number, z: number }) {
+  return Number.isFinite(p.x) && Number.isFinite(p.z)
+}
+
+function usable(condition: boolean): asserts condition {
+  if (!condition) {
+    throw new Error('Incomplete expedition data')
+  }
+}
+
+function checkRoster({ roster, mutations: owned }: ExpeditionSnapshot['colony'] | ExpeditionResult) {
+  usable(unique(roster) && roster[0] === 'coral' && roster.every(kind => typeof kind === 'string' && Object.hasOwn(species, kind)))
+  usable(unique(owned) && owned.every(id => typeof id === 'string' &&
+    mutationInfo(id)?.requires.every(kind => roster.includes(kind))))
+}
+
+function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typeof catalystEffects>) {
+  const { id, seed, index, colony, game, shop, growth: evolution, freeRefreshShop } = expedition
+  usable(typeof id === 'string' && id.length > 0 && integer(seed, 0, 0xffffffff))
+  usable(integer(index, 0, expeditionRoute.length - 1))
+  const reef = expeditionRoute[index]
+  usable(expedition.chartVersion === undefined || expedition.chartVersion === 2)
+  const waves = expedition.chartVersion === 2 ? reefEncounters(reef, seed) : expeditionEncounters[reef]
+  usable(integer(game.wave, 1, waves.length) && Array.isArray(game.encounters) &&
+    game.encounters.length === waves.length && waves.every((wave, i) => game.encounters[i] === wave))
+  usable(integer(colony.pearls) && colony.maxHealth === effects.maxHealth && integer(colony.health, 1, colony.maxHealth))
+  checkRoster(colony)
+  usable(unique(colony.supports) && colony.supports.every(id => typeof id === 'string' &&
+    supportInfo(id)?.requires.every(kind => colony.roster.includes(kind))))
+
+  if (evolution !== null) {
+    usable(game.phase === 'won' && game.wave === waves.length && index < expeditionRoute.length - 1)
+    usable(evolution.next === expeditionRoute[index + 1] && integer(evolution.bounty) &&
+      integer(evolution.healed, 0, effects.recovery))
+    usable(Array.isArray(evolution.offers) && integer(evolution.offers.length, 1, effects.evolutionChoices) &&
+      unique(evolution.offers.map(offer => offer.id)) && evolution.offers.every(offer => validOffer(offer, 'evolution')))
+  } else {
+    usable(game.phase === 'build' || game.phase === 'wave')
+  }
+
+  if (shop !== null) {
+    usable(game.phase === 'build' && game.wave === shopWave(index) && shop.id === visitId({ seed, index, wave: game.wave }))
+    usable(integer(shop.roll) && typeof shop.repaired === 'boolean' && unique(shop.sold))
+    usable(Array.isArray(shop.offers) && shop.offers.length === 3 && unique(shop.offers.map(offer => offer.id)) &&
+      shop.offers.every(offer => validOffer(offer, 'shop')))
+    usable(shop.sold.every(id => shop.offers.some(offer => offer.id === id) &&
+      (colony.mutations.includes(id) || colony.supports.includes(id))))
+    usable(!effects.freeRefresh || shop.roll === 0 || freeRefreshShop !== undefined)
+  }
+
+  // Tidal Shift records the successful visit even after the shop closes.
+  if (freeRefreshShop !== undefined) {
+    const visit = expeditionRoute.findIndex((_, i) => freeRefreshShop === visitId({ seed, index: i, wave: shopWave(i) }))
+    usable(effects.freeRefresh && integer(visit, 0, index))
+    if (visit === index) {
+      usable(game.wave >= shopWave(index) && (!shop || shop.roll > 0))
+    }
+  }
+
+  checkTurrets(expedition)
+  checkBattle(expedition)
+}
+
+function checkTurrets({ colony, game }: ExpeditionSnapshot) {
+  // Separate permanent turret identity from encounter-local shot and actor IDs.
+  const paidTurrets = new Set<number>()
+  usable(integer(colony.nextPlantId, 1))
+  function checkTurret(turret: Partial<TurretRecord>) {
+    const { plantId, kind, target, paid, level } = turret
+    usable(plantId !== undefined && integer(plantId, 1, colony.nextPlantId - 1) && !paidTurrets.has(plantId))
+    usable(kind !== undefined && colony.roster.includes(kind) && level !== undefined && integer(level, 1, 3))
+    usable(paid !== undefined && integer(paid, 1) && target !== undefined && ['first', 'strong', 'last'].includes(target))
+    paidTurrets.add(plantId)
+  }
+  usable(Array.isArray(colony.reserve) && Array.isArray(colony.destroyed) && Array.isArray(game.towers))
+  colony.reserve.forEach(checkTurret)
+  colony.destroyed.forEach(checkTurret)
+  game.towers.forEach(checkTurret)
+}
+
+function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
+  usable(integer(game.nextId, 1) && nonnegative(game.elapsed) && nonnegative(game.sparkUntil))
+  usable(nonnegative(game.remainder) && game.remainder < 1 / 60)
+  usable([game.queue, game.enemies, game.shots, game.fireAt].every(Array.isArray))
+  if (game.phase === 'wave') {
+    usable(game.queue.length + game.enemies.length > 0)
+  } else {
+    usable(!game.queue.length && !game.enemies.length && !game.shots.length && game.remainder === 0)
+  }
+  const validId = (id: number) => integer(id, 1, game.nextId - 1)
+  const ids = [...game.towers, ...game.enemies, ...game.shots].map(item => item.id)
+  usable(unique(ids) && ids.every(validId))
+  for (const turret of game.towers) {
+    usable(point(turret) && integer(turret.hp, 1, turret.maxHp) && integer(turret.maxHp, 1))
+    usable(nonnegative(turret.disabledUntil) && typeof turret.exposed === 'boolean')
+    usable(turret.charge === undefined || integer(turret.charge, 0, 2))
+    usable(turret.primaryId === undefined || validId(turret.primaryId))
+  }
+
+  const lastRoute = expeditionRoute[index] === 'ember' ? 1 : 0
+  for (const swimmer of [...game.queue, ...game.enemies]) {
+    usable(['dart', 'jelly', 'puffer', 'crab', 'eel', 'manta'].includes(swimmer.kind))
+    usable(['standard', 'large'].includes(swimmer.variant) && integer(swimmer.routeIndex, 0, lastRoute))
+  }
+  usable(game.queue.every((spawn, index) => nonnegative(spawn.at) &&
+    (index === 0 || spawn.at >= game.queue[index - 1].at)))
+  for (const enemy of game.enemies) {
+    usable(point(enemy) && Number.isFinite(enemy.heading) && nonnegative(enemy.distance))
+    usable(Number.isFinite(enemy.speed) && enemy.speed > 0)
+    usable(integer(enemy.maxHp, 1) && Number.isFinite(enemy.hp) && enemy.hp > 0 && enemy.hp <= enemy.maxHp)
+    usable(nonnegative(enemy.slow) && nonnegative(enemy.surge) && typeof enemy.boosted === 'boolean')
+    usable(unique(enemy.crossed) && enemy.crossed.every(validId))
+    usable(enemy.bud === undefined || nonnegative(enemy.bud))
+  }
+  for (const shot of game.shots) {
+    // A shot can outlive both the turret that fired it and its original target.
+    usable(colony.roster.includes(shot.kind) && point(shot.from) && point(shot.to))
+    usable(validId(shot.fromId) && validId(shot.toId) && typeof shot.fromTower === 'boolean')
+    usable(nonnegative(shot.age) && nonnegative(shot.duration) && shot.age < shot.duration && nonnegative(shot.blast))
+    usable(shot.radius === undefined || nonnegative(shot.radius))
+    usable(shot.remote === undefined || point(shot.remote))
+    usable([shot.charged, shot.spark, shot.burst].every(flag => flag === undefined || typeof flag === 'boolean'))
+  }
+  usable(unique(game.fireAt.map(entry => entry[0])) &&
+    game.fireAt.every(entry => Array.isArray(entry) && entry.length === 2 && validId(entry[0]) && nonnegative(entry[1])))
+  if (game.tideOrder !== null) {
+    const { towerId, point: target } = game.tideOrder
+    usable(colony.supports.includes('borrowedTide') && point(target))
+    usable(game.towers.some(turret => turret.id === towerId && turret.kind === 'anemone'))
+  }
+}
+
+// An unopened shop can already have stock. Record discoveries when the UI shows the cards.
+function earned(lineage: Lineage, { active, lastResult }: Pick<Save, 'active' | 'lastResult'>) {
+  const owned = active?.colony ?? lastResult
+  return owned ? advanceLineage(lineage, owned, lastResult?.outcome === 'won') : lineage
+}
+
+function migrate(stored: LegacySave): Save {
+  // Return a new record so the storage transaction commits this upgrade once.
+  // Keep the same encounter plan, stock, battle and terminal result.
+  const { legacyDefended, discoveries } = stored.profile
+  usable(integer(stored.revision) && unique(discoveries) && discoveries.every(id => typeof id === 'string'))
+  const offers = stored.active?.shop?.offers
+  if (Array.isArray(offers)) {
+    for (const offer of offers) {
+      if (offer?.type === 'support' && typeof offer.description === 'string') {
+        offer.description = offer.description.replace(/^All defenses /, 'All turrets ')
+      }
+    }
+  }
+  const lineage = earned(discover(emptyLineage(), discoveries), stored)
+  return {
+    ...stored, schema: 2, revision: stored.revision + 1, profile: { legacyDefended, lineage },
+  }
+}
+
+// Inspect the complete record before constructing a scene or replacing a stored value.
+function validateSave(input: Save | LegacySave): Save {
+  if ((input?.schema !== 1 && input?.schema !== 2) || input.rulesVersion !== 1) {
+    throw new Error('This save needs another version of Reefkeeper.')
+  }
+  try {
+    const saved = input.schema === 1 ? migrate(input) : input
+    usable(integer(saved.revision) && integer(saved.profile.legacyDefended, 0, 5))
+    const { lineage } = saved.profile
+    usable(validLineage(lineage))
+    const effects = catalystEffects(lineage.catalysts)
+    if (saved.active !== null) {
+      checkExpedition(saved.active, effects)
+    }
+    const result = saved.lastResult
+    if (result !== null) {
+      usable(saved.active === null && integer(result.index, 0, expeditionRoute.length - 1))
+      usable(integer(result.wave, 1, expeditionEncounters[expeditionRoute[result.index]].length))
+      usable(integer(result.pearls) && integer(result.health, 0, effects.maxHealth))
+      usable((result.outcome === 'won' && result.reason === 'victory') ||
+        (result.outcome === 'lost' && ['seed', 'stranded'].includes(result.reason)))
+      checkRoster(result)
+    }
+    usable(includesProgress(lineage, earned(lineage, saved)))
+    return saved
+  } catch (cause) {
+    throw new Error('This expedition has incomplete data. Your previous save is preserved.', { cause })
+  }
+}

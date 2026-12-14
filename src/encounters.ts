@@ -1,0 +1,170 @@
+import type { EnemyKind, Variant } from './game.ts'
+import type { ReefId } from './expeditionTypes.ts'
+import { seeded32 } from './random.ts'
+
+// Preserve the original IDs for existing saves and stand-alone simulations.
+export const expeditionEncounters: Record<ReefId, number[]> = {
+  temple: [1, 2],
+  kelp: [2, 3, 4],
+  ember: [3, 4, 5],
+}
+
+// Each pair of authored schools has the same kill budget. Use a dedicated
+// stream so a purchase, reload or change of game speed cannot reroll a wave.
+export function reefEncounters(reef: ReefId, seed: number) {
+  if (reef === 'temple') {
+    return [1, 15]
+  }
+
+  const random = seeded32(seed ^ (reef === 'kelp' ? 0x72656566 : 0x72696d73))
+  const pairs = reef === 'kelp' ? [[2, 6], [3, 7], [4, 8]] : [[9, 10], [11, 12], [13, 14]]
+  return pairs.map(([a, b]) => random() < 0.5 ? a : b)
+}
+
+// Large swimmers bring up the rear and count toward the pack size.
+// Gaps between packs leave room to watch the new arrivals and adjust defenses.
+type Pack = [kind: EnemyKind, count: number, gap: number, large?: number, rim?: 'north' | 'south']
+export type Spawn = { at: number; kind: EnemyKind; variant: Variant; routeIndex: number }
+
+function school(hpScale: number, ...packs: Pack[]) {
+  return { hpScale, packs, size: packs.reduce((total, [, count]) => total + count, 0) }
+}
+
+// IDs are stored in checkpoints. Keep the original five schools intact.
+export const allEncounters = [1, 2, 3, 4, 5] as const
+const encounters: Record<number, ReturnType<typeof school>> = {
+  1: school(1.25,
+    ['dart', 5, 0.9],
+    ['dart', 5, 0.75, 2],
+  ),
+  2: school(1.9,
+    ['jelly', 6, 0.48],
+    ['puffer', 5, 0.85, 1],
+    ['jelly', 6, 0.46, 2],
+  ),
+  3: school(3.1,
+    ['crab', 2, 1.9],
+    ['eel', 6, 0.7, 2],
+    ['jelly', 7, 0.48],
+    ['crab', 2, 1.65, 1],
+  ),
+  4: school(4.7,
+    ['dart', 8, 0.65, 2],
+    ['manta', 3, 1.1, 1],
+    ['jelly', 9, 0.4, 3],
+    ['eel', 7, 0.56, 2],
+  ),
+  5: school(7,
+    ['crab', 4, 1.4, 1],
+    ['manta', 2, 1.05, 1],
+    ['jelly', 8, 0.36, 2],
+    ['puffer', 6, 0.65, 2],
+    ['eel', 7, 0.6, 2],
+    ['dart', 6, 0.5, 2],
+  ),
+  // Kelp. A slow front can be overtaken on the return, while fast openers
+  // can outrun the following school. Counts are visible before planting.
+  6: school(1.9,
+    ['puffer', 4, 0.84, 1],
+    ['dart', 7, 0.48, 2],
+    ['jelly', 6, 0.46, 2],
+  ),
+  7: school(3.1,
+    ['crab', 3, 1.5, 1],
+    ['dart', 7, 0.56, 2],
+    ['puffer', 4, 0.72, 1],
+    ['eel', 3, 0.6],
+  ),
+  8: school(4.7,
+    ['dart', 8, 0.65, 2],
+    ['manta', 3, 1.1, 1],
+    ['puffer', 9, 0.4, 3],
+    ['eel', 7, 0.56, 2],
+  ),
+  // Ember. Commit whole packs to opposing rims. Unassigned packs still
+  // split at the fork. The route mix changes even on the same expedition.
+  9: school(3.9,
+    ['crab', 5, 0.88, 2, 'north'],
+    ['manta', 2, 0.72, 1, 'south'],
+    ['eel', 8, 0.47, 2, 'south'],
+    ['jelly', 6, 0.34, 2, 'north'],
+  ),
+  10: school(3.9,
+    ['eel', 6, 0.36, 2, 'north'],
+    ['crab', 6, 0.7, 2, 'south'],
+    ['puffer', 5, 0.45, 2, 'north'],
+    ['dart', 4, 0.28, 1, 'south'],
+  ),
+  11: school(5.4,
+    ['manta', 4, 0.8, 1, 'south'],
+    ['jelly', 9, 0.4, 2, 'south'],
+    ['eel', 8, 0.46, 3, 'north'],
+    ['dart', 5, 0.44, 2],
+    ['puffer', 5, 0.65, 1, 'north'],
+  ),
+  12: school(5.4,
+    ['crab', 4, 0.95, 1, 'south'],
+    ['manta', 2, 1, 1, 'north'],
+    ['dart', 7, 0.41, 2],
+    ['jelly', 9, 0.39, 2, 'north'],
+    ['eel', 9, 0.53, 2, 'south'],
+  ),
+  13: school(6.5,
+    ['crab', 8, 0.93, 3, 'north'],
+    ['manta', 3, 0.83, 1, 'south'],
+    ['jelly', 8, 0.38, 3, 'south'],
+    ['puffer', 6, 0.58, 2, 'north'],
+    ['eel', 6, 0.48, 2, 'north'],
+    ['dart', 6, 0.43, 2],
+  ),
+  14: school(6.5,
+    ['puffer', 6, 0.58, 2, 'south'],
+    ['crab', 8, 0.93, 3, 'south'],
+    ['eel', 6, 0.48, 2, 'north'],
+    ['manta', 3, 0.83, 1, 'south'],
+    ['jelly', 8, 0.38, 3, 'north'],
+    ['dart', 6, 0.43, 2],
+  ),
+  // Temple's second school ends with a sprint past the puffers.
+  15: school(1.9,
+    ['jelly', 7, 0.46, 2],
+    ['puffer', 5, 0.85, 1],
+    ['dart', 5, 0.62, 1],
+  ),
+}
+
+export function encounter(id: number) {
+  const definition = encounters[id]
+  if (!definition) {
+    throw new RangeError('Unknown encounter')
+  }
+
+  return definition
+}
+
+export function previewEncounter(id: number) {
+  const { packs } = encounter(id)
+  const counts = new Map<EnemyKind, { kind: EnemyKind; count: number; large: number }>()
+  for (const [kind, count, , large = 0] of packs) {
+    const pack = counts.get(kind) ?? { kind, count: 0, large: 0 }
+    pack.count += count
+    pack.large += large
+    counts.set(kind, pack)
+  }
+  return [...counts.values()]
+}
+
+export function planWave(id: number, routes: number) {
+  const { packs } = encounter(id)
+  const spawns: Spawn[] = []
+  let at = 0
+  for (const [kind, count, gap, large = 0, rim] of packs) {
+    for (let i = 0; i < count; i++) {
+      const routeIndex = !rim || routes !== 2 ? spawns.length % routes : Number(rim === 'south')
+      spawns.push({ at, kind, routeIndex, variant: i >= count - large ? 'large' : 'standard' })
+      at += gap
+    }
+    at += 1.25
+  }
+  return spawns
+}

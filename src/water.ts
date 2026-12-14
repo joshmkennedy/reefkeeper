@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { bounds } from './layout.ts'
-import type { Tower } from './game.ts'
+import type { Turret } from './game.ts'
 import { noiseGLSL } from './textures.ts'
-import { towerLight } from './towerLight.ts'
+import { turretLight } from './turretLight.ts'
 
 // Sample in linear space. Only the brightest pigments feed the bloom pyramid.
 // The game interface stays outside the color grade.
@@ -50,7 +50,7 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
         gl_FragColor=vec4(c*.25,1.);
       }`,
   })
-  const lights = towerLight()
+  const lights = turretLight()
   const compose = new T.ShaderMaterial({
     uniforms: {
       irradiance: { value: lights.texture },
@@ -135,8 +135,8 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
       layer.setSize(dim.x, dim.y)
     }
   }
-  function render(time: number, towers: readonly Tower[] | null, view = camera) {
-    compose.uniforms.irradiance.value = lights.update(towers, time)
+  function render(time: number, turrets: readonly Turret[] | null, view = camera) {
+    compose.uniforms.irradiance.value = lights.update(turrets, time)
     renderer.setRenderTarget(frame)
     renderer.render(scene, view)
     compose.uniforms.projectionInverse.value = view.projectionMatrixInverse

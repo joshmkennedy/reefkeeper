@@ -4,39 +4,62 @@ A beautiful 3D underwater tower defense game, playable in a web browser. The pro
 
 ## Play locally
 
-Explore five reefs with free placement, three living defenses and five waves per level. Each of the six enemy species has a standard and a larger, slower form. All six species have a distinct appearance and name on each reef. Open Counters to see which forms are coming. It runs in a WebGL 2 browser. Use Node.js 24 and npm.
+Protect each reef’s seed on an eight-wave expedition from **Sunken Temple** to **Kelp Chasm** and **Ember Atoll**. The first reef has two waves, the next two have three each. Use a WebGL 2 browser, Node.js 24 and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Choose **Continue** to open the **Reef Map**. Start at Sunken Temple and defend the seed through all five waves to lift the fog and reveal the route to the next reef. You can replay any defended reef. The browser saves campaign progress locally on victory.
+Open the local URL printed by Vite. Choose **New expedition** and then **Defend reef**. On your first expedition you start with 60 pearls, 10 seed health and Arc Coral. Drag a card onto the seabed, or select it and click to plant. Inspect a turret to upgrade, sell or change its target. Hover over **Upgrade** or focus it with the keyboard to preview its new reach. Start the wave when ready.
 
-Use the arrow keys and Enter or click a reef and choose **Defend reef**. Settings controls sound effects, enemy markers and title camera motion. To leave a run, pause and choose **Main menu**. Choose **Continue** and then **Resume** on the active reef to pick up where you left off, including any pending blessing. Confirming a level change or refreshing clears the active run.
+### How an expedition works
 
-Drag a defense card onto the seabed, or select the card and then click to plant. Read its info button for damage, attack interval, range and special effects. Orange dots show how much of the route a defense can reach. Hover over **Upgrade** or focus it with the keyboard to preview the new reach. The solid circle marks current range and the dashed circle shows the next level. Start the wave when ready. Select a planted organism to upgrade or sell it, or change which enemy a coral or spore pod targets. Each surviving wave before the last offers a choice of three blessings. Select the medallions in the lower right to review the blessings you’ve picked.
+- **Earn pearls.** Each kill pays 1 pearl. You get 20 more for surviving an intermediate wave or a 60-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.
+- **Visit the shop.** Before the second Temple wave and the first wave of each later reef, spend the same pearls on mutations, temporary support, a stock refresh or seed repairs. You can return to the shop until you start that wave.
+- **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Recruitment lets you plant turrets of that species for pearls. Mutations apply to all current and future turrets of the affected species for the rest of the expedition. Your roster influences the evolution choices and shop offers you see.
+- **Redeploy survivors.** Turrets travel to the next reef in reserve with their levels and targeting intact. Deploy them for free. You can restore a destroyed turret during the next preparation only, including across a reef change. Restoration costs half its normal price including upgrades, rounded up. A restored turret returns to reserve and sells for what you paid.
+- **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef. The browser saves commands, wave transitions and periodic combat checkpoints locally. A resumed battle opens paused. Closing the browser abruptly can lose progress since the last checkpoint. When the seed falls or you cannot field a turret, the expedition ends. A new expedition always starts at Temple.
 
-- **Placement** — An orange ring at the base means enemies swim over that spot and damage the defense once per crossing. Surviving defenses recover between waves. Eels briefly stun defenses they cross, marked by a yellow pause symbol.
-- **Counters** — Select the crab beside the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby towers more time to fire.
+The reefs keep their landmarks between expeditions. Kelp and Ember draw different schools each run. During preparation, Ember shows the swimmers headed for each rim. A saved wave retains its original plan. A save made before the redesign finishes its current reef on the previous layout.
+
+### Advance your Lineage
+
+Open **Lineage** from the main menu or the expedition recap. Each species and mutation earns Essence once at each milestone. See it offered to earn 1, recruit or acquire it for 2 more, then win with it for another 3. Starting your first expedition integrates Arc Coral and earns the first 3 Essence. Your Lineage and unspent Essence survive defeat.
+
+Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total, exactly the amount earned by completing all 12 entries. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
+
+### Controls and tactics
+
+- **Placement** — An orange ring at the base means enemies swim over that spot and damage the turret once per crossing. Surviving turrets recover between waves. Eels briefly stun turrets they cross, marked by a yellow pause symbol.
+- **Arc Coral** — Normal strikes chain for 100%, 25%, 15% and 10% damage. Every third consecutive strike on the same target delivers a visibly charged attack.
+- **Counters** — Select the crab beside the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby turrets more time to fire.
 - **Game speed** — Select **1×** or **2×** beside the wave number to change the simulation speed.
 - **Speed boosts** — Puffers resist area damage until they dash. Mantas speed up nearby swimmers. Blue chevrons mark a window when blasts and pulses deal 40% extra damage, even to puffers.
 - **Mobile** — Play in landscape. On supported touch browsers the game requests fullscreen and landscape orientation when you enter the reef. If the browser keeps the screen upright, turn the device or choose **Continue in portrait**.
 - **Mouse or touch** — Drag to pan, right-drag to orbit, and scroll or pinch to zoom. Click or drag on the minimap to travel. On multi-entry maps, tap a numbered gate above the minimap to visit it. Click seed health to find the seed.
-- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use 1–3 for defenses, Space to start or pause, and Esc to cancel a selection or pause when nothing is selected.
+- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use 1–3 for turrets, Space to start or pause, and Esc to cancel a selection or pause when nothing is selected.
 - **Explore** — Pause and choose Explore reef to look around without the combat controls. This option is also available after a win.
 - **Checks** — Run `npm test` for the simulation and `npm run build` for type checking and a production bundle. Use `npm run preview` to serve that bundle locally.
 
 ## Research and build notes
 
+- [Shared vocabulary](CONTEXT.md) and [expedition rules and design decisions](docs/expedition-rules.md)
+- [Enemies and waves · design decisions](docs/enemies-and-waves.md) and [current enemy attributes](docs/enemy-attributes.md)
+- [Reef geography and replayability](docs/geography.md) and [design workbook](docs/research/geography-workbook.md)
 - [First playable, milestones and browser checks](docs/first-playable.md)
 - [Game design and balance](docs/game-design.md)
+- [Turret decisions and concept-art scope](docs/turret-decisions.md)
+- [What makes reclaiming a reef feel rewarding?](docs/research/reclaiming-a-reef.md)
+- [Expedition progression design draft](docs/research/run-progression.md)
+- [Expedition implementation research](docs/research/run-implementation.md)
+- [24 mutation and ability specifications](docs/research/mutation-specs.md)
 - [Interface research and design rationale](docs/ui-research.md)
 - [Lighting study and performance targets](docs/lighting.md)
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)
 
-The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The current build uses fixed waves and blessing offers to test strategy. Random drafts and deck construction remain open.
+The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses authored encounters, nine mutations and four temporary supports. Mirror Shoals and Crown Trench remain available as simulation layouts. Additional species remain proposals.
 
 ## Confirmed direction
 
@@ -51,7 +74,7 @@ The original brief follows. The expanded map, free placement, draggable cards an
 
 You are the keeper of a small luminous organism in the ruins of a flooded temple. Plant living defenses to protect it from waves of strange sea creatures. As you survive, your defenses transform the ruins into a flourishing bioluminescent reef.
 
-Building an effective defense should also make the world more beautiful. A successful run ends with a reef that feels alive, shaped by your choices.
+Building an effective defense should also make the world more beautiful. A successful expedition ends with a reef that feels alive, shaped by your choices.
 
 ### Proposed game loop
 
@@ -60,7 +83,7 @@ Building an effective defense should also make the world more beautiful. A succe
 3. Plant, improve, or combine living defenses.
 4. Watch the wave unfold, using a small number of active abilities if they improve the experience.
 5. Earn a reward and choose how the reef evolves before the next wave.
-6. Survive the final wave or begin another run with different choices.
+6. Survive the final wave or begin another expedition with different choices.
 
 The card system, randomness, progression, resource economy, and active abilities are proposals to evaluate rather than settled requirements. Explore a focused first version without forcing every genre into it.
 
