@@ -10,11 +10,11 @@ Run from the repo root with Node.js 24 and the normal npm dependencies. Only `co
 # Offline sanity check. The same Ember defense puts its final guard north or south.
 npm run arena -- bench
 
-# One model, one normal expedition, including both free evolutions and shops.
-npm run arena -- codex
+# One fresh expedition with Terra making all decisions without a browser.
+npm run arena -- codex --models=gpt-6.1-terra --efforts=high
 
 # A short first-reef comparison at two reasoning efforts.
-npm run arena -- codex --models=gpt-6-luna --reef=temple --efforts=low,high
+npm run arena -- codex --models=gpt-6-luna --reef=temple --efforts=low,high --seeds=106
 
 # Two players on exactly the same Ember school, with a known starting build.
 npm run arena -- codex --reef=ember --seeds=106 --pearls=261 --health=10 \
@@ -27,7 +27,8 @@ npm run arena -- codex --reef=kelp --seeds=schools --pearls=150 --roster=coral,s
 
 - **Full expedition** starts at Temple with Arc Coral. Use this to test whether a team can actually be recruited and funded. Use `--catalysts=resilience,tidalShift` to simulate existing unlocks. No Catalysts are assumed.
 - **Single reef** starts on an empty board after shop closure. Specify `--reef=temple`, `kelp` or `ember`. By default it gets the ordinary starting wallet, health and Coral. Explicit `--pearls`, `--health`, `--roster` and `--mutations` are controlled starting conditions. Every planting and upgrade still costs pearls. A win here means clearing only that reef. Compare equal budgets, then change one variable.
-- **Matched trials** use a fresh SDK thread per model × effort × strategy × seed × repeat. Defaults are `gpt-6.3-astra`, `low`, self-directed play, seed 106 and one attempt. Models must be available OpenAI GPT models supporting the selected efforts. Runs are sequential. Expect one turn per decision plus retries, with a default `--limit=24` turns per attempt. A timeout, invalid response or turn limit is unfinished. A player can correct a rejected placement. The report includes errors and short stated intentions.
+- **Random expeditions** are the default for `codex`. Omit `--seeds` or use `--seeds=random`. Each attempt, including each repeat and effort setting, lets the game draw a fresh seed just as it does in the browser. The player sees the current board and offers. The runner records the draw in `records[].setup.seed` for replay. The offline `board` command still defaults to 106.
+- **Matched trials** require an explicit seed or `--seeds=schools`. Each model × effort × strategy × seed × repeat uses a fresh SDK thread. Defaults are `gpt-6.3-astra`, `low`, self-directed play and one attempt. Models must be available OpenAI GPT models supporting the selected efforts. Runs are sequential. Expect one turn per decision plus retries, with a default `--limit=24` turns per attempt. A timeout, invalid response or turn limit is unfinished. A player can correct a rejected placement. The report includes errors and short stated intentions.
 - **School coverage** uses `--seeds=schools` for eight fixed seeds covering each Kelp schedule once and each Ember schedule once. This samples eight pairings of the two reefs. Temple has a fixed schedule. Use `--seeds=106,963` for targeted repeats. A fresh model decision can vary on the same seed.
 - **Strategy tests** can repeat `--strategy="Concentrate around one shared bend"` and `--strategy="Cover both rims separately"` in one invocation. Inspect the actual placements for compliance. Leave strategy unspecified to test discovery. Keep these instructions and internal combinations out of player-facing copy.
 

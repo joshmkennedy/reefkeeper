@@ -19,7 +19,7 @@ Local development and preview builds record your games on this computer. Press *
 
 ### Test balance with agents
 
-Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run arena -- codex --reef=temple --models=gpt-6-luna --efforts=low,high` for two live OpenAI playtests. See [agent playtesting](docs/agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
+Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run arena -- codex --models=gpt-6.1-terra --efforts=high` for a fresh random expedition without a browser. See [agent playtesting](docs/agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
 
 ### How an expedition works
 

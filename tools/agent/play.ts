@@ -18,6 +18,10 @@ export type Setup = {
   mutations?: string[]
 }
 
+// A new trial can leave the draw to Expedition. Saved records always have
+// the resolved seed so replay never needs a second draw.
+export type TrialOptions = Omit<Setup, 'seed'> & { seed?: number }
+
 export function check(condition: unknown, message: string): asserts condition {
   if (!condition) {
     throw new Error(message)
@@ -35,14 +39,14 @@ function collision(reef: ReefId) {
   }
 }
 
-function open(setup: Setup, saved?: ExpeditionSnapshot) {
+function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
   const reef = saved ? expeditionRoute[saved.index] : setup.reef ?? expeditionRoute[0]
   return new Expedition({ seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(reef) })
 }
 
-function initial(setup: Setup) {
+function initial(setup: TrialOptions) {
   const { seed, reef, catalysts, pearls, health, roster, mutations } = setup
-  check(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff, 'Use a 32-bit unsigned seed.')
+  check(seed === undefined || (Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff), 'Use a 32-bit unsigned seed.')
   check(catalysts.every(id => catalystIds.includes(id)) && new Set(catalysts).size === catalysts.length,
     'Unknown or duplicate Catalyst.')
   const run = open(setup)
@@ -71,7 +75,7 @@ function initial(setup: Setup) {
     'Set a whole pearl budget that can afford a turret.')
   check(Number.isInteger(colony.health) && colony.health > 0 && colony.health <= colony.maxHealth, 'Invalid seed health.')
   start.index = expeditionRoute.indexOf(reef)
-  start.game = new Game(battleMap(reef), undefined, { colony, encounters: reefEncounters(reef, seed) }).snapshot()
+  start.game = new Game(battleMap(reef), undefined, { colony, encounters: reefEncounters(reef, run.seed) }).snapshot()
   return open(setup, start)
 }
 
@@ -106,9 +110,9 @@ export class Trial {
   actions: string[] = []
   waves: Wave[] = []
 
-  constructor(setup: Setup) {
-    this.setup = setup
+  constructor(setup: TrialOptions) {
     this.run = initial(setup)
+    this.setup = { ...setup, seed: this.run.seed }
   }
 
   get phase() {

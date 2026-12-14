@@ -12,6 +12,36 @@ import { Trial } from '../tools/agent/play.ts'
 const setup = { seed: 106, catalysts: [] }
 const temple = ['plant coral -4 -1', 'plant coral 8 0', 'go', 'bless power', 'go']
 
+test('each live attempt uses the game draw once, keeps it private and records it for replay', t => {
+  const draws = [0, 0xffffffff]
+  const fill = crypto.getRandomValues.bind(crypto)
+  t.mock.method(crypto, 'getRandomValues', (buffer: Uint32Array) => {
+    if (buffer.length === 1) {
+      buffer[0] = draws.shift()!
+      return buffer
+    }
+    return fill(buffer)
+  })
+
+  const options = { catalysts: [] }
+  const first = new Trial(options)
+  assert.equal(first.setup.seed, 0)
+  assert.equal(first.run.seed, 0)
+  assert.ok(!('seed' in board(first)))
+  for (const action of temple) {
+    first.act(action)
+  }
+  const repeated = replay(first.setup, first.actions)
+  assert.deepEqual(repeated.view(), first.view())
+  assert.deepEqual(draws, [0xffffffff])
+
+  const next = new Trial({ ...options, reef: 'ember' })
+  assert.equal(next.setup.seed, 0xffffffff)
+  assert.equal(next.run.seed, next.setup.seed)
+  assert.deepEqual(next.run.game.encounters, reefEncounters('ember', next.setup.seed))
+  assert.ok(!('seed' in options))
+})
+
 test('paired seeds cover all eight forecasts on each variable reef', () => {
   for (const reef of ['kelp', 'ember'] as const) {
     const plans = schoolSeeds.map(seed => reefEncounters(reef, seed).join(','))

@@ -6,7 +6,7 @@ import { revision } from '../revision.ts'
 import { board } from './board.ts'
 import { playModel, withCodex, type Player, type TurnLog } from './codex.ts'
 import { ember, guard, replay, report, schoolSeeds, sweep, type RecordOfPlay } from './experiments.ts'
-import { check, Trial, type Setup } from './play.ts'
+import { check, Trial, type Setup, type TrialOptions } from './play.ts'
 
 const help = `npm run arena -- COMMAND [options]
   bench                 Offline Ember comparison on all eight schedules
@@ -16,9 +16,9 @@ const help = `npm run arena -- COMMAND [options]
   sweep FILE            Try winning reef defenses on all schedules, optionally --without-mutations
   replay FILE           Run the recorded actions against the current game, offline
 
-Defaults for codex: one full expedition, seed 106, gpt-6.3-astra, low effort.
+Defaults for codex: one full expedition, fresh random draw, gpt-6.3-astra, low effort.
   --models=gpt-6.3-astra  --efforts=low,high  --strategy="..." (repeatable)
-  --seeds=106,963 or --seeds=schools  --repeat=1  --limit=24  --dry-run
+  --seeds=random, --seeds=106,963 or --seeds=schools  --repeat=1  --limit=24  --dry-run
 For board and codex: --catalysts=resilience,tidalShift
 Isolated reef: --reef=ember --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
 Results: --json for machine-readable output. See docs/agent-playtesting.md.`
@@ -85,10 +85,12 @@ async function main() {
     return
   }
 
-  const seeds = command === 'bench' || values.seeds === 'schools' ? schoolSeeds : list(values.seeds ?? '106').map(Number)
+  const selection = command === 'bench' ? 'schools' : values.seeds ?? (live ? 'random' : '106')
+  const seeds = selection === 'schools' ? schoolSeeds
+    : selection === 'random' ? [undefined] : list(selection).map(Number)
   check(new Set(seeds).size === seeds.length && !values.seeds?.split(',').some(s => !s.trim()), 'Use distinct seeds.')
   const setups = seeds.map(seed => {
-    const setup: Setup = command === 'bench' ? { ...ember, seed } : {
+    const setup: TrialOptions = command === 'bench' ? { ...ember, seed } : {
       seed, catalysts: (values.catalysts ? list(values.catalysts) : []) as Setup['catalysts'],
       reef: values.reef as Setup['reef'],
       ...(values.pearls !== undefined && { pearls: Number(values.pearls) }),
@@ -96,12 +98,15 @@ async function main() {
       ...(values.roster !== undefined && { roster: list(values.roster) as Setup['roster'] }),
       ...(values.mutations !== undefined && { mutations: list(values.mutations) }),
     }
-    new Trial(setup) // Validate every condition before the first paid turn.
+    // Validate without consuming a random campaign draw, even for a dry run.
+    new Trial({ ...setup, seed: setup.seed ?? 0 })
     return setup
   })
   if (inspect) {
     check(setups.length === 1, 'Use one seed for board.')
-    print(board(replay(setups[0], (values.moves ?? '').split(';').map(s => s.trim()).filter(Boolean))))
+    const { seed } = setups[0]
+    check(seed !== undefined, 'Use a numeric seed for repeatable board inspection.')
+    print(board(replay({ ...setups[0], seed }, (values.moves ?? '').split(';').map(s => s.trim()).filter(Boolean))))
     return
   }
 
@@ -120,7 +125,8 @@ async function main() {
   }
   const strategies = live ? values.strategy ?? ['Choose your own approach.'] : ['north', 'south']
   const count = repeats * setups.length * strategies.length * (players.length || 1)
-  const plan = { trials: count, maxModelCalls: live ? count * limit : 0, players, strategies, setups, repeats }
+  const plan = { trials: count, maxModelCalls: live ? count * limit : 0, players, strategies, setups, repeats,
+    seedMode: selection === 'random' ? 'random' : 'fixed' }
   if (values['dry-run']) {
     print(plan)
     return
@@ -137,8 +143,9 @@ async function main() {
     renameSync(file + '.tmp', file)
   }
 
-  async function attempt(setup: Setup, strategy: string, player: Player | null) {
-    const trial = new Trial(setup)
+  async function attempt(options: TrialOptions, strategy: string, player: Player | null) {
+    const trial = new Trial(options)
+    const { setup } = trial
     const label = player ? player.model + '/' + player.effort : 'script'
     const record: RecordOfPlay = { build, player: label, strategy, setup, turns: [], result: trial.summary() }
     records.push(record)
