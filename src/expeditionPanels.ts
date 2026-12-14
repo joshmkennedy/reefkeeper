@@ -1,7 +1,8 @@
 import './expeditionPanels.css'
 import './victory.css'
 import crest from './menu/crest.svg'
-import { trophies } from './blessings.ts'
+import { highlightValues, trophies } from './blessings.ts'
+import { recruitArt } from './relics.ts'
 import { species, type Game } from './game.ts'
 import { availableEssence, earnedEssence, entryIds, milestoneCount, milestones, type Lineage } from './lineage.ts'
 import { rosterLimit, speciesNotes } from './species.ts'
@@ -48,9 +49,9 @@ function forecast(game: Game, photos: Photos) {
 function offerLabel(offer: Offer) {
   switch (offer.type) {
     case 'recruit':
-      return 'Recruitment · Expedition'
+      return 'Recruitment'
     case 'mutation':
-      return 'Mutation · Expedition'
+      return 'Mutation'
     case 'support':
       return offer.id === 'borrowedTide' ? 'Support · This reef' : 'Support · Next wave'
     case 'pearls':
@@ -60,31 +61,44 @@ function offerLabel(offer: Offer) {
 
 function offerPicture(photos: Photos, offer: Offer, slot: number) {
   return offer.type === 'recruit' && offer.kind
-    ? `<img class="relic-art" src="${photos[offer.kind]}" alt="">`
+    ? recruitArt(photos[offer.kind])
     : offerArt(offer.id, 'expedition-' + slot)
 }
 
+function effectText(offer: Offer) {
+  if (offer.type === 'recruit' && offer.kind) {
+    return highlightValues(speciesNotes[offer.kind])
+  }
+  // Keep the original description in serialized offers for existing expeditions.
+  if (offer.id === 'stormRelay') {
+    return highlightValues('Each charged strike by your first Coral adds +50% base damage to the second’s next direct hit within 6s.')
+  }
+
+  return highlightValues(offer.description)
+}
+
 function shopCard(photos: Photos, offer: Offer, slot: number, error: string | null, sold: boolean) {
-  const { id, kind, name, description, price } = offer
+  const { id, kind, name, price } = offer
+  const planting = offer.type === 'recruit' && kind ? ` · Plant ${pearl} ${species[kind].cost}` : ''
   let label = `${error ? 'Cost' : 'Buy'} ${pearl} ${price}`
   if (offer.type === 'recruit' && kind) {
-    label = `<span>${sold ? 'Recruited' : 'Recruit ' + pearl + ' ' + price}</span><span>Plant ${pearl} ${species[kind].cost}</span>`
+    label = sold ? 'Recruited' : 'Recruit ' + pearl + ' ' + price
   } else if (sold) {
     label = 'Purchased'
   }
 
   return `<button class="expedition-card" data-type="${offer.type}" data-expedition="buy-${id}"
       ${sold || error ? 'disabled' : ''} ${error && !sold ? `title="${error}"` : ''}>
-    <span class="expedition-tag">${offerLabel(offer)}</span>
+    <span class="expedition-tag">${offerLabel(offer)}${planting}</span>
     <span class="expedition-art">${offerPicture(photos, offer, slot)}</span>
     <strong>${name}</strong>
-    <span class="expedition-effect">${offer.type === 'recruit' && kind ? speciesNotes[kind] : description}</span>
+    <span class="expedition-effect">${effectText(offer)}</span>
     <span class="expedition-cta">${label}</span>
   </button>`
 }
 
 const menuButton = `<button class="expedition-menu" data-expedition="menu">${menuIcon('back')} Main menu</button>`
-const exploreButton = `<button class="expedition-menu" data-expedition="explore">${icon('view')} Explore reef</button>`
+const exploreButton = `<button class="expedition-menu" data-expedition="explore">${icon('view')} View reef</button>`
 
 const recruitColors = {
   coral: '#ff986d', anemone: '#fa9bff', spore: '#abf479', sponge: '#ffd274', maw: '#ff937b',
@@ -99,7 +113,7 @@ function evolutionCard(photos: Photos, offer: Offer, slot: number) {
     <i class="finial"></i>${offerPicture(photos, offer, slot)}
     <span class="lifetime">${label}</span>
     <b>${offer.name}</b>
-    <small>${recruit ? speciesNotes[recruit] : offer.description}</small>
+    <small>${effectText(offer)}</small>
   </button>`
 }
 
@@ -135,12 +149,9 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
     alerts.add(refresh)
   }
 
-  return `<div class="expedition-tag">${expedition.game.map.name} · Reef ${expedition.index + 1} of ${expedition.route.length} · ${rosterStatus(expedition)}</div>
+  return `<div class="expedition-tag">${expedition.game.map.name} · ${rosterStatus(expedition)}</div>
     <h2 id="expedition-title">Reef shop</h2>
-    <div class="expedition-ledger">
-      <strong>Save pearls to plant on the next reef</strong>
-      ${balance(expedition)}
-    </div>
+    ${balance(expedition)}
     <div class="expedition-offers">${cards.join('')}</div>
     ${forecast(expedition.game, photos)}
     <div class="expedition-buttons">
@@ -150,7 +161,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
       <button data-expedition="refresh" ${refresh ? 'disabled' : ''}>
         ${menuIcon('restart')} Refresh ${expedition.refreshPrice ? pearl + ' ' + expedition.refreshPrice : '· Free'}
       </button>
-      <button data-expedition="close" class="primary">Back to map</button>
+      <button data-expedition="close">${icon('chart')} Back to map</button>
     </div>
     ${alerts.size ? `<div class="expedition-alert" role="status">${[...alerts].join(' ')}</div>` : ''}`
 }
@@ -181,9 +192,13 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
       <p>${result.roster.map(kind => species[kind].name).join(' · ')}</p>`
       : `<div class="expedition-team" aria-label="Roster">${roster}</div>`}
     ${mutations.length ? `<p>${mutations.join(' · ')}</p>` : ''}
-    <button data-expedition="lineage" class="expedition-menu">View Lineage</button>
+    <p class="lineage-progress"></p>
     <button data-expedition="again" class="primary">${menuIcon('restart')} New expedition</button>
-    <div class="ending-links">${won ? exploreButton : ''}${menuButton}</div>`
+    <div class="ending-buttons">
+      ${menuButton}
+      <button data-expedition="lineage" class="expedition-menu">${icon('flower')} Lineage</button>
+      ${won ? exploreButton : ''}
+    </div>`
 }
 
 export function createExpeditionPanels(
@@ -272,8 +287,8 @@ export function createExpeditionPanels(
     if (result) {
       const count = milestoneCount(current)
       const total = entryIds.length * milestones.length
-      const link = dialog.querySelector<HTMLButtonElement>('[data-expedition="lineage"]')!
-      link.textContent = `View Lineage · ${count}/${total} milestones · ${essence}`
+      const progress = dialog.querySelector('.lineage-progress')!
+      progress.textContent = `${count}/${total} milestones · ${essence}`
     } else if (view === 'shop') {
       const status = document.createElement('span')
       status.className = 'expedition-essence'

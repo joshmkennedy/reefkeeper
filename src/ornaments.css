@@ -61,11 +61,11 @@
   flex: none;
   text-align: right;
   padding: 6px 10px 6px 31px;
-  background: radial-gradient(circle at 15px 50%, white, #9bb1c7 6px, #243f4e 10px, #cfac7c 11px, transparent 12px), #031321;
-  border: 1px solid #ac956d;
+  background: radial-gradient(circle at 15px 50%, white, #9bb1c7 6px, #243f4e 10px, #71a7a7 11px, transparent 12px), #031321;
+  border: 1px solid #72aca2;
   border-radius: 0;
   clip-path: var(--notches);
-  border-image: url('./menu/plate.svg') 35 / 13px;
+  border-image: var(--slate);
   color: #c2d4e2;
   box-shadow: inset 0 2px 6px #0008, 0 1px #fff2;
   font: 750 13px var(--display);
@@ -73,7 +73,7 @@
 #title-menu .title-panel [aria-pressed="true"]:not(.waypoint)::after, #hud dialog [data-action="sound"][aria-pressed="true"]::after {
   content: 'On';
   color: #c6fff0;
-  background: radial-gradient(circle at calc(100% - 15px) 50%, white, #53fbd2 5px, #07786e 10px, #ffe59f 11px, transparent 12px), #0c534f;
+  background: radial-gradient(circle at calc(100% - 15px) 50%, white, #53fbd2 5px, #07786e 10px, #abf8df 11px, transparent 12px), #0c534f;
   padding: 6px 31px 6px 10px;
 }
 #title-menu .title-panel:has([data-menu="sound"]) { width: min(90vw,450px) }
@@ -108,7 +108,7 @@
 .manual .bindings b, .specimen kbd {
   display: inline-block;
   padding: 3px 7px;
-  border: 1px solid #d6b884;
+  border: 1px solid #8acabf61;
   color: var(--cream);
   margin-block: 2px;
 }
@@ -127,9 +127,9 @@
 }
 .reward-choices button {
   border-radius: 48% 48% 10px 10px / 35% 35% 10px 10px;
-  box-shadow: var(--metal);
+  box-shadow: inset 0 1px 6px #ffdf9a33, 0 10px 24px #00121eb3;
   padding-block: 30px;
-  border-color: var(--gold);
+  border-color: #dfb372c4;
   gap: 10px;
 }
 .reward-choices .relic-art { width: 92%; height: 125px }
@@ -149,7 +149,7 @@
   position: absolute;
   inset: 10px;
   border-radius: inherit;
-  border: 1px solid color-mix(in srgb, var(--gem) 44%, transparent);
+  border: 1px solid #a2f7ff23;
   background: repeating-conic-gradient(from 10deg at 50% 28%, #fff1 0deg, transparent 3deg 13deg);
   mask-image: linear-gradient(black, transparent 60%, black);
   z-index: -1;
@@ -370,7 +370,7 @@ dl { align-items: start }
   gap: 14px;
   background: radial-gradient(ellipse at 10% 0%, #15538888, transparent), var(--enamel);
   border: 2px solid transparent;
-  border-image: var(--plate);
+  border-image: var(--slate);
   --bevel: 12px;
   clip-path: var(--notches);
   color: #deefff;
@@ -450,10 +450,14 @@ dl { align-items: start }
 /* Use the same stamp for small hardware and larger menu plates. */
 :root {
   --plate: url('./menu/plate.svg') 35 / var(--bevel, 17px);
+  --slate: url('./menu/slate.svg') 20 / 12px;
   --notches: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px),
     calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
   --glaze: linear-gradient(#9fe5cc30 0, transparent 39%, #0003 54%, #12415170), var(--shells), #052233;
 }
+#expedition-panel .expedition-menu,
+#expedition-panel .expedition-buttons button,
+#title-menu .playtest-link a,
 #title-menu .title-panel [aria-pressed]:not(.waypoint),
 #title-menu .title-panel button.return,
 #hud dialog > button:not(.primary),
@@ -462,13 +466,23 @@ dl { align-items: start }
 #inspect .actions [data-action="sell"] {
   background: var(--glaze);
   border: 1px solid transparent;
-  border-image: var(--plate);
+  border-image: var(--slate);
   clip-path: var(--notches);
   border-radius: 0;
   box-shadow: inset 0 3px 7px #01081699;
   transition: filter .18s ease-out;
 }
 #title-menu .title-panel [aria-pressed]:not(.waypoint) { font: 680 16px var(--display) }
+#expedition-panel .expedition-menu, #hud dialog[data-view="reward"] > button:not(.primary) {
+  color: var(--cream);
+  font: 710 14px var(--display);
+  padding-inline: 18px;
+  gap: 8px;
+  width: fit-content;
+}
+#expedition-panel .expedition-menu svg, #hud dialog[data-view="reward"] > button svg { color: var(--gold) }
+#title-menu .playtest-link a:is(:hover,:focus-visible),
+#expedition-panel .expedition-menu:is(:hover,:focus-visible),
 #hud dialog > button:not(.primary):is(:hover,:focus-visible), #hud .counter summary:is(:hover,:focus-visible),
 #hud #inspect button:is(:focus-visible,:hover):enabled, #title-menu .title-panel button:focus-visible,
 #chart .mapTools button:focus-visible {
@@ -500,9 +514,10 @@ dl { align-items: start }
 }
 #chart .mapTools svg { width: 57% }
 #chart .mapTools button:hover { filter: brightness(1.55) }
+#hud .specimen:has(.card[aria-pressed="true"]) { border-image: var(--plate) }
 #hud .counter, .earned, #hud .specimen, #hud #inspect, #hud #chart {
   border: 1px solid #bba68075;
-  border-image: var(--plate);
+  border-image: var(--slate);
   --bevel: 12px;
   clip-path: var(--notches);
   border-radius: 0;
@@ -510,7 +525,7 @@ dl { align-items: start }
 }
 #inspect, #chart, #intel, .specimen {
   border: 1px solid transparent;
-  border-image: var(--plate);
+  border-image: var(--slate);
   border-radius: 3px;
   box-shadow: inset 0 0 0 4px #02141d, inset 0 0 22px #010d19f0, 0 5px 10px #001020b0;
 }
@@ -521,7 +536,7 @@ dl { align-items: start }
 #chart .gates {
   background: var(--enamel);
   clip-path: var(--notches);
-  border-image: var(--plate);
+  border-image: var(--slate);
   --bevel: 14px;
   color: var(--gold);
   font: 700 13px var(--display);
@@ -537,7 +552,7 @@ dl { align-items: start }
 #hud .specimen { --bevel: 14px }
 @media (min-width: 975px) {
   #hud #chart, #hud .specimen:not(:hover,:focus-within,:has(.card[aria-pressed="true"])) {
-    border-image: url('./menu/slate.svg') 20 / 12px;
+    border-image: var(--slate);
     box-shadow: inset 0 2px 12px #010b16, inset 0 -1px #427382;
   }
   #hud .specimen .tool svg {
@@ -674,7 +689,7 @@ dl { align-items: start }
 /* Illustrated field notes and the instruments used during a wave. */
 .manual section .seal {
   border: 1px solid transparent;
-  border-image: var(--plate);
+  border-image: var(--slate);
   clip-path: var(--notches);
   border-radius: 0;
   background: linear-gradient(#00162b35, #0015266e), url('./menu/lagoon.webp') center / cover;
@@ -690,7 +705,7 @@ dl { align-items: start }
   padding-left: 13%;
   background: linear-gradient(110deg,#051928d9,#11505e85), var(--shells);
   border: 1px solid transparent;
-  border-image: var(--plate);
+  border-image: var(--slate);
   clip-path: var(--notches);
   box-shadow: inset 0 0 0 4px #0416248a;
 }
@@ -722,7 +737,7 @@ dl { align-items: start }
 .specimen > .tool svg path { stroke-width: 2.7 }
 .tutorial, #hud #back {
   border: 1px solid transparent;
-  border-image: var(--plate);
+  border-image: var(--slate);
   clip-path: var(--notches);
   background: var(--glaze);
   padding: 10px 22px;
@@ -734,7 +749,7 @@ dl { align-items: start }
     letter-spacing: -.025em;
   }
   .identity { border-radius: 50px 3px 3px 50px; padding-right: 12px }
-  .balance { clip-path: var(--notches); border-radius: 0; border-image: var(--plate) }
+  .balance { border: none; border-left: 1px solid #7bc5c05e; border-radius: 0; background: none; padding-right: 3px }
   #intel { padding: 24px 26px }
   #intel .tool { top: 19px; right: 19px }
   #intel dt svg, #inspect dt svg { width: 19px; height: 19px; margin-bottom: 6px; filter: drop-shadow(0 1px 3px #eca94f80) }
@@ -951,7 +966,7 @@ dl { align-items: start }
   #hud #inspect .tool { width: 36px; height: 36px; right: -10px; top: -11px }
   #hud #inspect { clip-path: none; border-radius: 10px }
   #hud #inspect .actions [data-action="sell"] {
-    border-image: var(--plate);
+    border-image: var(--slate);
     --bevel: 14px;
     background: linear-gradient(#473138,#171a26);
     width: 87%;
@@ -996,7 +1011,7 @@ dl { align-items: start }
     max-width: 100%;
     padding: 7px;
     border: 1px solid transparent;
-    border-image: var(--plate);
+    border-image: var(--slate);
     background: #031321;
     clip-path: var(--notches);
     margin-bottom: 10px;
@@ -1043,7 +1058,7 @@ dl { align-items: start }
   rotate: 45deg;
 }
 #title-menu .title-panel button[aria-pressed]:not(.waypoint) {
-  border-image: var(--plate);
+  border-image: var(--slate);
   --bevel: 13px;
   background: linear-gradient(100deg,#061c28,#0d4144 130%);
 }
@@ -1052,21 +1067,49 @@ dl { align-items: start }
 #hud dialog[data-view="collection"] { background: radial-gradient(ellipse at 50% 0,#2b88789e,transparent 70%),url('./menu/plankton.svg'),#021425 }
 #hud dialog[data-view="collection"] .earned { background: radial-gradient(ellipse at 12% 25%,#24515c,transparent 78%),var(--glaze) }
 
-/* Cast sockets and the portrait's rank marker. */
-#hud .utilities > .tool, #hud #inspect .tool, #hud #intel .tool, #hud .specimen > .tool svg {
-  background: url('./menu/socket.svg') center / contain no-repeat;
-  border: none;
-  box-shadow: none;
-  filter: drop-shadow(0 2px 3px #0008);
+/* Keep inner controls cool when the screen already has a gilt frame. */
+#title-menu .primary, #hud dialog > .primary {
+  background: #062031;
+  box-shadow: 0 3px 10px #010b1799;
 }
+#title-menu .primary::before, #hud dialog > .primary::before { background: #12393d }
+#title-menu .primary::after, #hud dialog > .primary::after {
+  inset: 2px;
+  box-shadow: inset 0 1px #fffcdd80, inset 0 -3px #7439134a;
+}
+#title-menu .primary:focus-visible::after, #hud dialog > .primary:focus-visible::after { inset: 4px }
+
+#expedition-panel h2, #hud #dialogTitle, #title-menu .primary, .wave .primary,
+#expedition-panel .expedition-menu, #hud dialog > button, .briefing h3, .waypoint strong,
+#expedition-panel .expedition-buttons button, #title-menu .title-options button { text-transform: capitalize }
+
+/* Cast sockets and the portrait's rank marker. */
+#hud .utilities > .tool, #hud #inspect .tool, #hud #intel .tool {
+  background: var(--glaze);
+  border: 1px solid #79b8b780;
+  border-radius: 50%;
+  color: #dcfff6;
+  box-shadow: inset 0 1px #baebda38, 0 3px 6px #00152488;
+}
+#hud .identity, #hud .wave {
+  border-color: #7dc5b869;
+  box-shadow: inset 0 1px #b9e9df30, 0 4px 12px #00122680;
+}
+#hud .specimen kbd {
+  background: #061a26;
+  border: 1px solid #70a9a771;
+  color: #c3e4df;
+  box-shadow: none;
+}
+
 #hud .utilities > .tool:is(:hover,:focus-visible),#hud #inspect .tool:hover,#hud #intel .tool:hover,#hud .specimen > .tool:hover svg { filter: brightness(1.5) }
-#hud .specimen > .tool svg { width: 30px; height: 30px; padding: 5px }
+
 #inspect .selected-photo { position: relative }
 .selected-photo img { width: 100%; display: block }
 #inspect .selected-photo small {
   background: linear-gradient(#154250,#041b28);
   border: 1px solid transparent;
-  border-image: var(--plate);
+  border-image: var(--slate);
   border-radius: 0;
   clip-path: var(--notches);
   --bevel: 12px;
@@ -1120,7 +1163,7 @@ dl { align-items: start }
     background: radial-gradient(ellipse at top,#155363,transparent 56%),linear-gradient(#03131ec9,#021622f5), url('./menu/overview.webp') center / cover;
   }
   #hud dialog[data-view="collection"] {
-    border-image: var(--plate);
+    border-image: var(--slate);
     --bevel: 36px;
     background: radial-gradient(ellipse at top,#236255ba,transparent 74%),linear-gradient(#051b27d4,#011929eb),url('./menu/shrine.webp') center / cover;
   }
@@ -1220,7 +1263,7 @@ dl { align-items: start }
     box-shadow: inset 0 1px #f7927e7a,inset 0 -1px #f8927e59;
   }
   #hud #inspect .actions .primary .cost { box-shadow: inset 0 0 0 2px #8c592c, inset 0 4px 5px #000 }
-  #hud .specimen kbd { color: #ffebb7; font-size: 12px; padding-inline: 5px; border-color: #ddc3977d }
+  #hud .specimen kbd { color: #ffebb7; font-size: 12px; padding-inline: 5px; border-color: #8acabf61 }
   .manual .bindings b { padding-inline: 10px }
   #title-menu .title-panel:has(.manual) h2::before {
     content: '';
@@ -1253,7 +1296,7 @@ dl { align-items: start }
     bottom: auto;
     right: 10px;
     background: #041927;
-    border-color: #cfaa6e;
+    border-color: #8acabf61;
     font-size: 13px;
     padding: 2px 4px;
   }
@@ -1282,6 +1325,5 @@ dl { align-items: start }
   #hud #incoming.compact img { width: 36px }
   #hud #incoming.compact { font-size: 16px; gap: clamp(8px,calc(6vw - 69px),17px) }
   .wave:has(#incoming.compact) #pips { display: none }
-  .wave:has(#incoming.compact)::before, .wave:has(#incoming.compact)::after { opacity: .38 }
   .wave:has(#incoming.compact) { padding-inline: 20px; padding-bottom: 12px }
 }

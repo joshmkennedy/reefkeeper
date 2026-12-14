@@ -17,7 +17,7 @@ const icons = {
   crab: '<g stroke-width="1.7"><path d="M6 14a6 4.5 0 1 0 12 0 6 4.5 0 1 0-12 0ZM6 13 3 10m15 3 3-3M6 15l-3 1-1 2m6-1-2 2v2m12-6 3 1 1 2m-6-1 2 2v2"/><path d="M2 4q-3 6 3 6 4-1 2-6L5 7Zm20 0q3 6-3 6-4-1-2-6l2 3Z" fill="currentColor" stroke="none"/><path d="M10 13h.1m3.8 0h.1" stroke-width="2.3"/></g>',
   current: '<path d="M2 14q5 3 8-3t11-4q-5 0-4 4t5 3M2 18q3 3 7 0 3 3 6 0 4 3 7 0"/>',
   flower: '<path d="M12 18Q4 10 12 2q8 8 0 16Zm0 2Q3 19 2 8q8 2 10 12Zm0 0q9-1 10-12-8 2-10 12Z"/>',
-  shop: '<path d="M5 3h14l3 7a3.3 3.3 0 0 1-6.6 0 3.4 3.4 0 0 1-6.8 0A3.3 3.3 0 0 1 2 10ZM4 13v8h16v-8m-10 8v-5h4v5M9 4l-.4 6M15 4l.4 6"/>',
+  shop: '<path d="M3 13Q0 7 5 7Q5 3 9 4Q12 0 15 4Q19 3 19 7Q24 7 21 13M5 7l2 3m2-6 1 3m5-3-1 3m5 0-2 3"/><circle cx="12" cy="13" r="3.5"/><path d="M2 15Q12 19 22 15Q12 27 2 15Z"/>',
   pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
   play: '<path d="M6 4v16L20 12z" fill="currentColor"/>',
   sound: '<path d="M3 9v6h4l5 5V4L7 9zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
@@ -60,8 +60,8 @@ export function menuIcon(name: keyof typeof menuIcons) {
 }
 
 const art: Record<string, Parameters<typeof relicArt>[0]> = {
-  patientHunter: 'power', forkedDischarge: 'power', longArc: 'reach', stormRelay: 'power',
-  deepHold: 'haste', conductiveTide: 'haste', giantBloom: 'restore', pressureBloom: 'restore',
+  patientHunter: 'power', forkedDischarge: 'fork', longArc: 'reach', stormRelay: 'relay',
+  deepHold: 'haste', conductiveTide: 'haste', giantBloom: 'bloom', pressureBloom: 'restore',
   stowaway: 'harvest', power: 'power', reach: 'reach', haste: 'haste', borrowedTide: 'restore',
 }
 

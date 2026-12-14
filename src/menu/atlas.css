@@ -9,7 +9,8 @@
   padding: 0;
   border: none;
   background: #021327;
-  overflow: hidden;
+  /* The sea extends beyond the frame. Focusing a waypoint must never pan the panel. */
+  overflow: clip;
   animation: none;
   --edge: clamp(42px, 6vw, 128px);
   --top: clamp(48px, 8vh, 90px);
@@ -153,13 +154,13 @@
 }
 #title-menu .campaign .waypoint[aria-pressed="true"] {
   color: #ffe197;
-  box-shadow: 0 0 0 2px #ffdf8b, 0 0 14px 4px #ffbd5a, 0 0 0 9px #ffd68e40, 0 5px 12px #0009;
+  box-shadow: 0 0 16px 4px #69fff2ab, 0 0 0 7px #7dfdee31, 0 5px 12px #0009;
 }
 .waypoint[aria-pressed="true"]::before {
   position: absolute;
   content: '';
   inset: -10px;
-  border: 1px solid #fff5c1;
+  border: 1px solid #befffa;
   border-radius: 50%;
   animation: beacon 3.5s ease-out infinite;
 }
@@ -180,7 +181,7 @@
   letter-spacing: .01em;
 }
 .waypoint[aria-pressed="true"] strong {
-  border-image-source: linear-gradient(90deg, transparent, var(--gold), transparent);
+  border-image-source: linear-gradient(90deg, transparent, var(--mint), transparent);
 }
 #title-menu .campaign .waypoint:enabled:is(:hover,:focus-visible) {
   filter: brightness(1.25);
@@ -190,7 +191,7 @@
 .waypoint.discovered { animation: discovery .55s 1.15s backwards }
 #title-menu .campaign .shop-stop:enabled:not([aria-pressed="true"]) {
   color: var(--gold);
-  box-shadow: 0 0 0 1px #ffdc93, 0 0 18px #ffad46aa;
+  box-shadow: 0 0 18px #69fff28c;
 }
 .waypoint.shop-stop.discovered { animation-delay: .62s }
 @keyframes discovery {
@@ -210,8 +211,7 @@
   width: clamp(650px, 61vw, 1040px);
   padding: clamp(12px, 1.8vh, 25px) clamp(24px, 2.6vw, 52px);
   background: radial-gradient(ellipse at 20% 0%, #12566466, transparent 70%), var(--enamel);
-  border-image: var(--plate);
-  --bevel: 24px;
+  border-image: var(--slate);
   clip-path: var(--notches);
 }
 .course {

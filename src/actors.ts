@@ -65,8 +65,8 @@ export function portraits(renderer: T.WebGLRenderer) {
   key.position.set(-3, 5, 2)
   stage.add(new T.HemisphereLight(0xe5faff, 0x766797, 1.8), key)
   const cam = new T.OrthographicCamera(-1.08, 1.08, 1.08, -1.08, 0.1, 20)
-  // Render all portraits before the single GPU readback. Downsampling the
-  // sheet smooths silhouettes without multisampling the gameplay canvas.
+  // Keep full-resolution portraits for the large reward illustrations.
+  // Render the entire sheet before the single GPU readback.
   const cell = 256
   const columns = 5
   const side = cell * columns
@@ -84,7 +84,8 @@ export function portraits(renderer: T.WebGLRenderer) {
     'manta',
   ] as const) {
     const isTurret = isSpecies(kind)
-    const view = isTurret ? { x: 0, y: 0.91, zoom: 0.97 } : views[kind]
+    const view = kind === 'clam' ? { x: 0, y: 0.70, zoom: 1.34 }
+      : isTurret ? { x: 0, y: 0.91, zoom: 0.97 } : views[kind]
     for (const variant of ['standard', 'large'] as const) {
       if (isTurret && variant === 'large') {
         continue
@@ -113,13 +114,12 @@ export function portraits(renderer: T.WebGLRenderer) {
   renderer.setScissorTest(false)
   renderer.setViewport(0, 0, side, side)
   const sheet = document.createElement('canvas')
-  const size = 192
-  sheet.width = sheet.height = columns * size
+  sheet.width = sheet.height = side
   sheet
     .getContext('2d', { willReadFrequently: true })!
     .drawImage(renderer.domElement, 0, 0, sheet.width, sheet.height)
   const tile = document.createElement('canvas')
-  tile.width = tile.height = size
+  tile.width = tile.height = cell
   const ctx = tile.getContext('2d', { willReadFrequently: true })!
   const photos: Record<string, string> = {}
   names.forEach((name, index) => {
@@ -127,8 +127,8 @@ export function portraits(renderer: T.WebGLRenderer) {
     Object.defineProperty(photos, name, {
       configurable: true,
       get() {
-        ctx.clearRect(0, 0, size, size)
-        ctx.drawImage(sheet, -(index % columns) * size, -Math.floor(index / columns) * size)
+        ctx.clearRect(0, 0, cell, cell)
+        ctx.drawImage(sheet, -(index % columns) * cell, -Math.floor(index / columns) * cell)
         const src = tile.toDataURL()
         Object.defineProperty(photos, name, { value: src })
         return src

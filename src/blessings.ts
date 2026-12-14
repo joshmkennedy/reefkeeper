@@ -27,13 +27,13 @@ export function trophies(gifts: readonly Reward[], prefix: string) {
   }).join('')
 }
 
-export function bonus(reward: Reward) {
-  return reward.description.replace(/\d+(?:\.\d+)?%?/g, '<strong>$&</strong>')
+export function highlightValues(description: string) {
+  return description.replace(/\+?\d+(?:\.\d+)?(?:%|°|s\b)?/g, '<strong>$&</strong>')
 }
 
 export function blessing(reward: Reward, index: number) {
   return `<button data-action="gift-${index}" style="--gem:${colors[reward.id]}">
     <i class="finial"></i>${relicArt(reward.id)}
     <span class="lifetime">${reward.id === 'restore' || reward.id === 'harvest' ? 'Instant' : 'Rest of this reef'}</span>
-    <b>${reward.name}</b><small>${bonus(reward)}</small></button>`
+    <b>${reward.name}</b><small>${highlightValues(reward.description)}</small></button>`
 }

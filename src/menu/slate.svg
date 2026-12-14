@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" fill="none">
   <defs>
     <linearGradient id="metal" x1=".12" x2=".8" y2=".42">
-      <stop stop-color="#fff3bd"/><stop offset=".42" stop-color="#96784e"/>
-      <stop offset=".65" stop-color="#815930"/><stop offset="1" stop-color="#9a8d70"/>
+      <stop stop-color="#91d9d1"/><stop offset=".42" stop-color="#447780"/>
+      <stop offset=".65" stop-color="#285162"/><stop offset="1" stop-color="#628e95"/>
     </linearGradient>
     <g id="edge">
       <path d="M2 21V14L14 2H60" stroke="url(#metal)" stroke-width="2"/>
       <path d="M4 21V15L15 4H60" stroke="#071622" stroke-width="2"/>
       <path d="M2 24V14L14 2H26L13 5L5 13Z" fill="url(#metal)"/>
-      <path d="M7 15l8-8-3 5Z" fill="#abcaac"/>
+      <path d="M7 15l8-8-3 5Z" fill="#78c8c3"/>
     </g>
   </defs>
   <use href="#edge"/><use href="#edge" transform="rotate(90 40 40)"/>

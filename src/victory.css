@@ -21,7 +21,8 @@
   font: 760 clamp(19px, 3vh, 34px) var(--display);
 }
 .expedition-summary svg { width: 1em; height: 1em; color: var(--mint) }
-#expedition-panel .ending-links { display: flex; justify-content: center; gap: 12px }
+#expedition-panel .ending-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px }
+#expedition-panel .lineage-progress { color: var(--mint) }
 #expedition-panel [data-expedition="again"] {
   display: flex;
   margin: 4px auto 8px;

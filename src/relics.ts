@@ -1,5 +1,45 @@
 // Large ceremonial illustrations sit behind the smaller collectible seals.
 const drawings = {
+  whirlpool: `<g fill="url(#tide)">
+    <path d="M40 57C29 6 145 -13 159 45C137 10 74 22 75 48L91 42L66 76L25 47Z"/>
+    <path d="M160 55C171 106 55 125 41 67C63 102 126 90 125 64L109 70L134 36L175 65Z"/>
+    <circle cx="100" cy="56" r="13"/>
+  </g>`,
+  upwelling: `<g fill="url(#tide)">
+    <path d="M100 103Q86 62 39 53Q86 47 100 79Q114 47 161 53Q114 62 100 103Z"/>
+    <path d="M100 92Q102 53 70 26Q100 36 100 57Q100 36 130 26Q98 53 100 92Z"/>
+    <circle cx="100" cy="20" r="15"/><circle cx="52" cy="31" r="9"/><circle cx="148" cy="31" r="9"/>
+  </g>`,
+  carapace: `<path fill="url(#tide)" d="M100 3Q118 21 151 22Q151 77 100 108Q49 77 49 22Q82 21 100 3Z"/>
+    <path fill="#123955" d="M100 17L139 32Q134 72 100 94Q66 72 61 32Z"/>
+    <path fill="url(#tide)" d="M100 79Q64 55 100 29Q136 55 100 79ZM90 77Q67 65 69 44ZM110 77Q133 65 131 44Z"/>`,
+  rebirth: `<path fill="url(#tide)" d="M100 3L112 39L153 31L122 61L134 102L100 77L66 102L78 61L47 31L88 39Z"/>
+    <path fill="#0e3651" d="M100 28Q105 53 130 55Q105 60 100 82Q95 60 70 55Q95 53 100 28Z"/>
+    <circle cx="100" cy="55" r="9" fill="#fff9cf"/>`,
+  prism: `<g fill="url(#tide)" stroke-linejoin="round">
+    <path d="M100 2L122 46L100 81L78 46ZM61 93L38 42L72 54L90 89ZM139 93L162 42L128 54L110 89Z"/>
+    <path d="M100 2V81M38 42L90 89M162 42L110 89M48 83L100 103L152 83L100 94Z"/>
+  </g>`,
+  relay: `<g fill="url(#tide)" stroke-linejoin="round">
+    <path d="M48 63Q25 7 100 15L83 6Q148 3 152 51Q135 14 65 33L76 28Q56 31 48 63Z"/>
+    <path d="M152 49Q175 105 100 97L117 106Q52 109 48 61Q65 98 135 79L124 84Q144 81 152 49Z"/>
+    <circle cx="50" cy="60" r="11"/><circle cx="150" cy="52" r="11"/>
+    <path fill="#fff8bd" stroke="#ffaf57" stroke-width="2" d="M59 60L110 30L102 51L141 52L90 82L98 61Z"/>
+    <path fill="#fff" stroke="none" d="M48 54l-5 7 9-3zm100-8-5 7 9-3z"/>
+  </g>`,
+  fork: `<g fill="url(#tide)" stroke-linejoin="round" stroke-width="1.6">
+    <path d="M98 104L86 69L69 68L48 37L78 58L85 55L68 31L94 46L90 18L101 6L110 18L106 46L132 31L115 55L122 58L152 37L131 68L114 69L102 104Z"/>
+    <path fill="#fff7be" d="M100 88L95 55L81 43L97 50L100 14L103 50L119 43L105 55Z"/>
+    <circle cx="46" cy="35" r="6"/><circle cx="68" cy="26" r="4"/><circle cx="132" cy="26" r="4"/><circle cx="154" cy="35" r="6"/>
+  </g>`,
+  bloom: `<g fill="url(#tide)">
+    <path d="M100 99Q75 82 78 46Q56 56 45 48Q49 13 100 16Q151 13 155 48Q144 56 122 46Q125 82 100 99Z"/>
+    <path fill="#193449" d="M50 47Q100 25 150 47Q100 67 50 47Z"/>
+    <path d="M99 98Q68 84 58 64Q91 67 99 98ZM101 98Q132 84 142 64Q109 67 101 98Z"/>
+    <path fill="none" d="M70 40Q81 15 100 16Q119 15 130 40M89 51L100 94L111 51"/>
+    <g fill="#fff9d1"><circle cx="100" cy="44" r="8"/><circle cx="81" cy="46" r="4"/><circle cx="119" cy="46" r="4"/>
+      <circle cx="49" cy="68" r="3"/><circle cx="151" cy="68" r="3"/><circle cx="75" cy="10" r="2"/><circle cx="125" cy="10" r="2"/></g>
+  </g>`,
   power: `<g stroke-linejoin="round">
     <path fill="#772d48" d="M13 30Q52 20 88 41Q100 25 112 41Q151 19 187 30Q160 38 148 62Q131 82 106 72C100 99 145 88 138 111C133 96 87 106 94 72Q72 82 52 62Q40 39 13 30Z"/>
     <path fill="url(#tide)" d="M10 24Q56 14 88 35Q100 21 112 35Q145 14 190 24Q164 31 145 55Q129 72 104 66Q93 83 116 95Q90 90 93 67Q68 72 55 55Q37 31 10 24Z"/>
@@ -21,16 +61,25 @@ const drawings = {
     <path fill="#fffec1" d="M100 25q1 27 16 30-14 0-16 27-2-27-16-27 15-3 16-30Z"/>`,
 }
 
-export function relicArt(name: keyof typeof drawings, id: string = name) {
-  const scene = drawings[name].replaceAll('#tide', '#tide-' + id).replaceAll('#nacre', '#nacre-' + id)
+// The same fine ring and glints frame rendered recruits and illustrated relics.
+export function recruitArt(photo: string) {
+  return illustration(`<image href="${photo}" x="40" y="-4" width="120" height="120"/>`)
+}
+
+function illustration(scene: string, colors = '') {
   return `<svg class="relic-art" viewBox="0 0 200 112" aria-hidden="true">
-    <defs><linearGradient id="tide-${id}" x2=".25" y2="1">
-      <stop stop-color="#ffffc9"/><stop offset=".4" stop-color="var(--gem)"/><stop offset="1" stop-color="#063552"/>
-    </linearGradient>${name === 'harvest' ? `<radialGradient id="nacre-${id}" cx=".35" cy=".28" r=".7"><stop stop-color="white"/><stop offset=".5" stop-color="#c9feff"/><stop offset=".86" stop-color="#7591c4"/><stop offset="1" stop-color="#f9c5ec"/></radialGradient>` : ''}</defs>
+    ${colors}
     <g fill="none" stroke="#ffe2a7"><circle cx="100" cy="56" r="48" opacity=".48"/>
       <circle cx="100" cy="56" r="54" stroke-dasharray="1 6" opacity=".62"/>
       ${scene}
     </g>
     <path fill="#fff9c7" d="m38 5 2 10 5 2-5 2-2 9-2-9-5-2 5-2zm122 66 2 9 6 1-6 2-2 9-2-9-5-2 5-1z"/>
   </svg>`
+}
+
+export function relicArt(name: keyof typeof drawings, id: string = name) {
+  const scene = drawings[name].replaceAll('#tide', '#tide-' + id).replaceAll('#nacre', '#nacre-' + id)
+  return illustration(scene, `<defs><linearGradient id="tide-${id}" x2=".25" y2="1">
+    <stop stop-color="#ffffc9"/><stop offset=".4" stop-color="var(--gem)"/><stop offset="1" stop-color="#063552"/>
+  </linearGradient>${name === 'harvest' ? `<radialGradient id="nacre-${id}" cx=".35" cy=".28" r=".7"><stop stop-color="white"/><stop offset=".5" stop-color="#c9feff"/><stop offset=".86" stop-color="#7591c4"/><stop offset="1" stop-color="#f9c5ec"/></radialGradient>` : ''}</defs>`)
 }

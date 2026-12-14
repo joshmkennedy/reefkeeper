@@ -16,11 +16,11 @@ const milestoneHints = {
 }
 
 const emblems: Record<CatalystId, Parameters<typeof relicArt>[0]> = {
-  tidalShift: 'haste',
-  nutrientUpwelling: 'harvest',
-  resilience: 'power',
-  regenerativeBloom: 'restore',
-  adaptiveRadiation: 'reach',
+  tidalShift: 'whirlpool',
+  nutrientUpwelling: 'upwelling',
+  resilience: 'carapace',
+  regenerativeBloom: 'rebirth',
+  adaptiveRadiation: 'prism',
 }
 
 function entry(id: EntryId, step: Milestone | undefined, photos: Record<string, string>) {

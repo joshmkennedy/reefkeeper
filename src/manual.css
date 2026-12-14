@@ -79,7 +79,7 @@
     gap: 0;
     padding: 0;
     border: 1px solid transparent;
-    border-image: var(--plate);
+    border-image: var(--slate);
     background: linear-gradient(160deg,#105965e6,#031928 85%);
     box-shadow: inset 0 4px 30px #0009;
   }

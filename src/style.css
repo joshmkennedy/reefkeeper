@@ -395,8 +395,11 @@ dialog::backdrop {
   font: 750 12px var(--body);
 }
 .traffic img { width: 32px; height: 32px; object-fit: contain }
-#incoming.split .traffic img { width: 25px; height: 25px }
-#incoming.split .traffic span { gap: 2px; font-size: 13px }
+@media (min-width: 1080px) {
+  #incoming.split .traffic b { min-width: 86px; font-size: 14px }
+  #incoming.split .traffic img { width: 39px; height: 35px }
+}
+#incoming.split .traffic span { gap: 3px; font-size: clamp(13px, 1.15vw, 16px) }
 .roster .traffic {
   color: #95eee7;
   margin: 0 0 10px;
