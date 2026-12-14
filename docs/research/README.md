@@ -4,6 +4,7 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
+- [What is a shell worth?](shop-economy.md) compares spending early, saving for a later draw, switching teams and earning permanent unlocks. It includes the tests behind the current shop and turret prices.
 - [Ember strategy study](ember-strategy.md) compares team composition, placement, recruitment, spending and post-game ratings. Includes an offline way to replay the comparisons.
 - [Designing for builds](builds.md) covers the proposed rooted species, choices when a draft misses and how to test interactions.
 - [When the same bend wants a different build](reef-synergies.md) records the original Kelp comparison, combat opportunities and future terrain experiments.
