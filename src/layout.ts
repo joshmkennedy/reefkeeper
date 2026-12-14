@@ -613,10 +613,14 @@ export const currentReef = sceneReef
 export const { bounds, seed, reefs } = currentReef
 export const entry = currentReef.entries[0]
 export const route = currentReef.routes[0]
-export const landmark =
-  currentReef.id === 'temple'
+
+export function landmarkFor(map: Reef) {
+  return map.id === 'temple'
     ? undefined
-    : reefs.reduce((largest, reef) => (reef.radius > largest.radius ? reef : largest))
+    : map.reefs.reduce((largest, reef) => (reef.radius > largest.radius ? reef : largest))
+}
+
+export const landmark = landmarkFor(currentReef)
 
 export function terrainError(p: Point, map: Reef = currentReef, onRock?: (point: Point) => boolean) {
   if (
@@ -639,6 +643,6 @@ export function terrainError(p: Point, map: Reef = currentReef, onRock?: (point:
   return null
 }
 
-export function floorDrop(x: number, z: number) {
-  return Math.max(0, Math.abs(x) - bounds.x - 1, Math.abs(z) - bounds.z - 1) ** 1.5 * 0.17
+export function floorDrop(x: number, z: number, extent = bounds) {
+  return Math.max(0, Math.abs(x) - extent.x - 1, Math.abs(z) - extent.z - 1) ** 1.5 * 0.17
 }

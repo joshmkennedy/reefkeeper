@@ -1,0 +1,299 @@
+import { Expedition, restoreCost } from '../../src/expedition.ts'
+import { expeditionRoute, type ReefId, type ExpeditionSnapshot } from '../../src/expeditionTypes.ts'
+import { reefEncounters } from '../../src/encounters.ts'
+import { Game, counters, type Target } from '../../src/game.ts'
+import { gardenCollision } from '../../src/garden.ts'
+import { battleMap, type Point } from '../../src/layout.ts'
+import { catalystIds, type CatalystId } from '../../src/lineage.ts'
+import { mutationInfo, supportInfo } from '../../src/mutations.ts'
+import { species, speciesNotes, rosterLimit, isSpecies, type Species } from '../../src/species.ts'
+
+export type Setup = {
+  seed: number
+  catalysts: CatalystId[]
+  reef?: ReefId
+  pearls?: number
+  health?: number
+  roster?: Species[]
+  mutations?: string[]
+}
+
+export function check(condition: unknown, message: string): asserts condition {
+  if (!condition) {
+    throw new Error(message)
+  }
+}
+
+const rocks = new Map<ReefId, ReturnType<typeof gardenCollision>>()
+
+function collision(reef: ReefId) {
+  return (point: Point) => {
+    if (!rocks.has(reef)) {
+      rocks.set(reef, gardenCollision(battleMap(reef)))
+    }
+    return rocks.get(reef)!(point)
+  }
+}
+
+function open(setup: Setup, saved?: ExpeditionSnapshot) {
+  const reef = saved ? expeditionRoute[saved.index] : setup.reef ?? expeditionRoute[0]
+  return new Expedition({ seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(reef) })
+}
+
+function initial(setup: Setup) {
+  const { seed, reef, catalysts, pearls, health, roster, mutations } = setup
+  check(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff, 'Use a 32-bit unsigned seed.')
+  check(catalysts.every(id => catalystIds.includes(id)) && new Set(catalysts).size === catalysts.length,
+    'Unknown or duplicate Catalyst.')
+  const run = open(setup)
+  if (reef === undefined) {
+    check([pearls, health, roster, mutations].every(v => v === undefined), 'Custom loadouts need --reef.')
+    return run
+  }
+
+  // A controlled reef starts after entering, without generating an extra shop.
+  check(expeditionRoute.includes(reef), 'Choose temple, kelp or ember.')
+  const start = run.snapshot()!
+  const colony = start.colony
+  colony.roster = roster ?? ['coral']
+  colony.mutations = mutations ?? []
+  colony.pearls = pearls ?? colony.pearls
+  colony.health = health ?? colony.health
+  check(colony.roster[0] === 'coral' && colony.roster.length <= rosterLimit && colony.roster.every(isSpecies),
+    'Start with coral and up to three other species.')
+  for (const list of [colony.roster, colony.mutations]) {
+    check(new Set<string>(list).size === list.length, 'Duplicate loadout entry.')
+  }
+  for (const id of colony.mutations) {
+    check(mutationInfo(id)?.requires.every(kind => colony.roster.includes(kind)), 'Unknown or incompatible mutation ' + id)
+  }
+  check(Number.isSafeInteger(colony.pearls) && colony.roster.some(k => species[k].cost <= colony.pearls),
+    'Set a whole pearl budget that can afford a turret.')
+  check(Number.isInteger(colony.health) && colony.health > 0 && colony.health <= colony.maxHealth, 'Invalid seed health.')
+  start.index = expeditionRoute.indexOf(reef)
+  start.game = new Game(battleMap(reef), undefined, { colony, encounters: reefEncounters(reef, seed) }).snapshot()
+  return open(setup, start)
+}
+
+type Wave = {
+  reef: string
+  wave: number
+  encounter: number
+  status: 'playing' | 'cleared' | 'lost'
+  hpBefore: number
+  hpAfter: number
+  pearlsBefore: number
+  pearlsAfter: number
+  board: string[]
+  kills: number
+  leaks: Record<string, number>
+  destroyed: number
+  triggers: Record<string, number>
+  seconds: number
+}
+
+function count(tally: Record<string, number>, key: string) {
+  tally[key] = (tally[key] ?? 0) + 1
+}
+
+const round = (value: number) => Math.round(value * 100) / 100
+
+// An action tape is the source of truth. Replay only successful player commands,
+// including explicit time advances. No wall clock, render loop or browser save.
+export class Trial {
+  setup: Setup
+  run: Expedition
+  actions: string[] = []
+  waves: Wave[] = []
+
+  constructor(setup: Setup) {
+    this.setup = setup
+    this.run = initial(setup)
+  }
+
+  get phase() {
+    const { game, result, shop, evolution } = this.run
+    if (result) {
+      return result.outcome
+    }
+    if (evolution) {
+      return this.setup.reef ? 'won' : 'evolution'
+    }
+    return shop ? 'shop' : game.phase
+  }
+
+  private start() {
+    const { game } = this.run
+    check(this.run.start(), 'Plant a turret before starting.')
+    const wave: Wave = {
+      reef: game.map.id, wave: game.wave, encounter: game.encounterId, status: 'playing',
+      hpBefore: game.health, hpAfter: game.health, pearlsBefore: game.pearls, pearlsAfter: game.pearls,
+      board: game.turrets.map(t => `${t.kind} L${t.level} @${t.x},${t.z}`),
+      kills: 0, leaks: {}, destroyed: 0, triggers: {}, seconds: 0,
+    }
+    this.waves.push(wave)
+    game.observe = (event, fields) => {
+      if (event === 'leak') {
+        count(wave.leaks, fields.route + '/' + fields.enemy)
+      } else if (event === 'kill') {
+        wave.kills++
+      } else if (event === 'destroyed') {
+        wave.destroyed++
+      } else if (event === 'trigger') {
+        count(wave.triggers, String(fields.ability))
+      }
+    }
+  }
+
+  private advance(seconds: number) {
+    const wave = this.waves.at(-1)!
+    const { game } = this.run
+    const settled = this.run.update(seconds)
+    wave.seconds = round(game.waveSeconds)
+    // Measure the defense before the expedition heals between reefs.
+    wave.hpAfter = game.health - (this.run.evolution?.healed ?? 0)
+    wave.pearlsAfter = game.pearls
+    if (settled) {
+      wave.status = this.run.result?.outcome === 'lost' ? 'lost' : 'cleared'
+      game.observe = undefined
+    }
+  }
+
+  act(command: string) {
+    const [verb, ...args] = command.trim().split(/\s+/)
+    const [a, b, c] = args
+    const { run, phase } = this
+    const { game } = run
+    const id = Number(a)
+    const point = { x: Number(b), z: Number(c) }
+    const allowed = commands[phase]
+    const arity = allowed.find(pattern => pattern.split(' ')[0] === verb)?.split(' ').length
+    check(arity === args.length + 1, `In ${phase} use ${allowed.join(', ') || 'a new trial'}.`)
+
+    let ok: boolean
+    switch (verb) {
+      case 'plant': {
+        check(isSpecies(a), 'Unknown species ' + a)
+        const error = game.placementError(point, a)
+        check(!error, error ?? '')
+        ok = game.plant(point, a)
+        break
+      }
+      case 'upgrade': ok = game.upgrade(id); break
+      case 'sell': ok = run.sell(id); break
+      case 'target': ok = game.setTarget(id, b as Target); break
+      case 'restore': ok = run.restore(id); break
+      case 'deploy': ok = run.deploy(id, point); break
+      case 'sell-reserve': ok = run.sellReserve(id); break
+      case 'tide': ok = game.armTide(id, point); break
+      case 'cancel-tide': ok = game.cancelTide(); break
+      case 'bless': ok = run.chooseBlessing(game.rewards.findIndex(r => r.id === a)); break
+      case 'evolve':
+        ok = run.choose(a)
+        if (ok && !run.result) {
+          // The browser reloads each new reef with its own rock outlines.
+          this.run = open(this.setup, run.snapshot()!)
+        }
+        break
+      case 'buy': ok = run.buy(a); break
+      case 'repair': ok = run.repair(); break
+      case 'refresh': ok = run.refresh(); break
+      case 'enter':
+        run.enterReef()
+        ok = true
+        break
+      case 'start':
+        this.start()
+        ok = true
+        break
+      case 'wait':
+        check(id > 0 && id <= 180, 'Wait between 0 and 180 seconds.')
+        this.advance(id)
+        ok = true
+        break
+      case 'go':
+        if (phase === 'build') {
+          this.start()
+        }
+        this.advance(180)
+        ok = this.phase !== 'wave'
+        break
+      default: throw new Error('Unknown command ' + verb)
+    }
+    check(ok, `Cannot do "${command}" in ${phase}. Check IDs, prices and available options.`)
+    this.actions.push(command)
+  }
+
+  summary() {
+    const { phase, waves, actions } = this
+    const { result, colony, game } = this.run
+    const status = phase === 'won' || phase === 'lost' ? phase : 'unfinished'
+    const health = this.setup.reef && phase === 'won' ? waves.at(-1)!.hpAfter : colony.health
+    return {
+      status, phase, reason: result?.reason, reef: game.map.id, wave: game.wave,
+      health, pearls: colony.pearls, roster: colony.roster, mutations: colony.mutations,
+      waves, actions,
+    }
+  }
+
+  view() {
+    const { phase, run } = this
+    const { game, colony, shop, evolution } = run
+    const base = {
+      phase, reef: game.map.id, wave: game.wave, waveCount: game.waveCount,
+      health: game.health, maxHealth: game.maxHealth, pearls: game.pearls, roster: colony.roster,
+      mutations: colony.mutations, supports: colony.supports, blessings: game.blessings.map(b => b.id),
+      commands: commands[phase], lastWave: this.waves.at(-1),
+    }
+    if (phase === 'lost' || phase === 'won') {
+      return { ...base, health: this.summary().health, reason: run.result?.reason ?? 'reef cleared' }
+    }
+    if (phase === 'reward') {
+      return { ...base, blessingsOffered: game.rewards }
+    }
+    if (evolution) {
+      return { ...base, next: evolution.next, free: evolution.offers.map(card => ({
+        ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
+      })) }
+    }
+
+    const forecast = {
+      routes: game.routePreview.map(route => Object.fromEntries(route)),
+      school: game.preview.map(pack => ({ ...pack, counter: counters[pack.kind],
+        ...game.enemyStats(pack.kind, 'standard'), largeStats: pack.large ? game.enemyStats(pack.kind, 'large') : undefined })),
+    }
+    if (shop) {
+      return { ...base, ...forecast, offers: shop.offers.map(card => ({
+        ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
+        blocked: shop.sold.includes(card.id) ? 'Sold' : run.buyError(card.id),
+      })), repair: { cost: run.repairPrice, blocked: run.repairError() },
+      refresh: { cost: run.refreshPrice, blocked: run.refreshError() } }
+    }
+
+    return {
+      ...base, ...forecast, bounds: game.map.bounds, seedPosition: game.map.seed,
+      effects: [...colony.mutations, ...colony.supports].map(id => mutationInfo(id) ?? supportInfo(id)),
+      cards: colony.roster.map(kind => ({ kind, ...species[kind], effect: speciesNotes[kind], ...game.stats(kind, 1) })),
+      turrets: game.turrets.map(t => ({
+        id: t.id, kind: t.kind, level: t.level, x: t.x, z: t.z, exposed: t.exposed,
+        hp: t.hp, target: t.target, ...game.stats(t.kind, t.level),
+        upgrade: t.level < 3 ? game.upgradeCost(t) : null, sell: game.sellValue(t),
+      })),
+      restore: colony.destroyed.map(t => ({ ...t, cost: restoreCost(t) })), reserve: colony.reserve,
+      tide: game.tideOrder, remaining: game.remaining,
+      enemies: game.enemies.map(e => ({ kind: e.kind, variant: e.variant, route: e.routeIndex,
+        x: round(e.x), z: round(e.z), hp: round(e.hp), slow: round(e.slow) })),
+    }
+  }
+}
+
+const combat = ['plant KIND X Z', 'upgrade ID', 'sell ID', 'target ID first|strong|last', 'cancel-tide', 'go']
+const commands = {
+  shop: ['buy OFFER', 'repair', 'refresh', 'enter'],
+  build: [...combat, 'start', 'restore PLANT_ID', 'deploy PLANT_ID X Z', 'sell-reserve PLANT_ID', 'tide ID X Z'],
+  wave: [...combat, 'wait SECONDS'],
+  reward: ['bless ID'],
+  evolution: ['evolve ID'],
+  won: [],
+  lost: [],
+}

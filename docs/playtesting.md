@@ -1,5 +1,7 @@
 # Local playtest history
 
+Use the [agent arena](agent-playtesting.md) for model decisions and repeatable difficulty comparisons. It stores those trials separately from player history.
+
 Use this throughout development to investigate a claim about the game. The local game records expeditions automatically when served by `npm run dev` or `npm run preview` on localhost. Open **Settings → Open local play history** or visit `/?history` on the same server. Refresh to see new records. Press **F** during preparation or combat to flag a moment for review. A flag tells us where to ask what happened. Only the player knows why it felt frustrating.
 
 ## Start with a question

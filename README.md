@@ -17,6 +17,10 @@ Open the local URL printed by Vite. Choose **New expedition** and then **Defend 
 
 Local development and preview builds record your games on this computer. Press **F** on the reef to flag a moment. Open **Settings → Open local play history** to review placements, decisions, leaks, wave results and mutation activations. See [playtest history](docs/playtesting.md) for reports and storage. For a fixed practice reef with all nine species and a separate budget, open `/?practice=kelp`.
 
+### Test balance with agents
+
+Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run arena -- codex --reef=temple --models=gpt-6-luna --efforts=low,high` for two live OpenAI playtests. See [agent playtesting](docs/agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
+
 ### How an expedition works
 
 - **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. You get 30 more for surviving an intermediate wave or a 100-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.

@@ -406,7 +406,7 @@ export class Game {
     return Math.round(investment * (this.phase === 'build' ? 1 : 0.7))
   }
 
-  private siteError(point: Point) {
+  siteError(point: Point) {
     if (!Number.isFinite(point?.x) || !Number.isFinite(point?.z)) {
       return 'Choose a spot on the reef.'
     }

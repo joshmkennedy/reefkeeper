@@ -1,13 +1,12 @@
 import * as THREE from 'three'
 import { rockFootprints } from './rockFootprints.ts'
 import { gardenClearance } from './gardenClearance.ts'
-import { bounds, floorDrop, landmark, currentReef, reefs, type Point } from './layout.ts'
+import { floorDrop, landmarkFor, currentReef, type Point, type Reef as ReefMap } from './layout.ts'
 import { seeded32 } from './random.ts'
 
 const { cos, sin, PI } = Math
 const tau = 2 * PI
 const { Color, Vector3 } = THREE
-const temple = currentReef.id === 'temple'
 type V = THREE.Vector3
 type Ring = number[]
 
@@ -72,10 +71,6 @@ function ring(sides: number, vertex: (angle: number, index: number) => number) {
   return Array.from({ length: sides }, (_, i) => vertex((tau * i) / sides, i))
 }
 
-function ground(p: V, y = -0.1) {
-  return p.setY(y - floorDrop(p.x, p.z))
-}
-
 // One translucent mesh, fading from the footprint of each rock and plant.
 class Contacts {
   private positions: number[] = []
@@ -114,17 +109,33 @@ class Contacts {
   }
 }
 
-function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) {
+// Use the same generated ledges in headless playtests. Stop before dressing
+// the seabed or building GPU buffers. Earlier plants share the rock RNG.
+export function gardenCollision(map: ReefMap) {
+  const rocks = rockFootprints()
+  populate(map, null, rocks)
+  return rocks.contains
+}
+
+function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typeof rockFootprints>) {
+  const { bounds, reefs } = map
+  const temple = map.id === 'temple'
+  const landmark = landmarkFor(map)
+
+  function ground(p: V, y = -0.1) {
+    return p.setY(y - floorDrop(p.x, p.z, bounds))
+  }
+
   // Even the largest colony needs at most its size plus a unit of open water.
   const maxColonySize = 3.3
-  const laneDistance = gardenClearance(currentReef, maxColonySize + 1)
+  const laneDistance = gardenClearance(map, maxColonySize + 1)
   const palette = {
     temple: { stone: 0x24435c, algae: 0x508783, root: 0x0266cb, body: 0x36d4e0, tip: 0x6effaa },
     kelp: { stone: 0x163f4b, algae: 0x70ab59, root: 0x105442, body: 0x45ba68, tip: 0xc8f474 },
     ember: { stone: 0x291f36, algae: 0xb36946, root: 0x8a173c, body: 0xfe5021, tip: 0xffbc4a },
     mirror: { stone: 0x356686, algae: 0x9dc8c8, root: 0x2465a3, body: 0x68deda, tip: 0xfff8ec },
     crown: { stone: 0x201955, algae: 0x8462a1, root: 0x450f91, body: 0xa251ef, tip: 0xf799ff },
-  }[currentReef.id]
+  }[map.id]
 
   // Keep complete plants in the same batch so a pan can cull most of the
   // marine life without splitting any branches or stipes at a tile seam.
@@ -184,7 +195,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
         ]
     const phase = random(0, tau)
     const slope = random(0.04, 0.16)
-    const volcanic = currentReef.id === 'ember'
+    const volcanic = map.id === 'ember'
     const base = new Color(palette.stone).lerp(new Color(volcanic ? 0x675267 : 0x497883), random())
     const encrustation = new Color(palette.algae).lerp(new Color(volcanic ? 0xe38359 : 0x94a384), random())
     const radii = Array.from({ length: sides }, () => random(0.84, 1.1))
@@ -237,10 +248,10 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
   // Broad leaves fold along their veins and twist into the flow at the tip.
   function leaves(p: V, size: number, count: number) {
     if (reef.germination < 0 && p.y < 0.08 && size > 0.7) {
-      contacts.add(p, size * 0.42)
+      contacts?.add(p, size * 0.42)
     }
     const start = new Color(0x092c46)
-    const chasm = currentReef.id === 'kelp'
+    const chasm = map.id === 'kelp'
     const mid = new Color(0x078772).lerp(new Color(chasm ? 0x52a03f : 0x008c9b), random())
     const end = new Color(chasm ? 0xb2ec55 : 0x18ffde).lerp(new Color(0x6bf6b5), random())
     const steps = size > 0.7 ? 8 : 3
@@ -709,7 +720,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     ember: [rose, coral, pagoda, rose, bells, plates, fan],
     mirror: [clam, bells, pagoda, fan, clam, rose, seaPens, anemone],
     crown: [seaPens, sponges, pagoda, seaPens, bells, fan, coral],
-  }[currentReef.id]
+  }[map.id]
 
   function allowableHeight(p: V, target: number, spread: number) {
     for (let h = 0.4; h < target; h += 0.27) {
@@ -841,7 +852,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
         ? 0.6
         : allowableHeight(p, radius * (random(0.32, 0.61) + ridge * 0.58), 0.68 * radius)
     const phase = random(0, tau)
-    contacts.add(p, radius * 1.92)
+    contacts?.add(p, radius * 1.92)
     ledge(p, radius, height + 0.1, true)
 
     // Ledges overlap in asymmetric tiers, each supporting its own colony.
@@ -857,7 +868,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
       }
       const rise = height * (i === 0 ? 1.25 : random(0.39, 1.18))
       ledge(shelf, r, rise + 0.1)
-      contacts.add(shelf, r * 1.51)
+      contacts?.add(shelf, r * 1.51)
       const bed = ground(shelf.clone(), rise * 0.86)
       // Dress the tops of existing foundations. Keep these independent of
       // the garden's random stream so no placement outline changes with art.
@@ -866,9 +877,9 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
         const available = allowableHeight(p, rise + 1.58 * radius, radius) - rise
         if (temple && available > 0.6 && drums.some((site) => x === site.x && z === site.z)) {
           relief(summit, radius, Math.min(available, radius * 0.86), phase)
-        } else if (currentReef.id === 'kelp' && radius >= 2.1 && available > 2) {
+        } else if (map.id === 'kelp' && radius >= 2.1 && available > 2) {
           canopy(summit, radius, available, phase)
-        } else if (currentReef.id === 'ember' && radius >= 2.2 && available > 0.75) {
+        } else if (map.id === 'ember' && radius >= 2.2 && available > 0.75) {
           vents(summit, radius, Math.min(available, radius * 0.94), phase)
         }
       }
@@ -925,7 +936,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     const exposure = 0.5 + 0.5 * sin(x * 0.41 + z * 0.33)
     const radius = random(2.3, 3.37)
     const rise = random(1.56, 3.13) + exposure * 1.84
-    contacts.add(p, radius * 1.86)
+    contacts?.add(p, radius * 1.86)
     ledge(p, radius, rise + 1.24, true)
     const bench = ground(offset(p, axis, radius * 0.69), -0.46)
     const frontHeight = rise * random(0.37, 0.59)
@@ -939,7 +950,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     }
     const top = ground(p.clone(), rise * 0.86)
     leaves(top, random(1.45, 2.84), 6)
-    const stalks = temple || currentReef.id === 'kelp' ? 4 : 2
+    const stalks = temple || map.id === 'kelp' ? 4 : 2
     for (let i = 0; i < (exposure > 0.5 ? stalks : 1); i++) {
       const start = offset(top, random(0, tau), random(0.27, 1.27))
       kelp(start, random(1.69, 4.12))
@@ -956,9 +967,13 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     }
   }
 
+  if (!contacts) {
+    return []
+  }
+
   // Broken bands of eelgrass and washed-up shell grit along both sides
   // of the lane give way to lighter patches of open sand.
-  const shore = currentReef.lanes.flatMap((points) =>
+  const shore = map.lanes.flatMap((points) =>
     points.slice(1).map((next, i) => ({ here: points[i], next })),
   )
   const along = temple ? 610 : Math.round(shore.length * 0.46)
@@ -981,7 +996,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     }
     reef = tile(p.x, p.z)
     ground(p, -0.019)
-    contacts.add(p, size * 1.98)
+    contacts?.add(p, size * 1.98)
     stone(p, size)
     if (i % 23 === 0 && laneDistance(p) > 1.48) {
       star(ground(offset(p, random(0, tau), 0.26), 0.018), random(0.16, 0.29))
@@ -1052,7 +1067,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
       }
       reef = tile(p.x, p.z)
       const h = size * (1 - Math.abs(i) * 0.12) * random(0.6, 1.05)
-      contacts.add(p, h * 1.45)
+      contacts?.add(p, h * 1.45)
       if (i === 0 && random() < 0.36) {
         urchin(p, h * 0.56)
       } else if (i === 1 || i === -2) {
@@ -1064,7 +1079,7 @@ function populate(contacts: Contacts, rocks: ReturnType<typeof rockFootprints>) 
     }
   }
 
-  for (const path of currentReef.lanes) {
+  for (const path of map.lanes) {
     for (let i = 8; i < path.length; i += Math.floor(random(22, 49))) {
       const p = path[i]
       const axis = Math.atan2(p.z - path[i - 1].z, p.x - path[i - 1].x)
@@ -1236,7 +1251,7 @@ export function createGarden(scene: THREE.Scene) {
   }
   const contacts = new Contacts()
   const rocks = rockFootprints()
-  for (const geometry of populate(contacts, rocks)) {
+  for (const geometry of populate(currentReef, contacts, rocks)) {
     const grows = geometry.hasAttribute('colony')
     const garden = new THREE.Mesh(geometry, grows ? growing : material)
     garden.name = 'Living reef'
@@ -1246,7 +1261,7 @@ export function createGarden(scene: THREE.Scene) {
       garden.customDepthMaterial = depth
     }
     geometry.computeBoundingSphere()
-    geometry.boundingSphere!.radius += temple ? 0.65 : 0.8
+    geometry.boundingSphere!.radius += currentReef.id === 'temple' ? 0.65 : 0.8
     scene.add(garden)
   }
   scene.add(contacts.mesh())

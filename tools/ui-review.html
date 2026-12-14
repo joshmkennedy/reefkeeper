@@ -8,16 +8,23 @@
 </style>
 <h1>Reefkeeper desktop review</h1>
 <p>Choose a scene to replace this review expedition. Reopen this URL to switch scenes. For won and lost, resume the paused wave.</p>
-<div id="scenes"></div>
+<main>
+  <div id="scenes"></div>
+  <h2>Watch an agent defense</h2>
+  <p>Open a local arena results.json file. Pick a wave, then press Start Wave to watch or take over. Later player actions are up to you.</p>
+  <input type="file" accept=".json">
+  <div id="recordings"></div>
+</main>
 <p role="status"></p>
 <script type="module">
   import { scenes, reviewSnapshot } from './ui-review.ts'
+  import { waveSnapshot } from './agent/experiments.ts'
   import { openSave } from '../src/save.ts'
 
   const status = document.querySelector('[role=status]')
   const buttons = document.querySelector('#scenes')
   const marker = 'reefkeeper.ui-review'
-  async function openScene(scene) {
+  async function openScene(snapshot) {
     if (location.origin !== 'http://127.0.0.1:4197') {
       throw new Error('Use the dedicated review origin at http://127.0.0.1:4197/tools/ui-review.html')
     }
@@ -30,7 +37,7 @@
         throw new Error('Existing player data or temporary storage. Use a fresh browser profile for review.')
       }
 
-      const saved = reviewSnapshot(scene)
+      const saved = snapshot()
       await saves.write(saved)
       localStorage.setItem(marker, saved.id)
       history.replaceState({ reefArrival: saved.id, reefRevision: saves.current.revision }, '', '/?check')
@@ -40,19 +47,55 @@
     }
   }
 
-  for (const scene of scenes) {
+  const main = document.querySelector('main')
+  function addButton(parent, title, snapshot) {
     const button = document.createElement('button')
-    button.textContent = scene
+    button.textContent = title
     button.onclick = async () => {
-      buttons.inert = true
+      main.inert = true
       try {
-        await openScene(scene)
+        await openScene(snapshot)
       } catch (error) {
         status.textContent = error.message
-        buttons.inert = false
+        main.inert = false
       }
     }
-    buttons.append(button)
+    parent.append(button)
+  }
+
+  for (const scene of scenes) {
+    addButton(buttons, scene, () => reviewSnapshot(scene))
+  }
+
+  document.querySelector('input').onchange = async event => {
+    const target = document.querySelector('#recordings')
+    target.replaceChildren()
+    status.textContent = ''
+    try {
+      const file = event.target.files[0]
+      if (!file) {
+        return
+      }
+      const data = JSON.parse(await file.text())
+      if (data.schema !== 1 || !Array.isArray(data.records)) {
+        throw new Error('Choose an arena results.json file.')
+      }
+      for (const record of data.records) {
+        const label = document.createElement('p')
+        label.textContent = [record.player, record.strategy, 'Seed ' + record.setup.seed, record.result.status].join(' · ')
+        target.append(label)
+        if (record.setup.catalysts.length) {
+          label.textContent += ' · Use terminal replay for Catalyst runs.'
+          continue
+        }
+        record.result.waves.forEach((wave, index) => {
+          addButton(target, wave.reef + ' ' + wave.wave, () => waveSnapshot(record, index))
+        })
+      }
+    } catch (error) {
+      target.replaceChildren()
+      status.textContent = error.message
+    }
   }
 </script>
 </html>

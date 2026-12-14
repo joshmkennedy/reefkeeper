@@ -1,0 +1,71 @@
+# Agent playtesting
+
+Use the arena to compare OpenAI players, isolate a tough reef, or retry an exact defense after a balance change. It runs the same Expedition, fixed-step combat, offers, costs, routes and generated rock outlines as the browser. It uses structured observations and skips rendering. It measures decisions under those conditions. Use [human play history](playtesting.md) for player behavior and [desktop review](ui-review.md) for readability and input.
+
+## Pick the smallest test
+
+Run from the repo root with Node.js 24 and the normal npm dependencies. Only `codex` without `--dry-run` makes model calls. It uses the [OpenAI Codex TypeScript SDK](https://developers.openai.com/codex/sdk/) and your Codex authentication. Model access and usage limits apply. No server is needed.
+
+```sh
+# Offline sanity check. The same Ember defense puts its final guard north or south.
+npm run arena -- bench
+
+# One model, one normal expedition, including both free evolutions and shops.
+npm run arena -- codex
+
+# A short first-reef comparison at two reasoning efforts.
+npm run arena -- codex --models=gpt-6-luna --reef=temple --efforts=low,high
+
+# Two players on exactly the same Ember school, with a known starting build.
+npm run arena -- codex --reef=ember --seeds=106 --pearls=261 --health=10 \
+  --roster=coral,spore,anemone --mutations=stowaway --efforts=low,high
+
+# Inspect the cost in trials and maximum SDK turns before a larger comparison.
+npm run arena -- codex --reef=kelp --seeds=schools --pearls=150 --roster=coral,spore \
+  --models=gpt-6.3-astra,gpt-6.2-astra --efforts=low,high --repeat=2 --dry-run
+```
+
+- **Full expedition** starts at Temple with Arc Coral. Use this to test whether a team can actually be recruited and funded. Use `--catalysts=resilience,tidalShift` to simulate existing unlocks. No Catalysts are assumed.
+- **Single reef** starts on an empty board after shop closure. Specify `--reef=temple`, `kelp` or `ember`. By default it gets the ordinary starting wallet, health and Coral. Explicit `--pearls`, `--health`, `--roster` and `--mutations` are controlled starting conditions. Every planting and upgrade still costs pearls. A win here means clearing only that reef. Compare equal budgets, then change one variable.
+- **Matched trials** use a fresh SDK thread per model × effort × strategy × seed × repeat. Defaults are `gpt-6.3-astra`, `low`, self-directed play, seed 106 and one attempt. Models must be available OpenAI GPT models supporting the selected efforts. Runs are sequential. Expect one turn per decision plus retries, with a default `--limit=24` turns per attempt. A timeout, invalid response or turn limit is unfinished. A player can correct a rejected placement. The report includes errors and short stated intentions.
+- **School coverage** uses `--seeds=schools` for eight fixed seeds covering each Kelp schedule once and each Ember schedule once. This samples eight pairings of the two reefs. Temple has a fixed schedule. Use `--seeds=106,963` for targeted repeats. A fresh model decision can vary on the same seed.
+- **Strategy tests** can repeat `--strategy="Concentrate around one shared bend"` and `--strategy="Cover both rims separately"` in one invocation. Inspect the actual placements for compliance. Leave strategy unspecified to test discovery. Keep these instructions and internal combinations out of player-facing copy.
+
+## Read and replay the evidence
+
+Each job prints a local file under `~/.local/share/reefkeeper/agents/<session>/results.json`. The runner checkpoints after model decisions. Keep the evidence with the build under test. The file contains starting conditions, requested model and effort, seed, accepted moves, turn summaries, rejected commands and wave outcomes. Automated agent runs stay separate from campaign reports. Only the game observations and play instructions are needed by the model. Keep private information out of strategies.
+
+```sh
+npm run arena -- report "$FILE" "$OTHER_FILE"
+npm run arena -- replay "$FILE"
+npm run arena -- sweep "$FILE"
+npm run arena -- sweep "$FILE" --without-mutations
+```
+
+Set `FILE` and `OTHER_FILE` to the printed paths. Use `npm run -s arena -- … --json` for compact machine output. Progress goes to stderr.
+
+**Report** groups by game build, player, strategy and starting conditions. Check trial and distinct seed counts. Wins use finished attempts as the denominator. Wave starts count only players who got that far. A close clear leaves at most two health before between-reef healing. Mean damage is health lost per resolved wave. Mean unspent is the balance when the wave started. Leak keys identify route and species, with route 0 north and 1 south on Ember. Check the per-wave `triggers` in the file to tell which mutations fired.
+
+**Replay** reapplies accepted actions on the current build. Compare the original build, match flag and final health. Changed enemy timing can invalidate a later turret ID or purchase. Treat a divergence as a case to inspect. **Sweep** takes winning single-reef records, verifies their original outcomes, then tests the same placements and upgrades on all schedules. It rebinds combat IDs to planted identities. Use `--without-mutations` to keep the same starting wallet and remove mutation effects. Any now-illegal plan is unfinished. These are fixed replays, never extra independent model wins.
+
+**Watch a wave** by running the [disposable review server](ui-review.md#start-a-disposable-review-session). Open the [scene picker](http://127.0.0.1:4197/tools/ui-review.html), choose your local results file, and click the player's reef and wave. It loads the board immediately before Start Wave. Watch it play or try a different decision. After wave start you control further commands, including mid-wave purchases. Catalyst runs use terminal replay because the review profile has its own Lineage. Keep browser saves on the dedicated review origin.
+
+## Inspect or script moves locally
+
+```sh
+npm run -s arena -- board
+npm run -s arena -- board --moves="plant coral -4 -1; plant coral 8 0; go"
+npm run -s arena -- board --moves="plant coral -4 -1; start; wait 3"
+```
+
+The board shows current commands, prices, forecast, effects and optional safe bank coordinates. Paths are sampled in swim order as `[x,z]`. Use any legal coordinates. Route crossings can destroy a turret. `go` resolves the rest of a wave and stops at the next decision. A model command list stops at the first rejected command or phase change. Successful earlier actions stand. The scripted board command instead accepts a whole sequence across phases.
+
+When a reef feels too hard, compare arrivals from real expeditions to the controlled setup. Check wallet, remaining health, effective roster and activation opportunities before changing enemy strength. A plan that clears every school can still be hard to discover. Two players independently finding the same compact layout is a reason to investigate placement incentives.
+
+## First checks on the December 13 balance
+
+These are single attempts per condition on game fingerprint `c792062cc5`. Use them as examples of what to investigate. They do not estimate human win rates.
+
+- **Temple, seed 106.** GPT-6 Luna at low effort placed two Corals early, took Pearl Cache and upgraded both. High effort planted two later, took Deep Current and upgraded one. Both cleared all 27 swimmers at full health, ending with 145 and 139 pearls respectively. No Catalysts. Temple's encounters are fixed at 1 and 15. Its free evolution offers use the seed after the second wave.
+- **Ember, seed 106.** GPT-6.3 Astra at low and high effort each started with the same 261 pearls, 10 health, Coral, Pod, Anemone and Stowaway. Both concentrated around the central passage, chose Deep Current and Spring Tide, and stopped all 89 swimmers. Both fixed plans also cleared all eight schedules without a leak, even when Stowaway was removed. The interaction fired but was unnecessary in these cases.
+- **Full expedition, seed 106.** Low-effort Astra arrived at Ember with 158 pearls, 10 health, Coral, Anemone and Storm Relay. Two crabs leaked in the first wave. It lost in the second. Several variables changed together. To isolate a budget effect, keep roster, mutations, health, effort and seeds constant and vary starting pearls.

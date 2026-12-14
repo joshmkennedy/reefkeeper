@@ -1,0 +1,197 @@
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { parseArgs } from 'node:util'
+import { revision } from '../revision.ts'
+import { board } from './board.ts'
+import { playModel, withCodex, type Player, type TurnLog } from './codex.ts'
+import { ember, guard, replay, report, schoolSeeds, sweep, type RecordOfPlay } from './experiments.ts'
+import { check, Trial, type Setup } from './play.ts'
+
+const help = `npm run arena -- COMMAND [options]
+  bench                 Offline Ember comparison on all eight schedules
+  codex                 Run live OpenAI players. Uses the signed-in Codex account.
+  board                 Inspect a setup, optionally after --moves="plant coral -4 -1; go"
+  report FILE...        Compare result files without model calls
+  sweep FILE            Try winning reef defenses on all schedules, optionally --without-mutations
+  replay FILE           Run the recorded actions against the current game, offline
+
+Defaults for codex: one full expedition, seed 106, gpt-6.3-astra, low effort.
+  --models=gpt-6.3-astra  --efforts=low,high  --strategy="..." (repeatable)
+  --seeds=106,963 or --seeds=schools  --repeat=1  --limit=24  --dry-run
+For board and codex: --catalysts=resilience,tidalShift
+Isolated reef: --reef=ember --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
+Results: --json for machine-readable output. See docs/agent-playtesting.md.`
+
+const str = { type: 'string' } as const
+const bool = { type: 'boolean' } as const
+const list = (value: string) => value.split(',').map(s => s.trim())
+const message = (error: unknown) => error instanceof Error ? error.message : String(error)
+
+async function main() {
+  const [command, ...args] = process.argv.slice(2)
+  if (!command || command === '--help' || command === 'help') {
+    console.log(help)
+    return
+  }
+  const live = command === 'codex'
+  const inspect = command === 'board'
+  const input = ['report', 'replay', 'sweep'].includes(command)
+  check(live || inspect || input || command === 'bench', help)
+
+  const setupOptions = { seeds: str, reef: str, pearls: str, health: str, roster: str, mutations: str, catalysts: str }
+  const modelOptions = { models: str, efforts: str, strategy: { ...str, multiple: true }, repeat: str, limit: str, 'dry-run': bool } as const
+  const { values, positionals } = parseArgs({ args, allowPositionals: input, options: {
+    json: bool, moves: str, 'without-mutations': bool, ...setupOptions, ...modelOptions,
+  } })
+  for (const key of Object.keys(values)) {
+    const permitted = key === 'json' || (command === 'sweep' && key === 'without-mutations') || (inspect && key === 'moves') ||
+      ((live || inspect) && key in setupOptions) || (live && key in modelOptions)
+    check(permitted, 'Unexpected option for ' + command + ' --' + key)
+  }
+  const print = (data: unknown) => console.log(JSON.stringify(data, null, values.json ? 0 : 2))
+  if (input) {
+    check(positionals.length > 0, 'Provide an arena JSON file.')
+    const records: RecordOfPlay[] = positionals.flatMap(path => {
+      const data = JSON.parse(readFileSync(path, 'utf8'))
+      check(data.schema === 1 && Array.isArray(data.records), 'Expected an arena report.')
+      return data.records
+    })
+    if (command === 'report') {
+      display(records, !!values.json)
+    } else if (command === 'sweep') {
+      const winners = records.filter(r => r.setup.reef && r.result.status === 'won')
+      check(winners.length, 'No winning isolated reef defenses to sweep.')
+      const results = winners.flatMap((r, i) => sweep({ ...r, strategy: (i + 1) + ' · ' + r.strategy }, values['without-mutations']))
+      display(results, !!values.json)
+      if (results.some(r => r.error)) {
+        console.error('Some move sequences became illegal. Those trials are unfinished.')
+        process.exitCode = 1
+      }
+    } else {
+      const build = revision()
+      for (const record of records) {
+        const { setup, result, player, strategy } = record
+        try {
+          const current = replay(setup, result.actions).summary()
+          print({ player, strategy, seed: setup.seed, originalBuild: record.build, build,
+            matches: JSON.stringify(current) === JSON.stringify(result), before: result.health, current })
+        } catch (error) {
+          print({ player, strategy, seed: setup.seed, diverged: message(error) })
+          process.exitCode = 1
+        }
+      }
+    }
+    return
+  }
+
+  const seeds = command === 'bench' || values.seeds === 'schools' ? schoolSeeds : list(values.seeds ?? '106').map(Number)
+  check(new Set(seeds).size === seeds.length && !values.seeds?.split(',').some(s => !s.trim()), 'Use distinct seeds.')
+  const setups = seeds.map(seed => {
+    const setup: Setup = command === 'bench' ? { ...ember, seed } : {
+      seed, catalysts: (values.catalysts ? list(values.catalysts) : []) as Setup['catalysts'],
+      reef: values.reef as Setup['reef'],
+      ...(values.pearls !== undefined && { pearls: Number(values.pearls) }),
+      ...(values.health !== undefined && { health: Number(values.health) }),
+      ...(values.roster !== undefined && { roster: list(values.roster) as Setup['roster'] }),
+      ...(values.mutations !== undefined && { mutations: list(values.mutations) }),
+    }
+    new Trial(setup) // Validate every condition before the first paid turn.
+    return setup
+  })
+  if (inspect) {
+    check(setups.length === 1, 'Use one seed for board.')
+    print(board(replay(setups[0], (values.moves ?? '').split(';').map(s => s.trim()).filter(Boolean))))
+    return
+  }
+
+  const repeats = Number(values.repeat ?? 1)
+  const limit = Number(values.limit ?? 24)
+  check(Number.isSafeInteger(repeats) && repeats > 0 && Number.isSafeInteger(limit) && limit > 0, 'Use positive integer limits.')
+  const players: Player[] = []
+  if (live) {
+    for (const model of list(values.models ?? 'gpt-6.3-astra')) {
+      check(/^gpt-[a-z0-9.-]+$/.test(model), 'Use an OpenAI GPT model.')
+      for (const effort of list(values.efforts ?? 'low')) {
+        check(['minimal','low','medium','high','xhigh','max','ultra','persistent'].includes(effort), 'Invalid effort.')
+        players.push({ model, effort: effort as Player['effort'] })
+      }
+    }
+  }
+  const strategies = live ? values.strategy ?? ['Choose your own approach.'] : ['north', 'south']
+  const count = repeats * setups.length * strategies.length * (players.length || 1)
+  const plan = { trials: count, maxModelCalls: live ? count * limit : 0, players, strategies, setups, repeats }
+  if (values['dry-run']) {
+    print(plan)
+    return
+  }
+
+  const base = join(homedir(), '.local', 'share', 'reefkeeper', 'agents')
+  mkdirSync(base, { recursive: true, mode: 0o700 })
+  const file = join(mkdtempSync(join(base, new Date().toISOString().replaceAll(':', '-') + '-')), 'results.json')
+  const build = revision()
+  const records: RecordOfPlay[] = []
+  console.error(`${count} trial${count === 1 ? '' : 's'} · ${file}`)
+  function save() {
+    writeFileSync(file + '.tmp', JSON.stringify({ schema: 1, plan, records }, null, 2), { mode: 0o600 })
+    renameSync(file + '.tmp', file)
+  }
+
+  async function attempt(setup: Setup, strategy: string, player: Player | null) {
+    const trial = new Trial(setup)
+    const label = player ? player.model + '/' + player.effort : 'script'
+    const record: RecordOfPlay = { build, player: label, strategy, setup, turns: [], result: trial.summary() }
+    records.push(record)
+    console.error(`[${records.length}/${count}] ${label} · ${setup.seed} · ${strategy}`)
+
+    function progress(turn: TurnLog) {
+      console.error(`  ${turn.reef} W${turn.wave} · ${turn.intent} ${turn.errors.join(' ')}`)
+      record.result = trial.summary()
+      save()
+    }
+
+    try {
+      if (player) {
+        save()
+        await withCodex(player, decide => playModel(trial, decide, limit, strategy, record.turns, progress))
+      } else {
+        guard(trial, strategy === 'north')
+      }
+    } catch (cause) {
+      record.error = message(cause)
+      console.error(record.error)
+      process.exitCode = 1
+    }
+    record.result = trial.summary()
+    save()
+    if (record.error && !record.turns.length) {
+      throw new Error('Stopped before the first decision. Check configuration before retrying.')
+    }
+  }
+
+  for (const setup of setups) {
+    for (let repeat = 0; repeat < repeats; repeat++) {
+      for (const strategy of strategies) {
+        for (const player of live ? players : [null]) {
+          await attempt(setup, strategy, player)
+        }
+      }
+    }
+  }
+  display(records, !!values.json)
+}
+
+function display(records: RecordOfPlay[], json: boolean) {
+  const tables = report(records)
+  if (json) {
+    console.log(JSON.stringify(tables))
+  } else {
+    console.table(tables.summaries)
+    console.table(tables.waves)
+  }
+}
+
+main().catch(error => {
+  console.error(message(error))
+  process.exitCode = 1
+})

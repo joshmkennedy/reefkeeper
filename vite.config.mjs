@@ -1,22 +1,6 @@
 import { defineConfig } from 'vite'
-import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync } from 'node:fs'
+import { revision } from './tools/revision.ts'
 import { appendBatch, readEvents } from './tools/playtestStore.mjs'
-
-function revision() {
-  let revision = 'local'
-  try {
-    revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8', stdio: ['ignore','pipe','ignore'] }).trim()
-  } catch {
-    // Source archives can also serve a local playtest.
-  }
-  const hash = createHash('sha256')
-  for (const name of readdirSync('src', { recursive: true }).filter(n => /\.(js|ts|css)$/.test(n)).sort()) {
-    hash.update(name).update(readFileSync('src/' + name))
-  }
-  return revision + '.' + hash.digest('hex').slice(0, 10)
-}
 
 // Development and local previews only. No collector ships with a static deploy.
 function journal(server) {
