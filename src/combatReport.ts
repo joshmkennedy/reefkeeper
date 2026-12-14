@@ -1,10 +1,10 @@
-import { combatCsv, effectNames, summarizeCombat, type PlantSummary, type SpeciesSummary, type Totals } from './combatStats.ts'
+import { combatCsv, effectNames, outcomes, summarizeCombat, type PlantSummary, type SpeciesSummary, type Totals } from './combatStats.ts'
 import type { Expedition } from './expedition.ts'
 import { expeditionRoute, type ReefId } from './expeditionTypes.ts'
 import { battleMap, chartImage } from './layout.ts'
-import { mutationInfo } from './mutations.ts'
+import { mutationInfo, type MutationId } from './mutations.ts'
 import { species, type Species } from './species.ts'
-import { icon, menuIcon } from './ui.ts'
+import { formatDamage, icon, menuIcon } from './ui.ts'
 import './combatReport.css'
 
 const colors: Record<Species, string> = {
@@ -13,21 +13,53 @@ const colors: Record<Species, string> = {
   reed: '#79e0ff', clam: '#61efc6', orchid: '#ff93b8',
 }
 
-const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
-const damage = (n: number) => n > 0 && n < 0.05 ? '&lt;0.1' : format.format(n)
+const explanations: Record<Species, string> = {
+  coral: 'Jumps hit additional swimmers. Every third strike on the same primary target is charged.',
+  anemone: 'Slows count swimmers hit. Refreshes count those already slowed when the pulse landed.',
+  spore: 'Blast hits count swimmers caught. A miss is a blast that landed on empty water.',
+  sponge: 'Marks set includes reapplications. Boosted hits count direct strikes that used a mark.',
+  maw: 'Survivors are held. A killing bite halves the wait for the next bite.',
+  veil: 'Doses count applications. Refreshes are doses that renewed existing poison.',
+  reed: 'Crest hits count swimmers struck. A full crest pierced all five.',
+  clam: 'Pins stop survivors. Feedings are nearby kills that sped regrowth or empowered a volley.',
+  orchid: 'Pulls count swimmers moved. Pairs count casts that pulled two survivors together.',
+}
+
+// Count what the mutation changed, including cases that do not deal damage.
+const mutationNotes: Record<MutationId, string> = {
+  mirrorFan: 'Doses delivered by the rear fan. The forward fan can hit even when this count is zero.',
+  giantBite: 'Bites that dealt bonus damage to a large swimmer.',
+  twinSuns: 'Second hits that used the remaining charge on a Sunwell mark.',
+  risingCrest: 'Swimmers struck after the first hit of each crest.',
+  pearlFeast: 'Hits that landed with double damage. One volley can land two.',
+  soloBloom: 'Single-target strikes that gained the solo damage bonus.',
+  deepHold: 'Large swimmers that received the longer slow.',
+  conductiveTide: 'Charged strikes that gained damage against a slowed swimmer.',
+  stormRelay: 'Hits by the receiving Coral that spent a spark before it expired.',
+  forkedDischarge: 'Charged chains that reached a fifth swimmer.',
+  longArc: 'Jumps that crossed a gap beyond the normal jump range.',
+  patientHunter: 'Charged strikes that dealt double base damage to the primary target.',
+  stowaway: 'Buds that burst after a direct Coral hit.',
+  pressureBloom: 'Blast hits that gained damage against slowed swimmers.',
+  giantBloom: 'Shots aimed at large swimmers that gained the larger blast radius.',
+}
+
+const damage = (amount: number) => formatDamage(amount).replace('<', '&lt;')
 
 function metrics(kind: Species, row: Totals, total: number) {
   const share = total ? 100 * row.damage / total : 0
+  const { key, label } = outcomes[kind]
   const mutations = Object.entries(row.triggers).map(([id, hits]) => {
     const mutation = mutationInfo(id)!
-    return `<span title="${mutation.description}">${mutation.name} <b>${hits}</b></span>`
+    return `<span data-note="${mutationNotes[id as MutationId]}" title="${mutation.description}">${mutation.name} <b>${hits}</b></span>`
   })
 
-  return `<span class="dealt" title="${format.format(share)}% of total damage">${damage(row.damage)}
+  return `<span class="dealt" data-note="${damage(share)}% of all damage in this view. Damage excludes overkill.">${damage(row.damage)}
       <i aria-hidden="true" style="--share:${share}%"></i></span>
-    <span>${row.kills}</span><span>${row.attacks}</span>
-    <span class="effects"><span>${effectNames[kind]} <b>${row.effects}</b></span>
-      ${kind === 'coral' ? `<span>Charges <b>${row.charges}</b></span>` : ''}
+    <span data-note="Kills go to the finishing attack, including lingering damage.">${row.kills}</span>
+    <span data-note="Each activation counts once, even if it fires several shots or hits a whole school.">${row.attacks}</span>
+    <span class="effects" data-note="${explanations[kind]}"><span>${effectNames[kind]} <b>${row.effects}</b></span>
+      ${row[key] !== undefined ? `<span>${label} <b>${row[key]}</b></span>` : ''}
     </span>
     <span class="procs">${mutations.join('') || '—'}</span>`
 }
@@ -94,6 +126,18 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
     event.preventDefault()
     dismiss()
   })
+  function explain(target: EventTarget | null) {
+    const footer = dialog.querySelector<HTMLElement>('[data-default]')
+    if (footer) {
+      const item = target instanceof Element ? target.closest<HTMLElement>('[data-note]') : null
+      const text = item?.dataset.note ?? footer.dataset.default!
+      if (footer.textContent !== text) {
+        footer.textContent = text
+      }
+    }
+  }
+  dialog.addEventListener('pointerover', event => explain(event.target))
+  dialog.addEventListener('pointerleave', () => explain(null))
   dialog.addEventListener('keydown', event => {
     event.stopPropagation()
     if (!event.repeat && event.key.toLowerCase() === 't' && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -133,7 +177,7 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
       const rows = groups.map(group =>
         groupRow(group, totals.damage, photos, current, selected, live, expanded.has(group.kind))).join('')
       const note = groups.some(group => group.kind === 'sponge') ? ' Sunwell earns the extra damage from its marks.' : ''
-      const help = partial ? 'Partial wave · Tracking started on resume.' : 'Damage excludes overkill.' + note
+      const help = partial ? 'Partial report · Some counters started on resume.' : 'Damage excludes overkill.' + note
       dialog.innerHTML = `<div class="report-header">
           <div class="report-title"><img src="/shell.svg" alt=""><h2 id="report-title">Turret report</h2></div>
           <div class="report-totals" aria-live="polite">
@@ -146,11 +190,11 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
         <div class="report-list">${rows ? `
           <div class="report-row report-head">
             <span>Species</span><span>Damage</span><span>Kills</span><span>Attacks</span>
-            <span>Effects</span><span>Mutation hits</span>
+            <span>Effects</span><span>Mutation triggers</span>
           </div>
           ${rows}` : '<p>Start a wave to see how your turrets perform.</p>'}
         </div>
-        <footer><span>${rows ? help : ''}</span>
+        <footer><span data-default="${rows ? help : ''}">${rows ? help : ''}</span>
           ${allowExport && rows ? `<button data-export title="Download one row per turret per wave">${icon('download')} Save CSV</button>` : ''}
           <button data-close autofocus>${menuIcon('back')} Back</button></footer>`
     }

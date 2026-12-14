@@ -1,7 +1,7 @@
 import { expeditionRoute, type ReefId } from './expeditionTypes.ts'
 import type { Game, Turret } from './game.ts'
 import { mutationInfo, type MutationId } from './mutations.ts'
-import { isSpecies, rooted, species, type Rooted, type Species } from './species.ts'
+import { isSpecies, rooted, species, tallyNames, type Rooted, type Species } from './species.ts'
 
 export const recruitMutation = {
   veil: 'mirrorFan', reed: 'risingCrest', sponge: 'twinSuns',
@@ -9,10 +9,24 @@ export const recruitMutation = {
 } as const satisfies Record<Rooted, MutationId>
 
 export const effectNames: Record<Species, string> = {
-  coral: 'Jumps', anemone: 'Slows', spore: 'Blast hits',
-  sponge: 'Marks used', maw: 'Holds', veil: 'Doses',
-  reed: 'Crest hits', clam: 'Pins', orchid: 'Pulls',
+  ...tallyNames, coral: 'Jumps', sponge: 'Boosted hits', maw: 'Holds',
 }
+
+// Count the outcome separately from the action. A missed blast, an unused
+// mark and a successful killing bite can all produce zero primary effects.
+export const outcomes = {
+  coral: { key: 'charges', label: 'Charges' },
+  anemone: { key: 'renewals', label: 'Refreshes' },
+  spore: { key: 'emptyBlasts', label: 'Misses' },
+  sponge: { key: 'marks', label: 'Marks set' },
+  maw: { key: 'quickBites', label: 'Fast resets' },
+  veil: { key: 'redoses', label: 'Refreshes' },
+  reed: { key: 'fullCrests', label: 'Full crests' },
+  clam: { key: 'feedings', label: 'Feedings' },
+  orchid: { key: 'pairs', label: 'Pairs' },
+} as const satisfies Record<Species, { key: string; label: string }>
+
+type Outcome = typeof outcomes[Species]['key']
 
 export type Totals = {
   damage: number
@@ -21,7 +35,7 @@ export type Totals = {
   effects: number
   charges: number
   triggers: Partial<Record<MutationId, number>>
-}
+} & Partial<Record<Outcome, number>>
 
 type Plant = Totals & {
   id: number
@@ -48,12 +62,17 @@ function count(value: number) {
   return Number.isSafeInteger(value) && value >= 0
 }
 
+function readableOutcome(plant: Plant) {
+  const value = plant[outcomes[plant.kind].key]
+  return value === undefined || count(value)
+}
+
 // A report is optional. A bad counter must never lock a player out of a valid save.
 export function readableReport(waves: WaveReport[]) {
   return Array.isArray(waves) && waves.every(w => w && expeditionRoute.includes(w.reef) &&
     count(w.wave) && w.wave > 0 && Array.isArray(w.plants) && w.plants.every(p =>
       p && isSpecies(p.kind) && count(p.id) && p.id > 0 && [1, 2, 3].includes(p.level) &&
-      Number.isFinite(p.x) && Number.isFinite(p.z) &&
+      Number.isFinite(p.x) && Number.isFinite(p.z) && readableOutcome(p) &&
       (!p.retired || p.retired === 'lost' || p.retired === 'sold') &&
       Number.isFinite(p.damage) && p.damage >= 0 && [p.kills, p.attacks, p.effects, p.charges].every(count) &&
       p.triggers && typeof p.triggers === 'object' && !Array.isArray(p.triggers) &&
@@ -94,6 +113,7 @@ export class CombatStats {
 
   add({ id, kind, level, x, z }: Turret, game: Game) {
     const plant = { ...empty(), id, kind, level, x, z }
+    plant[outcomes[kind].key] = 0
     // Show a zero for an owned ability that never found an opportunity.
     for (const key of game.colony?.mutations ?? []) {
       if (mutationInfo(key)?.kind === kind) {
@@ -118,9 +138,34 @@ export class CombatStats {
     }
   }
 
-  increment(id: number, key: 'attacks' | 'charges' | 'effects', n = 1) {
+  // The inspector binds once per selection or wave. Keep the active row
+  // live without grouping the expedition again on every frame.
+  placement(id: number) {
+    const active = this.current.get(id)
+    if (!active) {
+      return
+    }
+    let damage = 0
+    let kills = 0
+    for (const round of this.waves) {
+      if (round.reef !== this.reef) {
+        continue
+      }
+      const plant = round.plants.find(p => p.id === id)
+      if (plant && plant !== active) {
+        damage += plant.damage
+        kills += plant.kills
+      }
+    }
+    return {
+      get damage() { return damage + active.damage },
+      get kills() { return kills + active.kills },
+    }
+  }
+
+  increment(id: number, key: 'attacks' | 'effects' | Outcome, n = 1) {
     const plant = this.current.get(id)
-    if (plant) {
+    if (plant && plant[key] !== undefined) {
       plant[key] += n
     }
   }
@@ -159,12 +204,15 @@ export class CombatStats {
   }
 }
 
-function sum(total: Totals, row: Totals) {
+function sum(total: Totals, row: Plant) {
   total.damage += row.damage
   total.kills += row.kills
   total.attacks += row.attacks
   total.effects += row.effects
-  total.charges += row.charges
+  const outcome = outcomes[row.kind].key
+  if (row[outcome] !== undefined) {
+    total[outcome] = (total[outcome] ?? 0) + row[outcome]
+  }
   for (const key of Object.keys(row.triggers) as MutationId[]) {
     total.triggers[key] = (total.triggers[key] ?? 0) + row.triggers[key]!
   }
@@ -198,7 +246,7 @@ export function summarizeCombat(waves: WaveReport[], reef?: ReefId, wave?: numbe
         continue
       }
 
-      partial ||= !!entry.partial
+      partial ||= !!entry.partial || plant[outcomes[plant.kind].key] === undefined
       let group = groups.get(plant.kind)
       if (!group) {
         group = { ...empty(), kind: plant.kind, plants: [] }
@@ -206,7 +254,8 @@ export function summarizeCombat(waves: WaveReport[], reef?: ReefId, wave?: numbe
       }
       let individual = plants.get(key)
       if (!individual) {
-        individual = { ...plant, ...empty(), reef: entry.reef, previous: entry.previous, number: numbers.get(key)! }
+        const { id, kind, level, x, z } = plant
+        individual = { ...empty(), id, kind, level, x, z, reef: entry.reef, previous: entry.previous, number: numbers.get(key)! }
         plants.set(key, individual)
         group.plants.push(individual)
       }
@@ -225,8 +274,10 @@ export function summarizeCombat(waves: WaveReport[], reef?: ReefId, wave?: numbe
 export function combatCsv(waves: WaveReport[], reef?: ReefId, wave?: number) {
   const rounds = waves.filter(w => (!reef || w.reef === reef) && (!wave || w.wave === wave))
   const mutations = new Set<MutationId>()
+  const kinds = new Set<Species>()
   for (const round of rounds) {
     for (const plant of round.plants) {
+      kinds.add(plant.kind)
       for (const id of Object.keys(plant.triggers)) {
         mutations.add(id as MutationId)
       }
@@ -234,9 +285,11 @@ export function combatCsv(waves: WaveReport[], reef?: ReefId, wave?: number) {
   }
 
   const abilities = [...mutations]
+  const columns = [...kinds].filter(kind => kind !== 'coral')
   const rows: (string | number)[][] = [[
     'Reef', 'Wave', 'Partial', 'Species', 'Turret', 'Level', 'X', 'Z', 'Retired',
     'Damage', 'Kills', 'Attacks', 'Effect', 'Count', 'Charges',
+    ...columns.map(kind => species[kind].name + ' ' + outcomes[kind].label),
     ...abilities.map(id => mutationInfo(id)!.name),
   ]]
   for (const round of rounds) {
@@ -244,10 +297,12 @@ export function combatCsv(waves: WaveReport[], reef?: ReefId, wave?: number) {
     for (const group of summary.species) {
       for (const plant of group.plants) {
         rows.push([
-          plant.reef, round.wave, round.partial ? 'yes' : 'no', species[plant.kind].name,
+          plant.reef, round.wave, round.partial || plant[outcomes[plant.kind].key] === undefined ? 'yes' : 'no',
+          species[plant.kind].name,
           plant.number, plant.level, plant.x, plant.z, plant.retired ?? '',
           Number(plant.damage.toFixed(4)), plant.kills, plant.attacks, effectNames[plant.kind],
           plant.effects, plant.kind === 'coral' ? plant.charges : '',
+          ...columns.map(kind => plant[outcomes[kind].key] ?? ''),
           ...abilities.map(id => plant.triggers[id] ?? ''),
         ])
       }

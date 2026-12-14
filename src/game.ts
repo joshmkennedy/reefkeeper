@@ -3,7 +3,7 @@ import { allEncounters, encounter, schoolHealth, planWave, previewEncounter, typ
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
 import {
-  advanceEffects, clamRegrowth, crestSpeed, crossingDuration, crossingSlow, directDamage, downstreamOffset, eligible, gatherPair,
+  advanceEffects, clamRegrowth, crestLimit, crestSpeed, crossingDuration, crossingSlow, directDamage, downstreamOffset, eligible, gatherPair,
   harvestRadius, hold, markBonus, nearestProgress, pierce, pullDistance, pulse, rootedAttacks, tickPoison, type Effects,
 } from './rooted.ts'
 import { originalNotes, rooted, species, speciesNotes, type Species } from './species.ts'
@@ -943,6 +943,9 @@ export class Game {
         const contacts = shot.contacts!
         const before = contacts.length
         pierce(shot, this.enemies, step, shot.blast, this.hit, this.combatVersion, shot.charged)
+        if (before < crestLimit && contacts.length === crestLimit) {
+          this.report?.increment(shot.fromId, 'fullCrests')
+        }
         const firstBoosted = Math.max(1, before)
         const boosted = shot.charged ? Math.max(0, contacts.length - firstBoosted) : 0
         if (boosted && this.observe) {
@@ -961,7 +964,13 @@ export class Game {
       if (shot.kind === 'spore') {
         this.landSpore(shot)
       } else if (shot.kind === 'sponge' || shot.kind === 'veil') {
-        const { doses, rear } = pulse(shot, this.enemies, shot.blast, this.observe)
+        const { doses, rear, marks, redoses } = pulse(shot, this.enemies, shot.blast, this.observe)
+        if (marks) {
+          this.report?.increment(shot.fromId, 'marks', marks)
+        }
+        if (redoses) {
+          this.report?.increment(shot.fromId, 'redoses', redoses)
+        }
         this.credit(shot.fromId, doses, rear)
       } else if (shot.kind === 'clam') {
         const prey = this.enemies.find(enemy => enemy.id === shot.toId && enemy.hp > 0)
@@ -1009,6 +1018,9 @@ export class Game {
       }
     }
     this.credit(shot.fromId, hits)
+    if (hits === 0) {
+      this.report?.increment(shot.fromId, 'emptyBlasts')
+    }
     if (carrier && this.hasMutation('stowaway')) {
       carrier.bud = shot.blast * 0.5
       carrier.budFromId = shot.fromId
@@ -1179,6 +1191,7 @@ export class Game {
         const empowered = !turret.food && this.hasMutation('pearlFeast')
         turret.food = (turret.food ?? 0) + 1
         if (this.combatVersion >= 2 && (empowered || this.cuttingWait(turret) < before)) {
+          this.report?.increment(turret.id, 'feedings')
           this.feedings.push({ x: enemy.x, z: enemy.z, clam: turret.id, empowered })
         }
       }
@@ -1318,6 +1331,9 @@ export class Game {
         if (bonus) {
           this.trigger('deepHold', enemy.id, turret.id)
         }
+        if (enemy.slow > 0) {
+          this.report?.increment(turret.id, 'renewals')
+        }
         enemy.slow = Math.max(enemy.slow, duration + bonus)
         this.hit(enemy, kind, damage, false, turret.id)
       }
@@ -1337,6 +1353,7 @@ export class Game {
     } else if (kind === 'maw') {
       this.grip(turret, kind, target, damage)
       if (this.combatVersion >= 2 && target.hp <= 0) {
+        this.report?.increment(turret.id, 'quickBites')
         this.fireAt.set(turret.id, this.elapsed + cooldown / 2)
       }
     } else if (kind === 'orchid') {
@@ -1344,8 +1361,11 @@ export class Game {
       const partner = this.combatVersion >= 2 && gatherPair(target, inRange, pull)
       if (partner) {
         const meeting = Math.max(target.distance, partner.distance) - pull
-        this.grip(turret, kind, target, damage, target.distance - meeting)
-        this.grip(turret, kind, partner, damage, partner.distance - meeting)
+        const first = this.grip(turret, kind, target, damage, target.distance - meeting)
+        const second = this.grip(turret, kind, partner, damage, partner.distance - meeting)
+        if (first && second) {
+          this.report?.increment(turret.id, 'pairs')
+        }
       } else {
         this.grip(turret, kind, target, damage)
       }
@@ -1400,5 +1420,6 @@ export class Game {
     if (caught) {
       this.observe?.('control', { kind, victim: target.id, from: turret.id, poison: !!target.poison })
     }
+    return !!caught
   }
 }

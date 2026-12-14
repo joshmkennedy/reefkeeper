@@ -50,6 +50,9 @@ test('the browser report survives a mid-wave reload, upgrades and a reef change 
   assert.ok(run.start())
   run.update(9)
   const loaded = resume(run)
+  const id = loaded.game.turrets[0].id
+  const live = loaded.game.report!.placement(id)!
+  const atResume = live.damage
   const uninterrupted = run.snapshot()!
   delete uninterrupted.combatReport
   const control = new Expedition({ saved: uninterrupted })
@@ -72,6 +75,11 @@ test('the browser report survives a mid-wave reload, upgrades and a reef change 
   assert.equal(temple.species[0].plants[0].level, 2)
   assert.equal(temple.species[0].plants.length, 2)
   assert.ok(temple.totals.effects > 0 && temple.totals.charges > 0)
+  assert.ok(live.damage > atResume)
+  assert.equal(live.damage, first.species[0].plants[0].damage)
+  const updated = loaded.game.report!.placement(id)!
+  assert.equal(updated.damage, temple.species[0].plants[0].damage)
+  assert.equal(updated.kills, temple.species[0].plants[0].kills)
 
   assert.ok(loaded.choose('spore'))
   const kelp = resume(loaded)
@@ -83,6 +91,7 @@ test('the browser report survives a mid-wave reload, upgrades and a reef change 
   const pod = summarizeCombat(waves, 'kelp')
   assert.equal(pod.species[0].kind, 'spore')
   assert.ok(pod.totals.damage > 0)
+  assert.equal(kelp.game.report!.placement(kelp.game.turrets[0].id)!.damage, pod.totals.damage)
   assert.equal(summarizeCombat(waves).totals.kills, temple.totals.kills + pod.totals.kills)
   assert.equal(combatReport.length, 2)
 })

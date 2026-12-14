@@ -10,7 +10,7 @@ import { Expedition } from '../src/expedition.ts'
 import { createTurret } from '../src/creatures.ts'
 import { turretMotion } from '../src/turretMotion.ts'
 import { practiceRun } from '../src/practice.ts'
-import { CombatStats, summarizeCombat } from '../src/combatStats.ts'
+import { CombatStats, combatCsv, readableReport, summarizeCombat } from '../src/combatStats.ts'
 import type { Mesh } from 'three'
 
 const dt = 1 / 60
@@ -61,6 +61,7 @@ function mutationBattle(id: string, ...swimmers: Enemy[]) {
 test('Twin Suns spends a mark twice without resetting its lifetime, even across a checkpoint', () => {
   const prey = swim(1, 250)
   const { game, triggers } = mutationBattle('twinSuns', prey)
+  game.report = new CombatStats('kelp', game)
   const sponge = plant(game, 'sponge', 0, 2)
   game.update(0.2 + dt)
   const time = prey.mark!.left
@@ -80,6 +81,8 @@ test('Twin Suns spends a mark twice without resetting its lifetime, even across 
   assert.equal(prey.mark, undefined)
   assert.equal(sponge.effectCount, 2)
   assert.equal(sponge.mutationHits, 1)
+  const credit = summarizeCombat(game.report.waves).species.find(s => s.kind === 'sponge')!
+  assert.deepEqual([credit.marks, credit.effects, credit.triggers.twinSuns], [1, 2, 1])
   assert.equal(game.spentMarks[0].use, 2)
   assert.deepEqual(resumed.spentMarks, game.spentMarks)
   assert.deepEqual(triggers, [prey.id])
@@ -89,10 +92,12 @@ test('Twin Suns spends a mark twice without resetting its lifetime, even across 
 test('Rising Crest adds a quarter of base damage per earlier contact, ending at five swimmers', () => {
   const prey = [1, 2, 3, 4, 5, 6].map(x => swim(x))
   const { game, triggers } = mutationBattle('risingCrest', ...prey)
+  game.report = new CombatStats('kelp', game)
   const reed = plant(game, 'reed', 0)
   game.update(0.5)
   assert.equal(reed.effectCount, 5)
   assert.equal(reed.mutationHits, 4)
+  assert.equal(summarizeCombat(game.report.waves).totals.fullCrests, 1)
   assert.deepEqual(prey.map(e => e.hp), [84, 80, 76, 72, 68, 100])
   assert.deepEqual(triggers, prey.slice(1, 5).map(e => e.id))
 })
@@ -248,19 +253,66 @@ test('a paired volley, a pulse and a piercing wave each count once per activatio
     } else if (kind === 'reed') {
       assert.equal(result.triggers.risingCrest, 1)
     } else if (kind === 'orchid') {
+      assert.equal(result.pairs, 1)
       assert.equal(result.triggers.soloBloom, 0)
     }
   }
 })
 
+test('missed blasts, unused marks and repeated doses remain distinct from an idle turret', () => {
+  const game = battle(swim(1, 300), swim(3, 300))
+  game.report = new CombatStats('kelp', game)
+  plant(game, 'sponge', 0, 2)
+  plant(game, 'veil', -1, 0)
+  game.update(1.75)
+  const { species } = summarizeCombat(game.report.waves)
+  const sponge = species.find(s => s.kind === 'sponge')!
+  const veil = species.find(s => s.kind === 'veil')!
+  assert.deepEqual([sponge.attacks, sponge.marks, sponge.effects, sponge.damage], [2, 4, 0, 0])
+  assert.deepEqual([veil.effects, veil.redoses], [4, 2])
+  assert.equal(veil.plants[0].redoses, 2)
+
+  const fast = battle(swim(1, 100, 15))
+  fast.report = new CombatStats('temple', fast)
+  plant(fast, 'spore', 0, 2)
+  fast.update(0.4)
+  const burst = summarizeCombat(fast.report.waves).totals
+  assert.deepEqual([burst.attacks, burst.emptyBlasts, burst.effects], [1, 1, 0])
+})
+
+test('the report counts overlapping Tide pulses and keeps old reports distinct from measured zeroes', () => {
+  const game = battle(swim(1))
+  game.report = new CombatStats('ember', game)
+  plant(game, 'anemone', 0, 2)
+  plant(game, 'anemone', 0, -2)
+  game.update(dt)
+  const waves = game.report.waves
+  const { species: [tide] } = summarizeCombat(waves)
+  assert.equal(tide.effects, 2)
+  assert.equal(tide.renewals, 1)
+  assert.deepEqual(tide.plants.map(p => p.renewals), [0, 1])
+  assert.match(combatCsv(waves), /"Tide Anemone Refreshes"/)
+  const first = waves[0].plants[0]
+  first.renewals = -1
+  assert.equal(readableReport(waves), false)
+  delete first.renewals
+  assert.ok(readableReport(waves))
+  assert.equal(summarizeCombat(waves).partial, true)
+  assert.equal(summarizeCombat(waves).species[0].plants[0].renewals, undefined)
+})
+
 test('a killing bite frees the jaws for a half-interval follow-up, including after resume', () => {
   const first = swim(1, 38), next = swim(-1)
   const game = battle(first, next)
+  game.report = new CombatStats('kelp', game)
   const maw = plant(game, 'maw', 0, 2)
   game.update(dt)
   assert.equal(first.hp, 0)
   assert.equal(first.control, undefined)
   assert.equal(maw.effectCount, 1)
+  const result = summarizeCombat(game.report.waves).totals
+  assert.equal(result.effects, 0)
+  assert.equal(result.quickBites, 1)
   assert.ok(game.fired[0].duration <= 0.2)
 
   const interval = game.stats('maw', 1).cooldown
@@ -535,12 +587,14 @@ test('only a useful meal returns to the Clam, even when two kills land on the sa
     if (feast) {
       game.colony!.mutations = ['pearlFeast']
     }
+    game.report = new CombatStats('kelp', game)
     // Both swimmers die upstream of a fully grown shell.
     const clam = plant(game, 'clam', 0, 1.5)
     plant(game, 'anemone', -2, 1.5)
     game.update(dt)
     assert.equal(game.kills.length, 2)
     assert.deepEqual(game.feedings, feast ? [{ x: -2, z: 0, clam: clam.id, empowered: true }] : [])
+    assert.equal(summarizeCombat(game.report.waves).totals.feedings, feast ? 1 : 0)
     assert.equal(clam.food, 2)
     assert.equal(game.cuttingWait(clam), 0)
   }

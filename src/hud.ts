@@ -31,7 +31,7 @@ import type { Expedition } from './expedition.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
 import crest from './menu/crest.svg'
 import { chart } from './menu/atlas.ts'
-import { enemyNames, howToPlay, icon, menuIcon, offerArt } from './ui.ts'
+import { enemyNames, formatDamage, howToPlay, icon, menuIcon, offerArt } from './ui.ts'
 import './expeditionHud.css'
 
 const pearl = '<i class="pearl"></i>'
@@ -351,6 +351,12 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   const tally = rooted(kind) && game.colony?.mutations.includes(recruitMutation[kind]) ? kind : undefined
   const hint = matchMedia('(any-hover: hover)').matches &&
     (tally === 'veil' ? 'Hover dots for both fans' : shotHints[kind])
+  const contribution = game.report?.placement(turret.id)
+  const readout = contribution
+    ? `<button class="live-report" data-action="report" aria-haspopup="dialog" title="Since planting · Open turret report (T)">
+        ${icon('report')}<span><strong></strong> dmg</span><span><strong></strong> <span class="kill-label"></span></span>
+      </button>`
+    : ''
   const targets =
     kind === 'sponge' ? `<span class="slow">${tally ? 'Next 2 direct hits' : 'Next direct hit'} · +40%</span>`
     : kind === 'anemone'
@@ -362,13 +368,16 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
     <div class="projection"><b><span>Stats</span><span>Lv ${level}</span>${level < 3 ? '<span>Lv ' + (level + 1) + '</span>' : ''}</b>
       ${metrics(game, kind, level, true)}
     </div>
-    <div class="actions"><button class="primary" data-action="upgrade">${level === 3 ? 'Max level' : 'Upgrade <span class="cost">' + pearl + cost + '</span>'}</button>
+    <div class="actions">${readout}
+    <button class="primary" data-action="upgrade">${level === 3 ? 'Max level' : 'Upgrade <span class="cost">' + pearl + cost + '</span>'}</button>
     <button data-action="sell">Sell ${pearl}<span></span></button></div>
     ${button('cancel', 'Close', icon('cross'))}`
 
   const hp = panel.querySelector('.condition span')!
   const condition = panel.querySelector('.condition em')!
   const charge = panel.querySelector<HTMLElement>('.charge')
+  const [damage, kills] = panel.querySelectorAll('.live-report strong')
+  const killLabel = panel.querySelector('.kill-label')
   if (charge && tally) {
     const ability = mutationInfo(recruitMutation[tally])!
     charge.title = `${ability.name} · ${ability.description}`
@@ -385,8 +394,19 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   let lastFed = false
   let lastWait: number | undefined
   let lastRole = ''
+  let lastDamage: number | undefined
+  let lastKills: number | undefined
 
   function update() {
+    if (contribution && contribution.damage !== lastDamage) {
+      lastDamage = contribution.damage
+      damage.textContent = formatDamage(lastDamage)
+    }
+    if (contribution && contribution.kills !== lastKills) {
+      lastKills = contribution.kills
+      kills.textContent = String(lastKills)
+      killLabel!.textContent = lastKills === 1 ? 'kill' : 'kills'
+    }
     if (charge && hint && game.phase === 'build' && !turret.effectCount && !turret.charge &&
         (kind !== 'coral' || !game.relay)) {
       if (pricePhase !== game.phase) {

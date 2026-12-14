@@ -5,6 +5,11 @@ import { crossingDuration, crossingSlow } from './rooted.ts'
 import { relicArt } from './relics.ts'
 import type { Reef } from './layout.ts'
 
+const damageFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
+export function formatDamage(amount: number) {
+  return amount > 0 && amount < 0.05 ? '<0.1' : damageFormat.format(amount)
+}
+
 export const enemyNames = {
   dart: 'Darts',
   crab: 'Crabs',

@@ -12,6 +12,7 @@ export const rootedAttacks = {
 }
 
 export const crestSpeed = 18
+export const crestLimit = 5
 export const crestHalfWidth = (version: CombatVersion) => version === 1 ? 0.8 : 1.15
 export const fanHalfAngle = Math.PI * 50 / 180
 const fanCosine = Math.cos(fanHalfAngle)
@@ -170,6 +171,8 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
   const aim = direction(shot)
   let doses = 0
   let rear = 0
+  let marks = 0
+  let redoses = 0
   for (const enemy of enemies) {
     const dx = enemy.x - shot.from.x
     const dz = enemy.z - shot.from.z
@@ -180,6 +183,7 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
 
     if (shot.kind === 'sponge') {
       if (!enemy.mark || amount >= enemy.mark.bonus) {
+        marks++
         observe?.('mark', { victim: enemy.id, shot: shot.id })
         enemy.mark = { bonus: amount, left: 2.4, fromId: shot.fromId }
       }
@@ -196,18 +200,21 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
       rear++
       observe?.('trigger', { ability: 'mirrorFan', victim: enemy.id })
     }
+    if (enemy.poison) {
+      redoses++
+    }
     observe?.('dose', { victim: enemy.id, shot: shot.id })
     enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5, fromId: shot.fromId }
     doses++
   }
-  return { doses, rear }
+  return { doses, rear, marks, redoses }
 }
 
 // Sweep the moving front against the swimmer's own movement over this step.
 // Tracking IDs prevents a pulled swimmer from taking a second hit.
 export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number, hit: Hit, version: CombatVersion, rising = false) {
   const contacts = shot.contacts!
-  if (contacts.length >= 5) {
+  if (contacts.length >= crestLimit) {
     return
   }
   const aim = direction(shot)
@@ -238,7 +245,7 @@ export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number,
     }
   }
   candidates.sort((a, b) => a.at - b.at)
-  for (const { enemy } of candidates.slice(0, 5 - contacts.length)) {
+  for (const { enemy } of candidates.slice(0, crestLimit - contacts.length)) {
     const scale = rising ? 1 + 0.25 * contacts.length : 1
     contacts.push(enemy.id)
     hit(enemy, 'reed', damage * scale, true, shot.fromId)

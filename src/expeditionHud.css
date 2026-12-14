@@ -94,6 +94,29 @@
   font: 750 12px var(--body);
   margin-top: 3px;
 }
+#hud #inspect .actions .live-report { display: none }
+@media (min-width: 975px) and (min-height: 570px) {
+  #hud #inspect .actions .live-report {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 5px;
+    color: #acd4d4;
+    font: 720 11px/1 var(--body);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    background: #01162488;
+    border: 1px solid #4f939b88;
+    border-radius: 5px;
+  }
+  #hud #inspect .actions .live-report:hover { border-color: var(--mint); background: #0e414a }
+  #hud #inspect .live-report svg { width: 17px; height: 17px; color: var(--mint) }
+  #hud #inspect .live-report strong { font-weight: 810; font-size: 13px; color: var(--cream) }
+  #hud #inspect .live-report > span + span { border-left: 1px solid #70caca77; padding-left: 7px }
+}
 #hud #inspect.coral .targets span { display: none }
 #hud #inspect .tide-control {
   display: flex;
