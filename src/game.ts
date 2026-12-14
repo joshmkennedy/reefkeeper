@@ -128,6 +128,7 @@ const originalAttacks = {
 
 const attacks = {
   ...originalAttacks,
+  spore: { ...originalAttacks.spore, cooldown: 1.6 },
   sponge: { ...rootedAttacks.sponge, reach: 5.8 },
   maw: { ...rootedAttacks.maw, reach: 4.2, cooldown: 1.76 },
   clam: { ...rootedAttacks.clam, damage: 16 },
@@ -145,6 +146,8 @@ const swimmers = {
 
 export const slowFraction = 0.52
 export const sporeRadius = 3.8
+export const sporeCore = 1.25
+export const sporeEdge = 0.4
 export const burstRadius = 2.5
 export const relayLifetime = 6
 export const stunTime = 1.6
@@ -164,6 +167,16 @@ export const counters: Record<EnemyKind, Species> = {
 
 export function speedBoosted(enemy: Enemy) {
   return enemy.surge > 0 && enemy.surge <= surgeDuration
+}
+
+// Only used inside the blast. Giant Bloom widens the outer cloud while the
+// full-strength center stays the same size. Bud bursts use their own damage.
+export function sporeStrength(distance: number, radius: number) {
+  if (distance <= sporeCore) {
+    return 1
+  }
+  const edge = (distance - sporeCore) / (radius - sporeCore)
+  return 1 - (1 - sporeEdge) * edge
 }
 
 // Resolve each impact separately. A speed burst replaces area resistance,
@@ -906,16 +919,19 @@ export class Game {
   }
 
   private landSpore(shot: BattleShot) {
-    const radiusSquared = (shot.radius ?? sporeRadius) ** 2
+    const radius = shot.radius ?? sporeRadius
+    const radiusSquared = radius ** 2
     let carrier: Enemy | undefined
     let hits = 0
     for (const enemy of this.enemies) {
-      if (enemy.hp <= 0 || distanceSquared(shot.to, enemy) > radiusSquared) {
+      const squared = distanceSquared(shot.to, enemy)
+      if (enemy.hp <= 0 || squared > radiusSquared) {
         continue
       }
+      const strength = this.combatVersion === 1 ? 1 : sporeStrength(Math.sqrt(squared), radius)
       const bonus = enemy.slow > 0 && this.hasMutation('pressureBloom') ? 1.25 : 1
       if (bonus > 1) this.observe?.('trigger', { ability: 'pressureBloom', victim: enemy.id })
-      this.hit(enemy, 'spore', shot.blast * bonus)
+      this.hit(enemy, 'spore', shot.blast * bonus * strength)
       hits++
       // The list is sorted by progress, so the first survivor is the fallback.
       if (enemy.hp > 0 && !enemy.bud && (!carrier || enemy.id === shot.toId)) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { expeditionEncounters } from '../src/encounters.ts'
-import { Game, turretRecord, type Enemy } from '../src/game.ts'
+import { Game, turretRecord, type CombatVersion, type Enemy } from '../src/game.ts'
 import { currentReef, route } from '../src/layout.ts'
 import type { Colony } from '../src/expeditionTypes.ts'
 
@@ -9,14 +9,14 @@ const step = 1 / 60
 const coralCooldown = 34 * step
 const safeBend = { x: -4, z: -1 }
 
-function battle(options: Partial<Colony> = {}, encounters = expeditionEncounters.temple) {
+function battle(options: Partial<Colony> = {}, encounters = expeditionEncounters.temple, combatVersion?: CombatVersion) {
   const colony: Colony = {
     health: 10, maxHealth: 10, pearls: 100, nextPlantId: 1,
     roster: ['coral', 'anemone', 'spore'],
     mutations: [], supports: [], reserve: [], destroyed: [],
     ...options,
   }
-  const game = new Game(currentReef, undefined, { colony, encounters })
+  const game = new Game(currentReef, undefined, { colony, encounters, combatVersion })
   return { game, colony }
 }
 
@@ -25,8 +25,8 @@ function hold(enemy: Enemy, index: number) {
 }
 
 // Hold the first school together so individual hit shares can be observed.
-function school(mutations: string[] = []) {
-  const { game } = battle({ mutations })
+function school(mutations: string[] = [], combatVersion?: CombatVersion) {
+  const { game } = battle({ mutations }, undefined, combatVersion)
   game.start()
   game.update(3.7)
   assert.equal(game.enemies.length, 5)
@@ -260,6 +260,31 @@ test('losing the armed Tide preserves the unused order for a replacement next wa
   assert.ok(game.armTide(game.turrets[1].id, route[30]))
 })
 
+test('a Pod rewards keeping prey at the impact point while old battles keep uniform damage', () => {
+  for (const version of [1, 2] as const) {
+    const game = school([], version)
+    const [leader, near, middle, far, outside] = game.enemies
+    hold(leader, 74)
+    hold(near, 65)
+    hold(middle, 50)
+    hold(far, 38)
+    hold(outside, 24)
+    assert.equal(game.stats('spore', 1).cooldown, version === 1 ? 1.4 : 1.6)
+    assert.ok(game.plant(route[50], 'spore'))
+    game.update(0.4)
+    assert.equal(leader.hp, 977)
+    assert.equal(near.hp, 977)
+    assert.equal(outside.hp, 1000)
+    if (version === 1) {
+      assert.equal(middle.hp, leader.hp)
+      assert.equal(far.hp, leader.hp)
+    } else {
+      assert.ok(middle.hp > near.hp && far.hp > middle.hp)
+      assert.ok(1000 - far.hp >= 23 * 0.4)
+    }
+  }
+})
+
 test('a sold Pod in flight preserves launch radius and makes a bud for a lethal direct hit', () => {
   const game = school(['giantBloom', 'pressureBloom', 'stowaway'])
   const [carrier, nearby, distant] = game.enemies
@@ -275,7 +300,9 @@ test('a sold Pod in flight preserves launch radius and makes a bud for a lethal 
   game.update(0.4)
   loaded.update(0.4)
   assert.deepEqual(loaded.snapshot(), game.snapshot())
-  assert.equal(distant.hp, 1000 - 23 * 1.25)
+  const distance = Math.hypot(carrier.x - distant.x, carrier.z - distant.z)
+  const edge = 1 - 0.6 * (distance - 1.25) / (4.8 - 1.25)
+  assert.ok(Math.abs(distant.hp - (1000 - 23 * 1.25 * edge)) < 1e-9)
   assert.equal(carrier.bud, 11.5)
   assert.equal(nearby.bud, undefined)
   carrier.hp = 1

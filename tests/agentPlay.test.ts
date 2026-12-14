@@ -57,7 +57,8 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
     for (const level of [1, 2]) {
       const stats = classic.stats(kind, level)
       const rate = kind === 'maw' ? 1.5 : rooted(kind) ? 1.2 : 1
-      assert.ok(Math.abs(game.stats(kind, level).cooldown - stats.cooldown / rate) < 1e-9)
+      const interval = kind === 'spore' ? 1.6 : stats.cooldown / rate
+      assert.ok(Math.abs(game.stats(kind, level).cooldown - interval) < 1e-9)
       const upgrade = Math.round(classic.upgradeCost({ kind, level }) * (rooted(kind) ? 0.8 : 1))
       assert.equal(card.upgradeCosts[level - 1], upgrade)
       const before = game.pearls

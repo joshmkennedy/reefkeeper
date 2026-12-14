@@ -25,6 +25,7 @@ export const originalNotes: Record<Species, string> = {
 
 export const speciesNotes: Record<Species, string> = {
   ...originalNotes,
+  spore: 'Bursts after 0.35s at the original spot. Damage falls to 40% at the edge.',
   sponge: 'Marks nearby swimmers for 2.4s. Their next direct hit gains 16 damage plus 40% of the hit.',
   clam: 'Pins up to 2 downstream swimmers for 1.4s. Regrows in 4s, faster with nearby kills.',
   orchid: 'Pulls up to 2 nearby swimmers together along their route. Once per swimmer.',

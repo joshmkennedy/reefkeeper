@@ -70,6 +70,7 @@ test('Ember saves its opening pick after the shop and before wave one, then pays
   assert.equal(midWave.chooseBlessing(0), false)
   await store.write(midWave.snapshot())
   const second = new Expedition({ saved: store.current.active })
+  assert.ok(second.game.upgrade(2))
   assert.ok(second.start())
   assert.ok(second.update(180))
   await store.write(second.snapshot())

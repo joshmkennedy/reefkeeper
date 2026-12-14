@@ -92,15 +92,16 @@ test('three reefs, two free recruits and two shops can reach victory on the norm
   assert.deepEqual(ember.game.blessings, [])
   ember.enterReef()
   assert.ok(ember.chooseBlessing(0))
-  assert.ok(ember.game.plant({ x: 28, z: -2 }, 'spore'))
+  assert.ok(ember.game.plant({ x: 29, z: -1 }, 'spore'))
   assert.equal(ember.game.turrets[0].level, 1)
   assert.ok(ember.game.upgrade(ember.game.turrets[0].id))
   assert.ok(ember.game.upgrade(ember.game.turrets[0].id))
-  play(ember)
-  assert.ok(ember.game.plant({ x: 29, z: -1 }, 'anemone'))
+  // Cover the blast center from the opening wave.
+  assert.ok(ember.game.plant({ x: 31, z: -1 }, 'anemone'))
   assert.ok(ember.game.upgrade(ember.game.turrets[1].id))
   play(ember)
   assert.ok(ember.game.upgrade(ember.game.turrets[1].id))
+  play(ember)
   assert.ok(ember.game.plant({ x: -23, z: 16 }, 'coral'))
   const balance = ember.colony.pearls
   play(ember)
@@ -256,32 +257,44 @@ test('a two-point repair remains spent after refreshing and loading the next ree
 })
 
 test('a wave funds replanting and an instant blessing can still rescue a legacy save', () => {
-  const expedition = prepareTemple(329)
-  play(expedition)
-  assert.ok(expedition.choose('spore'))
-  assert.ok(expedition.refresh())
-  expedition.enterReef()
-  assert.equal(expedition.colony.pearls, 156)
-  assert.ok(expedition.game.plant(expedition.game.map.routes[0][19], 'spore'))
-  assert.ok(expedition.game.upgrade(1))
-  assert.ok(expedition.game.upgrade(1))
-  assert.ok(expedition.game.setTarget(1, 'strong'))
-  assert.ok(expedition.start())
-  assert.ok(expedition.update(180))
-  assert.equal(expedition.game.phase, 'reward')
-  assert.equal(expedition.colony.pearls, 89)
-  expedition.colony.pearls = 29 // Pending blessing saved on the previous economy.
-  const rescued = resume(expedition)
-  assert.ok(rescued.chooseBlessing(2))
-  assert.equal(rescued.colony.pearls, 59)
-  assert.ok(rescued.game.plant({ x: -23, z: -20 }, 'coral'))
+  const kelp = prepareTemple(329)
+  play(kelp)
+  assert.ok(kelp.choose('spore'))
+  assert.ok(kelp.refresh())
+  kelp.enterReef()
+  assert.equal(kelp.colony.pearls, 156)
 
-  assert.ok(expedition.chooseBlessing(0))
-  assert.equal(expedition.result?.reason, 'stranded')
-  assert.equal(expedition.result?.health, 1)
-  assert.equal(expedition.result?.pearls, 29)
-  assert.equal(expedition.snapshot(), null)
-  assert.equal(expedition.game.plant({ x: -23, z: -20 }, 'coral'), false)
+  // Each exposed Pod is destroyed. Preserve the old checkpoint's exact
+  // outcome and check a slightly later bend under the new blast rules.
+  for (const [version, bank, pearls, health] of [[1, 19, 89, 1], [2, 25, 91, 3]]) {
+    const saved = kelp.snapshot()!
+    if (version === 1) {
+      delete saved.game.combatVersion
+    }
+    const expedition = new Expedition({ saved })
+    const game = expedition.game
+    assert.ok(game.plant(game.map.routes[0][bank], 'spore'))
+    assert.ok(game.upgrade(1))
+    assert.ok(game.upgrade(1))
+    assert.ok(game.setTarget(1, 'strong'))
+    assert.ok(expedition.start())
+    assert.ok(expedition.update(180))
+    assert.equal(game.phase, 'reward')
+    assert.equal(game.turrets.length, 0)
+    assert.equal(expedition.colony.pearls, pearls)
+    expedition.colony.pearls = 29 // Pending blessing saved on the previous economy.
+    const rescued = resume(expedition)
+    assert.ok(rescued.chooseBlessing(2))
+    assert.equal(rescued.colony.pearls, 59)
+    assert.ok(rescued.game.plant({ x: -23, z: -20 }, 'coral'))
+
+    assert.ok(expedition.chooseBlessing(0))
+    assert.equal(expedition.result?.reason, 'stranded')
+    assert.equal(expedition.result?.health, health)
+    assert.equal(expedition.result?.pearls, 29)
+    assert.equal(expedition.snapshot(), null)
+    assert.equal(game.plant({ x: -23, z: -20 }, 'coral'), false)
+  }
 })
 
 test('restoration halves ordinary cost at each level and rounds up once', () => {

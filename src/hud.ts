@@ -7,6 +7,8 @@ import {
   mantaRadius,
   slowFraction,
   species,
+  sporeCore,
+  sporeEdge,
   sporeRadius,
   stunTime,
   surgeDuration,
@@ -58,6 +60,9 @@ const details: Partial<Record<Species, string>> = {
 }
 
 function turretDescription(game: Game, kind: Species) {
+  if (kind === 'spore' && game.combatVersion >= 2) {
+    return `Bursts at the target’s original position after 0.35s. Full damage within ${sporeCore} units, fading to ${sporeEdge * 100}% at ${sporeRadius}.`
+  }
   if (kind === 'sponge') {
     return game.speciesNotes.sponge + ' Blasts, pulses and damage over time leave the mark intact.'
   }
@@ -268,7 +273,8 @@ function metrics(game: Game, k: Species, level: number, compare = false) {
   const next = compare && level < 3 ? game.stats(k, level + 1) : undefined
   const values = [
     k === 'sponge' ? ['Mark', '+' + markBonus(level, game.combatVersion), next && '+' + markBonus(level + 1, game.combatVersion)]
-      : [k === 'veil' ? 'Per tick' : 'Damage', +stats.damage.toFixed(1), next && +next.damage.toFixed(1)],
+      : [k === 'veil' ? 'Per tick' : k === 'spore' && game.combatVersion >= 2 ? 'Center hit' : 'Damage',
+        +stats.damage.toFixed(1), next && +next.damage.toFixed(1)],
     [k === 'clam' && game.combatVersion >= 2 ? 'Min interval' : 'Interval',
       +stats.cooldown.toFixed(2) + 's', next && +next.cooldown.toFixed(2) + 's'],
     ['Range', +stats.range.toFixed(2), next && +next.range.toFixed(2)],

@@ -1,7 +1,7 @@
 import { rooted } from './species.ts'
 import { crestSpeed, fanHalfAngle, rootedAttacks } from './rooted.ts'
 import * as T from 'three'
-import { relayLifetime, sporeRadius, type Enemy, type Game, type Shot } from './game.ts'
+import { burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
 import type { turretMotion } from './turretMotion.ts'
 
 type Motion = ReturnType<typeof turretMotion>
@@ -163,10 +163,11 @@ export function attackEffects(scene: T.Object3D) {
     particles.add(part, color, gain)
   }
 
-  function scatter(center: T.Vector3, t: number, spore: boolean, spread = sporeRadius) {
+  function scatter(center: T.Vector3, t: number, spread = 0, falloff = false) {
     if (t <= 0 || t >= 1) {
       return
     }
+    const spore = spread > 0
     const count = spore ? 112 : 12
     for (let i = 0; i < count; i++) {
       const a = i * 2.39996,
@@ -183,7 +184,8 @@ export function attackEffects(scene: T.Object3D) {
       const radius =
         (spore ? 0.033 : 0.024) * (0.6 + 0.5 * size) * smooth(u, 0, 0.1) * (1 - smooth(u, 0.29, 1))
       if (radius > 0.003) {
-        mote(point, radius, spore ? (i % 4 ? lime : cream) : gold, 1.08 + 1.29 * size)
+        const strength = falloff ? sporeStrength(r, spread) : 1
+        mote(point, radius, spore ? (i % 4 ? lime : cream) : gold, (1.08 + 1.29 * size) * strength)
       }
     }
   }
@@ -194,10 +196,10 @@ export function attackEffects(scene: T.Object3D) {
     return point
   }
 
-  function spore(strike: Strike, age: number) {
+  function spore(strike: Strike, age: number, falloff: boolean) {
     const { shot, motion, tips, origin } = strike
     if (shot.burst) {
-      scatter(strike.target, age / 0.48, true, shot.radius)
+      scatter(strike.target, age / 0.48, shot.radius ?? burstRadius)
       glint(strike.target, lime, 2.4, 1 - age / 0.22)
       return
     }
@@ -224,7 +226,7 @@ export function attackEffects(scene: T.Object3D) {
         mote(point, radius * 0.16, j % 3 ? lime : cream, j % 3 ? 0.67 : 2.3)
       }
     } else {
-      scatter(strike.target, (age - shot.duration) / 0.64, true, shot.radius)
+      scatter(strike.target, (age - shot.duration) / 0.64, shot.radius ?? sporeRadius, falloff)
     }
     for (let j = 1; j <= 16; j++) {
       const v = u - j * 0.028
@@ -419,7 +421,7 @@ export function attackEffects(scene: T.Object3D) {
       }
     }
     if (!tide) {
-      scatter(target, (age - onset - 0.055) / 0.27, false)
+      scatter(target, (age - onset - 0.055) / 0.27)
     }
   }
 
@@ -563,7 +565,7 @@ export function attackEffects(scene: T.Object3D) {
       }
       strikes[active++] = strike
       if (shot.kind === 'spore') {
-        spore(strike, age)
+        spore(strike, age, game.combatVersion >= 2)
       } else if (rooted(shot.kind)) {
         organism(strike, age, swimmers)
       } else {
