@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { attackWake } from './attackWake.ts'
-import type { Shot } from './game.ts'
-import { fanHalfAngle } from './rooted.ts'
+import type { CombatVersion, Shot } from './game.ts'
+import { crestHalfWidth, crestSpeed, fanHalfAngle, rootedAttacks } from './rooted.ts'
 
 const { cos, sin, PI } = Math
 const { smoothstep: smooth, lerp } = T.MathUtils
@@ -12,6 +12,10 @@ const violet = new T.Color(0xba8bff)
 const gold = new T.Color(0xff9432)
 const cream = new T.Color(0xffed91)
 const pearl = new T.Color(0xeafff4)
+const foam = new T.Color(0x9af9ff)
+const current = new T.Color(0x32bbff)
+const scarlet = new T.Color(0xff5526)
+const rose = new T.Color(0xff63a0)
 
 type Segment = (from: T.Vector3, to: T.Vector3, color: T.Color, width: number) => void
 type Mote = (at: T.Vector3, radius: number, color: T.Color, gain: number) => void
@@ -23,6 +27,7 @@ export function rootedEffects(wake: ReturnType<typeof attackWake>, segment: Segm
   const next = new T.Vector3()
   const first = new T.Vector3()
   const other = new T.Vector3()
+  const previous = new T.Vector3()
 
   // The Veil unfurls with the same bearing as the locked attack. A mirrored
   // sweep grows from the same crown and reaches the opposite bank on the same tick.
@@ -200,5 +205,161 @@ export function rootedEffects(wake: ReturnType<typeof attackWake>, segment: Segm
     }
   }
 
-  return { fan, sunlight, sun, ready, pearlArc, cutting, pin }
+  // The leading edge keeps the real hit width at every strength. Each
+  // contact raises the wake behind it and puts one more pearl on the lip.
+  function crest(shot: Shot, origin: T.Vector3, angle: number, age: number, version: CombatVersion) {
+    const travel = (age - rootedAttacks.reed.duration) * crestSpeed
+    if (travel < 0 || age >= shot.duration + 0.16) {
+      return
+    }
+    const dx = cos(angle), dz = sin(angle)
+    const front = Math.min(travel, shot.radius!)
+    const half = crestHalfWidth(version)
+    const power = shot.charged ? Math.min(4, shot.contacts!.length) : 0
+    const fade = 1 - smooth(age, shot.duration, shot.duration + 0.16)
+    const rise = smooth(front, 0, 1.5)
+    const height = lerp(origin.y, 0.65, rise)
+    const trail = Math.min(front, 0.84 + 0.25 * power) * fade
+    const lift = (0.34 + 0.195 * power) * rise * fade
+    const x = lerp(origin.x, shot.from.x, rise) + dx * front
+    const z = lerp(origin.z, shot.from.z, rise) + dz * front
+    wake.begin()
+    for (let i = 0; i <= 16; i++) {
+      const u = i / 8 - 1
+      const bow = u * u
+      const across = u * half
+      const lip = 0.22 * bow
+      const top = height + lift * (1 - 0.7 * bow) + 0.065 * cos(3 * u * PI)
+      next.set(x - dx * lip - dz * across, top, z - dz * lip + dx * across)
+      const back = lip + trail * (1 - 0.48 * bow)
+      point.set(x - dx * back - dz * across, height - 0.42, z - dz * back + dx * across)
+      wake.edge(next, point, current, (0.56 + 0.07 * power) * fade)
+      if (i) {
+        segment(previous, next, power === 4 ? cream : foam, (0.029 + 0.014 * (1 - bow)) * fade)
+      }
+      previous.copy(next)
+      if (i % 2 === 0) {
+        point.lerp(next, 0.33 + 0.19 * sin(i * 4 + travel))
+        mote(point, (0.031 + power * 0.005) * fade, foam, 1.35)
+      }
+    }
+    for (let i = 0; i < power; i++) {
+      const u = (i - (power - 1) / 2) * 0.37
+      const y = height + lift * (1 - 0.7 * u * u) + 0.17
+      point.set(x - dx * 0.18 - dz * u * half, y, z - dz * 0.18 + dx * u * half)
+      mote(point, 0.087 * fade, cream, 1.63)
+    }
+  }
+
+  // Two combs reach from the jaws. Giant Bite wraps farther around the
+  // body and exposes a second set of bright inward-facing teeth.
+  function bite(origin: T.Vector3, target: T.Vector3, age: number, release: number, giant: boolean, attached: boolean) {
+    const extend = smooth(age, 0, 0.1) * (1 - smooth(age, release, release + 0.18))
+    if (!extend) {
+      return
+    }
+    const close = smooth(age, 0.095, 0.23)
+    const gape = ((giant ? 1.42 : 0.87) - close * (giant ? 0.45 : 0.32)) * extend
+    const angle = Math.atan2(target.z - origin.z, target.x - origin.x)
+    const dx = cos(angle), dz = sin(angle)
+    const reach = Math.min(1, origin.distanceTo(target) / 2)
+    for (const side of sides) {
+      // A sold or destroyed plant leaves just the closing combs on the prey.
+      if (attached) {
+        previous.copy(origin)
+        wake.begin()
+        for (let i = 0; i <= 9; i++) {
+          const t = i / 9
+          const bow = reach * sin(PI * t)
+          const sideward = side * gape * (0.61 * t + 0.48 * bow)
+          const back = gape * 0.65 * t
+          next.lerpVectors(origin, target, extend * t)
+          next.x -= dx * back + dz * sideward
+          next.z += dx * sideward - dz * back
+          next.y += extend * (0.17 * t + 0.52 * bow)
+          const fold = 0.21 * side * bow
+          other.set(next.x + dz * fold, next.y - 0.24 * bow, next.z - dx * fold)
+          wake.edge(next, other, scarlet, 0.51 * extend)
+          if (i) {
+            segment(previous, next, scarlet, (0.046 - t * 0.024) * extend)
+          }
+          previous.copy(next)
+        }
+      }
+
+      // Each half curls past the victim's midline and hooks back in.
+      point.lerpVectors(origin, target, extend)
+      point.y += 0.17 * extend
+      wake.begin()
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10
+        const away = side * gape * (0.61 + 0.36 * sin(PI * t) - 0.44 * t ** 3)
+        const along = gape * (1.67 * t - 0.65)
+        next.set(point.x + dx * along - dz * away, point.y + 0.35 * extend * sin(PI * t), point.z + dz * along + dx * away)
+        other.set(next.x + dz * away * 0.54, next.y - 0.22 * extend, next.z - dx * away * 0.54)
+        wake.edge(next, other, giant ? gold : scarlet, 0.47 * extend)
+        if (i) {
+          const pale = i >= 8 || (giant && i >= 3)
+          segment(previous, next, pale ? cream : scarlet, (giant ? 0.056 : 0.041) * (1.2 - t * 0.65) * extend)
+        }
+        if (i === 7 || (giant && (i === 3 || i === 5 || i === 9))) {
+          const tooth = (giant ? 0.27 : 0.17) * extend
+          first.set(next.x + (dz * side - 0.34 * dx) * tooth, next.y + tooth * 0.33, next.z - (dx * side + 0.34 * dz) * tooth)
+          segment(next, first, giant ? cream : gold, (giant ? 0.054 : 0.034) * extend)
+        }
+        previous.copy(next)
+      }
+    }
+  }
+
+  // Follow the captured swimmer all the way upstream. Only an unpaired
+  // strike opens the six-petal flower depicted on the Solo Bloom relic.
+  function pull(origin: T.Vector3, target: T.Vector3, u: number, solo: boolean) {
+    if (u >= 1) {
+      return
+    }
+    const fade = smooth(u, 0, 0.13) * (1 - smooth(u, 0.64, 1))
+    const bearing = Math.atan2(origin.z - target.z, origin.x - target.x)
+    const dx = cos(bearing), dz = sin(bearing)
+    wake.begin()
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16
+      const phase = (t - u) * 2 * PI
+      const arc = sin(t * PI)
+      const sway = 0.19 * arc * sin(phase)
+      point.lerpVectors(target, origin, t)
+      point.y += 0.51 * arc + 0.14 * arc * cos(phase)
+      point.x -= dz * sway
+      point.z += dx * sway
+      const width = (solo ? 0.21 : 0.14) * arc
+      other.set(point.x - dz * width, point.y + width * 0.88, point.z + dx * width)
+      wake.edge(point, other, rose, 0.68 * fade)
+      const bud = Math.max(0, cos(2 * phase))
+      if (bud > 0.15) {
+        mote(point, (0.035 + 0.039 * bud) * fade, solo ? cream : rose, 1.42)
+      }
+    }
+    if (!solo) {
+      return
+    }
+
+    const spread = 1.28 * smooth(u, 0, 0.28) * (1 - 0.68 * smooth(u, 0.43, 1))
+    for (let i = 0; i < 6; i++) {
+      const a = i * PI / 3 + 0.85 * u
+      const x = cos(a), z = sin(a)
+      wake.begin()
+      for (let j = 0; j <= 8; j++) {
+        const t = j / 8
+        const w = 0.32 * spread * sin(t * PI) * (0.42 + t)
+        const r = (0.26 + t * 0.74) * spread
+        const y = target.y + 0.08 + 0.42 * sin(PI * t) + 0.66 * u
+        first.set(target.x + x * r - z * w, y, target.z + z * r + x * w)
+        other.set(target.x + x * r + z * w, y - w * 0.9, target.z + z * r - x * w)
+        wake.edge(first, other, i % 2 ? rose : violet, 0.86 * fade, 0.21 * fade)
+      }
+      mote(first, 0.072 * fade, cream, 1.58)
+    }
+  }
+
+  return { fan, sunlight, sun, ready, pearlArc, cutting, pin, crest, bite, pull }
 }

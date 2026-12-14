@@ -2,8 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Group, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { attackEffects } from '../src/attackEffects.ts'
+import { attackWake } from '../src/attackWake.ts'
+import { rootedEffects } from '../src/rootedEffects.ts'
+import { crestHalfWidth } from '../src/rooted.ts'
 import { createTurret } from '../src/creatures.ts'
-import { Game, type Species } from '../src/game.ts'
+import { Game, type Shot, type Species } from '../src/game.ts'
 import { route } from '../src/layout.ts'
 import { rooted, speciesIds } from '../src/species.ts'
 import { turretMotion } from '../src/turretMotion.ts'
@@ -127,6 +130,45 @@ test('Snapreed points the same valve down the firing line at different frame rat
     const bearing = new Vector3(1, 0, 0).applyQuaternion(root.children[0].quaternion)
     assert.ok(bearing.distanceTo(new Vector3(-0.6, 0, 0.8)) < 1e-6)
   }
+})
+
+test('Rising Crest grows with real contacts without suggesting a wider damage area', () => {
+  const scene = new Group()
+  const wake = attackWake(scene)
+  let height = 0
+  let width = 0
+  const effects = rootedEffects(wake, (_a, b) => {
+    height = Math.max(height, b.y)
+    width = Math.max(width, Math.abs(b.z))
+  }, () => {})
+  const shot: Shot = {
+    kind: 'reed', id: 42, fromTower: true, fromId: 4, toId: 7,
+    age: 0.42, duration: 0.7, from: { x: 0, z: 0 }, to: { x: 6, z: 0 },
+    radius: 9.2, charged: true, contacts: [],
+  }
+  const origin = new Vector3(0, 1, 0)
+  const crest = () => {
+    height = width = 0
+    effects.crest(shot, origin, 0, shot.age, 2)
+    wake.flush()
+    assert.equal(width, crestHalfWidth(2))
+    return height
+  }
+  const initial = crest()
+  let last = initial
+  for (let i = 1; i <= 4; i++) {
+    shot.contacts!.push(i)
+    const raised = crest()
+    assert.ok(raised > last)
+    last = raised
+  }
+  shot.contacts!.push(5)
+  assert.equal(crest(), last)
+  shot.charged = false
+  assert.equal(crest(), initial)
+  assert.equal(scene.children.length, 1)
+  wake.flush()
+  assert.equal(scene.children[0].visible, false)
 })
 
 test('one pulse reaches multiple bearings independently, including across the angle seam', () => {

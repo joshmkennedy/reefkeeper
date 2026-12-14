@@ -1,5 +1,4 @@
 import { rooted } from './species.ts'
-import { crestHalfWidth, crestSpeed, rootedAttacks } from './rooted.ts'
 import { rootedEffects } from './rootedEffects.ts'
 import * as T from 'three'
 import { burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
@@ -17,12 +16,12 @@ type Strike = {
   origin: T.Vector3
   target: T.Vector3
   hop: number
+  releasedAt?: number
 }
 
 const { sin, cos, PI } = Math
 const smooth = T.MathUtils.smoothstep
 const up = new T.Vector3(0, 1, 0)
-const sides = [-1, 1] as const
 const pink = new T.Color(0xff62de)
 const gold = new T.Color(0xff9432)
 const lime = new T.Color(0xadff33)
@@ -251,10 +250,6 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
-  // Match the visible wavefront to the simulated reach and launch times.
-  const mint = new T.Color(0x64ffcd)
-  const rose = new T.Color(0xff79be)
-  const scarlet = new T.Color(0xff602a)
   function segment(a: T.Vector3, b: T.Vector3, color: T.Color, width: number) {
     direction.subVectors(b, a)
     part.position.lerpVectors(a, b, 0.5)
@@ -268,81 +263,37 @@ export function attackEffects(scene: T.Object3D) {
   const recruits = rootedEffects(wake, segment, mote)
 
   function organism(strike: Strike, age: number, swimmers: Map<number, Swimmer>, version: Game['combatVersion']) {
-    const { shot, origin, target } = strike
+    const { shot, origin, target, motion } = strike
     const kind = shot.kind
-    const angle = shot.to.x === shot.from.x && shot.to.z === shot.from.z
-      ? PI / 2 : Math.atan2(shot.to.z - shot.from.z, shot.to.x - shot.from.x)
-    const dx = cos(angle), dz = sin(angle)
-    if (strike.motion && (kind !== 'clam' || age <= 0.1)) {
-      strike.motion.tip(0, origin)
+    if (motion && (kind !== 'clam' || age <= 0.1)) {
+      motion.tip(0, origin)
     }
-    if (kind === 'reed') {
-      const front = (age - rootedAttacks.reed.duration) * crestSpeed
-      if (front < 0 || front > shot.radius!) {
-        return
-      }
-      const y = T.MathUtils.lerp(origin.y, 0.78, smooth(front, 0, 2))
-      const halfWidth = crestHalfWidth(version)
-      const strength = shot.charged ? Math.min(4, shot.contacts!.length) : 0
-      for (let i = 0; i <= 12; i++) {
-        const u = (i - 6) / 6
-        const r = u * halfWidth
-        const d = front - 0.224 * u * u
-        next.set(shot.from.x + dx * d - dz * r, y + 0.17 * cos(0.8 * u * PI), shot.from.z + dz * d + dx * r)
-        if (i) {
-          segment(prev, next, electric, 0.047 + 0.007 * strength)
-        }
-        prev.copy(next)
-        point.set(next.x - dx * 0.52, next.y - 0.07, next.z - dz * 0.52)
-        mote(point, 0.026 + 0.004 * strength, strength ? cream : mint, 1.5)
-      }
-    } else if (kind === 'sponge') {
+
+    if (kind === 'sponge') {
       recruits.sunlight(shot, origin, age)
-    } else if (kind === 'veil') {
-      recruits.fan(shot, origin, age, angle, false)
-      if (shot.charged) {
-        recruits.fan(shot, origin, age, angle + PI, true)
-      }
-    } else if (kind === 'clam') {
-      follow(target, swimmers.get(shot.toId))
-      recruits.cutting(shot, origin, target, age)
-    } else if (kind === 'maw') {
-      // A pair of hooked combs closes around the bite point, then folds back.
-      const prey = swimmers.get(shot.toId)
-      const release = prey ? shot.duration : 0.2
-      const extend = smooth(age, 0, 0.09) * (1 - smooth(age, release, release + 0.18))
-      if (!strike.motion || !extend) {
-        return
-      }
-      follow(target, prey)
-      const spread = 0.32 + 0.42 * (1 - smooth(age, 0.08, 0.18))
-      for (const side of sides) {
-        prev.copy(origin)
-        for (let i = 1; i <= 9; i++) {
-          const t = i / 9
-          const width = side * extend * spread * sin(t * PI * 0.95)
-          next.lerpVectors(origin, target, extend * t)
-          next.x -= dz * width
-          next.z += dx * width
-          next.y += 0.25 * extend * sin(PI * t)
-          const tip = i === 9 || (shot.charged && i > 5)
-          segment(prev, next, tip ? cream : scarlet, (0.065 - 0.035 * t) * extend)
-          prev.copy(next)
+    } else if (kind === 'reed' || kind === 'veil') {
+      const angle = shot.to.x === shot.from.x && shot.to.z === shot.from.z
+        ? PI / 2 : Math.atan2(shot.to.z - shot.from.z, shot.to.x - shot.from.x)
+      if (kind === 'reed') {
+        recruits.crest(shot, origin, angle, age, version)
+      } else {
+        recruits.fan(shot, origin, age, angle, false)
+        if (shot.charged) {
+          recruits.fan(shot, origin, age, angle + PI, true)
         }
       }
-    } else if (kind === 'orchid') {
-      const u = age / shot.duration
-      if (u >= 1) {
-        return
-      }
-      follow(target, swimmers.get(shot.toId))
-      for (let i = 0; i < 15; i++) {
-        const t = (u + i / 15) % 1
-        point.lerpVectors(target, origin, t)
-        point.y += 0.37 * sin(t * PI)
-        point.z += 0.14 * sin(i * 2.4)
-        const petal = shot.charged && i % 3 === 0
-        mote(point, (petal ? 0.09 : 0.06) * (1 - u), petal ? cream : rose, 1.7)
+    } else {
+      const prey = swimmers.get(shot.toId)
+      follow(target, prey)
+      if (kind === 'clam') {
+        recruits.cutting(shot, origin, target, age)
+      } else if (kind === 'maw') {
+        if (!prey && strike.releasedAt === undefined) {
+          strike.releasedAt = Math.min(shot.duration, Math.max(0.2, age))
+        }
+        recruits.bite(origin, target, age, strike.releasedAt ?? shot.duration, !!shot.charged, !!motion)
+      } else if (kind === 'orchid') {
+        recruits.pull(origin, target, age / shot.duration, !!shot.charged)
       }
     }
   }
