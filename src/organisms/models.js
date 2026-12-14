@@ -45,13 +45,13 @@ function sprig(parent, scale = 1) {
         [x + dx, y + dy, z + dz],
       ],
       (u) => w * (1 - u * 0.52),
-      (u) => mix(0x045a68, 0x39ffaf, u ** 1.7),
+      (u) => mix(0x023657, 0x26ffaf, u ** 1.2),
       0x087045,
       8,
       7,
-      (u) => 0.18 + 2.39 * u ** 2,
+      (u) => 0.18 + 3.27 * u ** 1.85,
     )
-    oval(group, [x + dx, y + dy, z + dz], [w * 0.61, w * 0.89, w * 0.61], 0xffb461, 0xdc6333)
+    oval(group, [x + dx, y + dy, z + dz], [w * 0.88, w * 1.41, w * 0.88], 0xff9218, 0xff440a)
   }
   bough(0, 0, 0, 0.015, 0.66, 0, 0.057)
   for (const s of [-1, 1]) {
@@ -127,10 +127,10 @@ function clam(scene, stage, effects) {
         parent,
         point,
         0.052 - i * 0.009,
-        [0x059796, 0x3bffb1, 0x073251][i],
+        [0x047576, 0x24ffbc, 0x041438][i],
         i === 1 ? 0x0cca8b : 0x06203b,
         108,
-        (w) => i === 1 ? 1.65 + 0.61 * cos(w * tau * 8) : 0.23,
+        (w) => i === 1 ? 2.35 + 1.22 * cos(w * tau * 8) : 0.23,
       )
     }
     if (sign === 1) {
@@ -139,14 +139,22 @@ function clam(scene, stage, effects) {
         22,
         90,
         (u, w) => shell(u, w).add(v(0, -0.033, 0)),
-        (u, w) => mix(0x09123a, 0x00898b, u * u + 0.19 * cos(w * tau * 8) + 0.07 * sin(u * 39)),
+        (u, w) => mix(0x040e28, 0x008187, u * u + 0.19 * cos(w * tau * 8) + 0.07 * sin(u * 39)),
         0x00222c,
         (u) => 0.08 + 0.72 * u ** 3,
       )
       for (let i = 0; i <= 16; i++) {
         const w = i / 16
         const rib = (u) => shell(0.1 + 0.8 * u, w).add(v(0, -0.042, 0))
-        vein(lid, rib, (u) => 0.007 + u * 0.006, (u) => mix(0x052256, 0x29f9c2, u ** 2), 0x045250)
+        vein(
+          lid,
+          rib,
+          (u) => 0.006 + u * 0.011,
+          (u) => mix(0x052256, 0x29f9c2, u ** 2),
+          0x045250,
+          16,
+          (u) => 0.11 + 1.64 * u ** 2,
+        )
         const p = rib(0.71 + 0.079 * sin(i * 4.3))
         oval(lid, p.toArray(), [0.036, 0.038, 0.061], 0x48fec2, 0x02da91)
       }
@@ -167,12 +175,12 @@ function clam(scene, stage, effects) {
         sin(PI * u) ** 0.7 * (0.8 + 0.41 * cos(w * tau)) - 0.43 * u,
         0.151 * sin(tau * w),
       ),
-      (u, w) => mix(0x081543, 0x00a891,
-        0.18 + 0.29 * cos(w * tau) + u * 0.27 + 0.14 * cos(21 * u + i * 1.6)),
+      (u, w) => mix(0x030e38, 0x00b89e,
+        0.08 + 0.39 * cos(w * tau) + u * 0.19 + 0.14 * cos(21 * u + i * 1.6)),
       0x024640,
       (u) => 0.21 + 0.35 * u,
     )
-    oval(frill, [0.031, 0.98, 0], [0.041, 0.29, 0.04], 0x46ffbd, 0x08cb8a)
+    oval(frill, [0.031, 0.98, 0], [0.047, 0.31, 0.048], 0x24ffbf, 0x08fc92)
     frill.rotation.y = -a
     folds.push(frill)
   }
@@ -410,12 +418,12 @@ function veil(root, stage, effects) {
       vein(
         pivot,
         (u) => fan(u * stride, w),
-        (u) => (major ? 0.095 : 0.052) * (1 - 0.64 * u),
-        (u) => mix(0x4c156b, 0x8515ee, u + 0.09 * sin(14 * u + i))
-          .lerp(rgb(0xd462ff), smooth(u, 0.74, 1)),
+        (u) => (major ? 0.105 : 0.059) * (1 - 0.62 * u),
+        (u) => mix(0x370668, 0x6c00ff, u + 0.09 * sin(14 * u + i))
+          .lerp(rgb(0xbc31ff), smooth(u, 0.74, 1)),
         0x540a78,
         24,
-        (u) => 0.17 + 1.26 * u ** 1.3,
+        (u) => 0.23 + (major ? 2.83 : 1.82) * u ** 1.23,
       )
       if (major) {
         vein(
@@ -462,9 +470,9 @@ function veil(root, stage, effects) {
           const r = swell * sin(PI * u) ** 0.6 * (0.5 + 0.87 * u)
           return v(r * cos(s * tau), -swell * 2.95 * u, r * sin(s * tau))
         },
-        (u) => mix(0x58bd0b, 0xcbff1c, u),
+        (u) => mix(0x129b08, 0xc4ff0c, u ** 1.6),
         0x6eb002,
-        (u) => 0.47 + u * 3.3,
+        (u) => 0.31 + u ** 1.6 * 3.52,
       )
       fringe.push({ gland, branch })
     }
@@ -474,10 +482,10 @@ function veil(root, stage, effects) {
         pivot,
         (w) => fan(0.22 + 0.68 * height + 0.028 * sin(w * PI * ribs + i * PI), w),
         0.019 + 0.005 * sin(i),
-        (w) => mix(0x4c127c, 0x9f25ed, height + 0.22 * cos(w * 31 + i)),
+        (w) => mix(0x330c85, 0x8712ff, height + 0.22 * cos(w * 31 + i)),
         0x540961,
         73,
-        () => 0.22 + height * 0.9,
+        () => 0.15 + height * 1.16,
       )
     }
     for (let i = 0; i < 3; i++) {
@@ -485,9 +493,10 @@ function veil(root, stage, effects) {
         pivot,
         (u) => fan(0.63 * u, 0.13 + i * 0.36),
         (u) => 0.147 * (1 - u) ** 1.2 + 0.02,
-        (u, w) => mix(0x210e38, 0x862896, u + 0.14 * cos(w * 27)),
+        (u, w) => mix(0x24083e, 0x7209eb, u + 0.14 * cos(w * 27)),
         0x37043a,
         18,
+        (u) => 0.06 + 0.92 * u,
       )
     }
   }

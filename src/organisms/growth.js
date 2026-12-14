@@ -10,21 +10,21 @@ export function antler(parent, side) {
     stalk(
       tree,
       points,
-      (u) => radius * (1 - 0.77 * u),
-      (u) => mix(0x006769, 0x32ffae, u * u),
+      (u) => radius * (1 - 0.67 * u),
+      (u) => mix(0x003557, 0x15ffb5, u ** 1.3),
       0x035138,
       11,
       7,
-      (u) => 0.14 + 1.82 * u ** 2,
+      (u) => 0.14 + 3.78 * u ** 1.65,
     )
     const end = points.at(-1)
     const tip = end.clone().sub(points.at(-2)).normalize()
     vein(
       tree,
-      (u) => end.clone().addScaledVector(tip, (u - 0.35) * 0.085),
-      (u) => (radius * 0.22 + 0.009) * sin(PI * u) ** 0.45,
-      0xffb461,
-      0xdc6333,
+      (u) => end.clone().addScaledVector(tip, (u - 0.35) * 0.17),
+      (u) => (radius * 0.39 + 0.021) * sin(PI * u) ** 0.45,
+      0xff8c1d,
+      0xff4408,
       6,
     )
   }
@@ -35,13 +35,13 @@ export function antler(parent, side) {
         tree,
         points,
         (u) => base * (1 - u * 0.68),
-        (u) => mix(0x035964, 0x1affb2, u),
+        (u) => mix(0x003557, 0x15ffb5, u ** 1.1),
         0x22bb68,
         14,
         8,
-        (u) => 0.23 + 1.81 * u ** 2,
+        (u) => 0.23 + 3.36 * u ** 1.74,
       )
-      oval(tree, points.at(-1), [0.056, 0.099, 0.056], 0xffab58, 0xd66026)
+      oval(tree, points.at(-1), [0.07, 0.117, 0.07], 0xff9221, 0xff4408)
     }
     sprout([
       [0, 0, 0],
