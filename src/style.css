@@ -100,12 +100,15 @@ dl {
   align-items: center;
 }
 header {
+  --hud-top: var(--gap);
+  --vitals-height: 60px;
+  --start-height: 52px;
+  --start-top: calc((var(--vitals-height) - var(--start-height)) / 2);
   position: absolute;
-  top: var(--gap);
+  top: var(--hud-top);
   left: var(--gap);
   right: var(--gap);
   justify-content: space-between;
-  align-items: flex-start;
 }
 .pearl {
   display: inline-block;
@@ -493,7 +496,7 @@ dialog::backdrop {
 }
 
 /* Keep the middle of the current clear. The vitals hang off the seed seal. */
-.identity, .balance, .wave, .tool, #chart, .specimen {
+.balance, .tool, #chart, .specimen {
   background: var(--enamel);
   border: 1px solid #d7bb7b94;
   box-shadow: inset 0 1px 2px #f5e9ad30, inset 0 -3px 4px #0004, 0 5px 12px #00111b77;
@@ -503,12 +506,13 @@ dialog::backdrop {
   align-items: center;
 }
 .identity {
-  border-radius: 50px 12px 34px 50px;
+  position: relative;
+  isolation: isolate;
+  --crest-offset: 32px;
   padding: 0 16px 0 0;
 }
 [data-action="seed"] {
-  border-radius: 50px 4px 4px 50px;
-  min-height: 60px;
+  min-height: var(--vitals-height);
   padding-right: 12px;
 }
 [data-action="seed"] img { width: 76px; margin: -8px 0 -8px -9px }
@@ -536,9 +540,8 @@ dialog::backdrop {
 .wave {
   position: absolute;
   left: 50%;
-  top: calc(-1 * var(--gap) - 2px);
+  top: calc(-1 * var(--hud-top));
   transform: translateX(-50%);
-  border-radius: 0 0 42px 42px;
   min-width: 250px;
   padding: 16px 24px 4px;
   text-align: center;
@@ -567,7 +570,15 @@ dialog::backdrop {
 #incoming img { width: 33px }
 #incoming.compact b { display: none }
 #incoming.compact { gap: 7px }
-.utilities { gap: 9px }
+.utilities {
+  anchor-name: --utilities;
+  position: absolute;
+  isolation: isolate;
+  flex-direction: column;
+  top: var(--start-top);
+  right: calc(-1 * var(--gap));
+  padding-right: env(safe-area-inset-right);
+}
 .tool {
   width: 44px;
   height: 44px;
@@ -779,16 +790,16 @@ dialog p b { color: var(--gold); margin-right: .25em }
 }
 @media (max-width: 974px) {
   :root { --gap: 10px }
-  .identity { padding-right: 8px }
-  [data-action="seed"] { padding-right: 7px; gap: 2px; min-height: 48px }
+  .identity { --crest-offset: 23px; padding-right: 8px }
+  header { --vitals-height: 48px }
+  [data-action="seed"] { padding-right: 7px; gap: 2px }
   [data-action="seed"] img { width: 57px; margin: -6px 0 -6px -5px }
   .brand { font-size: 15px }
   .stats { gap: 5px; font-size: 12px }
   #hpTrack { min-width: 45px; height: 7px }
   .balance { font-size: 15px; padding: 0 7px; gap: 4px; height: 32px }
   .balance .pearl { width: 14px; height: 14px }
-  .utilities { gap: 5px }
-  .wave { padding: 10px 14px 2px; min-width: 190px; border-radius: 0 0 24px 24px }
+  .wave { padding: 10px 14px 2px; min-width: 190px }
   .count { font-size: 18px }
   #pips { margin: 5px 0 0 }
   #incoming { font-size: 12px; gap: 7px }
@@ -808,7 +819,6 @@ dialog p b { color: var(--gold); margin-right: .25em }
 }
 @media (max-width: 775px) {
   .wave { left: 55% }
-  .utilities .tool { width: 39px; height: 39px }
   .card { width: 21vw; gap: 2% }
   .wave .primary { min-width: 126px; font-size: 14px; gap: 4px; padding-inline: 12px }
   #inspect dl { display: grid; gap: 0 }
@@ -824,7 +834,6 @@ dialog p b { color: var(--gold); margin-right: .25em }
   .wave {
     top: 58px; left: 50%;
     min-width: auto;
-    border-radius: 8px 8px 23px 23px;
     padding: 5px 13px 0;
   }
   #pips { display: none }
@@ -863,14 +872,13 @@ dialog p b { color: var(--gold); margin-right: .25em }
   dialog p { font-size: 14px }
 }
 @media (max-width: 395px) {
-  .utilities { gap: 1px }
-  .utilities .tool { width: 35px; height: 38px }
-  .identity { padding-right: 6px }
+  header { --start-height: 46px }
+  .identity { --crest-offset: 18px; padding-right: 6px }
   .brand { font-size: 13px }
   .balance { padding: 0 4px; gap: 2px }
   [data-action="seed"] img { width: 47px }
   #hpTrack { min-width: 32px }
-  .wave .primary { min-width: 116px; min-height: 46px; font-size: 13px }
+  .wave .primary { min-width: 116px; font-size: 13px }
   #inspect { padding-inline: 10px 32px }
   #inspect .targets button { padding-inline: 4px; font-size: 12px }
   #inspect dl { gap: 4px; display: flex }
@@ -903,7 +911,7 @@ dialog p b { color: var(--gold); margin-right: .25em }
   .selected-photo { display: none }
 }
 @media (max-height: 500px) and (max-width: 670px) {
-  .identity { padding-right: 5px }
+  .identity { --crest-offset: 0px; padding-right: 5px }
   .brand { font-size: 13px }
   [data-action="seed"] img, .card .portrait, kbd { display: none }
   .wave { left: 52%; padding-inline: 6px; min-width: 150px }
@@ -919,7 +927,7 @@ dialog p b { color: var(--gold); margin-right: .25em }
   #incoming.compact img { width: 23px }
   #incoming.compact span { gap: 2px }
 }
-@media (min-width: 701px) and (max-width: 974px) and (min-height: 501px) {
+@media (min-width: 701px) and (max-width: 859px) and (min-height: 501px) {
   .wave:has(#incoming.compact) { left: 56% }
 }
 @media (max-width: 900px) {
@@ -940,7 +948,6 @@ dialog p b { color: var(--gold); margin-right: .25em }
 @media (max-width: 350px) {
   [data-action="seed"] img { width: 36px }
   .brand { font-size: 12px }
-  .utilities .tool { width: 32px; height: 34px }
   .balance { font-size: 13px }
   #incoming.compact img { width: 18px }
   .copy b { font-size: 11px }
@@ -950,7 +957,7 @@ dialog p b { color: var(--gold); margin-right: .25em }
   .wave { left: 54% }
   #incoming.compact img { width: 16px }
 
-  .identity { border-radius: 8px 8px 15px 8px; padding-left: 5px }
+  .identity { padding-left: 5px }
 }
 @media (orientation: landscape) and (pointer: coarse) {
   :root {
@@ -958,8 +965,7 @@ dialog p b { color: var(--gold); margin-right: .25em }
     --bottom: max(9px, env(safe-area-inset-bottom));
   }
   #deck { bottom: var(--bottom) }
-  header { top: max(9px, env(safe-area-inset-top)) }
-  .wave { top: calc(-2px - max(9px, env(safe-area-inset-top))) }
+  header { --hud-top: max(9px, env(safe-area-inset-top)) }
   #chart { bottom: var(--bottom) }
   kbd { display: none }
   @media (max-width: 974px), (max-height: 500px) {
@@ -1045,7 +1051,7 @@ dialog p b { color: var(--gold); margin-right: .25em }
   .reward-choices button { animation: surface .35s ease-out backwards }
   .reward-choices button:nth-child(2) { animation-delay: .07s }
   .reward-choices button:nth-child(3) { animation-delay: .14s }
-  .wave:has(.surge:not([hidden])) { animation: energize .65s ease-out }
+  .wave:has(.surge:not([hidden]))::before { animation: energize .65s ease-out }
   @keyframes energize { from { box-shadow: inset 0 -10px 30px #ffb44c73, 0 0 30px #ff9d5777 } }
 }
 .intel-title { display: flex; gap: 9px; align-items: center }

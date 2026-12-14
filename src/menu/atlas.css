@@ -67,6 +67,15 @@
   inset: 4% auto max(96px, 12%) 0;
   width: calc(100% * 1000 / 610);
   background: #041c2e url('./reefs.webp') center / 100% 100%;
+  background-image: image-set(url('./reefs.webp') 1x, url('./reefs-2x.webp') 2x);
+}
+@media (min-width: 1000px) {
+  .waters {
+    background-image: image-set(url('./reefs-2x.webp') 1x, url('./reefs-4x.webp') 2x);
+  }
+}
+@media (min-width: 1920px) {
+  .waters { background-image: url('./reefs-4x.webp') }
 }
 .waters::before {
   position: absolute;
@@ -221,6 +230,7 @@
   place-items: center;
 }
 .course svg { width: 100%; height: 100% }
+.course:not(.shop-emblem) { border: 1px solid #6fa49f77; border-radius: 4px; overflow: hidden }
 .course.shop-emblem {
   background: url('./socket.svg') center / contain no-repeat;
   color: var(--gold);

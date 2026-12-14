@@ -455,7 +455,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     </div>
     <div class="wave">
       <div class="wave-controls">
-        <button data-action="scout" title="Enemy counters and stats" aria-label="Enemy counters and stats" aria-haspopup="dialog">${icon('crab')}</button>
+        <button data-action="scout" title="Enemy counters and stats" aria-label="Enemy counters and stats" aria-haspopup="dialog"><img src="${photos.crab}" alt="" draggable="false"></button>
         <div class="count"><span></span> <small></small></div>
         <button data-action="speed" title="Toggle game speed" aria-label="Double game speed">1×</button>
       </div>

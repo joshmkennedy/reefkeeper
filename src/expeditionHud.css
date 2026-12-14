@@ -177,7 +177,11 @@
 }
 
 #practice {
-  position: fixed; top: 112px; right: var(--gap); display: flex;
+  position: fixed;
+  top: 180px;
+  top: calc(anchor(--utilities bottom) + 8px);
+  right: var(--gap);
+  display: flex;
   gap: 8px; align-items: center; color: var(--mint); background: #031721ed;
   border: 1px solid #42656b; border-radius: 10px; padding: 5px 10px;
   font: 700 12px var(--body);

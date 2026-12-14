@@ -3,6 +3,7 @@
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
+#title-menu:has(.lineage) { background: linear-gradient(#021827ed, #010c18f7) }
 #title-menu .title-panel:has(.lineage) {
   position: relative;
   width: min(100%, 1190px);
@@ -71,22 +72,39 @@
   border-block: 1px solid var(--line);
   background: linear-gradient(90deg, transparent, #072337b5 10% 90%, transparent);
 }
-.lineage-legend b { display: block; color: var(--gold); text-transform: capitalize }
+.lineage-legend b { display: block; color: var(--gold); font: 700 13px/1.5 var(--display); text-transform: capitalize }
 .lineage-entries { grid-template-columns: repeat(2, 1fr); align-items: stretch }
 .lineage-entry, .lineage-unknown, .lineage-catalyst {
-  border: 0;
-  background: radial-gradient(ellipse at top left, #27616855, transparent 65%), #011621a6;
+  border: 1px solid #6fa49f77;
+  background: linear-gradient(155deg, #0e3541e8, #031622f2);
   box-shadow: inset 0 1px #adfff420;
-  border-radius: 12px 3px;
+  border-radius: 4px;
 }
 .lineage-entry, .lineage-unknown { padding: 12px 14px; font-size: 14px }
-.lineage-entry[data-step="flourished"] { box-shadow: inset 3px 0 #6ad3b9a6 }
+.lineage-entry[data-step="flourished"] { border-left-color: #6ad3b9a6 }
 .lineage-unknown, .lineage-record, .lineage-step { display: flex; align-items: center; gap: 8px }
-.lineage-unknown { background: #061d2d80; color: #90b1b9; min-height: 104px }
-.lineage-unknown svg { padding: 4px; width: 28px; height: 28px; border: 1px dashed; border-radius: 50% }
+.lineage-unknown {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-bottom: 1px solid #6fa49f33;
+  border-radius: 0;
+  background: none;
+  color: #90b1b9;
+  min-height: 80px;
+  font: 600 12px var(--display);
+}
+.lineage-unknown svg {
+  position: absolute;
+  right: 16px;
+  z-index: -1;
+  width: 54px;
+  height: 54px;
+  opacity: .12;
+}
 .lineage-record { --gem: #ffb05f; margin-bottom: 6px }
-.lineage-record strong, .lineage-catalyst strong { color: var(--cream); font-size: 16px; display: block }
-.lineage-record :is(img,svg) { width: 52px; height: 40px; object-fit: contain; flex: none }
+.lineage-record strong, .lineage-catalyst strong { color: var(--cream); font: 700 15px/1.3 var(--display); display: block; margin-bottom: 3px }
+.lineage-record :is(img,svg) { width: 52px; height: 52px; object-fit: contain; flex: none }
 .lineage-step { font-size: 12px; font-weight: 700; text-transform: capitalize; color: var(--mint) }
 .lineage-step i { width: 8px; height: 8px; rotate: 45deg; border: 1px solid #78aaa9 }
 .lineage-step i[data-reached="true"] { background: var(--mint); box-shadow: 0 0 7px #71efd188 }
@@ -103,7 +121,7 @@
 .lineage-catalyst svg { width: 100%; height: 55px; filter: drop-shadow(0 3px 9px #0ee5cf40) }
 .lineage-catalyst[data-owned="true"] {
   --gem: #ffc37d;
-  box-shadow: inset 3px 0 #6ad3b9a6;
+  border-left-color: #6ad3b9a6;
   background: linear-gradient(110deg, #725e3a55, transparent), #041e2b;
 }
 #title-menu .lineage button {
@@ -127,13 +145,24 @@
 #title-menu .lineage [data-catalyst]:disabled {
   color: #b2c6d0;
   border-image: none;
-  border-color: var(--line);
-  background: #031521;
+  border: 0;
+  background: none;
   box-shadow: none;
+  border-radius: 4px;
+  clip-path: none;
   opacity: 1;
 }
 #title-menu .lineage [data-owned="true"] [data-catalyst] { color: var(--mint); border: 0; background: none }
-.lineage [data-catalyst] small { font-size: 12px; font-weight: 650 }
+.lineage [data-catalyst] small { font: 650 12px var(--body) }
+.lineage-scroll-cue {
+  flex: none;
+  padding-top: 8px;
+  color: #a1c6c7;
+  text-align: center;
+  font: 650 11px var(--body);
+  letter-spacing: .06em;
+}
+.lineage-scroll-cue span { margin-left: 8px; color: var(--gold) }
 
 @media (min-width: 960px) and (min-height: 541px) {
   #title-menu .title-panel:has(.lineage) button.return {
@@ -150,7 +179,7 @@
     padding: 0 12px 44px 6px;
     scroll-padding-block: 12px 44px;
     scrollbar-gutter: stable;
-    mask-image: linear-gradient(black calc(100% - 42px), transparent);
+    mask-image: none;
   }
   .lineage-catalyst { padding: 13px 12px; grid-template-columns: 76px 1fr auto }
   .lineage-catalyst svg { height: 62px }
@@ -161,6 +190,7 @@
 }
 
 @media (max-width: 959px), (max-height: 540px) {
+  .lineage[data-page="catalysts"] .lineage-scroll-cue { display: none }
   #title-menu .title-panel:has(.lineage) { width: min(100%, 780px); padding: 16px }
   .lineage { font-size: 13px }
   .lineage-scroll { display: block }

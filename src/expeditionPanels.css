@@ -107,9 +107,8 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   color: #ddfff6;
   font: 750 16px var(--display);
   background: var(--shells), linear-gradient(#277f78, #114947);
-  border: 1px solid transparent;
-  border-image: var(--slate);
-  clip-path: var(--notches);
+  border: 1px solid #86cfc0a6;
+  border-radius: 4px;
   box-shadow: inset 0 2px #b7ffea38, inset 0 -3px #02141e55;
 }
 #expedition-panel .reward-choices button:enabled:is(:hover, :focus-visible) .expedition-cta { background: #176465 }

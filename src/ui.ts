@@ -61,7 +61,7 @@ export function menuIcon(name: keyof typeof menuIcons) {
 }
 
 const art: Record<string, Parameters<typeof relicArt>[0]> = {
-  patientHunter: 'power', forkedDischarge: 'fork', longArc: 'reach', stormRelay: 'relay',
+  patientHunter: 'patientHunter', forkedDischarge: 'fork', longArc: 'reach', stormRelay: 'relay',
   deepHold: 'haste', conductiveTide: 'haste', giantBloom: 'bloom', pressureBloom: 'restore',
   stowaway: 'harvest', power: 'power', reach: 'reach', haste: 'haste', borrowedTide: 'restore',
   twinSuns: 'twinSuns', giantBite: 'giantBite', risingCrest: 'risingCrest',
@@ -69,7 +69,7 @@ const art: Record<string, Parameters<typeof relicArt>[0]> = {
 }
 
 export function offerArt(id: string, prefix: string) {
-  return relicArt(art[id] ?? 'harvest', prefix)
+  return relicArt(art[id] ?? 'harvest', prefix, true)
 }
 
 export function howToPlay(photos: Record<string, string>, map?: Reef, crossingDrag = true) {

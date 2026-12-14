@@ -6,13 +6,12 @@
     --usable: calc(100vw - 2 * var(--gap));
   }
 
-  #hud header { container-type: inline-size }
+  #hud header { container-type: inline-size; --vitals-height: 46px; --start-height: 44px }
   #hud .wave {
     left: 47%;
     width: 226px;
     min-width: 0;
     padding: 7px 10px 4px;
-    border-radius: 0 0 22px 22px;
   }
   .wave-controls { gap: 2px }
   .wave-controls button { width: 40px; height: 40px; flex: none }
@@ -27,12 +26,9 @@
   #hud .wave #incoming:not(.compact) span { gap: 4px }
   .wave .surge { margin: 0 auto; height: 5px }
   #hud .wave .primary {
-    transform: none;
     left: calc(100% + 20px);
-    top: 14px;
     min-width: 0;
     width: 138px;
-    min-height: 44px;
     padding-inline: 8px;
     gap: 4px;
     font-size: 14px;
@@ -40,10 +36,8 @@
   #hud .wave .primary::after {
     background: var(--shells), linear-gradient(#fff6bd9c,transparent 45%,#b56f2c25 54%,transparent), var(--gradient);
   }
-  #hud .utilities { gap: 4px; margin-top: 1px }
-  #hud .utilities > .tool { width: 42px; height: 44px }
-  #hud .identity { padding-inline: 0 6px }
-  #hud [data-action="seed"] { min-height: 46px; gap: 3px; padding-right: 6px }
+  #hud .identity { --crest-offset: 20px; padding-inline: 0 6px }
+  #hud [data-action="seed"] { gap: 3px; padding-right: 6px }
   #hud [data-action="seed"] img { width: 50px; margin: -4px 0 -4px -5px }
   .brand { font-size: 14px }
   .balance { padding-inline: 6px; font-size: 15px }
@@ -51,34 +45,32 @@
   @container (width < 810px) {
     #hud .wave { width: 208px; padding-inline: 6px; left: 48% }
     #hud .wave .primary { width: 100px; left: calc(100% + 12px) }
-    .wave .primary span span, .wave::before, .wave::after { display: none }
+    .wave .primary span span { display: none }
     #hud .wave #incoming.compact { gap: 2px }
     #hud .wave #incoming.compact img { width: 19px }
     #hud .identity .brand { font-size: 13px }
   }
   @container (width < 710px) {
-    #hud .identity { padding-left: 10px; border-radius: 12px }
+    #hud .identity { --crest-offset: 0px; padding-left: 10px }
     #hud [data-action="seed"] img { display: none }
     #hud .wave { width: 198px; left: 47% }
     #hud .wave .primary { width: 85px; left: calc(100% + 8px) }
     #hud .wave #incoming.compact img { width: 17px }
-    #hud .utilities > .tool { width: 40px }
   }
   @container (width < 650px) {
-    .utilities [data-action="sound"] { display: none }
     #hud .identity { padding-inline: 7px 4px }
     #hud .identity .brand { font-size: 12px }
     #hud .wave { left: 48% }
   }
   @container (width < 603px) {
     #hud .identity .brand, #hud .identity #hpTrack { display: none }
-    #hud .identity { padding-left: 0; border-radius: 36px 12px 12px 36px }
+    #hud .identity { --crest-offset: 16px; padding-left: 0 }
     #hud [data-action="seed"] img { display: block; width: 42px }
     #hud .wave { left: 48% }
     #hud .wave .primary { width: 72px; font-size: 13px }
   }
   @container (width < 545px) {
-    #hud .identity { border-radius: 12px; padding-left: 7px }
+    #hud .identity { --crest-offset: 0px; padding-left: 7px }
     #hud [data-action="seed"] img { display: none }
     #hud .wave .primary { width: 44px }
     .wave .primary span { display: none }

@@ -215,7 +215,7 @@
 #tip.received svg { width: 57px; height: 57px }
 #tip.received b { display: block; color: var(--gold); font: 720 17px var(--display) }
 .reward-choices button:is(:hover,:focus-visible) { box-shadow: var(--metal), 0 0 18px var(--gem); filter: brightness(1.24) }
-#hud .utilities > .tool, [data-chart] {
+[data-chart] {
   color: var(--cream);
   background: url('./menu/bezel.svg') center / 100% 100%, radial-gradient(#10485a, #031624 72%, transparent 73%);
   width: 50px;
@@ -242,9 +242,6 @@ dl { align-items: start }
 #intel dd { text-align: center }
 #hud .counter summary { list-style: none; font: 700 14px var(--display); color: var(--gold) }
 .counter summary::before { display: inline-block; margin-right: 8px }
-@media (max-width: 1179px) {
-  #hud .utilities > .tool { width: 44px; height: 44px }
-}
 @media (max-width: 974px), (max-height: 500px) {
   .specimen kbd { display: none }
   #hud [data-chart] { display: flex; position: absolute; left: var(--gap); top: 71px; width: 44px; height: 44px }
@@ -254,9 +251,6 @@ dl { align-items: start }
   #chart .mapTools { display: grid; grid-template-columns: repeat(2, 42px) }
   #chart .mapTools .tool { width: 42px; min-height: 40px; border: 0 }
   #chart .gates { top: 100%; bottom: auto }
-  .wave::before, .wave::after { display: block; width: 38px }
-  .wave::before { left: -22px }
-  .wave::after { right: -22px }
   #inspect dd small { display: inline; margin-left: 5px }
   #inspect dt svg, #intel dt svg { display: none }
   .tutorial { left: calc(50vw - var(--gap)) }
@@ -266,7 +260,6 @@ dl { align-items: start }
   #inspect { gap: 5px }
   #inspect dl { padding-inline: 4px }
   #inspect .actions button { padding-inline: 10px }
-  .wave::before, .wave::after { display: none }
 }
 @media (max-height: 550px) {
   #title-menu .title-panel h2::after, #hud #dialogTitle::after, #expedition-panel[data-view="evolution"] h2::after { display: none }
@@ -290,7 +283,6 @@ dl { align-items: start }
 @media (max-width: 700px) and (min-height: 501px) {
   #hud [data-chart] { top: auto; bottom: 164px }
   #hud #chart { top: auto; bottom: 220px }
-  #hud .utilities > .tool { width: 35px; height: 35px }
   .reward-choices button { grid-template-columns: 76px auto; border-radius: 22px 4px; gap: 3px 8px; padding: 14px }
   .reward-choices .relic-art { grid-row: span 3; height: 66px }
   .manual .seal { flex-basis: 65px; height: 52px }
@@ -301,7 +293,7 @@ dl { align-items: start }
   --rail: inset 0 1px #ffe6a3ba, inset 0 -2px #936945, inset 0 0 0 3px #203233,
     inset 0 0 0 4px #d5b37f6b, inset 0 0 16px #030b19b0, 0 4px 8px #00111c80;
 }
-.identity, .wave, .specimen, #chart, #intel, #inspect {
+.specimen, #chart, #intel, #inspect {
   box-shadow: var(--rail);
   border-color: #c59c62;
 }
@@ -505,7 +497,7 @@ dl { align-items: start }
     var(--gradient);
 }
 .wave .primary:focus-visible::after, #inspect .actions .primary:focus-visible::after { inset: 4px }
-.wave .primary, #inspect .actions .primary { --radius: 10px; border-radius: var(--radius) }
+#inspect .actions .primary { --radius: 10px; border-radius: var(--radius) }
 .wave .primary { min-width: 192px; padding-inline: 25px }
 #chart .mapTools { gap: 1px; justify-content: space-evenly }
 #chart .mapTools button {
@@ -566,7 +558,6 @@ dl { align-items: start }
   }
   #hud #deck #tip.received {
     bottom: calc(100% + 35px);
-    border-image: url('./menu/bronze.svg') 90 / 28px;
     box-shadow: 0 10px 26px #000b, inset 0 0 17px #011926;
   }
 }
@@ -752,7 +743,7 @@ dl { align-items: start }
     font: 740 clamp(12px,1.03vw,17px) var(--display);
     letter-spacing: -.025em;
   }
-  .identity { border-radius: 50px 3px 3px 50px; padding-right: 12px }
+  .identity { padding-right: 12px }
   .balance { border: none; border-left: 1px solid #7bc5c05e; border-radius: 0; background: none; padding-right: 3px }
   #intel { padding: 24px 26px }
   #intel .tool { top: 19px; right: 19px }
@@ -934,8 +925,6 @@ dl { align-items: start }
 .pause-map { display: none }
 #tip.received {
   background: radial-gradient(ellipse at 20% 40%,#146156,transparent 58%), #041b2c;
-  border-image: url('./menu/bronze.svg') 90 / 30px;
-  clip-path: none;
   padding: 13px 30px 13px 16px;
 }
 #tip.received small { display: block; color: var(--mint); font: 800 10px var(--body); letter-spacing: .18em; text-transform: uppercase }
@@ -1072,32 +1061,90 @@ dl { align-items: start }
 #hud dialog[data-view="collection"] .earned { background: radial-gradient(ellipse at 12% 25%,#24515c,transparent 78%),var(--glaze) }
 
 /* Keep inner controls cool when the screen already has a gilt frame. */
-#title-menu .primary, #hud dialog > .primary {
+#title-menu .primary, #hud dialog > .primary, #hud .wave .primary {
   background: #062031;
   box-shadow: 0 3px 10px #010b1799;
 }
-#title-menu .primary::before, #hud dialog > .primary::before { background: #12393d }
-#title-menu .primary::after, #hud dialog > .primary::after {
+#title-menu .primary::before, #hud dialog > .primary::before, #hud .wave .primary::before { background: #12393d }
+#title-menu .primary::after, #hud dialog > .primary::after, #hud .wave .primary::after {
   inset: 2px;
   box-shadow: inset 0 1px #fffcdd80, inset 0 -3px #7439134a;
 }
-#title-menu .primary:focus-visible::after, #hud dialog > .primary:focus-visible::after { inset: 4px }
+#title-menu .primary:focus-visible::after, #hud dialog > .primary:focus-visible::after, #hud .wave .primary:focus-visible::after { inset: 4px }
 
 #expedition-panel h2, #hud #dialogTitle, #title-menu .primary, .wave .primary,
 #expedition-panel .expedition-menu, #hud dialog > button, .briefing h3, .waypoint strong,
 #expedition-panel .expedition-buttons button, #title-menu .title-options button { text-transform: capitalize }
 
 /* Cast sockets and the portrait's rank marker. */
-#hud .utilities > .tool, #hud #inspect .tool, #hud #intel .tool {
+#hud #inspect .tool, #hud #intel .tool {
   background: var(--glaze);
   border: 1px solid #79b8b780;
   border-radius: 50%;
   color: #dcfff6;
   box-shadow: inset 0 1px #baebda38, 0 3px 6px #00152488;
 }
-#hud .identity, #hud .wave {
-  border-color: #7dc5b869;
-  box-shadow: inset 0 1px #b9e9df30, 0 4px 12px #00122680;
+/* Only freestanding overlays use the card edge. Keep the crest and Start Wave outside the clip. */
+#hud .identity::before, #hud .wave::before,
+#hud #tip, #hud #drop, #practice,
+#preparation :is(.owned,.restore,.more-stock),
+#hud .utilities::before, #hud [data-action="collection"], #hud [data-chart] {
+  border: 1px solid transparent;
+  border-image: var(--slate);
+  clip-path: var(--notches);
+  border-radius: 0;
+}
+#hud #drop.error, #preparation .restore { box-shadow: inset 0 0 12px #ef652b80 }
+#preparation .owned:has([aria-pressed="true"]) { box-shadow: inset 0 0 0 3px var(--edge) }
+#hud [data-action="collection"], #hud [data-chart] {
+  background: var(--glaze);
+  box-shadow: inset 0 3px 7px #01081699;
+}
+#hud .utilities > .tool {
+  position: relative;
+  width: 46px;
+  height: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  color: #dcfff6;
+}
+.utilities > .tool + .tool::before {
+  content: '';
+  position: absolute;
+  inset: 0 14% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #88c5bd99, transparent);
+}
+#hud :is(.utilities > .tool, [data-action="collection"], [data-chart]):focus-visible {
+  background-color: #126875;
+  box-shadow: inset 0 0 0 3px var(--mint);
+}
+#hud .identity::before, #hud .wave::before, #hud .utilities::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  background: var(--enamel);
+  box-shadow: inset 0 3px 14px #010c1fc9;
+  pointer-events: none;
+}
+#hud .identity::before { inset: 0 0 0 var(--crest-offset) }
+/* Extend each docked plate through its screen edge to hide the outer corners. */
+#hud .wave::before { inset: -12px 0 0 }
+#hud .utilities::before { inset: 0 -12px 0 0 }
+@media (max-width: 700px) and (min-height: 501px) {
+  #hud .wave::before { top: 0 }
+}
+#hud .wave .primary, #hud .wave .primary::before, #hud .wave .primary::after {
+  border-radius: 0;
+  clip-path: var(--notches);
+}
+#hud .identity .balance {
+  border-radius: 4px;
+}
+#hud .identity [data-action="seed"] {
+  border-radius: 4px;
 }
 #hud .specimen kbd {
   background: #061a26;

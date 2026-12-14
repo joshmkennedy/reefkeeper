@@ -1,5 +1,16 @@
 // Large ceremonial illustrations sit behind the smaller collectible seals.
 const drawings = {
+  patientHunter: `<g stroke-linejoin="round">
+    <ellipse cx="100" cy="54" rx="43" ry="34" fill="#123846" stroke="#cba96e" stroke-width="3"/>
+    <ellipse cx="100" cy="54" rx="35" ry="27" fill="#062231" stroke="#74b9b3"/>
+    <path fill="url(#tide)" d="M100 4L117 39L109 61L100 91L91 61L83 39Z"/>
+    <path fill="#fff5c4" stroke="none" d="M100 11L105 44L100 70L95 44Z"/>
+    <path fill="url(#tide)" d="M48 50L69 54L48 58ZM152 50L131 54L152 58Z"/>
+    <path fill="none" stroke="#78b5aa" d="M72 103H128"/>
+    <circle cx="72" cy="103" r="5" fill="#3c8b8b" stroke="#8bd5c4"/>
+    <circle cx="100" cy="103" r="5" fill="#3c8b8b" stroke="#8bd5c4"/>
+    <circle cx="128" cy="103" r="7" fill="url(#tide)" stroke="#fff2b6"/>
+  </g>`,
   whirlpool: `<g fill="url(#tide)">
     <path d="M40 57C29 6 145 -13 159 45C137 10 74 22 75 48L91 42L66 76L25 47Z"/>
     <path d="M160 55C171 106 55 125 41 67C63 102 126 90 125 64L109 70L134 36L175 65Z"/>
@@ -110,9 +121,23 @@ function illustration(scene: string, colors = '') {
   </svg>`
 }
 
-export function relicArt(name: keyof typeof drawings, id: string = name) {
+export function relicArt(name: keyof typeof drawings, id: string = name, raised = false) {
   const scene = drawings[name].replaceAll('#tide', '#tide-' + id).replaceAll('#nacre', '#nacre-' + id)
-  return illustration(scene, `<defs><linearGradient id="tide-${id}" x2=".25" y2="1">
-    <stop stop-color="#ffffc9"/><stop offset=".4" stop-color="var(--gem)"/><stop offset="1" stop-color="#063552"/>
-  </linearGradient>${name === 'harvest' ? `<radialGradient id="nacre-${id}" cx=".35" cy=".28" r=".7"><stop stop-color="white"/><stop offset=".5" stop-color="#c9feff"/><stop offset=".86" stop-color="#7591c4"/><stop offset="1" stop-color="#f9c5ec"/></radialGradient>` : ''}</defs>`)
+  const artwork = raised ? `<g filter="url(#relief-${id})">${scene}</g>` : scene
+  const metal = raised
+    ? '<stop stop-color="#fff9dc"/><stop offset=".2" stop-color="#ffe3a2"/><stop offset=".45" stop-color="var(--gem)"/><stop offset=".72" stop-color="#9d6d41"/><stop offset="1" stop-color="#17384b"/>'
+    : '<stop stop-color="#ffffc9"/><stop offset=".4" stop-color="var(--gem)"/><stop offset="1" stop-color="#063552"/>'
+
+  const relief = raised ? `<filter id="relief-${id}" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".8" result="surface"/>
+    <feSpecularLighting in="surface" surfaceScale="4" specularConstant=".6" specularExponent="24" lighting-color="#fff2cf" result="shine">
+      <feDistantLight azimuth="235" elevation="50"/>
+    </feSpecularLighting>
+    <feComposite in="shine" in2="SourceAlpha" operator="in" result="highlight"/>
+    <feComposite in="SourceGraphic" in2="highlight" operator="arithmetic" k1="0" k2="1" k3=".5" k4="0"/>
+    <feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#00101f" flood-opacity=".7"/>
+  </filter>` : ''
+
+  return illustration(artwork, `<defs><linearGradient id="tide-${id}" x2=".25" y2="1">${metal}</linearGradient>
+    ${name === 'harvest' ? `<radialGradient id="nacre-${id}" cx=".35" cy=".28" r=".7"><stop stop-color="white"/><stop offset=".5" stop-color="#c9feff"/><stop offset=".86" stop-color="#7591c4"/><stop offset="1" stop-color="#f9c5ec"/></radialGradient>` : ''}${relief}</defs>`)
 }

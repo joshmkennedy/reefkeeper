@@ -92,6 +92,7 @@ export function lineageView(lineage: Lineage, photos: Record<string, string>, ac
         ${catalystIds.map(id => catalyst(id, lineage, active)).join('')}
       </div>
     </div>
+    <div class="lineage-scroll-cue" aria-hidden="true">Scroll to explore more discoveries <span>↓</span></div>
     <div role="status"></div>
   </div>`
 }
