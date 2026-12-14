@@ -387,7 +387,21 @@ test('a swimmer moving with the Snapreed crest takes one hit at contact', () => 
   }
   let hits = 0
   for (let i = 0; i < 2; i++) {
-    pierce(shot, [swimmer], dt, 16, () => { hits++ })
+    pierce(shot, [swimmer], dt, 16, () => { hits++ }, 2)
   }
   assert.equal(hits, 1)
+})
+
+test('Snapreed clips the edges of its visible crest on both sides and keeps the original width on old saves', () => {
+  const enemies = [-1.16, -1.15, -0.8, 0.8, 1.15, 1.16].map((z, id) => ({ ...swim(1), id, z }))
+  const travel = 1 / crestSpeed
+  for (const version of [1, 2] as const) {
+    const shot = {
+      id: 1, kind: 'reed' as const, contacts: [], age: rootedAttacks.reed.duration + travel, radius: 9,
+      from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, fromId: 3, toId: 0, fromTower: true, duration: 1,
+    }
+    const hits: number[] = []
+    pierce(shot, enemies, travel, 16, e => hits.push(e.id), version)
+    assert.deepEqual(hits, version === 1 ? [2, 3] : [1, 2, 3, 4])
+  }
 })

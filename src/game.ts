@@ -888,7 +888,7 @@ export class Game {
       }
       if (shot.kind === 'reed' && shot.age >= windup - 1e-9) {
         const before = shot.contacts!.length
-        pierce(shot, this.enemies, step, shot.blast, this.hit)
+        pierce(shot, this.enemies, step, shot.blast, this.hit, this.combatVersion)
         this.credit(shot.fromId, shot.contacts!.length - before)
       }
       if (shot.age + 1e-9 < shot.duration) {

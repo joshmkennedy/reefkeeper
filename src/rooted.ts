@@ -12,6 +12,7 @@ export const rootedAttacks = {
 }
 
 export const crestSpeed = 18
+export const crestHalfWidth = (version: CombatVersion) => version === 1 ? 0.8 : 1.15
 export const fanHalfAngle = Math.PI * 50 / 180
 export const clamRegrowth = 4
 export const harvestRadius = (version: CombatVersion) => version === 1 ? 4 : 6
@@ -183,13 +184,14 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
 
 // Sweep the moving front against the swimmer's own movement over this step.
 // Tracking IDs prevents a pulled swimmer from taking a second hit.
-export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number, hit: Hit) {
+export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number, hit: Hit, version: CombatVersion) {
   const contacts = shot.contacts!
   if (contacts.length >= 5) {
     return
   }
   const aim = direction(shot)
   const front = (shot.age - rootedAttacks.reed.duration) * crestSpeed
+  const width = crestHalfWidth(version)
   const candidates: { enemy: Enemy; at: number }[] = []
   for (const enemy of enemies) {
     if (enemy.hp <= 0 || contacts.includes(enemy.id)) {
@@ -210,7 +212,7 @@ export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number,
     const at = along - before * fraction
     const x = dx + ((enemy.previousX ?? enemy.x) - enemy.x) * fraction
     const z = dz + ((enemy.previousZ ?? enemy.z) - enemy.z) * fraction
-    if (at >= -1e-9 && at <= shot.radius! + 1e-9 && Math.abs(x * aim.z - z * aim.x) <= 0.8) {
+    if (at >= -1e-9 && at <= shot.radius! + 1e-9 && Math.abs(x * aim.z - z * aim.x) <= width) {
       candidates.push({ enemy, at })
     }
   }

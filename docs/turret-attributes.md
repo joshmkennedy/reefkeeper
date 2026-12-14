@@ -13,7 +13,7 @@ All figures are for growth stage 1. Reach and area use reef units. Interval is t
 | [Cradle Clam](#cradle-clam) | 25 | 10 | 2–4 s | 0.4 s | 16 | Up to two downstream swimmers. Pin survivors for 1.4 s. |
 | [Reef Maw](#reef-maw) | 30 | 4.2 | 1.47 s | Immediate | 38 | Hold a survivor for 0.65 s. A killing bite halves the next interval. |
 | [Venom Veil](#venom-veil) | 30 | 5.6 | 1.5 s | Sweep at 0.2 s | 4 × 6 | 100° fan. Poison every swimmer caught for 3 s. |
-| [Snapreed](#snapreed) | 35 | 9.2 | 1.08 s | 0.15 s, then 18 units/s | 16 | Straight wave 1.6 units wide. Pierce up to five swimmers. |
+| [Snapreed](#snapreed) | 35 | 9.2 | 1.08 s | 0.15 s, then 18 units/s | 16 | Straight wave 2.3 units wide. Pierce up to five swimmers. |
 | [Sunwell Sponge](#sunwell-sponge) | 20 | 5.8 | 1.5 s | Pulse at 0.2 s | 0 | Full circle. Mark each swimmer for one stronger hit within 2.4 s. |
 | [Mirage Orchid](#mirage-orchid) | 25 | 5.5 | 2.17 s | Pull starts immediately | 16 | Pull up to two swimmers on one route back together, up to 2.8 units in 0.6 s. |
 
@@ -94,7 +94,7 @@ Give the poison time to work. At base speed a standard Dart covers **16.8 units*
 The swimmer sets the angle. The planted reed determines how much of the school lies behind it.
 
 - Lock the line through the target’s position at attack start. The fins clap 0.15 s later. The crest travels to full reach even if the original target moves or dies. It never turns.
-- Hit swimmers within 0.8 units of the centerline as the crest passes. Deal full damage once to each of the first five distinct swimmers encountered. A swimmer 5.4 units along the line is struck 0.45 s after the attack starts if still in the strip.
+- Hit swimmers within 1.15 units of the centerline as the crest passes. Deal full damage once to each of the first five distinct swimmers encountered. A swimmer 5.4 units along the line is struck 0.45 s after the attack starts if still in the strip.
 - **Tradeoff.** Three aligned victims take 48 total damage at stage 1. A shot across the same route might hit only one for 16. Try firing upstream from the end of a straight so incoming targets meet the crest.
 
 ### Sunwell Sponge

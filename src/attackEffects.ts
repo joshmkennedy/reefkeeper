@@ -1,5 +1,5 @@
 import { rooted } from './species.ts'
-import { crestSpeed, fanHalfAngle, rootedAttacks } from './rooted.ts'
+import { crestHalfWidth, crestSpeed, fanHalfAngle, rootedAttacks } from './rooted.ts'
 import * as T from 'three'
 import { burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
 import type { turretMotion } from './turretMotion.ts'
@@ -261,7 +261,7 @@ export function attackEffects(scene: T.Object3D) {
     halos.add(part, color, 0.8)
   }
 
-  function organism(strike: Strike, age: number, swimmers: Map<number, Swimmer>) {
+  function organism(strike: Strike, age: number, swimmers: Map<number, Swimmer>, version: Game['combatVersion']) {
     const { shot, origin, target } = strike
     const kind = shot.kind
     const angle = Math.atan2(shot.to.z - shot.from.z, shot.to.x - shot.from.x)
@@ -275,11 +275,15 @@ export function attackEffects(scene: T.Object3D) {
         return
       }
       const y = T.MathUtils.lerp(origin.y, 0.78, smooth(front, 0, 2))
+      const halfWidth = crestHalfWidth(version)
       for (let i = 0; i <= 12; i++) {
-        const r = (i - 6) / 7.5
-        const d = front - 0.35 * r * r
-        next.set(shot.from.x + dx * d - dz * r, y + 0.17 * cos(r * PI), shot.from.z + dz * d + dx * r)
-        if (i) segment(prev, next, electric, 0.047)
+        const u = (i - 6) / 6
+        const r = u * halfWidth
+        const d = front - 0.224 * u * u
+        next.set(shot.from.x + dx * d - dz * r, y + 0.17 * cos(0.8 * u * PI), shot.from.z + dz * d + dx * r)
+        if (i) {
+          segment(prev, next, electric, 0.047)
+        }
         prev.copy(next)
         point.set(next.x - dx * 0.52, next.y - 0.07, next.z - dz * 0.52)
         mote(point, 0.026, mint, 1.5)
@@ -567,7 +571,7 @@ export function attackEffects(scene: T.Object3D) {
       if (shot.kind === 'spore') {
         spore(strike, age, game.combatVersion >= 2)
       } else if (rooted(shot.kind)) {
-        organism(strike, age, swimmers)
+        organism(strike, age, swimmers, game.combatVersion)
       } else {
         discharge(strike, age, swimmers, relay)
       }

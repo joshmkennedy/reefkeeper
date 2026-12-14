@@ -2,7 +2,9 @@
 // Omit enemies, shells and garden clutter to make each silhouette easy to compare.
 import * as T from 'three'
 import { cast, project } from '../src/actors.ts'
-import { Game } from '../src/game.ts'
+import { expeditionRoute } from '../src/expeditionTypes.ts'
+import { currentReef } from '../src/layout.ts'
+import { practiceRun } from '../src/practice.ts'
 import { crestSpeed, rootedAttacks } from '../src/rooted.ts'
 import { species, speciesIds, isSpecies, rooted } from '../src/species.ts'
 import { water } from '../src/water.ts'
@@ -29,7 +31,8 @@ const scene = new T.Scene()
 const world = createWorld(scene)
 const composite = water(renderer, scene, camera)
 const actors = cast(scene, camera)
-const game = new Game()
+const reef = expeditionRoute.find(id => id === currentReef.id) ?? 'temple'
+const { game } = practiceRun(reef, () => false, params)
 const labels = roster.map((kind, i) => {
   const node = document.createElement('span')
   node.className = 'label'
