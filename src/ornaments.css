@@ -355,12 +355,16 @@ dl { align-items: start }
 }
 #hud .counter .pair img {
   width: 70px;
-  background: url('./menu/bezel.svg') center / contain, radial-gradient(var(--glow),transparent 65%);
+  background: radial-gradient(var(--glow),transparent 65%);
+}
+.pair img, .versus i, .boost svg {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #86d6d476, inset 0 2px 9px #001a27aa;
 }
 .versus { display: flex; flex: 1; align-items: center; justify-content: center }
 .versus::before, .versus::after { content: ''; height: 1px; width: 30%; background: linear-gradient(90deg,transparent,#daba80) }
 .versus::after { scale: -1 1 }
-.versus i { background: url('./menu/bezel.svg') center / contain; padding: 11px; font-style: normal }
+.versus i { background: #03202c; padding: 11px; font-style: normal }
 #hud .counter summary { margin-left: auto; width: fit-content; display: flex; align-items: center; gap: 8px; padding: 7px 16px; font-size: 13px }
 .counter summary::before { order: 2; content: '⌄'; font: 800 17px var(--body); margin-top: -6px }
 .counter details[open] summary::before { content: '⌃'; margin-top: 6px }
@@ -378,7 +382,7 @@ dl { align-items: start }
   line-height: 1.5;
 }
 .boost strong { display: grid; justify-items: center; font: 700 15px var(--display); color: #bbf3ff }
-.boost svg { color: #82eaff; width: 39px; height: 39px; padding: 7px; background: url('./menu/bezel.svg') center / contain; filter: drop-shadow(0 0 7px #43beff) }
+.boost svg { color: #82eaff; width: 39px; height: 39px; padding: 7px; filter: drop-shadow(0 0 7px #43beff) }
 .boost b { color: #9bf0ff }
 @media (min-width: 1180px) {
   .wave { padding-inline: 35px }
