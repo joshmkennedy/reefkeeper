@@ -65,6 +65,8 @@ When a reef feels too hard, compare arrivals from real expeditions to the contro
 
 ## First checks on the December 13 balance
 
+See the [Ember follow-up experiment](research/ember-balance.md) for matched budgets, Spore Pod access, route choices and a reproducible offline study.
+
 These are single attempts per condition on game fingerprint `c792062cc5`. Use them as examples of what to investigate. They do not estimate human win rates.
 
 - **Temple, seed 106.** GPT-6 Luna at low effort placed two Corals early, took Pearl Cache and upgraded both. High effort planted two later, took Deep Current and upgraded one. Both cleared all 27 swimmers at full health, ending with 145 and 139 pearls respectively. No Catalysts. Temple's encounters are fixed at 1 and 15. Its free evolution offers use the seed after the second wave.
