@@ -1,3 +1,4 @@
+import { journal, local } from './playtest.ts'
 import { practiceControls, practiceRun } from './practice.ts'
 import { water } from './water.ts'
 import { mobileLandscape } from './landscape.ts'
@@ -64,7 +65,9 @@ function loadExpedition(snapshot?: ExpeditionSnapshot) {
   return new Expedition({ saved: snapshot, onRock: garden.onRock, catalysts: getLineage().catalysts })
 }
 
+const historyLog = journal()
 let expedition = loadExpedition(saved)
+if (arriving) historyLog.begin(expedition, practice ? 'new' : 'arrival', practice ? [] : getLineage().catalysts)
 const hud = initHud(photos, currentReef, () => expedition)
 const nav = navigation(canvas, camera)
 let game = expedition.game
@@ -132,6 +135,7 @@ function attackNote(kind: Species) {
 
 const landscape = mobileLandscape()
 const panels = createExpeditionPanels(photos, action, offers => {
+  historyLog.offers(offers.map(offer => offer.id), shopOpen)
   discoverOffers(expedition, offers.map(offer => offer.id))
   return getLineage()
 })
@@ -230,8 +234,10 @@ function plant(p: Point | undefined, k: Species, event: PointerEvent) {
   const reason = p ? game.placementError(p, k, reserveId) : 'Choose a spot on the reef.'
   if (reason) {
     cursor = undefined
+    historyLog.rejected(k, p, reason)
     hud.rejectPlacement(event.clientX, event.clientY, reason)
   } else if (p && (reserveId === undefined ? game.plant(p, k) : expedition.deploy(reserveId, p))) {
+    historyLog.action(reserveId === undefined ? 'plant' : 'deploy', { kind: k, id: game.turrets.at(-1)?.id })
     checkpoint(expedition)
     chime(440, 659, 880)
     hud.message('')
@@ -242,6 +248,7 @@ function plant(p: Point | undefined, k: Species, event: PointerEvent) {
 
 function newExpedition() {
   const next = loadExpedition()
+  historyLog.begin(next, 'new', practice ? [] : getLineage().catalysts)
   if (next.game.map !== currentReef) {
     checkpoint(next, true)
     return
@@ -276,6 +283,11 @@ function shopAction(id: string) {
     : id === 'expedition-refresh' ? expedition.refresh()
     : id.startsWith('expedition-buy-') && expedition.buy(id.slice('expedition-buy-'.length))
   if (success) {
+    if (id.startsWith('expedition-buy-')) {
+      historyLog.action('buy', { choice: id.slice('expedition-buy-'.length) })
+    } else {
+      historyLog.action(id.slice('expedition-'.length))
+    }
     checkpoint(expedition)
     chime(523, 659, 784)
   }
@@ -302,6 +314,7 @@ function action(id: string) {
     return
   }
   if (id === 'menu' || id === 'expedition-menu' || id === 'expedition-lineage') {
+    historyLog.action('menu')
     if (active && !expedition.result) {
       checkpoint(expedition)
     }
@@ -319,10 +332,12 @@ function action(id: string) {
     newExpedition()
     return
   } else if (id === 'continue-expedition' && active) {
+    historyLog.begin(expedition, 'resume', practice ? [] : getLineage().catalysts)
     modal = game.phase === 'wave' ? 'pause' : ''
     frames.reset()
   } else if (id.startsWith('expedition-choose-') && expedition.evolution) {
     if (expedition.choose(id.slice('expedition-choose-'.length))) {
+      historyLog.action('choose', { choice: id.slice('expedition-choose-'.length) })
       panels.close()
       checkpoint(expedition, true)
     }
@@ -340,6 +355,7 @@ function action(id: string) {
   } else if (id === 'back' || (id === 'cancel' && modal === 'explore')) {
     modal = game.phase === 'won' || game.phase === 'reward' ? '' : 'pause'
   } else if (id === 'resume') {
+    historyLog.action('unpause')
     modal = ''
   } else if (id === 'restart') {
     void restart()
@@ -352,6 +368,7 @@ function action(id: string) {
     return
   } else if (!expedition.result && !expedition.evolution && (game.phase === 'build' || game.phase === 'wave')) {
     if (id === 'pause' || (id === 'start' && game.phase === 'wave')) {
+      historyLog.action('pause')
       modal = 'pause'
       deselect()
       checkpoint(expedition)
@@ -364,12 +381,14 @@ function action(id: string) {
     } else if (id.startsWith('restore-')) {
       const idToRestore = Number(id.slice(8))
       if (expedition.restore(idToRestore)) {
+        historyLog.action('restore', { id: idToRestore })
         checkpoint(expedition)
         action('deploy-' + idToRestore)
         return
       }
     } else if (id.startsWith('sell-reserve-')) {
       if (expedition.sellReserve(Number(id.slice(13)))) {
+        historyLog.action('sell-reserve', { id: Number(id.slice(13)) })
         deselect()
         checkpoint(expedition)
       }
@@ -388,6 +407,7 @@ function action(id: string) {
       }
     } else if (id === 'cancel-tide') {
       game.cancelTide()
+      historyLog.action('cancel-tide')
       aimingTide = false
       checkpoint(expedition)
     } else if (id === 'seed') {
@@ -396,6 +416,7 @@ function action(id: string) {
       nav.locateEntry(Number(id.slice(5)))
     } else if (id === 'speed') {
       speed = speed === 1 ? 2 : 1
+      historyLog.action('speed', { speed })
     } else if (id === 'cancel') {
       deselect()
     } else if (id === 'start') {
@@ -404,6 +425,7 @@ function action(id: string) {
       } else {
         deselect()
         if (expedition.start()) {
+          historyLog.start()
           checkpoint(expedition)
         }
         chime(294, 440, 587)
@@ -428,12 +450,15 @@ function action(id: string) {
       info = open ? undefined : k
     } else if (id.startsWith('target-')) {
       if (game.setTarget(selected, id.slice(7) as Target)) {
+        historyLog.action('target', { id: selected, choice: id.slice(7) })
         checkpoint(expedition)
       }
     } else if (id === 'upgrade' && game.upgrade(selected)) {
+      historyLog.action('upgrade', { id: selected })
       checkpoint(expedition)
       chime(523, 659, 784, 1046)
     } else if (id === 'sell' && expedition.sell(selected)) {
+      historyLog.action('sell', { id: selected })
       checkpoint(expedition)
       deselect()
       chime(660, 440)
@@ -555,6 +580,7 @@ canvas.addEventListener('pointerup', (e) => {
   const p = nav.unproject(e.clientX, e.clientY)
   if (aimingTide && p) {
     if (game.armTide(selected, nearestRoute(p))) {
+      historyLog.action('arm-tide', { order: game.tideOrder })
       checkpoint(expedition)
       aimingTide = false
       hud.message('Borrowed Tide armed')
@@ -599,6 +625,11 @@ hud.dialog.addEventListener('cancel', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (blocked || changingReef || panels.dialog.open || landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
+    return
+  }
+  if (local && e.key.toLowerCase() === 'f' && !modal) {
+    historyLog.action('flag')
+    hud.message('Moment flagged in playtest history')
     return
   }
   if (hud.dialog.open) {
@@ -713,6 +744,7 @@ renderer.setAnimationLoop((ms) => {
     const health = game.health
     const turretCount = game.turrets.length
     const settled = expedition.update(dt * speed)
+    historyLog.tick(settled)
     if (settled || ms >= nextSave) {
       checkpoint(expedition)
       nextSave = ms + 1000

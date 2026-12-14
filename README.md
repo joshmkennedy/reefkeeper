@@ -13,10 +13,14 @@ npm run dev
 
 Open the local URL printed by Vite. Choose **New expedition** and then **Defend reef**. On your first expedition you start with 60 pearls, 10 seed health and Arc Coral. Drag a card onto the seabed, or select it and click to plant. Inspect a turret to upgrade, sell or change its target. Hover over **Upgrade** or focus it with the keyboard to preview its new reach. Start the wave when ready.
 
+### Review a playtest
+
+Local development and preview builds record your games on this computer. Press **F** on the reef to flag a moment. Open **Settings → Open local play history** to review placements, decisions, leaks, wave results and mutation activations. See [playtest history](docs/playtesting.md) for reports and storage. For a fixed practice reef with all nine species and a separate budget, open `/?practice=kelp`.
+
 ### How an expedition works
 
 - **Earn pearls.** Each kill pays 1 pearl. You get 20 more for surviving an intermediate wave or a 60-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.
-- **Visit the shop.** Before the second Temple wave and the first wave of each later reef, spend the same pearls on mutations, temporary support, a stock refresh or seed repairs. You can return to the shop until you start that wave.
+- **Visit the shop.** Before the first wave of Kelp and Ember, spend pearls on additional recruits, mutations, temporary support, a stock refresh or seed repairs. Recruiting a species here costs 15 pearls. Each planting has its own cost. You can return to the shop until you start that wave.
 - **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Recruitment lets you plant turrets of that species for pearls. Mutations apply to all current and future turrets of the affected species for the rest of the expedition. Your roster influences the evolution choices and shop offers you see.
 - **Redeploy survivors.** Turrets travel to the next reef in reserve with their levels and targeting intact. Deploy them for free. You can restore a destroyed turret during the next preparation only, including across a reef change. Restoration costs half its normal price including upgrades, rounded up. A restored turret returns to reserve and sells for what you paid.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef. The browser saves commands, wave transitions and periodic combat checkpoints locally. A resumed battle opens paused. Closing the browser abruptly can lose progress since the last checkpoint. When the seed falls or you cannot field a turret, the expedition ends. A new expedition always starts at Temple.
@@ -27,7 +31,7 @@ The reefs keep their landmarks between expeditions. Kelp and Ember draw differen
 
 Open **Lineage** from the main menu or the expedition recap. Each species and mutation earns Essence once at each milestone. See it offered to earn 1, recruit or acquire it for 2 more, then win with it for another 3. Starting your first expedition integrates Arc Coral and earns the first 3 Essence. Your Lineage and unspent Essence survive defeat.
 
-Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total, exactly the amount earned by completing all 12 entries. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
+Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 18 entries earns 108 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
 
 ### Controls and tactics
 
@@ -35,16 +39,16 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - **Arc Coral** — Normal strikes chain for 100%, 25%, 15% and 10% damage. Every third consecutive strike on the same target delivers a visibly charged attack.
 - **Counters** — Select the crab beside the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby turrets more time to fire.
 - **Game speed** — Select **1×** or **2×** beside the wave number to change the simulation speed.
-- **Speed boosts** — Puffers resist area damage until they dash. Mantas speed up nearby swimmers. Blue chevrons mark a window when blasts and pulses deal 40% extra damage, even to puffers.
+- **Enemy abilities** — Puffers resist area damage until they dash, when area attacks deal 40% extra damage. The nearest manta within 4.5 units takes 25% of a sheltered swimmer’s damage, up to its remaining health.
 - **Mobile** — Play in landscape. On supported touch browsers the game requests fullscreen and landscape orientation when you enter the reef. If the browser keeps the screen upright, turn the device or choose **Continue in portrait**.
 - **Mouse or touch** — Drag to pan, right-drag to orbit, and scroll or pinch to zoom. Click or drag on the minimap to travel. On multi-entry maps, tap a numbered gate above the minimap to visit it. Click seed health to find the seed.
-- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use 1–3 for turrets, Space to start or pause, and Esc to cancel a selection or pause when nothing is selected.
+- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use the number keys for turret cards, Space to start or pause, and Esc to cancel a selection or pause when nothing is selected.
 - **Explore** — Pause and choose Explore reef to look around without the combat controls. This option is also available after a win.
 - **Checks** — Run `npm test` for the simulation and `npm run build` for type checking and a production bundle. Use `npm run preview` to serve that bundle locally.
 
 ## Research and build notes
 
-- [State of play · December 13, 2026](docs/state-of-play.md) and [proposed turret attributes](docs/turret-attributes.md)
+- [State of play · December 13, 2026](docs/state-of-play.md) and [turret attributes](docs/turret-attributes.md)
 - [Shared vocabulary](CONTEXT.md) and [expedition rules and design decisions](docs/expedition-rules.md)
 - [Enemies and waves · design decisions](docs/enemies-and-waves.md) and [current enemy attributes](docs/enemy-attributes.md)
 - [Reef geography and replayability](docs/geography.md) and [design workbook](docs/research/geography-workbook.md)

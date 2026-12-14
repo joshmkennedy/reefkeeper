@@ -2,7 +2,7 @@
 
 [Enemy attributes](enemy-attributes.md) · [Growth stage paintings](art/turrets/rooted/growth-stages/index.html) · [Attack studies](art/turrets/rooted/studio/six-attacks.mp4) · [Build experiments](research/builds.md)
 
-**Design proposal · December 13, 2026.** The six recruits below are concept studies. Their numbers are starting points for playtesting. The attack reel demonstrates the gestures. Its three-second scenes do not set combat timing. The three playable species are listed separately for comparison.
+**Playable reference · December 13, 2026.** The six recruits below are available through evolution, shops and practice. Their numbers are starting points for playtesting. The attack reel demonstrates the gestures. Its three-second scenes do not set combat timing. The original three species are listed separately for comparison.
 
 ## Six recruits at a glance
 
@@ -31,7 +31,7 @@ Arc Coral supplies the rapid single-target build. Three uninterrupted hits deal 
 
 ## Growth stages
 
-Use the existing upgrade rules for these proposals. An **upgrade** changes one turret. A **mutation** changes every turret of its species for the expedition. See the [glossary](../CONTEXT.md#growth-stages).
+All nine species use the same upgrade rules. An **upgrade** changes one turret. A **mutation** changes every turret of its species for the expedition. See the [glossary](../CONTEXT.md#growth-stages).
 
 | Attribute | Stage 1 | Stage 2 | Stage 3 |
 | --- | ---: | ---: | ---: |
@@ -53,7 +53,7 @@ The price of each step rounds to the nearest pearl. Buying a 30-pearl Maw and bo
 
 ## Attack rules
 
-These proposals use the existing **First** (least route left), **Last** (most route left) and **Strong** (highest current health, leader wins ties) priorities. Apply them only to eligible swimmers. Unless specified, start on First. A ready turret waits for a valid target. No attack uses a random hit, critical strike or status roll.
+These species use the existing **First** (least route left), **Last** (most route left) and **Strong** (highest current health, leader wins ties) priorities. Apply them only to eligible swimmers. Unless specified, start on First. A ready turret waits for a valid target. No attack uses a random hit, critical strike or status roll.
 
 ### Cradle Clam
 
@@ -129,7 +129,7 @@ Turn a leader back through a firing line. A poorly placed lure can pull it clear
 
 ## Builds worth trying
 
-The [current expedition](expedition-rules.md#current-browser-build) starts with Arc Coral and offers two free evolution choices. A new species still costs pearls to plant once recruited. The following pairs fit those two choices if offered. Only the first row is playable today.
+The [current expedition](expedition-rules.md#current-browser-build) starts with Arc Coral and offers two free evolution choices. A new species still costs pearls to plant once recruited. The following pairs fit those two choices if offered. Shop recruitment also makes these combinations possible.
 
 | Picks | What to try | If the second pick never comes |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ The [current expedition](expedition-rules.md#current-browser-build) starts with 
 | Cradle Clam + Snapreed | Feed the nursery near the first kills. Pin a leader down the straight so the tail lines up for a shot fired upstream. | Catch the survivor inside a second Coral’s range. Move the Clam if upgrades move the kill zone. |
 | Venom Veil + Cradle Clam | Place the shell where the sixth tick lands. Use those defeats to hold the next survivor near the seed. | Add a second Veil on the other route. Watch for duplicate doses at the merge. |
 
-**One choice worth preserving.** After recruiting a Veil, the next evolution could buy a new position with Orchid or deepen the existing Coral with a mutation. The first choice spends more planting pearls. The second leaves more for upgrades. [Designing for builds](research/builds.md) covers all 15 pairs of the proposed recruits and how to test a missed draft.
+**One choice worth preserving.** After recruiting a Veil, the next evolution could buy a new position with Orchid or deepen the existing Coral with a mutation. The first choice spends more planting pearls. The second leaves more for upgrades. [Designing for builds](research/builds.md) covers all 15 pairs of the new recruits and how to test a missed draft.
 
 ## First balance pass
 
@@ -151,4 +151,4 @@ The [paper playtest](research/turret-paper-playtest.md) walks through three enco
 | Venom Veil + Mirage Orchid | The pull bought a Dart’s sixth poison tick. Moving the pair 2.8 units downstream cost that tick and the Dart escaped with 2 HP. | Does the last flash help players judge where to plant the fan? |
 | Cradle Clam + Snapreed | Two shots made four contacts on First, five on Last and six on First with a fed Clam. The opening Crab pack supplies no early food on its own. | Try an empty Clam and one with an opening cutting. Does a free shot remove the incentive to follow the kills? |
 
-**First player session.** Give the player one existing Coral and 60 spare pearls. Run the Jelly and Crab in both orders. Let the player move one turret and try again. Record the intended target, who spent each mark and the resulting seed damage. The six recruits still need a playable test.
+**First player session.** Give the player one existing Coral and 60 spare pearls. Run the Jelly and Crab in both orders. Let the player move one turret and try again. Record the intended target, who spent each mark and the resulting seed damage. Use [practice mode and the journal](playtesting.md) to review the result.

@@ -1,3 +1,4 @@
+import { local } from '../playtest.ts'
 import crest from './crest.svg'
 import './menu.css'
 import type { Expedition } from '../expedition.ts'
@@ -181,7 +182,8 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
         `<h2>Settings</h2>
         <button data-menu="sound" aria-pressed="${sound}">${symbol('sound')}<span>Sound effects</span></button>
         <button data-menu="markers" aria-pressed="${markers}">${symbol('reset')}<span>Enemy markers</span></button>
-        <button data-menu="drift" aria-pressed="${drift}">${symbol('fit')}<span>Menu camera drift</span></button>`,
+        <button data-menu="drift" aria-pressed="${drift}">${symbol('fit')}<span>Menu camera drift</span></button>
+        ${local ? '<p class="playtest-link"><a href="./?history" target="_blank" rel="noopener">Open local play history ↗</a><br>Press F on the reef to flag a moment.</p>' : ''}`,
       )
     } else if (id === 'sound') {
       sound = actions.toggleSound()

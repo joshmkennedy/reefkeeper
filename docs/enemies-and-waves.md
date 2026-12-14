@@ -42,11 +42,11 @@ All swimmers arrive through visible gates. Choose an evolution before seeing the
 ## Open for playtesting
 
 - **Reef populations.** Choose each reef’s signature families, possible supporting families and population ranges. A difficulty budget for combinations is one option. Check pearl income alongside difficulty because every defeat currently pays one pearl.
-- **Manta.** Try transferring 25% of damage. Decide how to handle overlapping canopies, which swimmers join a school and how many can fit. The old area damage bonus for a speed boost needs review when removing the manta current.
+- **Manta.** Test the 25% transfer and nearest-protector rule. Decide which swimmers join a school and how many can fit.
 - **Other families.** Try refreshing the Discharge timer on repeated pulses. Compare a 1.5-second inflation and 2.4-second dash with the [current puffer](enemy-attributes.md#damage-and-speed). Try molting at 30% health and limiting Chain Shock to three additional jumps. These are starting points for separate tests.
 
 ## Current browser build
 
 The [encounter selection](../src/encounters.ts) uses fixed waves on Sunken Temple. Kelp Chasm and Ember Atoll each draw from two authored alternatives per wave. The alternatives preserve total headcount while allowing different families, counts per family, timing or routes. The expedition seed determines the selection. See the [layout and wave comparisons](research/reef-playtests.md) for simulated results.
 
-In [combat](../src/game.ts), mantas still accelerate nearby swimmers, crabs have health without a separate armor value, and crossings damage turrets without a general slowdown. [Enemy forms](../src/enemies/progression.ts) change name and appearance with the reef. The specialized abilities above are pending implementation.
+In [combat](../src/game.ts), mantas now protect nearby swimmers, crabs have health without a separate armor value, and crossings damage turrets without a general slowdown. [Enemy forms](../src/enemies/progression.ts) change name and appearance with the reef. Protective Canopy is playable. Schooling Instinct and the other new advanced abilities remain planned.

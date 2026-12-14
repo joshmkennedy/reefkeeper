@@ -27,7 +27,11 @@ export function practiceControls(reef: ReefId, reset: () => void) {
     <button>Reset</button><a href="./">Exit</a>`
   const select = controls.querySelector('select')!
   select.value = reef
-  select.onchange = () => location.assign('?practice=' + select.value)
+  select.onchange = () => {
+    const url = new URL(location.href)
+    url.searchParams.set('practice', select.value)
+    location.assign(url)
+  }
   controls.querySelector('button')!.onclick = reset
   document.body.append(controls)
   return controls

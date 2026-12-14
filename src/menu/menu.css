@@ -230,3 +230,6 @@ body:has(#title-menu[open]) #hud { display: none }
   .title-content:has(.title-options[hidden]) { width: 100% }
   .title-panel { width: min(88vw, 590px) }
 }
+
+.title-panel .playtest-link { margin: 18px auto 0; font: 500 14px/1.7 var(--body); color: var(--cream); text-align: center }
+.title-panel .playtest-link a { color: var(--mint); font-weight: 700 }

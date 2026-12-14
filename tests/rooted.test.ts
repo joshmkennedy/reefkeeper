@@ -1,3 +1,4 @@
+import { summarize, type Evidence } from '../src/playtestReport.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Game, type Enemy, type Species } from '../src/game.ts'
@@ -41,6 +42,9 @@ function close(a: number, b: number) {
 test('Sunwell marks at release. One bite spends one mark and grips a survivor', () => {
   const first = swim(1), next = swim(-1)
   const game = battle(first, next)
+  const events: Evidence[] = []
+  game.observe = (type, fields) => events.push({ type, ...fields, run: 'test', seed: 1, reef: 'lab',
+    wave: 1, t: game.waveSeconds, mode: 'check', build: 'test', at: 0 })
   plant(game, 'sponge', 0, 2)
   game.update(0.2)
   assert.equal(first.mark, undefined)
@@ -49,6 +53,7 @@ test('Sunwell marks at release. One bite spends one mark and grips a survivor', 
   plant(game, 'maw', 0)
   game.update(dt)
   close(first.hp, 38.8)
+  assert.equal(summarize(events).pairs.find(row => row.pair.includes('Maw'))?.contacts, 1)
   assert.equal(first.mark, undefined)
   assert.equal(first.control?.kind, 'maw')
   assert.ok(next.mark)

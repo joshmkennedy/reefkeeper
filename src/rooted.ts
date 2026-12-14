@@ -121,7 +121,7 @@ export function direction({ from, to }: Pick<Shot, 'from' | 'to'>) {
   return length ? { x: dx / length, z: dz / length } : { x: 0, z: 1 }
 }
 
-export function pulse(shot: Shot, enemies: Enemy[], amount: number) {
+export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (event: string, fields: Record<string, unknown>) => void) {
   const aim = direction(shot)
   for (const enemy of enemies) {
     const dx = enemy.x - shot.from.x
@@ -133,10 +133,12 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number) {
 
     if (shot.kind === 'sponge') {
       if (!enemy.mark || amount >= enemy.mark.bonus) {
+        observe?.('mark', { victim: enemy.id, shot: shot.id })
         enemy.mark = { bonus: amount, left: 2.4 }
       }
     } else if (dx * aim.x + dz * aim.z >= distance * Math.cos(fanHalfAngle)) {
       if (!enemy.poison || amount >= enemy.poison.damage) {
+        observe?.('dose', { victim: enemy.id, shot: shot.id })
         enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5 }
       }
     }

@@ -4,6 +4,11 @@ import { arriving, notice, prepareScene, savedExpedition } from './session.ts'
 import { expeditionRoute } from './expeditionTypes.ts'
 
 async function boot() {
+  if (new URLSearchParams(location.search).has('history')) {
+    const { showHistory } = await import('./history.ts')
+    await showHistory()
+    return
+  }
   await prepareScene()
   const opening = document.querySelector('#opening')!
   const saved = savedExpedition()

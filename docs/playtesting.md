@@ -1,0 +1,41 @@
+# Local playtest history
+
+Use this throughout development to investigate a claim about the game. The local game records expeditions automatically when served by `npm run dev` or `npm run preview` on localhost. Open **Settings → Open local play history** or visit `/?history` on the same server. Refresh to see new records. Press **F** during preparation or combat to flag a moment for review. A flag tells us where to ask what happened. Only the player knows why it felt frustrating.
+
+## Start with a question
+
+- **Where does progress stall?** Compare reached, started, reclaimed and lost by reef. Then inspect starts, clears, losses, unfinished attempts and individual leaks by wave. Look at the same build first. Split the results by seed, encounter, route, starting seed health, board and Catalyst ownership before changing a wave. A single player's repeated attempts measure that player's experience.
+- **Did a build have a fair chance?** Compare visible offers, affordability, recruitment, deployment, attacks and observed effects. A shop that was never opened contributes no visible offers. Use the run timeline to check which purchase competed for the same pearls. A winning roster alone earns Lineage credit even if an ability never fired.
+- **Did the defense interact?** Compare recorded contacts with the number of opportunities. Check enemy positions, targeting, interruptions and damage around a missed trigger. Recreate a suspected failure with a fixed encounter and a small combat test. Zero observed triggers can justify investigation. Proving a rule is impossible requires checking its conditions in the simulation.
+- **Did a change help?** Keep the same seed, positions and action times for a controlled comparison. Change one variable, repeat on another school, then compare with human attempts. Keep these checks out of the campaign sample.
+
+## Review a recording
+
+The timeline records decisions, flags, rejected placements, destroyed turrets, leaks, first mutation activations in each wave and results. Click an event to jump to the board at or just before it. Mint markers are turrets, orange markers are swimmers and the star is the seed. Playback uses sampled positions about twice per simulation second and condenses planning time. It omits the camera, audio, animation and exact input timing. Export JSON downloads all events for the selected source and build, including repeated activations.
+
+The expedition ID survives a reload and a change of reef. The seed can repeat across expeditions. A wave is counted once per expedition, reef and wave number with a recorded start. A started wave without a recorded end stays unfinished, including restarts and interrupted sessions. A loss from running out of affordable defenses is attributed to the preceding battle. If a run spans builds, a build filter shows only the events that happened on that build. Inspect the entire run before drawing conclusions from a partial record. Existing saves can be continued, but missing earlier waves cannot be reconstructed.
+
+## Developer reports
+
+Run from the project root. Use the build and run IDs in the records. The build ID combines the Git revision and a fingerprint of the source tree at page load or bundle time.
+
+```sh
+npm run playtests
+npm run playtests -- --pairs --reef=ember
+npm run playtests -- --mode=practice
+npm run playtests -- --mode=check
+npm run playtests -- --build=REVISION.FINGERPRINT
+npm run --silent playtests -- --run=RUN_ID --json
+```
+
+The default source is campaign. Use `/?practice=kelp` for a fixed school with all nine species, a separate budget and no campaign saves. The selector also supports Temple and Ember. Use `?check` for automated browser checks. It changes the recording category only. Run automated campaign checks on an isolated origin or use `?practice=kelp&check` to protect saves.
+
+The internal interaction report counts distinct runs per column except contacts. An offer means the other species was already recruited. Affordable estimates whether the player could buy and field the missing pieces immediately, counting planted and reserve turrets. It excludes hypothetical sales, restorations and future income. Together means the pair was on the same board. A contact records one matching event, which can occur several times on a single swimmer. Contacts include mark consumption, a successful pull on poisoned prey or poison during a pull, piercing a pinned target and a blast striking slowed prey. The last case is an overlap even without Pressure Bloom. The separate mutation table records actual activation of that bonus.
+
+The `--pairs` table covers every species pair automatically. Its unit is a wave in which both fired. This measures coverage. Only the explicitly instrumented rules in [the report](../src/playtestReport.ts) measure interactions. When adding a mechanic, log its resolved effect in combat, add a positive and negative example to the tests and document the unit. Keep pairing recommendations out of the game.
+
+## Storage and failure behavior
+
+Records stay on this machine in `~/.local/share/reefkeeper/playtests/YYYY-MM-DD.jsonl` by UTC date. Local worktrees and browser profiles on the same account share this history. Each schema 1 batch has a unique delivery ID, source, build, expedition ID, seed and events. Each event includes wall time, reef, wave and simulation time. There is no account identifier, raw keyboard log, microphone recording or video. No external analytics service is required. A deployed static game on a public host does not send telemetry.
+
+The browser flushes actions immediately, batches combat events and retries pending writes using local storage when available. Campaign saves are independent. Storage failure, an abrupt exit or an interrupted recording can leave gaps. The reader deduplicates retried batches. History is retained until removed. Archive or delete old daily files when the game is closed. Treat exports as private playtest records.

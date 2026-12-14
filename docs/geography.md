@@ -28,7 +28,7 @@ Players control game speed. The same seed and actions at the same simulation tim
 
 All swimmers enter through visible gates. No hatches or surprise spawns behind a defense. During planning, show each gate’s portraits and counts. Leave the player to work out where the school will meet trouble. Start every wave manually. During a breakthrough, keep combat in real time and let players use their existing tools.
 
-The workbook’s speed escort example reflects the current build. With [Protective Canopy](enemies-and-waves.md#enemy-growth), a player could target the manta directly or wait for a dense school and hit several sheltered swimmers at once. Test both approaches with placement and current targeting before considering more controls.
+The workbook’s speed escort example predates the canopy change. With [Protective Canopy](enemies-and-waves.md#enemy-growth), a player could target the manta directly or wait for a dense school and hit several sheltered swimmers at once. Test both approaches with placement and current targeting before considering more controls.
 
 ## Exploration · 17–20
 

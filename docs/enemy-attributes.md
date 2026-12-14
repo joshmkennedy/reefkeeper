@@ -2,7 +2,7 @@
 
 [Turret attributes](turret-attributes.md) · [Growth stage vocabulary](../CONTEXT.md#growth-stages) · [Expedition rules](expedition-rules.md) · [Planned enemy abilities and waves](enemies-and-waves.md)
 
-**Current game reference · December 13, 2026.** A swimmer’s family determines its behavior. Its reef determines its name and appearance. Its variant and encounter determine its health. The tactical examples at the end are ideas for the six proposed turret species.
+**Current game reference · December 13, 2026.** A swimmer’s family determines its behavior. Its reef determines its name and appearance. Its variant and encounter determine its health. The tactical examples at the end are ideas for the six new turret species.
 
 ## What reaches the seed
 
@@ -15,7 +15,7 @@ Read each pair as **standard / large**. Speeds are reef units per second before 
 | Jelly | 29 / 38 | 3.9 / 3.1 | 1 | 12 | Often arrives in close groups. Its threat comes from spacing and numbers. |
 | Puffer | 32 / 42 | 2.6 / 2.1 | 1 | 14 | Resists area damage at ordinary speed. Inflates and surges after its first surviving hit. |
 | Eel | 23 / 31 | 5 / 4 | 1 | 10 | A crossing also disables the turret for 1.6 s. |
-| Manta | 65 / 87 | 3.4 / 2.7 | 2 | 16 | Accelerates other families by 30% within a radius of 4.5. |
+| Manta | 65 / 87 | 3.4 / 2.7 | 2 | 16 | Absorbs 25% of incoming damage for other families within 4.5 units. |
 
 Enemies have no repeating ranged attack or attack interval. A swimmer damages the seed once on arrival and leaves play. A crossing within **0.9 units** of a turret hits it once per swimmer, even during a long slow. One swimmer can hit several different turrets. Five Crab crossings destroy a full-health stage 1 turret. Surviving expedition turrets heal to full between waves. Every defeated swimmer pays 1 pearl regardless of size.
 
@@ -42,7 +42,7 @@ These values cover new expeditions on the current charts. The game selects one a
 | --- | --- | --- | --- |
 | Sunken Temple | 10 swimmers · 1.25× base HP | 17 swimmers · 1.9× base HP | — |
 | Kelp Chasm | 17 swimmers · 1.9× base HP | 17 swimmers · 3.1× base HP | 27 swimmers · 4.7× base HP |
-| Ember Atoll | 21 swimmers · 3.9× base HP | 31 swimmers · 5.4× base HP | 37 swimmers · 6.5× base HP |
+| Ember Atoll | 21 swimmers · 3.9× base HP | 31 swimmers · 5.4× base HP | 37 swimmers · 6.7× base HP |
 
 **Temple opener.** Eight standard Darts have 23 HP each. Two large Darts have 30 HP each. A stage 1 Coral’s uninterrupted 8 + 8 + 12 sequence can drop a fresh standard Dart on hit three. The large one survives with 2 HP unless another attack has softened it.
 
@@ -54,11 +54,10 @@ These values cover new expeditions on the current charts. The game selects one a
 | --- | --- |
 | Tide slow | Movement ×0.48. Darts and Eels take 20% longer slows. A stage 1 pulse slows them for 1.2 s instead of 1 s. Slow intensity does not stack. |
 | Puffer inflation | The first damaging hit that leaves the Puffer alive starts 0.55 s at ×0.45 speed, then 1.2 s at ×1.8. A standard Puffer goes from 2.6 to 1.17 to 4.68 units/s, then back to 2.6. |
-| Manta current | Non-Mantas within 4.5 units move at ×1.3. Multiple Mantas grant the bonus once. A Manta cannot boost itself or another Manta. |
-| Simultaneous movement effects | Multiply the active speed factors. A standard Dart in a Manta current moves at 7.28 units/s. If slowed too, it moves at about 3.49 units/s. It still counts as boosted for damage. |
+| Protective Canopy | The nearest live Manta within 4.5 units absorbs 25% of a non-Manta’s damage after modifiers, capped by its remaining health. Canopies never stack. The transfer applies no second resistance or mark. |
 | Eel disruption | Each new Eel crossing deals its impact and sets the turret’s disable timer to 1.6 s from contact. A second Eel can refresh the timer. Already launched Pod shots still land. |
 
-Check the target’s state at each impact. Current area attacks are Tide pulses, Pod blasts and Pod bud bursts. Arc Coral’s primary and chain jumps use Coral’s matchup rules.
+Check the target’s state at each impact. Current area attacks are Tide pulses, Pod blasts and Pod bud bursts, Snapreed contacts and poison ticks. Arc Coral’s primary and chain jumps use Coral’s matchup rules.
 
 | Target at impact | Arc Coral | Tide Anemone | Spore Pod |
 | --- | ---: | ---: | ---: |
@@ -66,22 +65,22 @@ Check the target’s state at each impact. Current area attacks are Tide pulses,
 | Crab | 1.2× | 1× | 1× |
 | Jelly or Manta | 1× | 1× | 1.2× |
 | Puffer outside a speed boost, including ordinary inflation | 1.2× | 0.6× | 0.6× |
-| Any swimmer in a Manta current or Puffer sprint | Keep family multiplier | 1.4× damage, keep slow rule | 1.4× |
+| Puffer during its sprint | Keep family multiplier | 1.4× damage, keep slow rule | 1.4× |
 
-The last row replaces other area multipliers. For example, a stage 1 Pod hits an ordinary Puffer for **13.8**. The same blast during its sprint hits for **32.2**. A boosted Jelly also takes 32.2. Its usual Pod vulnerability does not multiply the boost again.
+The last row replaces other area multipliers. For example, a stage 1 Pod hits an ordinary Puffer for **13.8**. The same blast during its sprint hits for **32.2**. Snapreed and poison use the same resistance and sprint multipliers.
 
-## Matchups to try with the proposed recruits
+## Matchups to try with the new recruits
 
-These are hypotheses for [the six turret designs](turret-attributes.md). They assume the proposed rules and have no measured results.
+These are hypotheses for [the six turret designs](turret-attributes.md). Use the playtest journal to check them.
 
 | Threat | Placement to try | What could go wrong |
 | --- | --- | --- |
 | Dart | Sweep with Venom Veil early, then turn the leader back with Mirage Orchid. | A fresh dose needs 3 s after application. A late sweep leaves several ticks unused. |
 | Crab | Mark with Sunwell just beyond Coral’s reach. Catch it in Reef Maw. | A stage 1 marked bite deals 61.2. Even a standard Sunclaw at 273 HP needs earlier damage. |
 | Jelly | Fire Snapreed upstream along a tight school. | The crest stops after five contacts. A second bend may need its own defense. |
-| Puffer | Trigger inflation with Coral. Aim to meet the sprint with Snapreed farther along. | A shot arriving during inflation gets the resistance unless a Manta is boosting the Puffer. |
+| Puffer | Trigger inflation with Coral. Aim to meet the sprint with Snapreed farther along. | A shot arriving during inflation gets the resistance. |
 | Eel | Keep Reef Maw more than 0.9 units off the lane but within its 2-unit reach. | A nearby second lane can still expose the jaws to disruption. |
-| Manta | Feed Cradle Clam on the escort’s deaths and hold a surviving Manta under downstream Coral fire. | Holding the Manta can also keep its speed field over incoming escorts. |
+| Manta | Feed Cradle Clam on the escort’s deaths and hold a surviving Manta under downstream Coral fire. | Holding the Manta can also keep its canopy over incoming escorts. |
 
 ### Sources
 
