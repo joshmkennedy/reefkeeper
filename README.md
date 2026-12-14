@@ -37,7 +37,7 @@ The reefs keep their landmarks between expeditions. Kelp and Ember draw schools 
 
 Open **Lineage** from the main menu or the expedition recap. Each species and mutation earns Essence once at each milestone. See it offered to earn 1, recruit or acquire it for 2 more, then win with it for another 3. Starting your first expedition integrates Arc Coral and earns the first 3 Essence. Your Lineage and unspent Essence survive defeat.
 
-Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 23 entries earns 138 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
+Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 24 entries earns 144 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
 
 ### Controls and tactics
 
@@ -72,7 +72,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)
 
-The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses authored encounters, fourteen mutations and four temporary supports. Mirror Shoals and Crown Trench remain available as simulation layouts. Additional species remain proposals.
+The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses authored encounters, fifteen mutations and four temporary supports. Mirror Shoals and Crown Trench remain available as simulation layouts. Additional species remain proposals.
 
 ## Confirmed direction
 

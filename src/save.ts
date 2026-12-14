@@ -417,6 +417,9 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
         unique(shot.contacts) && shot.contacts.every(validId))
       usable(!!shot.charged === colony.mutations.includes('risingCrest'))
     }
+    if (shot.kind === 'veil') {
+      usable(!!shot.charged === colony.mutations.includes('mirrorFan'))
+    }
     if (shot.kind === 'sponge' || shot.kind === 'veil' || shot.kind === 'reed') {
       usable(shot.radius !== undefined && nonnegative(shot.radius))
     }

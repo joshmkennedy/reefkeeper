@@ -244,6 +244,47 @@ test('Coral jumps, Tide and poison leave marks for later direct hits', () => {
   assert.ok(b.mark && b.poison && b.slow)
 })
 
+test('Mirror Fan sweeps opposite water on the same beat, once per swimmer', () => {
+  for (const mirrored of [false, true]) {
+    const [rear, side, front, outside] = [-4, 0, 4, -6].map(x => swim(x))
+    const { game, triggers } = mutationBattle('mirrorFan', rear, side, front, outside)
+    if (!mirrored) {
+      game.colony!.mutations = []
+    }
+    const veil = plant(game, 'veil', 0, 1.1)
+    game.update(0.2)
+    assert.equal(veil.effectCount ?? 0, 0)
+    game.update(dt)
+    assert.equal(veil.effectCount, mirrored ? 2 : 1)
+    assert.deepEqual(triggers, mirrored ? [rear.id] : [])
+    assert.deepEqual([front.hp, rear.hp], [100, 100])
+    assert.ok(game.sell(veil.id))
+    game.update(3.1)
+    assert.deepEqual([front.hp, rear.hp, side.hp, outside.hp], [76, mirrored ? 76 : 100, 100, 100])
+  }
+})
+
+test('Mirror Fan ignores a stronger existing dose and both lobes cancel together', () => {
+  const [rear, front] = [-4, 4].map(x => swim(x))
+  rear.poison = { left: 2, damage: 8, next: 0.45 }
+  const { game, triggers } = mutationBattle('mirrorFan', rear, front)
+  const veil = plant(game, 'veil', 0, 1.1)
+  game.update(0.25)
+  assert.equal(veil.effectCount, 1)
+  assert.deepEqual(triggers, [])
+  close(rear.poison.left, 1.75)
+  close(rear.poison.next, 0.2)
+
+  const swimmers = [-4, 4].map(x => swim(x))
+  const interrupted = mutationBattle('mirrorFan', ...swimmers)
+  const source = plant(interrupted.game, 'veil', 0, 1.1)
+  interrupted.game.update(0.1)
+  assert.ok(interrupted.game.sell(source.id))
+  interrupted.game.update(0.2)
+  assert.ok(swimmers.every(enemy => !enemy.poison))
+  assert.deepEqual(interrupted.triggers, [])
+})
+
 test('a single Veil dose delivers six ticks and a pull supplies enough travel time for the last one', () => {
   function trial(pull: boolean, shifted: boolean) {
     const target = swim(shifted ? 4.08 : 1.28, 38, 5.6)

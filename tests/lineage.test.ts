@@ -30,19 +30,27 @@ test('passing an offer, taking it later and winning pay once at each milestone',
   assert.deepEqual(start, emptyLineage())
 })
 
-test('recruits add five entries without changing Catalyst costs or previous earnings', () => {
-  const old = Object.keys(mutations).filter(id => !['twinSuns', 'giantBite', 'risingCrest', 'pearlFeast', 'soloBloom'].includes(id))
+test('every species has a mutation and old Lineages keep all previous earnings', () => {
+  assert.deepEqual(new Set(Object.values(mutations).map(m => m.kind)), new Set(speciesIds))
+  const recruits = ['twinSuns', 'giantBite', 'risingCrest', 'pearlFeast', 'soloBloom', 'mirrorFan']
+  const old = Object.keys(mutations).filter(id => !recruits.includes(id))
   const previous = advanceLineage(emptyLineage(), { roster: speciesIds, mutations: old }, true)
   assert.equal(milestoneCount(previous), 54)
   assert.equal(availableEssence(previous), 108)
   assert.ok(validLineage(previous))
 
   const owned = { roster: speciesIds, mutations: Object.keys(mutations) }
+  const beforeVeil = advanceLineage(previous,
+    { ...owned, mutations: owned.mutations.filter(id => id !== 'mirrorFan') }, true)
+  assert.equal(milestoneCount(beforeVeil), 69)
+  assert.equal(availableEssence(beforeVeil), 138)
+  assert.ok(validLineage(beforeVeil))
+
   const almost = advanceLineage(advanceLineage(emptyLineage(), owned),
     { ...owned, mutations: owned.mutations.slice(1) }, true)
-  assert.equal(milestoneCount(almost), 68)
-  assert.equal(availableEssence(almost), 135)
-  assert.equal(entryIds.length, 23)
+  assert.equal(milestoneCount(almost), 71)
+  assert.equal(availableEssence(almost), 141)
+  assert.equal(entryIds.length, 24)
   assert.equal(catalystIds.length, 5)
   assert.equal(catalystIds.reduce((cost, id) => cost + catalysts[id].cost, 0), 72)
 
@@ -55,11 +63,11 @@ test('recruits add five entries without changing Catalyst costs or previous earn
     }
     assert.ok(canUnlock(lineage, last))
     const complete = advanceLineage(lineage, owned, true)
-    assert.equal(milestoneCount(complete), 69)
-    assert.equal(availableEssence(complete), catalysts[last].cost + 66)
+    assert.equal(milestoneCount(complete), 72)
+    assert.equal(availableEssence(complete), catalysts[last].cost + 72)
     const purchased = unlockCatalyst(complete, last)
-    assert.equal(earnedEssence(purchased), 138)
-    assert.equal(availableEssence(purchased), 66)
+    assert.equal(earnedEssence(purchased), 144)
+    assert.equal(availableEssence(purchased), 72)
     assert.ok(validLineage(purchased))
   }
 })

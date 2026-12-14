@@ -62,6 +62,9 @@ const details: Partial<Record<Species, string>> = {
 
 function turretDescription(game: Game, kind: Species) {
   const mutations = game.colony?.mutations
+  if (kind === 'veil' && mutations?.includes('mirrorFan')) {
+    return 'Sweeps a 100° fan in both directions. Each dose ticks every 0.5s for 3s. Another dose refreshes it.'
+  }
   if (kind === 'reed' && mutations?.includes('risingCrest')) {
     return 'Fires a straight wave 2.3 units wide. Each hit adds 25% of its starting damage, up to double damage on the fifth swimmer.'
   }

@@ -203,7 +203,7 @@ test('a legacy full roster keeps its Pressure Bloom draw and refresh can replace
 })
 
 test('recruits unlock their own mutations in evolutions and shops, without duplicate or pre-recruit offers', () => {
-  for (const id of ['twinSuns', 'giantBite', 'risingCrest', 'pearlFeast', 'soloBloom'] as const) {
+  for (const id of ['twinSuns', 'giantBite', 'risingCrest', 'pearlFeast', 'soloBloom', 'mirrorFan'] as const) {
     const kind = mutations[id].kind
     const ctx: Context = { ...temple, index: 1, wave: 1, roster: ['coral', kind] }
     assert.equal(isEligibleEvolution(temple, id), false)

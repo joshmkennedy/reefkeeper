@@ -1244,7 +1244,8 @@ export class Game {
     } else if (kind === 'reed' || kind === 'veil' || kind === 'sponge') {
       const radius = this.range(kind, level)
       const blast = kind === 'sponge' ? markBonus(level, this.combatVersion) : damage
-      const charged = kind === 'reed' && this.hasMutation('risingCrest')
+      const charged = (kind === 'reed' && this.hasMutation('risingCrest')) ||
+        (kind === 'veil' && this.hasMutation('mirrorFan'))
       const shot = this.trace(kind, turret, target, { blast, radius, charged })
       if (kind === 'reed') {
         shot.contacts = []

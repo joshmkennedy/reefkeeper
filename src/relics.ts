@@ -42,6 +42,11 @@ const drawings = {
     <circle cx="100" cy="61" r="22" fill="#11435b"/><circle cx="100" cy="61" r="17" fill="#82e4da"/>
     <circle cx="94" cy="55" r="8" stroke="none" fill="#ffffdf"/>
   </g>`,
+  mirrorFan: `<g stroke-linejoin="round">
+    <path fill="url(#tide)" d="M94 55Q80 41 54 12Q33 17 37 33Q16 42 27 56Q16 70 37 79Q33 95 54 100Q80 70 94 57ZM106 55Q120 41 146 12Q167 17 163 33Q184 42 173 56Q184 70 163 79Q167 95 146 100Q120 70 106 57Z"/>
+    <path fill="none" d="M37 33Q58 35 94 56Q58 77 37 79M27 56H94M163 33Q142 35 106 56Q142 77 163 79M173 56H106"/>
+    <path fill="#fff9d5" d="M100 26Q102 51 119 56Q102 61 100 86Q98 61 81 56Q98 51 100 26Z"/>
+  </g>`,
   soloBloom: `<g fill="url(#tide)" stroke-linejoin="round">
     <path d="M100 71C108 35 72 11 37 29Q43 68 86 73L55 80Q81 104 100 71Z"/>
     <path d="M100 71C92 35 128 11 163 29Q157 68 114 73L145 80Q119 104 100 71Z"/>

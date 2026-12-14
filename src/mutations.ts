@@ -93,6 +93,12 @@ export const mutations = {
     kind: 'orchid',
     requires: ['orchid'],
   },
+  mirrorFan: {
+    name: 'Mirror Fan',
+    description: 'Venom Veil sweeps two 100° fans at once, one ahead and one behind.',
+    kind: 'veil',
+    requires: ['veil'],
+  },
 } as const satisfies Record<string, Ability>
 
 export const supports = {

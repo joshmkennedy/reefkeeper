@@ -64,7 +64,7 @@ const art: Record<string, Parameters<typeof relicArt>[0]> = {
   deepHold: 'haste', conductiveTide: 'haste', giantBloom: 'bloom', pressureBloom: 'restore',
   stowaway: 'harvest', power: 'power', reach: 'reach', haste: 'haste', borrowedTide: 'restore',
   twinSuns: 'twinSuns', giantBite: 'giantBite', risingCrest: 'risingCrest',
-  pearlFeast: 'pearlFeast', soloBloom: 'soloBloom',
+  pearlFeast: 'pearlFeast', soloBloom: 'soloBloom', mirrorFan: 'mirrorFan',
 }
 
 export function offerArt(id: string, prefix: string) {

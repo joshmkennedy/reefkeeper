@@ -14,6 +14,7 @@ export const rootedAttacks = {
 export const crestSpeed = 18
 export const crestHalfWidth = (version: CombatVersion) => version === 1 ? 0.8 : 1.15
 export const fanHalfAngle = Math.PI * 50 / 180
+const fanCosine = Math.cos(fanHalfAngle)
 export const clamRegrowth = 4
 export const harvestRadius = (version: CombatVersion) => version === 1 ? 4 : 6
 export const pullDistance = (level: number) => 2.8 + 0.8 * (level - 1)
@@ -175,13 +176,21 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
         observe?.('mark', { victim: enemy.id, shot: shot.id })
         enemy.mark = { bonus: amount, left: 2.4, fromId: shot.fromId }
       }
-    } else if (dx * aim.x + dz * aim.z >= distance * Math.cos(fanHalfAngle)) {
-      if (!enemy.poison || amount >= enemy.poison.damage) {
-        observe?.('dose', { victim: enemy.id, shot: shot.id })
-        enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5 }
-        doses++
-      }
+      continue
     }
+
+    // Both fans share one aim, one contact time and one dose per swimmer.
+    const along = dx * aim.x + dz * aim.z
+    const inside = (shot.charged ? Math.abs(along) : along) >= distance * fanCosine
+    if (!inside || (enemy.poison && amount < enemy.poison.damage)) {
+      continue
+    }
+    if (along < 0) {
+      observe?.('trigger', { ability: 'mirrorFan', victim: enemy.id })
+    }
+    observe?.('dose', { victim: enemy.id, shot: shot.id })
+    enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5 }
+    doses++
   }
   return doses
 }

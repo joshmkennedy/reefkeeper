@@ -3,6 +3,7 @@ import { crestHalfWidth, crestSpeed, fanHalfAngle, rootedAttacks } from './roote
 import * as T from 'three'
 import { burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
 import type { turretMotion } from './turretMotion.ts'
+import { attackWake } from './attackWake.ts'
 
 type Motion = ReturnType<typeof turretMotion>
 type TurretActor = { motion: Motion }
@@ -26,6 +27,7 @@ const gold = new T.Color(0xff9432)
 const lime = new T.Color(0xadff33)
 const cream = new T.Color(0xffed91)
 const electric = new T.Color(0x9af9ff)
+const violet = new T.Color(0xba8bff)
 
 // One shared soft starburst for the luminous head of each arc and spore.
 function sparkTexture() {
@@ -85,6 +87,7 @@ export function attackEffects(scene: T.Object3D) {
   halos.mesh.material.blending = T.AdditiveBlending
   halos.mesh.material.depthWrite = false
   halos.mesh.material.opacity = 0.15
+  const wake = attackWake(scene)
   const flashes: T.Sprite[] = []
   let activeFlashes = 0
   function glint(p: T.Vector3, color: T.Color, size: number, opacity: number) {
@@ -261,10 +264,74 @@ export function attackEffects(scene: T.Object3D) {
     halos.add(part, color, 0.8)
   }
 
+  // The Veil unfurls with the same bearing as the locked attack. A mirrored
+  // sweep grows from the same crown and reaches the opposite bank on the same tick.
+  function fan(strike: Strike, age: number, angle: number, rear: boolean) {
+    const { shot, origin } = strike
+    const u = smooth(age, 0.02, shot.duration)
+    const fade = smooth(u, 0, 0.35) * (1 - smooth(age, shot.duration, shot.duration + 0.43))
+    if (fade <= 0) {
+      return
+    }
+    const radius = shot.radius! * u
+    const x = T.MathUtils.lerp(origin.x, shot.from.x, u)
+    const z = T.MathUtils.lerp(origin.z, shot.from.z, u)
+    const y = T.MathUtils.lerp(origin.y, 0.74, u)
+    const recede = smooth(age, shot.duration, shot.duration + 0.45)
+    const base = radius * (0.08 + recede * 0.64)
+    const color = rear ? violet : mint
+    wake.begin()
+    for (let i = 0; i <= 36; i++) {
+      const f = i / 36
+      const a = angle + (2 * f - 1) * fanHalfAngle
+      const dx = cos(a), dz = sin(a)
+      const rib = (1 - cos(f * 12 * PI)) / 2
+      const length = radius * (0.94 + 0.06 * rib)
+      const lift = 0.18 * sin(f * PI) + rib * 0.18 + recede * 0.36
+      next.set(x + dx * length, y + lift, z + dz * length)
+      point.set(x + dx * base, y + 0.41 + 0.13 * rib, z + dz * base)
+      wake.edge(next, point, color, (0.68 - 0.39 * rib) * fade)
+      if (i % 3 === 0) {
+        mote(next, (i % 6 === 0 ? 0.045 : 0.077) * fade, lime, 1.65)
+      }
+      if (i % 6 === 0) {
+        point.lerp(next, 0.58)
+        mote(point, 0.05 * fade, rear ? cream : mint, 1.3)
+      }
+    }
+  }
+
+  function sunlight(strike: Strike, age: number) {
+    const { shot, origin } = strike
+    const u = smooth(age, 0.02, shot.duration)
+    const fade = smooth(u, 0, 0.26) * (1 - smooth(age, shot.duration, shot.duration + 0.35))
+    if (fade <= 0) {
+      return
+    }
+    const radius = shot.radius! * u
+    const x = T.MathUtils.lerp(origin.x, shot.from.x, u)
+    const z = T.MathUtils.lerp(origin.z, shot.from.z, u)
+    const y = T.MathUtils.lerp(origin.y, 0.55, u)
+    wake.begin()
+    for (let i = 0; i <= 60; i++) {
+      const a = 2 * PI * i / 60
+      const ray = 0.5 + 0.5 * cos(a * 10)
+      const dx = cos(a), dz = sin(a)
+      const inner = radius * (0.87 - 0.33 * ray)
+      next.set(x + radius * dx, y + 0.16 * ray + 0.3 * (1 - fade), z + radius * dz)
+      point.set(x + inner * dx, y - 0.12, z + inner * dz)
+      wake.edge(next, point, gold, (0.19 + ray * 0.12) * fade)
+      if (i % 2 === 0 && i < 60) {
+        mote(next, (0.034 + 0.024 * ray) * fade, cream, 1.45)
+      }
+    }
+  }
+
   function organism(strike: Strike, age: number, swimmers: Map<number, Swimmer>, version: Game['combatVersion']) {
     const { shot, origin, target } = strike
     const kind = shot.kind
-    const angle = Math.atan2(shot.to.z - shot.from.z, shot.to.x - shot.from.x)
+    const angle = shot.to.x === shot.from.x && shot.to.z === shot.from.z
+      ? PI / 2 : Math.atan2(shot.to.z - shot.from.z, shot.to.x - shot.from.x)
     const dx = cos(angle), dz = sin(angle)
     if (strike.motion && (kind !== 'clam' || age <= 0.1)) {
       strike.motion.tip(0, origin)
@@ -289,23 +356,12 @@ export function attackEffects(scene: T.Object3D) {
         point.set(next.x - dx * 0.52, next.y - 0.07, next.z - dz * 0.52)
         mote(point, 0.026 + 0.004 * strength, strength ? cream : mint, 1.5)
       }
-    } else if (kind === 'sponge' || kind === 'veil') {
-      const u = smooth(age, 0.05, shot.duration + 0.06)
-      const fade = 1 - smooth(age, shot.duration, shot.duration + 0.26)
-      const sun = kind === 'sponge'
-      const count = sun ? 48 : 32
-      const x = T.MathUtils.lerp(origin.x, shot.from.x, u)
-      const z = T.MathUtils.lerp(origin.z, shot.from.z, u)
-      const height = T.MathUtils.lerp(origin.y, 0.52, u)
-      for (let i = 0; i < count; i++) {
-        const a = angle + (2 * i / count - 1) * (sun ? PI : fanHalfAngle)
-        const r = shot.radius! * u * (sun ? 1 : 0.84 + 0.16 * sin(i * 4.3))
-        point.set(x + r * cos(a), height + 0.12 * sin(i * 2.4 + age * 8), z + r * sin(a))
-        mote(point, (sun ? 0.045 : 0.068) * fade, sun ? cream : lime, 1.65)
-        if (!sun) {
-          point.lerp(origin, 0.36)
-          mote(point, 0.037 * fade, lime, 1.3)
-        }
+    } else if (kind === 'sponge') {
+      sunlight(strike, age)
+    } else if (kind === 'veil') {
+      fan(strike, age, angle, false)
+      if (shot.charged) {
+        fan(strike, age, angle + PI, true)
       }
     } else if (kind === 'clam' && age >= 0.1 && age <= shot.duration) {
       follow(target, swimmers.get(shot.toId))
@@ -563,7 +619,10 @@ export function attackEffects(scene: T.Object3D) {
     for (const strike of strikes) {
       const age = time - strike.start
       const { shot } = strike
-      if (shot.cancelled || age > shot.duration + (shot.kind === 'spore' ? 0.64 : 0.29)) continue
+      const linger = shot.kind === 'spore' ? 0.64 : shot.kind === 'veil' ? 0.43 : 0.35
+      if (shot.cancelled || age > shot.duration + linger) {
+        continue
+      }
       // Beams need their original emitter. A launched seed survives a sale,
       // upgrade or destruction and still lands at the simulation's fixed point.
       if (shot.fromTower && (!strike.motion || strike.motion !== turrets.get(shot.fromId)?.motion)) {
@@ -586,5 +645,6 @@ export function attackEffects(scene: T.Object3D) {
     halos.flush()
     arcs.flush()
     particles.flush()
+    wake.flush()
   }
 }
