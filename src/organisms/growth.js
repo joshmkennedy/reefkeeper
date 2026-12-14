@@ -1,6 +1,6 @@
 // Growth-specific anatomy. Each feature is attached to the joint that moves it.
 import { CatmullRomCurve3 } from 'three'
-import { PI, tau, cos, sin, v, mix, joint, blade, vein, sheet, stalk, holdfast, pulse } from './anatomy.js'
+import { PI, tau, cos, sin, v, mix, joint, blade, vein, sheet, stalk, oval, holdfast, pulse } from './anatomy.js'
 import { biteAt } from './attack-motion.js'
 
 export function antler(parent, side) {
@@ -11,9 +11,11 @@ export function antler(parent, side) {
       tree,
       points,
       (u) => radius * (1 - 0.77 * u),
-      (u) => mix(0x007c71, 0x9affbe, u * u),
+      (u) => mix(0x006769, 0x32ffae, u * u),
       0x035138,
       11,
+      7,
+      (u) => 0.14 + 1.82 * u ** 2,
     )
     const end = points.at(-1)
     const tip = end.clone().sub(points.at(-2)).normalize()
@@ -21,33 +23,39 @@ export function antler(parent, side) {
       tree,
       (u) => end.clone().addScaledVector(tip, (u - 0.35) * 0.085),
       (u) => (radius * 0.22 + 0.009) * sin(PI * u) ** 0.45,
-      0xafffd4,
-      0x4eff87,
+      0x48ffc4,
+      0x08ff87,
       6,
     )
   }
   if (!side) {
-    // A single Y cutting has a much simpler profile than the nursery.
-    const sprout = (points) =>
+    // The first cutting has a single bright split at the crown.
+    const sprout = (points, base) => {
       stalk(
         tree,
         points,
-        (u) => 0.046 - u * 0.028,
-        (u) => mix(0x00ad90, 0xeeffba, u),
+        (u) => base * (1 - u * 0.68),
+        (u) => mix(0x035964, 0x1affb2, u),
         0x22bb68,
-        10,
+        14,
+        8,
+        (u) => 0.23 + 1.81 * u ** 2,
       )
+      oval(tree, points.at(-1), [0.057, 0.094, 0.057], 0x52ffb8, 0x0aff9f)
+    }
     sprout([
       [0, 0, 0],
-      [0.02, 0.33, 0],
-      [-0.12, 0.53, 0],
-      [-0.14, 0.64, 0],
-    ])
+      [0.02, 0.39, 0],
+      [-0.23, 0.67, 0],
+      [-0.27, 0.99, 0],
+    ], 0.123)
     sprout([
-      [0.02, 0.32, 0],
-      [0.15, 0.48, 0.04],
-      [0.18, 0.62, 0.05],
-    ])
+      [0.02, 0.39, 0],
+      [0.25, 0.66, 0.04],
+      [0.31, 0.92, 0.05],
+    ], 0.089)
+    sprout([[-0.18, 0.64, 0], [-0.46, 0.74, 0.11], [-0.52, 0.87, 0.13]], 0.047)
+    sprout([[0.24, 0.66, 0.04], [0.14, 0.81, 0.14], [0.13, 1.02, 0.24]], 0.053)
     return tree
   }
   fork(
@@ -108,64 +116,82 @@ export function antler(parent, side) {
 }
 
 export function mawBud(root) {
-  holdfast(root, 0x085447, 0x8ec246, 0.63)
+  holdfast(root, 0x153539, 0x4aab79, 0.63)
   const leaves = []
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 7; i++) {
     const base = joint(root, 0, 0.09, 0)
-    base.rotation.y = (tau * i) / 5
+    base.rotation.y = (tau * i) / 7
     blade(base, {
-      axis: (u) => v(0.73 * u, 0.1 * sin(PI * u), 0),
+      axis: (u) => v((0.86 + 0.16 * sin(i * 3.6)) * u, 0.06 * sin(PI * u) + 0.24 * u ** 3, 0),
       normal: v(0, 1, 0),
-      width: (u) => 0.21 * sin(PI * u) ** 0.7,
-      base: 0x195635,
-      tip: 0x50bb66,
-      rim: 0xbbea70,
+      width: (u) => 0.24 * sin(PI * u) ** 0.7,
+      base: 0x0b2837,
+      tip: 0x079574,
+      rim: 0x82cc66,
+      twist: 0.42 * cos(i),
       curl: 0.55,
     })
   }
   for (const side of [-1, 1]) {
-    const socket = joint(root, 0, 0.17, 0)
+    const socket = joint(root, 0, 0.26, 0)
     socket.rotation.y = side === 1 ? 0 : PI
     const jaw = joint(socket)
     const surface = (u, w) => {
       const a = PI * (w - 0.5)
-      const r = 0.66 * sin(u * PI) ** 0.63
-      return v(0.02 + cos(a) * (r + 0.05 * u), 1.22 * u, sin(a) * r)
+      const r = (0.61 + 0.021 * sin(w * tau * 6 + u * 3)) * sin(u * PI) ** 0.63
+      return v(0.02 + cos(a) * r * 0.77, 1.15 * u, sin(a) * r)
     }
     sheet(
       jaw,
       28,
       32,
       surface,
-      (u, w) => mix(0x074837, 0x36de98, 0.58 * u + 0.19 * sin(w * 32 + u * 4)),
-      0x042917,
+      (u, w) => mix(0x380f38, 0xff1525, u ** 1.26 + 0.14 * sin(w * 37 + u * 4)),
+      0x4c0213,
+      (u) => 0.18 + 1.1 * u ** 2,
     )
     for (const w of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
       const edge = w === 0 || w === 1
       vein(
         jaw,
         (u) => surface(u, w),
-        edge ? 0.027 : 0.011,
-        edge ? 0xffe566 : 0xadf774,
-        edge ? 0xff7906 : 0x387408,
+        edge ? 0.038 : 0.012,
+        (u) => edge ? mix(0xb20728, 0xff7111, u) : mix(0x580c39, 0xff2331, u),
+        edge ? 0x981008 : 0x710325,
+        20,
+        (u) => (edge ? 0.3 : 0.16) + u * (edge ? 1.75 : 0.48),
       )
     }
+    const throat = (u, w) => v(0.022 + 0.19 * sin(PI * w) * sin(PI * u), u * 1.15, surface(u, 1).z * (2 * w - 1))
     sheet(
       jaw,
-      24,
-      8,
-      (u, w) => v(0.028, u * 1.22, surface(u, 1).z * (2 * w - 1)),
-      (u, w) => mix(0xff8121, 0xffef8a, u * sin(PI * w)),
-      0xcf4602,
+      28,
+      18,
+      throat,
+      (u, w) => mix(0x390827, 0xff260c, (1 - sin(PI * w)) * u + 0.06 * cos(27 * u)),
+      0x500313,
+      (u) => 0.13 + 0.54 * u,
     )
-    for (const d of [-1, 1]) {
+    for (let j = 1; j <= 7; j++) {
+      vein(jaw, (u) => throat(u, j / 8), (u) => 0.012 * sin(PI * u), 0xad0f24, 0x570208, 14)
+    }
+    // Two interleaving combs leave a dark throat between the glowing hooks.
+    for (let i = -6; i <= 6; i++) {
+      const w = i < 0 ? 0 : 1
+      const u = 0.99 - 0.067 * Math.abs(i) - (side > 0 ? 0.023 : 0)
+      const start = surface(u, w)
+      const length = 0.12 + 0.085 * cos(i * 2) ** 2 + 0.075 * u
       vein(
         jaw,
-        (u) => v(0.06 + 0.17 * u, 1.15 + 0.33 * u, d * (0.12 + 0.09 * sin(PI * u))),
-        (u) => 0.028 - 0.024 * u,
-        0xffec7b,
-        0xff9806,
+        (t) => start.clone().add(v(-length * t, 0.085 * sin(PI * t) + 0.08 * t, -0.012 * i * t)),
+        (t) => 0.048 * (1 - t) ** 0.71 + 0.002,
+        (t) => mix(0xff4621, 0xffe373, t),
+        0xff5a08,
+        10,
+        (t) => 0.44 + 2.62 * t,
       )
+      const dot = surface(u * 0.9, w ? 0.87 : 0.13)
+      oval(jaw, dot.toArray(), [0.023, 0.03, 0.027], 0xff830e, 0xff4c02)
     }
     leaves.push(jaw)
   }
@@ -175,7 +201,7 @@ export function mawBud(root) {
     const catchPrey = pulse(a, 0.313, biteAt, 0.6, 0.86)
     for (const jaw of leaves) {
       jaw.position.y = 0.08 * flare
-      jaw.rotation.z = -0.11 - 0.04 * sin(tau * t) - 0.75 * flare + 0.066 * catchPrey
+      jaw.rotation.z = -0.49 - 0.05 * sin(tau * t) - 0.52 * flare + 0.4 * catchPrey
       jaw.scale.y = 1 + 0.04 * cos(tau * t) - 0.12 * catchPrey
     }
   }
@@ -213,13 +239,16 @@ export function lyre(stem) {
       axis,
       width: (u) => (side > 0 ? 0.29 : 0.18) * sin(PI * u) ** 0.7 * (1 - 0.9 * u),
       base: 0x062766,
-      tip: 0x008cff,
-      rim: 0x68ffff,
+      tip: 0x114dfa,
+      rim: 0x0bdcff,
       glow: 0x00144c,
+      emission: (u) => 0.17 + u ** 2 * 1.98,
+      midrib: false,
+      ribs: 6,
       twist: 0.7,
       curl: 0.75,
     })
-    vein(hinge, axis, (u) => 0.028 - 0.021 * u, 0x6fffff, 0x008aa6, 40)
+    vein(hinge, axis, (u) => 0.028 - 0.019 * u, 0x29dfff, 0x008aa6, 40, (u) => 0.28 + u * 1.7)
     fronds.push(hinge)
   }
   return fronds
@@ -259,8 +288,9 @@ export function trumpetCrown(root) {
       20,
       35,
       surface,
-      (u, w) => mix(0x10174a, 0x6868c4, 0.28 * u + 0.25 * cos(w * tau * 7)),
-      0x070e38,
+      (u, w) => mix(0x9b1220, 0xff9400, u + 0.14 * cos(w * tau * 7)),
+      0x701e00,
+      (u) => 0.26 + u ** 2 * 1.3,
     )
     sheet(
       pipe,
@@ -268,14 +298,15 @@ export function trumpetCrown(root) {
       35,
       (u, w) => {
         const p = surface(0.52 + u * 0.48, w)
-        return p.lerp(surface(0.52 + u * 0.48, (w + 0.5) % 1), 0.03)
+        return p.lerp(surface(0.52 + u * 0.48, (w + 0.5) % 1), 0.065)
       },
-      (u) => mix(0xff5a00, 0xffdc64, u),
-      0xff6900,
+      (u) => mix(0x4c0c26, 0xf25600, u ** 3),
+      0x280600,
+      (u) => 0.13 + u ** 2 * 0.95,
     )
-    vein(pipe, (w) => surface(1, w), 0.017, 0xffda8a, 0xff7903, 42)
-    for (let j = 0; j < 7; j++) {
-      vein(pipe, (u) => surface(u, j / 7), 0.009, 0xffc250, 0xab4604, 12)
+    vein(pipe, (w) => surface(1, w), 0.023, 0xffd337, 0xff7903, 42, () => 3.2)
+    for (let j = 0; j < 7; j += 2) {
+      vein(pipe, (u) => surface(u, j / 7), 0.01, 0xff860a, 0x853300, 12)
     }
     pipes.push(pipe)
   }
@@ -293,11 +324,14 @@ export function wings(bend) {
       width: (u) => 0.245 * sin(PI * u) ** 0.76,
       curl: 0.68,
       twist: side * 0.87,
-      base: 0xdd285f,
-      tip: 0x9c104f,
-      rim: 0xff9cba,
+      base: 0x820326,
+      tip: 0xf9014e,
+      rim: 0xff5b36,
       glow: 0x670627,
+      emission: (u) => 0.2 + u * 1.37,
       ripple: 0.14,
+      midrib: false,
+      ribs: 4,
     })
     vein(hinge, axis, (u) => 0.019 - 0.013 * u, 0xffc39d, 0xe72c42, 22)
     return hinge

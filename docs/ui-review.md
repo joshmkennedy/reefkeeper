@@ -32,6 +32,8 @@ Use Node.js 24 with dependencies installed as in the [README](../README.md#play-
 npm run dev -- --host 127.0.0.1 --port 4197 --strictPort --bypass-lock
 ```
 
+For a model comparison open [Growth stages](http://127.0.0.1:4197/tools/turret-review.html?level=ember&stage=1) at 1280 × 900. It draws the combat models, bases, water and light on a clear patch of seabed without reading or writing a save. Compare all three stages. **Fire** aims one demonstration volley at fixed points. **Animate** toggles idle movement. To reproduce a frame use [a filtered lineup 0.16 seconds into the volley](http://127.0.0.1:4197/tools/turret-review.html?level=ember&stage=2&kinds=reed,clam,maw&pose=0.16). Check the portraits and a crowded fight separately in the game.
+
 Open [the scene picker](http://127.0.0.1:4197/tools/ui-review.html) in a dedicated tab. Use a fresh browser profile if this origin has player data. **Each button replaces the review expedition on this origin.** The picker refuses other origins and unrecognized active saves. Never clear player data to make it work. If the port is busy, identify the listener before proceeding.
 
 The [picker](../tools/ui-review.html) runs [seed 106](../tools/ui-review.ts) through the simulation, writes a checkpoint and reloads into the game. It lives outside the production bundle. Reopen the picker URL in the same tab to switch scenes. The review profile retains discoveries, so use the same scene order and a fresh profile for exact Lineage comparisons. `?check` classifies [playtest events](playtesting.md) only. Browser origin isolates the save.

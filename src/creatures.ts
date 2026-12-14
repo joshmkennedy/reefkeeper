@@ -575,9 +575,16 @@ function crab() {
   return [shell.mesh(), claws.mesh()]
 }
 
+// The reef under a turning crown stays put. All six share a single static
+// colony instead of baking rocks and tube sponges into every animated pose.
+let reefFoot: THREE.Mesh | undefined
+
 export function createTurret(kind: Species, level: number): Living {
   if (rooted(kind)) {
-    return rootedModel(kind, level)
+    const model = rootedModel(kind, level)
+    reefFoot ??= colony(572).mesh()
+    model.root.add(reefFoot.clone())
+    return model
   }
   const { root, actor } = instance(kind + level, () => ({ coral, anemone, spore })[kind](level))
   const height = 1 + (level - 1) * 0.043

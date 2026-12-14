@@ -263,15 +263,19 @@ export function attackEffects(scene: T.Object3D) {
     const kind = shot.kind
     const angle = Math.atan2(shot.to.z - shot.from.z, shot.to.x - shot.from.x)
     const dx = cos(angle), dz = sin(angle)
+    if (strike.motion && (kind !== 'clam' || age <= 0.1)) {
+      strike.motion.tip(0, origin)
+    }
     if (kind === 'reed') {
       const front = (age - rootedAttacks.reed.duration) * crestSpeed
       if (front < 0 || front > shot.radius!) {
         return
       }
+      const y = T.MathUtils.lerp(origin.y, 0.78, smooth(front, 0, 2))
       for (let i = 0; i <= 12; i++) {
         const r = (i - 6) / 7.5
         const d = front - 0.35 * r * r
-        next.set(origin.x + dx * d - dz * r, 0.78 + 0.17 * cos(r * PI), origin.z + dz * d + dx * r)
+        next.set(shot.from.x + dx * d - dz * r, y + 0.17 * cos(r * PI), shot.from.z + dz * d + dx * r)
         if (i) segment(prev, next, electric, 0.047)
         prev.copy(next)
         point.set(next.x - dx * 0.52, next.y - 0.07, next.z - dz * 0.52)
@@ -282,19 +286,22 @@ export function attackEffects(scene: T.Object3D) {
       const fade = 1 - smooth(age, shot.duration, shot.duration + 0.26)
       const sun = kind === 'sponge'
       const count = sun ? 48 : 32
+      const x = T.MathUtils.lerp(origin.x, shot.from.x, u)
+      const z = T.MathUtils.lerp(origin.z, shot.from.z, u)
+      const height = T.MathUtils.lerp(origin.y, 0.52, u)
       for (let i = 0; i < count; i++) {
         const a = angle + (2 * i / count - 1) * (sun ? PI : fanHalfAngle)
         const r = shot.radius! * u * (sun ? 1 : 0.84 + 0.16 * sin(i * 4.3))
-        point.set(origin.x + r * cos(a), 1.12 - 0.6 * u + 0.12 * sin(i * 2.4 + age * 8), origin.z + r * sin(a))
+        point.set(x + r * cos(a), height + 0.12 * sin(i * 2.4 + age * 8), z + r * sin(a))
         mote(point, (sun ? 0.045 : 0.068) * fade, sun ? cream : lime, 1.65)
         if (!sun) {
           point.lerp(origin, 0.36)
           mote(point, 0.037 * fade, lime, 1.3)
         }
       }
-    } else if (kind === 'clam' && age <= shot.duration) {
+    } else if (kind === 'clam' && age >= 0.1 && age <= shot.duration) {
       follow(target, swimmers.get(shot.toId))
-      const u = age / shot.duration
+      const u = (age - 0.1) / (shot.duration - 0.1)
       point.lerpVectors(origin, target, u)
       point.y += 1.3 * sin(PI * u)
       for (const side of sides) {
@@ -476,13 +483,17 @@ export function attackEffects(scene: T.Object3D) {
     const motion = shot.fromTower ? turrets.get(shot.fromId)?.motion : undefined
     const tips = motion?.fire(start, shot.to, shot.charged) ?? []
     const from = shot.remote ?? shot.from
+    const origin = new T.Vector3(from.x, shot.fromTower && !shot.remote ? 1.5 : 0.67, from.z)
+    if (motion && shot.kind === 'clam') {
+      motion.tip(0, origin)
+    }
     strikes.push({
       shot,
       start,
       motion,
       tips,
       hop,
-      origin: new T.Vector3(from.x, shot.fromTower && !shot.remote ? 1.5 : 0.67, from.z),
+      origin,
       target: new T.Vector3(shot.to.x, 0.67, shot.to.z),
     })
   }

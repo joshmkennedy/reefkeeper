@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reefkeeper · Turret comparison</title>
+<style>
+  @import '@fontsource-variable/manrope';
+  @import '@fontsource-variable/cinzel';
+  html { background: #021626; color: #ebf9fb; font: 13px 'Manrope Variable', sans-serif; }
+  body { margin: 0; overflow: hidden; }
+  canvas { display: block; }
+  nav { position: absolute; inset: 0 0 auto; display: flex; gap: .55rem; align-items: center; padding: 1.4rem 2rem 3.2rem; background: linear-gradient(#020e18ee,transparent); }
+  h1 { font: 620 1.35rem 'Cinzel Variable', serif; letter-spacing: .08em; margin: 0 auto 0 0; }
+  a, button { font: 620 1rem 'Manrope Variable', sans-serif; color: inherit; text-decoration: none; border: 1px solid #4f7587; border-radius: .45rem; padding: .45rem .85rem; background: #061823dd; cursor: pointer; }
+  a[aria-current], button[aria-pressed=true] { color: #ffdf9f; border-color: #dfb679; }
+  .label { position: absolute; white-space: nowrap; font-weight: 680; letter-spacing: .03em; text-shadow: 0 1px 4px #021219, 0 0 8px #021219; translate: -50% 0; pointer-events: none; }
+</style>
+<canvas></canvas><div hidden id="bars"></div>
+<nav><h1>Reefkeeper · Growth stages</h1><button id="fire">Fire</button><button id="play" aria-pressed="false">Animate</button></nav>
+<script type="module" src="./turret-review.ts"></script>
+</html>

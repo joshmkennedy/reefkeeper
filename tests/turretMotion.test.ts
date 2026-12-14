@@ -5,6 +5,7 @@ import { attackEffects } from '../src/attackEffects.ts'
 import { createTurret } from '../src/creatures.ts'
 import { Game, type Species } from '../src/game.ts'
 import { route } from '../src/layout.ts'
+import { rooted, speciesIds } from '../src/species.ts'
 import { turretMotion } from '../src/turretMotion.ts'
 
 function planted(kind: Species, level = 1) {
@@ -51,6 +52,64 @@ test('coral flexes toward the target and leaves the base and opposite branches s
   }
   assert.ok(moving > 100)
   assert.ok(motion.tip(tips[0], delta).x < -3)
+})
+
+test('recruit crowns breathe and cast from their moving anatomy above a stationary reef', () => {
+  const tip = new Vector3()
+  const bases = new Set()
+  for (const kind of speciesIds.filter(rooted)) {
+    for (const level of [1, 2, 3]) {
+      const { root, animate } = createTurret(kind, level)
+      const [actor, foot] = root.children
+      const mesh = actor.children[0] as Mesh
+      bases.add((foot as Mesh).geometry)
+      root.position.set(2, 0, -3)
+      root.updateMatrixWorld()
+      const still = foot.matrixWorld.clone()
+      const idle = mesh.geometry.morphAttributes.position![0]
+      const { color, position } = mesh.geometry.attributes
+      let movement = 0
+      let luminous = 0
+      for (let i = 0; i < position.count; i++) {
+        const shift = Math.hypot(position.getX(i) - idle.getX(i), position.getY(i) - idle.getY(i),
+          position.getZ(i) - idle.getZ(i))
+        movement = Math.max(movement, shift)
+        const radiance = Math.max(color.getX(i), color.getY(i), color.getZ(i)) * color.getW(i)
+        if (radiance > 1.35) {
+          luminous++
+        }
+      }
+      assert.ok(movement > 0.02, kind + ' has two distinct idle poses')
+      assert.ok(luminous > 0.04 * color.count && luminous < 0.65 * color.count, kind + ' has localized glow')
+      const motion = turretMotion(kind, root)
+      motion.fire(0, { x: 1, z: -6 })
+      for (const time of [0, 0.07, 0.15, 0.3, 0.6, 1.25]) {
+        animate(time)
+        motion.update(time)
+        motion.tip(0, tip)
+        assert.ok(tip.y > 0.24 && tip.y < 3)
+        assert.ok(tip.distanceTo(root.position) < 3.5)
+        root.updateMatrixWorld()
+        assert.deepEqual(foot.matrixWorld, still)
+      }
+    }
+  }
+  assert.equal(bases.size, 1)
+})
+
+test('Snapreed points the same valve down the firing line at different frame rates', () => {
+  for (const hz of [24, 60, 120]) {
+    const { root, animate } = createTurret('reed', 2)
+    const motion = turretMotion('reed', root)
+    const aim = { x: -3, z: 4 }
+    motion.fire(0, aim)
+    for (let i = 0; i <= hz; i++) {
+      animate(i / hz)
+      motion.update(i / hz)
+    }
+    const bearing = new Vector3(1, 0, 0).applyQuaternion(root.children[0].quaternion)
+    assert.ok(bearing.distanceTo(new Vector3(-0.6, 0, 0.8)) < 1e-6)
+  }
 })
 
 test('one pulse reaches multiple bearings independently, including across the angle seam', () => {

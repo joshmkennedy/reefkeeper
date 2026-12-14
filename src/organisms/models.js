@@ -44,10 +44,12 @@ function sprig(parent, scale = 1) {
         [x + dx * 0.8, y + dy * 0.48, z + dz * 0.6],
         [x + dx, y + dy, z + dz],
       ],
-      (u) => w * (1 - u * 0.6),
-      (u) => mix(0x009888, 0xaaffc8, u),
+      (u) => w * (1 - u * 0.52),
+      (u) => mix(0x045a68, 0x39ffaf, u ** 1.7),
       0x087045,
       8,
+      7,
+      (u) => 0.18 + 2.39 * u ** 2,
     )
     oval(group, [x + dx, y + dy, z + dz], [w * 0.61, w * 0.89, w * 0.61], 0xbdffdc, 0x43ff94)
   }
@@ -63,41 +65,60 @@ function sprig(parent, scale = 1) {
 function clam(scene, stage, effects) {
   const root = stage === 2 ? scene : joint(scene)
   if (stage === 1) {
-    root.scale.set(0.73, 0.77, 0.73)
+    root.scale.set(0.75, 0.87, 0.75)
   }
   holdfast(root, 0x59345d, 0xe07a70, 1.02)
   const bed = joint(root, 0, 0.48, -0.65)
   const lid = joint(bed)
   lid.name = 'ShellLid'
   const nursery = joint(root, 0, 0.48, 0)
+  joint(nursery, 0, 0.69, 0.09).name = 'Emitter'
   const hinges = []
   const folds = []
+  // The mantle folds under the lid as it closes. Its pleats connect the two
+  // valves at the hinge even when the camera looks straight down at them.
+  const mantle = joint(bed)
+  for (const side of [-1, 1]) {
+    sheet(
+      mantle,
+      16,
+      28,
+      (u, w) => {
+        const arch = 0.27 + 0.63 * sin(PI * w) ** 0.63
+        const r = 0.23 + u * (0.58 + 0.031 * cos(6 * tau * w))
+        return v(side * r, (w - 0.3) * (0.57 + 0.34 * arch), 0.18 + 0.24 * arch - 0.57 * w)
+      },
+      (u, w) => mix(0x30153f, 0xee623b, u * 0.54 + 0.15 * cos(6 * tau * w)),
+      0x47101e,
+      (u) => 0.1 + 0.65 * u ** 2,
+    )
+  }
   for (const sign of [1, -1]) {
     const parent = sign === 1 ? lid : bed
     function shell(u, w) {
-      const a = (w - 0.5) * 2.48
-      const ridge = cos(w * tau * 9)
-      const r = u * (1.55 + 0.052 * ridge)
+      const a = (w - 0.5) * 2.62
+      const ridge = cos(w * tau * 8 + 0.35 * sin(19 * w))
+      const r = u * (1.51 + 0.048 * ridge + 0.065 * sin(PI * w))
       return v(
         r * sin(a) * 0.87,
-        sign * (0.34 * sin(PI * u * 0.91) + 0.071 * ridge * u + 0.08 * u),
+        sign * (0.38 * sin(PI * u * 0.91) + 0.061 * ridge * u + 0.085 * u),
         r * cos(a),
       )
     }
-    sheet(parent, 40, 108, shell, (u, w) => {
-      const fold = cos(w * tau * 9)
-      const band = sin(90 * u + fold * 1.5)
-      const shellColor = mix(0x632852, 0xff9472, 0.2 + u * 0.46 + 0.19 * fold + 0.08 * band)
-      return shellColor.lerp(rgb(0xffdfbc), smooth(u, 0.9, 1))
-    })
-    vein(parent, (w) => shell(1, w), 0.031, 0xffab85, 0x42162a, 96)
-    for (let i = 0; i <= 9; i++) {
+    sheet(parent, 32, 96, shell, (u, w) => {
+      const fold = cos(w * tau * 8)
+      const band = sin(68 * u + fold * 1.5)
+      const shellColor = mix(0x32113c, 0xf34f42, 0.06 + u ** 1.54 * 0.75 + 0.18 * fold + 0.14 * band)
+      return shellColor.lerp(rgb(0xff9d52), smooth(u, 0.85, 1))
+    }, 0x350e13, (u) => 0.14 + 0.83 * u ** 3)
+    vein(parent, (w) => shell(1, w), 0.037, 0xffb16e, 0x6d2517, 104)
+    for (let i = 0; i <= 8; i++) {
       vein(
         parent,
-        (u) => shell(u, i / 9),
-        (u) => 0.004 + 0.012 * u,
-        0xffc5a1,
-        0x471524,
+        (u) => shell(u, i / 8),
+        (u) => 0.008 + 0.018 * u,
+        (u) => mix(0x6f2144, 0xff9955, u * u),
+        0x7a1511,
       )
     }
     for (let i = 0; i < 3; i++) {
@@ -106,9 +127,10 @@ function clam(scene, stage, effects) {
         parent,
         point,
         0.052 - i * 0.009,
-        [0x22cab5, 0x71ffd8, 0x0f8b91][i],
-        i === 1 ? 0x149569 : 0x074443,
-        84,
+        [0x059796, 0x3bffb1, 0x073251][i],
+        i === 1 ? 0x0cca8b : 0x06203b,
+        108,
+        (w) => i === 1 ? 1.65 + 0.61 * cos(w * tau * 8) : 0.23,
       )
     }
     if (sign === 1) {
@@ -117,26 +139,39 @@ function clam(scene, stage, effects) {
         22,
         90,
         (u, w) => shell(u, w).add(v(0, -0.033, 0)),
-        (u, w) => mix(0x07334e, 0x33e8cd, 0.11 + 0.8 * u * u + 0.08 * cos(w * tau * 9)),
-        0x002522,
+        (u, w) => mix(0x09123a, 0x00898b, u * u + 0.19 * cos(w * tau * 8) + 0.07 * sin(u * 39)),
+        0x00222c,
+        (u) => 0.08 + 0.72 * u ** 3,
       )
-      for (let i = 0; i < 19; i++) {
-        vein(lid, (u) => shell(0.12 + 0.78 * u, i / 18).add(v(0, -0.042, 0)), 0.009, 0x65fadc, 0x087b60)
+      for (let i = 0; i <= 16; i++) {
+        const w = i / 16
+        const rib = (u) => shell(0.1 + 0.8 * u, w).add(v(0, -0.042, 0))
+        vein(lid, rib, (u) => 0.007 + u * 0.006, (u) => mix(0x052256, 0x29f9c2, u ** 2), 0x045250)
+        const p = rib(0.71 + 0.079 * sin(i * 4.3))
+        oval(lid, p.toArray(), [0.036, 0.038, 0.061], 0x48fec2, 0x02da91)
       }
     }
   }
 
   oval(root, [0, 0.387, -0.58], [0.58, 0.31, 0.35], 0x793e63)
-  oval(root, [0, 0.4, 0.04], [0.91, 0.19, 0.71], 0x086b79, 0x003233)
+  oval(root, [0, 0.4, 0.04], [0.94, 0.18, 0.72], 0x032942, 0x001a2e)
   for (let i = 0; i < 16; i++) {
     const a = (tau * i) / 16
-    const frill = oval(
-      root,
-      [0.76 * cos(a), 0.485, 0.56 * sin(a) + 0.05],
-      [0.218, 0.145 + 0.04 * cos(i * 2), 0.19],
-      0x159c95,
-      0x00231d,
+    const frill = joint(root, 0.75 * cos(a), 0.485, 0.55 * sin(a) + 0.05)
+    sheet(
+      frill,
+      10,
+      12,
+      (u, w) => v(
+        0.49 * (u - 0.44),
+        sin(PI * u) ** 0.7 * (0.8 + 0.41 * cos(w * tau)) - 0.43 * u,
+        0.151 * sin(tau * w),
+      ),
+      (u, w) => mix(0x03194a, 0x00af91, 0.27 + 0.38 * cos(w * tau) + u * 0.35),
+      0x024640,
+      (u) => 0.21 + 0.35 * u,
     )
+    oval(frill, [0.031, 0.98, 0], [0.051, 0.29, 0.044], 0x46ffbd, 0x08cb8a)
     frill.rotation.y = -a
     folds.push(frill)
   }
@@ -179,12 +214,14 @@ function clam(scene, stage, effects) {
     const tuck = pulse(a, 0.181, 0.262, 0.37, 0.59)
 
     lid.rotation.x =
-      (stage === 3 ? -1.42 : -1.08) -
+      (stage === 3 ? -1.42 : -1.25) -
       0.06 * sin(tau * t) -
       0.45 * inhale +
-      (stage === 3 ? 1.52 : 1.23) * clap -
+      (stage === 3 ? 1.52 : 1.37) * clap -
       0.2 * rebound
     nursery.scale.set(1 - 0.32 * tuck, 1 - 0.83 * tuck, 1 - 0.36 * tuck)
+    mantle.scale.y = 1 - 0.86 * tuck + 0.22 * inhale
+    mantle.scale.z = 1 - 0.65 * tuck
     folds.forEach((frill, i) => {
       frill.scale.y = (0.145 + 0.04 * cos(i * 2)) * (1 - 0.58 * tuck)
       frill.position.y = 0.485 + 0.022 * sin(tau * t + i * 0.79) - 0.109 * tuck + 0.066 * inhale
@@ -201,6 +238,7 @@ function clam(scene, stage, effects) {
 }
 
 function maw(root, stage) {
+  joint(root, 0, stage === 1 ? 0.94 : 0.77, 0).name = 'Emitter'
   if (stage === 1) {
     return mawBud(root)
   }
@@ -211,30 +249,32 @@ function maw(root, stage) {
   for (let i = 0; i < leaves; i++) {
     const outer = joint(root)
     outer.rotation.y = (i * tau) / leaves - (mature ? PI / 2 : 0)
+    const length = mature ? 1.83 : 1.28 + 0.16 * cos(i * 4)
+    const axis = (u) => v(length * u, 0.05 + 0.07 * sin(PI * u) + 0.28 * u ** 4, 0)
     const leaf = blade(outer, {
-      axis: (u) =>
-        v((mature ? 1.93 : 1.08 + 0.23 * cos(i * 4)) * u, 0.14 + 0.19 * sin(PI * u) + u * u * 0.07, 0),
+      axis,
       normal: v(0, 1, 0),
       width: (u) => (mature ? 0.42 : 0.26) * sin(PI * u) ** 0.69,
-      base: 0x064540,
-      tip: 0x13a987,
-      rim: 0xa8e852,
+      base: 0x0b2633,
+      tip: 0x079574,
+      rim: 0x82cc66,
       curl: 0.56,
+      midrib: !mature,
     })
     if (mature) {
       star.push(leaf)
       vein(
         leaf,
-        (u) => v(1.93 * u, 0.16 + 0.19 * sin(PI * u) + 0.07 * u * u, 0),
+        axis,
         (u) => 0.025 - 0.02 * u,
-        0xcbff5f,
-        0x649c06,
+        0x5dcc80,
+        0x0a4434,
       )
     }
   }
   const halves = []
   for (const sign of [1, -1]) {
-    const lobe = joint(root, 0, 0.34, 0)
+    const lobe = joint(root, 0, 0.48, 0)
     if (sign < 0) {
       lobe.rotation.y = PI
     }
@@ -245,32 +285,33 @@ function maw(root, stage) {
     const hairs = []
     const shape = (u, w) => {
       const a = (w - 0.5) * PI
+      const scallop = 1 + 0.035 * cos(37 * w + 3 * u) + 0.04 * sin(17 * w)
       return v(
-        0.028 + u * 1.32 * cos(a),
-        0.012 + u * cos(a) * (0.56 * u + 0.037 * sin(27 * w)),
-        u * 1.11 * sin(a),
+        0.014 + u * 1.29 * cos(a) * scallop,
+        0.014 + u * cos(a) * (0.55 * u + 0.063 * sin(27 * w)),
+        u * 1.1 * sin(a) * scallop,
       )
     }
     sheet(
       hinge,
-      34,
-      76,
+      30,
+      72,
       shape,
-      (u, w) =>
-        mix(0xff9e22, 0x008e76, smooth(u, 0.18, 1)).lerp(
-          rgb(0xffed84),
-          (0.18 + 0.19 * sin(75 * w + u * 9)) * u,
-        ),
-      0x382301,
+      (u, w) => mix(0x220622, 0xf00722, u ** 2.4 + 0.05 * sin(75 * w + u * 9))
+        .lerp(rgb(0xff4d0b), smooth(u, 0.82, 1)),
+      0x6e0512,
+      (u, w) => 0.14 + u ** 2 * (0.88 + 0.3 * cos(40 * w)),
     )
     sheet(
       hinge,
-      27,
-      76,
+      21,
+      66,
       (u, w) => shape(u, w).add(v(0, -0.06 - 0.18 * sin(u * PI), 0)),
-      (u, w) => mix(0x084432, 0x17be94, 0.3 + 0.47 * u + 0.18 * sin(75 * w + u * 9)),
+      (u, w) => mix(0x300b34, 0xe20632, 0.12 + 0.64 * u + 0.16 * sin(75 * w + u * 9)),
+      0x361022,
+      (u) => 0.1 + u ** 2 * 0.65,
     )
-    vein(hinge, (w) => shape(1, w), 0.045, 0x7fffd9, 0x0d8463, 64)
+    vein(hinge, (w) => shape(1, w), 0.044, 0xff4411, 0xfe220a, 64, () => 1.35)
     for (let i = 0; i < 21; i++) {
       const w = (i + 0.5) / 21
       const anchor = shape(0.85, w)
@@ -278,23 +319,26 @@ function maw(root, stage) {
       tuft.rotation.y = -(w - 0.5) * PI
       const strand = joint(tuft)
       if (i % 2 === 0) {
-        vein(hinge, (u) => shape(u, w).add(v(0, -0.06 - 0.18 * sin(u * PI), 0)), 0.008, 0x42dd9b, 0x096439)
+        vein(hinge, (u) => shape(u, w).add(v(0, -0.06 - 0.18 * sin(u * PI), 0)), 0.014, 0xff1430, 0x810626)
+        oval(hinge, shape(0.94, w).toArray(), [0.032, 0.025, 0.032], 0xff9310, 0xff7d01)
       }
       hairs.push(strand)
-      const h = 0.22 + 0.29 * sin(PI * w) + 0.038 * sin(i * 15)
+      const h = 0.19 + 0.33 * sin(PI * w) + 0.085 * sin(i * 15)
       vein(
         strand,
-        (u) => v(0.08 * sin(PI * u) - 0.17 * u * u, h * u, 0.02 * u),
-        (u) => 0.041 * (1 - u) ** 0.75 + 0.002,
-        0xffdf88,
-        0xb66108,
+        (u) => v(0.09 * sin(PI * u) - 0.23 * u * u, h * u, 0.02 * u),
+        (u) => 0.058 * (1 - u) ** 0.75 + 0.002,
+        (u) => mix(0xe83212, 0xffce69, u ** 1.36),
+        0xce3c0a,
+        13,
+        (u) => 0.27 + 2.55 * u ** 1.25,
       )
       vein(
         hinge,
         (u) => shape(u, w),
         (u) => 0.004 + 0.01 * u,
-        0xd9ee63,
-        0x735300,
+        (u) => mix(0x660e34, 0xff3811, u ** 2),
+        0x790515,
       )
     }
     halves.push({ hinge, hairs })
@@ -308,14 +352,14 @@ function maw(root, stage) {
     const swallow = pulse(a, 0.386, 0.46, 0.548, 0.627)
     tendrils(a)
     star.forEach((leaf, i) => {
-      leaf.rotation.z = 0.18 + 0.04 * sin(tau * t + i) - 0.23 * flare - 0.15 * bite
+      leaf.rotation.z = 0.038 + 0.035 * sin(tau * t + i) - 0.07 * flare - 0.05 * bite
     })
     for (const { hinge, hairs } of halves) {
       hinge.rotation.z =
-        0.07 +
+        0.25 +
         0.035 * cos(tau * t) -
         0.27 * flare +
-        0.794 * bite +
+        0.614 * bite +
         swallow * (0.036 + 0.021 * sin(14 * tau * t))
       hairs.forEach((strand, i) => {
         strand.rotation.z = 0.14 * sin(tau * t - i * 0.63) - 0.81 * flare + 0.57 * bite
@@ -328,89 +372,139 @@ function maw(root, stage) {
 function veil(root, stage, effects) {
   holdfast(root, 0x32154e, 0xd153c9)
   const pivot = joint(root, 0, 0.12, 0)
+  joint(pivot, 0, stage === 1 ? 1.27 : 1.58, 0.16).name = 'Emitter'
   const fringe = []
   const layers = []
-  function growFan(pivot, ribs, levels) {
-    const fan = (u, w) => {
-      const a = -0.97 + 1.68 * w + 0.245 * u
-      const l = u * (1.96 + 0.23 * sin(PI * w) + 0.064 * cos(29 * w))
-      return v(
-        l * sin(a) * 0.83 - 0.28 * sin(u * PI),
-        l * cos(a) + 0.16 * u,
-        0.28 * sin(w * 11 + u * 3) * u + 0.12 * sin(w * 18) * u,
-      )
-    }
-    // A reticulated fan has actual openings between the branching ribs.
-    for (let i = 0; i <= ribs; i++) {
-      const w = i / ribs
-      const major = i % 4 === 0
-      vein(
-        pivot,
-        (u) => fan(u, w),
-        (u) => (major ? 0.042 : 0.023) * (1 - 0.67 * u),
-        major ? 0x93339a : 0xab46d1,
-        major ? 0x390a49 : 0x3b0646,
-        22,
-      )
-      if (major) {
-        vein(pivot, (u) => fan(u, w).add(v(0, 0, 0.018)), 0.01, 0xd5ff66, 0x68ab12)
-        const start = fan(1, w)
-        const branch = joint(pivot, ...start.toArray())
-        const length = 0.22 + 0.29 * w
-        const curve = (u) => v(length * u, 0.12 * sin(PI * u) - 0.14 * u, 0.07 * sin(w * 8) * u)
-        vein(branch, curve, (u) => 0.017 - 0.009 * u, 0xccfa3a, 0x6d9904)
-        const gland = joint(branch, ...curve(1).toArray())
-        sheet(
-          gland,
-          15,
-          12,
-          (u, s) => {
-            const r = 0.065 * sin(PI * u) ** 0.6 * (0.5 + 0.85 * u)
-            return v(r * cos(s * tau), -0.185 * u, r * sin(s * tau))
-          },
-          (u) => mix(0x5ba900, 0xefff58, u),
-          0x79ba06,
-        )
-        fringe.push({ gland, branch })
-      }
-    }
-    for (let i = 0; i < levels; i++) {
-      vein(
-        pivot,
-        (w) => fan(0.21 + i * (0.784 / (levels - 1)) + 0.017 * sin(w * PI * ribs + i * PI), w),
-        0.009 + 0.003 * sin(i),
-        0xc844db,
-        0x470855,
-        76,
-      )
-    }
-    stalk(
-      pivot,
-      [
-        [0, 0, 0],
-        [-0.14, 0.33, 0],
-        [-0.11, 0.71, 0],
-        [0.03, 1.05, 0],
-      ],
-      (u) => 0.114 * (1 - u) + 0.02,
-      0x81248d,
-      0x330933,
+  for (let i = 0; i < 8; i++) {
+    const stem = joint(root)
+    stem.rotation.y = 2.4 * i
+    const height = 0.26 + 0.16 * sin(i * 5) ** 2
+    const span = 0.32 + 0.21 * sin(i * 4.4) ** 2
+    vein(
+      stem,
+      (u) => v(span * u, height * (1 - u) + 0.07 * sin(PI * u) - 0.079, 0.07 * sin(tau * u)),
+      (u) => 0.092 * (1 - u) + 0.016,
+      (u) => mix(0x58257e, 0x301244, u),
+      0x280e3a,
+      13,
     )
   }
+  function growFan(pivot, ribs, levels) {
+    const fan = (u, w) => {
+      const a = -1.1 + 1.92 * w + 0.21 * u
+      const l = u * (1.86 + 0.33 * sin(PI * w) + 0.117 * cos(29 * w + 0.7 * u))
+      return v(
+        l * sin(a) * 0.82 - 0.19 * sin(u * PI),
+        l * cos(a) + 0.07 * u,
+        0.33 * sin(w * 11 + u * 3) * u + 0.14 * sin(w * 18) * u,
+      )
+    }
+
+    // Taper the ribs from a few thick stems into an open lace. The shorter
+    // cross branches sit back from the fringe so the tips break the outline.
+    for (let i = 0; i <= ribs; i++) {
+      const w = i / ribs
+      const major = i % 3 === 0
+      const stride = 0.9 + 0.1 * sin(i * 8.5) ** 2
+      vein(
+        pivot,
+        (u) => fan(u * stride, w),
+        (u) => (major ? 0.095 : 0.052) * (1 - 0.64 * u),
+        (u) => mix(0x4c156b, 0x8515ee, u + 0.09 * sin(14 * u + i))
+          .lerp(rgb(0xd462ff), smooth(u, 0.74, 1)),
+        0x540a78,
+        24,
+        (u) => 0.17 + 1.26 * u ** 1.3,
+      )
+      if (major) {
+        vein(
+          pivot,
+          (u) => fan(u * 0.82 + 0.08, w).add(v(0, 0, 0.046 * (1 - u) + 0.024)),
+          (u) => 0.008 + 0.024 * sin(u * PI),
+          (u) => mix(0x3f0d6c, 0xa2ee26, u ** 2),
+          0x312a02,
+        )
+        for (let j = 0; j < 4; j++) {
+          const bud = fan(0.56 + j * 0.091, w)
+          bud.z += 0.052
+          oval(pivot, bud.toArray(), [0.025, 0.04, 0.033], 0xb1ef1c, 0x8eb600)
+        }
+      }
+      if (i % 2 && ribs > 12) {
+        continue
+      }
+      const start = fan(stride, w)
+      const branch = joint(pivot, ...start.toArray())
+      const side = 2 * w - 1
+      const length = 0.22 + 0.16 * sin(i * 4.3) ** 2
+      const curve = (u) => v(
+        (0.17 + 0.25 * side) * u,
+        length * sin(PI * u * 0.78) - 0.09 * u,
+        (0.18 + 0.12 * sin(12 * w)) * u,
+      )
+      vein(
+        branch,
+        curve,
+        (u) => 0.044 - 0.027 * u,
+        (u) => mix(0xbe35cc, 0xbff228, smooth(u, 0.11, 0.68)),
+        0x638204,
+        13,
+        (u) => 0.37 + 1.54 * u,
+      )
+      const gland = joint(branch, ...curve(1).toArray())
+      const swell = 0.071 + 0.022 * cos(4.27 * i)
+      sheet(
+        gland,
+        12,
+        11,
+        (u, s) => {
+          const r = swell * sin(PI * u) ** 0.6 * (0.5 + 0.87 * u)
+          return v(r * cos(s * tau), -swell * 2.95 * u, r * sin(s * tau))
+        },
+        (u) => mix(0x58bd0b, 0xcbff1c, u),
+        0x6eb002,
+        (u) => 0.47 + u * 3.3,
+      )
+      fringe.push({ gland, branch })
+    }
+    for (let i = 0; i < levels; i++) {
+      const height = i / (levels - 1)
+      vein(
+        pivot,
+        (w) => fan(0.22 + 0.68 * height + 0.028 * sin(w * PI * ribs + i * PI), w),
+        0.019 + 0.005 * sin(i),
+        (w) => mix(0x4c127c, 0x9f25ed, height + 0.22 * cos(w * 31 + i)),
+        0x540961,
+        73,
+        () => 0.22 + height * 0.9,
+      )
+    }
+    for (let i = 0; i < 3; i++) {
+      vein(
+        pivot,
+        (u) => fan(0.63 * u, 0.13 + i * 0.36),
+        (u) => 0.147 * (1 - u) ** 1.2 + 0.02,
+        (u, w) => mix(0x210e38, 0x862896, u + 0.14 * cos(w * 27)),
+        0x37043a,
+        18,
+      )
+    }
+  }
+
   if (stage === 2) {
-    growFan(pivot, 36, 15)
+    growFan(pivot, 24, 10)
   } else if (stage === 1) {
     const tuft = joint(pivot)
-    tuft.scale.set(0.48, 0.72, 0.75)
-    tuft.rotation.z = -0.25
-    growFan(tuft, 8, 10)
+    tuft.scale.set(0.68, 0.85, 0.95)
+    tuft.rotation.z = -0.14
+    growFan(tuft, 10, 6)
   } else {
     const high = joint(pivot)
-    high.scale.set(0.96, 1.24, 0.88)
+    high.scale.set(0.92, 1.17, 0.91)
     const low = joint(pivot, 0, 0.16, 0.04)
-    low.scale.set(0.83, 0.86, 0.85)
-    growFan(high, 20, 16)
-    growFan(low, 12, 11)
+    low.scale.set(0.73, 0.78, 0.86)
+    growFan(high, 18, 10)
+    growFan(low, 12, 7)
     layers.push(high, low)
   }
   const poison = effects?.veilSpray(root, fringe)
@@ -438,6 +532,7 @@ function veil(root, stage, effects) {
 function snapreed(root, stage, effects) {
   holdfast(root, 0x123071, 0x54f9fb)
   const stem = joint(root)
+  joint(stem, -0.1, 1.26, 0).name = 'Emitter'
   stalk(
     stem,
     [
@@ -448,7 +543,26 @@ function snapreed(root, stage, effects) {
     ],
     (u) => 0.18 - 0.095 * u,
     (u, w) => mix(0x051649, 0x06d9ef, 0.28 + 0.25 * sin(w * 41 + u * 7)),
+    0x00276b,
   )
+  // A loose rosette at the foot grows up the back of the snapping valves.
+  for (let i = 0; i < 6; i++) {
+    const feather = joint(root, 0, 0.03, 0)
+    feather.rotation.y = 0.32 + 2.4 * i
+    const h = 0.39 + 0.46 * cos(7.2 * i) ** 2
+    const span = 0.36 + 0.21 * sin(3.8 * i) ** 2
+    blade(feather, {
+      axis: (u) => v(span * u + 0.14 * sin(PI * u), h * u, 0.13 * sin(PI * u + 0.1)),
+      width: (u) => 0.14 * sin(PI * u) ** 0.7,
+      normal: v(0, 0, 1),
+      base: 0x101549,
+      tip: 0x175ffe,
+      rim: 0x14cbee,
+      emission: (u) => 0.12 + 0.75 * u ** 3,
+      twist: 1.25,
+      curl: 0.48,
+    })
+  }
   const fronds = stage === 3 ? lyre(stem) : []
   const fins = []
   const spread = stage === 1 ? 0 : 1
@@ -457,19 +571,37 @@ function snapreed(root, stage, effects) {
       const hinge = joint(stem, -0.54, 1.26, i * 0.055)
       const h = 1.63 - 0.32 * abs(i)
       const pad = joint(hinge)
-      const line = (u) => v(h * u, sign * (0.13 * sin(PI * u) + 0.055 * u), i * 0.43 * u)
+      const line = (u) => v(h * u, sign * (0.13 * sin(PI * u) + 0.055 * u), i * 0.53 * u + 0.08 * sin(u * tau))
       const leaf = blade(pad, {
         axis: line,
-        width: (u) => (0.315 - 0.09 * abs(i)) * sin(u * PI) ** 0.79,
-        base: 0x10285c,
-        tip: 0x006dfa,
-        rim: 0x5fffff,
+        width: (u) => (0.305 - 0.09 * abs(i)) * sin(u * PI) ** 0.82,
+        base: 0x090f54,
+        tip: 0x0853f6,
+        rim: 0x0bddff,
         curl: 0.52,
         ripple: 0.17,
-        twist: 0.63 * i,
+        twist: 0.73 * i + 0.28 * sign,
+        teeth: 0.19,
         glow: 0x00133f,
+        emission: (u, w) => 0.08 + u ** 2 * 1.69 + abs(w * 2 - 1) ** 5 * 0.64,
+        midrib: false,
+        ribs: i === 0 ? 7 : 4,
       })
-      vein(leaf, line, (u) => 0.027 - 0.022 * u, 0xb5ffff, 0x01e8fb)
+      vein(
+        leaf,
+        line,
+        (u) => 0.033 - 0.024 * u,
+        (u) => mix(0x1944ca, 0x4cfeff, u),
+        0x01b5f1,
+        26,
+        (u) => 0.35 + 2.45 * u,
+      )
+      for (let j = 0; j < 6; j++) {
+        const p = line(0.21 + 0.087 * j)
+        p.z += 0.024
+        p.y += sign * 0.037
+        oval(leaf, p.toArray(), [0.035, 0.021, 0.033], 0x44efff, 0x00d7fc)
+      }
       fins.push({ sign, i, hinge, pad })
     }
     if (stage === 1) {
@@ -503,55 +635,115 @@ function snapreed(root, stage, effects) {
   }
 }
 
+// A sponge grows satellite tubes off the main well. A rolled rim and a
+// recessed throat keep the openings legible from the overhead camera.
+function chimney(parent, angle, length, width, reach) {
+  const tube = joint(parent, 0, 0.09, 0)
+  tube.rotation.y = angle
+  const point = (u, w) => {
+    const a = tau * w
+    const lip = smooth(u, 0.75, 1)
+    const r = width * (0.67 + 0.27 * sin(u * PI) + 0.46 * lip + 0.09 * cos(5 * a + u))
+    const tilt = 0.56 * u
+    return v(
+      0.19 + reach * (u + 0.12 * sin(PI * u)) + r * cos(a) * cos(tilt),
+      length * u - r * cos(a) * sin(tilt) + lip * 0.023 * sin(5 * a),
+      r * sin(a),
+    )
+  }
+  sheet(
+    tube,
+    18,
+    24,
+    point,
+    (u, w) => mix(0x761538, 0xff5012, u + 0.13 * cos(w * tau * 5))
+      .lerp(rgb(0xffbf20), smooth(u, 0.47, 1)),
+    0x571204,
+    (u) => 0.13 + 1.75 * u ** 2,
+  )
+  sheet(
+    tube,
+    8,
+    24,
+    (u, w) => {
+      const h = 0.46 + u * 0.54
+      return point(h, w).lerp(point(h, (w + 0.5) % 1), 0.09)
+    },
+    (u) => mix(0x3f051d, 0xc53208, u ** 4),
+    0x240802,
+    (u) => 0.15 + 0.92 * u ** 4,
+  )
+  vein(tube, (w) => point(1, w), width * 0.14, 0xffbe3c, 0xff8004, 28, () => 3.1)
+  return tube
+}
+
 function sunwell(root, stage, effects) {
-  holdfast(root, 0x090e49, 0xf5a342)
+  holdfast(root, 0x561839, 0xf5a342)
   const crown = stage === 3 ? trumpetCrown(root) : null
   const ribs = []
-  const count = stage === 1 ? 4 : 8
+  const small = stage === 1
+  joint(root, 0, small ? 1.39 : 1.98, 0).name = 'Emitter'
+  const count = small ? 5 : 8
+  const tubes = []
+  for (let i = 0; i < (small ? 3 : 5); i++) {
+    const length = (small ? 0.71 : 1.02) + 0.18 * cos(4.35 * i)
+    tubes.push(chimney(root, 2.43 * i - 0.97, length, 0.11 + 0.024 * sin(i * 7), small ? 0.51 : 0.71))
+  }
+
   for (let i = 0; i < count; i++) {
     const sector = joint(root, 0, 0.07, 0)
     sector.rotation.y = (i * tau) / count
     const gill = joint(sector)
     ribs.push(gill)
     function lobe(u, w) {
-      const a = (w - 0.5) * (stage === 1 ? 1.43 : 0.78)
-      if (stage === 1) {
-        const r = 0.28 + 0.39 * sin(PI * u) ** 1.3 + 0.045 * u
-        const theta = a + 0.2 * sin(PI * u)
-        return v(r * cos(theta), u * (1.21 + 0.11 * sin(PI * w)), r * sin(theta))
-      }
-      const r = 0.205 + 0.6 * pow(sin(PI * u), 1.7) + 0.052 * cos(u * tau * 2)
-      const theta = a + 0.43 * sin(PI * u) + 0.22 * u
-      return v(r * cos(theta), u * (1.86 + 0.31 * sin(w * PI) + 0.07 * cos(i * 11)), r * sin(theta))
+      const angle = (w - 0.5) * (tau / count)
+      const flute = 0.047 * sin(PI * w) + 0.015 * sin(3 * PI * w + 3 * u)
+      const lip = smooth(u, 0.74, 1)
+      const swell = small ? 0.25 : 0.41
+      const r = 0.24 + swell * sin(PI * u) ** 1.4 + 0.18 * lip + flute
+      const theta = angle + 0.42 * sin(PI * u) + 0.27 * u
+      const height = (small ? 1.34 : 1.91) + 0.135 * sin(w * PI) + 0.075 * cos(i * 11)
+      return v(r * cos(theta), height * u, r * sin(theta))
     }
     sheet(
       gill,
-      42,
+      35,
       22,
       lobe,
       (u, w) => {
-        const accent = pow(abs(w * 2 - 1), 5)
-        const shade = mix(0x080c32, 0x3b55a0, 0.47 + 0.24 * cos(w * 27) + 0.19 * sin(u * 40 + w * 7))
-        return shade.lerp(rgb(0x9bc2ff), 0.45 * accent)
+        const fold = 0.11 * cos(w * 21 - u * 7) + 0.08 * sin(32 * u + w * 16)
+        const shade = mix(0x45122e, 0xec4110, u * 1.4 - 0.1 + fold)
+        return shade.lerp(rgb(0xff9d08), smooth(u + fold * 0.43, 0.47, 1))
       },
-      0x020628,
+      0x501002,
+      (u, w) => 0.12 + u ** 1.5 * (1.05 + 0.27 * cos(w * 21 + u)),
     )
-    for (let k = 0; k < 5; k++) {
-      const w = 0.04 + 0.23 * k
-      vein(
-        gill,
-        (u) => lobe(u, w).multiply(v(0.91, 1, 0.91)),
-        (u) => 0.01 + 0.047 * sin(u * PI),
-        0xffb630,
-        0xfa5c02,
-        26,
-      )
-    }
-    vein(gill, (u) => lobe(u, 0), 0.014, 0xffda59, 0xff5501, 26)
-    for (let j = 0; j < 8; j++) {
-      const u = 0.29 + j * 0.076
-      const pt = lobe(u, 0.43 + 0.19 * sin(i + j * 23))
-      const pore = oval(gill, pt.toArray(), [0.023, 0.059, 0.033], 0x070818, 0x05011a)
+    sheet(
+      gill,
+      13,
+      20,
+      (u, w) => lobe(0.52 + 0.48 * u, w).multiply(v(0.86, 1, 0.86)),
+      (u, w) => mix(0x370618, 0xd53f03, u ** 5 + 0.045 * sin(19 * w)),
+      0x340602,
+      (u) => 0.06 + 0.71 * u ** 2,
+    )
+    vein(gill, (w) => lobe(1, w), 0.03, 0xffc638, 0xff8205, 22, () => 3.2)
+    vein(
+      gill,
+      (u) => lobe(u, 0),
+      (u) => 0.013 + 0.012 * sin(u * PI),
+      (u) => mix(0x942730, 0xff9d0b, u),
+      0xa93e03,
+      24,
+      (u) => 0.21 + 1.7 * u ** 2,
+    )
+    for (let j = 0; j < 13; j++) {
+      const u = 0.19 + j * 0.059
+      const pt = lobe(u, 0.49 + 0.35 * sin(i + j * 23))
+      const r = 0.024 + 0.012 * cos(i + 4.5 * j)
+      const lit = (i + j) % 3 === 0
+      const pore = oval(gill, pt.toArray(), [r * 0.78, r * 1.25, r],
+        lit ? 0xffd320 : 0x661424, lit ? 0xff9208 : 0x200600)
       pore.rotation.y = -Math.atan2(pt.z, pt.x)
     }
   }
@@ -565,6 +757,10 @@ function sunwell(root, stage, effects) {
       gill.rotation.z =
         -0.021 - 0.018 * sin(t * tau + i * 0.85) - 0.5 * pulse(a, 0.296 + delay, 0.389 + delay, 0.522, 0.823)
       gill.scale.set(1 + 0.13 * compress, 1 - 0.37 * compress + 0.09 * release, 1 + 0.13 * compress)
+    })
+    tubes.forEach((tube, i) => {
+      tube.rotation.z = 0.039 * sin(tau * t - i) - 0.21 * release
+      tube.scale.y = 1 - 0.23 * compress
     })
     if (crown) {
       crown.trunk.scale.y = 1 - 0.37 * compress + 0.06 * release
@@ -585,18 +781,21 @@ function orchid(root, stage, effects) {
     const a = stage === 1 ? (i * tau) / count : i * 2.4
     const holder = joint(root, 0, 0.135, 0)
     holder.rotation.y = a
-    const h = stage === 1 ? 0.89 : i < 9 ? 1.12 : 0.73
+    const h = (stage === 1 ? 0.84 : i < 9 ? 1.08 : 0.71) * (1 + 0.124 * cos(7.63 * i))
     const petal = blade(holder, {
-      axis: (u) => v(h * u, 0.12 * u + 0.32 * sin(PI * u) + 0.095 * u * u, 0.13 * sin(u * PI)),
+      axis: (u) => v(h * u, 0.14 * u + 0.32 * sin(PI * u) + (0.22 + 0.13 * cos(i)) * u ** 4, 0.13 * sin(u * PI)),
       normal: v(0, 1, 0),
-      width: (u) => h * 0.42 * pow(sin(u * PI), 0.64),
-      base: 0xff593b,
-      tip: 0x921250,
-      rim: 0xff89ba,
-      glow: 0x4d051d,
-      curl: 0.55,
-      ripple: 0.23,
-      twist: 0.21 * sin(a),
+      width: (u) => h * 0.39 * pow(sin(u * PI), 0.68),
+      base: 0x670535,
+      tip: 0xfc0053,
+      rim: 0xff3660,
+      glow: 0x660217,
+      emission: (u, w) => 0.12 + 0.75 * u ** 2 + abs(w * 2 - 1) ** 4 * 0.78,
+      curl: 0.64,
+      ripple: 0.26,
+      twist: 0.52 * sin(a),
+      midrib: false,
+      ribs: stage === 1 ? 4 : 2,
     })
     petals.push(petal)
   }
@@ -612,10 +811,10 @@ function orchid(root, stage, effects) {
     v(0.85, 1.39, 0),
   ])
   const shape = (u, w) => {
-    const p = curve.getPoint(u),
-      a = curve.getTangent(u)
+    const p = curve.getPoint(u)
+    const a = curve.getTangent(u)
     const s = w * 2 - 1,
-      size = 0.34 * pow(sin(PI * u), 0.75) + 0.015
+      size = (0.33 + 0.038 * sin(24 * u)) * pow(sin(PI * u), 0.75) + 0.015
     return p
       .addScaledVector(v(-a.y, a.x, 0), size * (0.56 * s * s + 0.1 * sin(21 * u + s * 5)))
       .add(v(0, 0, size * s))
@@ -626,42 +825,67 @@ function orchid(root, stage, effects) {
     68,
     24,
     shape,
-    (u, w) => mix(0x70104b, 0xf32b71, 0.44 + 0.19 * sin(w * 32 + u * 6) + 0.24 * cos(u * 32 + w * 4)),
-    0x39021c,
+    (u, w) => mix(0x67022b, 0xff0068, u + 0.14 * sin(w * 32 + u * 6) + 0.18 * cos(u * 32 + w * 4)),
+    0x610129,
+    (u, w) => 0.18 + 1.03 * u ** 1.4 + 0.32 * abs(2 * w - 1) ** 3,
   )
   for (const w of [0, 0.23, 0.5, 0.77, 1]) {
     vein(
       bend,
       (u) => shape(u, w),
-      (u) => 0.006 + 0.008 * sin(PI * u),
-      0xff759b,
-      0x9a092b,
+      (u) => 0.008 + 0.011 * sin(PI * u),
+      (u) => mix(0x8c0a2f, 0xff4436, u),
+      0x860823,
       40,
+      (u) => 0.19 + 1.46 * u ** 2,
     )
+  }
+  for (let i = 0; i < 25; i++) {
+    const u = 0.33 + 0.022 * i
+    const w = i % 2 ? 0.1 : 0.9
+    const p = shape(u, w)
+    const r = 0.019 + 0.016 * cos(13 * i) ** 2
+    oval(bend, p.toArray(), [r, r, r], 0xff8032, 0xff520f)
   }
   const sepals = stage === 3 ? wings(bend) : []
   const lure = joint(bend, 0.85, 1.39, 0)
-  vein(bend, (u) => v(0.85, 1.45 - 0.2 * u, 0), 0.014, 0xff7299, 0x912353)
+  joint(lure, 0, -0.34, 0).name = 'Emitter'
+  vein(bend, (u) => v(0.85, 1.45 - 0.2 * u, 0), 0.023, 0xff2944, 0xba0431)
   sheet(
     lure,
     22,
     16,
     (u, w) => {
-      const r = 0.139 * pow(sin(PI * u), 0.62) * u * 1.4
-      return v(r * cos(w * tau), -0.39 * u, r * sin(w * tau))
+      const r = 0.185 * pow(sin(PI * u), 0.62) * u * 1.38
+      return v(r * cos(w * tau), -0.45 * u, r * sin(w * tau))
     },
-    (u) => mix(0x00ebdb, 0xfaffd3, u),
-    0x1cdec4,
+    (u) => mix(0xf8172d, 0xffc935, u ** 2),
+    0xe53a07,
+    (u) => 0.41 + 3.28 * u,
   )
-  for (let i = 0; i < 16; i++) {
-    const a = (i * tau) / 16
+  // Thin stamens curl back over the glowing lure. The lure leads both the
+  // outward reach and the return stroke, independent of the basal petals.
+  for (let i = 0; i < 7; i++) {
+    const a = (i * tau) / 7
+    const length = 0.24 + 0.12 * cos(i * 6.97)
+    const tendril = (u) => v(length * cos(a) * u, -0.21 * sin(PI * u), length * sin(a) * u)
+    vein(lure, tendril, (u) => 0.022 - 0.011 * u, 0xff1951, 0xe00e43, 12)
+    oval(lure, tendril(1).toArray(), [0.028, 0.038, 0.028], 0xff9d3a, 0xff6308)
+  }
+  for (let i = 0; i < 13; i++) {
+    const a = (i * tau) / 13
+    const rise = 0.54 + 0.13 * sin(a * 4)
+    const filament = (u) => v(0.28 * cos(a) * u, 0.16 + rise * u, 0.28 * sin(a) * u)
     vein(
       root,
-      (u) => v(0.27 * cos(a) * u, 0.16 + 0.44 * u, 0.27 * sin(a) * u),
-      (u) => 0.022 - 0.012 * u,
-      0xffdd98,
-      0xff6322,
+      filament,
+      (u) => 0.027 - 0.014 * u,
+      (u) => mix(0x97092e, 0xff9e1f, u),
+      0xff240d,
+      11,
+      (u) => 0.42 + 1.57 * u ** 2,
     )
+    oval(root, filament(1).toArray(), [0.036, 0.048, 0.036], 0xffb72f, 0xff840d)
   }
   const open = effects?.bloom(lure)
   return (t, active) => {
@@ -671,7 +895,7 @@ function orchid(root, stage, effects) {
     const close = shut(a)
     bend.rotation.z = 0.033 * sin(tau * t) - 0.459 * reach + 0.5 * pull
     bend.rotation.y = 0.09 * cos(tau * t) - 0.18 * reach
-    const growth = stage === 1 ? 0.7 : stage === 3 ? 1.15 : 1
+    const growth = stage === 1 ? 0.78 : stage === 3 ? 1.15 : 1
     bend.scale.set(growth, growth * (1 + 0.085 * reach - 0.214 * pull), growth)
     sepals.forEach((wing, i) => {
       wing.rotation.z = 0.035 * sin(tau * t + i) + 0.39 * reach - 0.52 * pull

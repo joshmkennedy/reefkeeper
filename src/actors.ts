@@ -58,6 +58,12 @@ const views = {
   ][reefStage],
 }
 const portraitYaw = { dart: 1.03, crab: 0.62, jelly: 0.64, puffer: 0.88, eel: 0.84, manta: 0.53 }
+const standardPortrait = { x: 0, y: 0.91, zoom: 0.97 }
+const turretPortraits: Partial<Record<Species, typeof standardPortrait>> = {
+  maw: { x: 0.05, y: 0.72, zoom: 1.09 },
+  clam: { x: -0.12, y: 0.77, zoom: 1.06 },
+  coral: { x: 0.06, y: 0.86, zoom: 0.92 },
+}
 
 export function portraits(renderer: T.WebGLRenderer) {
   const stage = new T.Scene()
@@ -84,8 +90,7 @@ export function portraits(renderer: T.WebGLRenderer) {
     'manta',
   ] as const) {
     const isTurret = isSpecies(kind)
-    const view = kind === 'clam' ? { x: 0, y: 0.70, zoom: 1.34 }
-      : isTurret ? { x: 0, y: 0.91, zoom: 0.97 } : views[kind]
+    const view = isTurret ? turretPortraits[kind] ?? standardPortrait : views[kind]
     for (const variant of ['standard', 'large'] as const) {
       if (isTurret && variant === 'large') {
         continue
