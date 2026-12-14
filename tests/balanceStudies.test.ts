@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { speciesIds } from '../src/species.ts'
+import { replay } from '../tools/agent/experiments.ts'
+import { expeditionAttempt, expeditionReport, type ExpeditionRecord } from '../tools/agent/studies/expeditionStudy.ts'
+import { preferred } from '../tools/agent/studies/reference.ts'
+import { layouts, summarizeTeams, trios } from '../tools/agent/studies/rosterStudy.ts'
+
+test('the same bank, upgrade and planting permutations are available to every three-species team', () => {
+  const teams = [...trios()]
+  assert.equal(teams.length, 84)
+  assert.equal(new Set(teams.map(t => t.slice().sort().join(','))).size, teams.length)
+  for (const species of speciesIds) {
+    assert.equal(teams.filter(t => t.includes(species)).length, 28)
+  }
+  for (const team of teams) {
+    const options = [...layouts(team)]
+    assert.equal(new Set(options.map(p => JSON.stringify(p.plants))).size, 72)
+    assert.equal(new Set(options.map(p => p.name)).size, 6)
+    for (const plan of options) {
+      assert.deepEqual(new Set(plan.plants.map(([kind]) => kind)), new Set(team))
+    }
+  }
+})
+
+test('a successful example still needs placement tolerance and independent contributions', () => {
+  const score = (wins: number) => ({ wins, health: 0, kills: 0, perfect: 0, complete: 4 })
+  const [first, second, third] = trios()
+  const rows = [first, second, third].map((team, i) => ({
+    team, plan: [...layouts(team)][0], training: score(4), trainingClears: 4, goodBanks: [], layoutsTried: 1, openings: 1,
+    pearls: 155, rules: 'current' as const, validation: score(3),
+    shifts: [score(2), score(i === 0 ? 1 : 2)], muted: [score(i === 1 ? 3 : 2), score(2), score(1)],
+  }))
+  const report = summarizeTeams(rows)
+  assert.equal(report.reliable, 2)
+  assert.deepEqual(report.joint, [third.join('/')])
+  assert.deepEqual(report.missed, [first.join('/')])
+  assert.throws(() => summarizeTeams([...rows, rows[0]]), /unique/)
+})
+
+test('campaign policies play through both shops, spend real pearls and replay every accepted command', () => {
+  const attempts: ExpeditionRecord[] = []
+  for (const approach of ['partner', 'trio', 'wide'] as const) {
+    for (const version of [1, 2] as const) {
+      const attempt = expeditionAttempt(preferred.get('hunt')!, 106, version, approach)
+      assert.ok(attempt.arrival)
+      assert.equal(attempt.setup.reef, undefined)
+      assert.equal(attempt.setup.pearls, undefined)
+      assert.equal(attempt.setup.roster, undefined)
+      assert.ok(attempt.arrival.pearls <= attempt.arrival.beforeShop)
+      assert.equal(attempt.result.actions.filter(a => a === 'enter').length, 2)
+      assert.deepEqual(replay(attempt.setup, attempt.result.actions).summary(), attempt.result)
+      attempts.push({ ...attempt, name: 'hunt' })
+    }
+  }
+  const report = expeditionReport(attempts)
+  assert.equal(report.length, 6)
+  for (const group of report) {
+    assert.equal(group.tries, 1)
+    assert.equal(group.won + group.emberLosses.reduce((n, count) => n + count, 0), 1)
+    assert.ok(group.wonAsPlanted <= group.planted && group.planted <= group.assembled)
+  }
+  assert.throws(() => expeditionReport([...attempts, attempts[0]]), /Duplicate/)
+})
