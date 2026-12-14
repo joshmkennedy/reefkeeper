@@ -272,6 +272,30 @@ test('shelter replay keeps the original tape and reports wave-start contact sepa
   assert.deepEqual(t.summary(), result)
 })
 
+test('replay can separate mutation activations from swimmers actually stopped, without a refund', async () => {
+  const { mutationEffects } = await import('../tools/agent/studies/tacticalReplay.ts')
+  const t = new Trial({
+    ...fresh(), combatVersion: 2, pearls: 155, roster: ['coral', 'reed', 'maw', 'sponge'],
+    mutations: ['risingCrest'],
+  })
+  for (const action of ['bless power', 'plant sponge -25 0', 'plant reed -27 2', 'plant maw -28 0',
+    'plant coral -26 1', 'upgrade 2', 'go']) {
+    t.act(action)
+  }
+
+  const result = structuredClone(t.summary())
+  const [wave] = mutationEffects({ name: 'crest', setup: t.setup, result })
+  assert.equal(wave.control.replay, 6)
+  assert.equal(wave.control.kills, 19)
+  assert.equal(wave.disabled[0].muted, 'risingCrest')
+  assert.equal(wave.disabled[0].activations, 13)
+  assert.equal(wave.disabled[0].replay, 2)
+  assert.equal(wave.disabled[0].kills, 17)
+  assert.deepEqual(wave.disabled[0].skipped, [])
+  assert.deepEqual(t.summary(), result)
+  assert.deepEqual(t.run.colony.mutations, ['risingCrest'])
+})
+
 test('partner replay preserves paid board positions and evaluates one wave at a time', async () => {
   const { partners } = await import('../tools/agent/studies/tacticalReplay.ts')
   const t = new Trial(fresh())

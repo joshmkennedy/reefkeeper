@@ -2,7 +2,7 @@
 // before branching, so a leak never contaminates another wave's comparison.
 import { deepStrictEqual } from 'node:assert'
 import { readFileSync } from 'node:fs'
-import { onRoute, type Game, type Species } from '../../../src/game.ts'
+import { onRoute, type Game } from '../../../src/game.ts'
 import { Trial, type Setup } from '../play.ts'
 import { spacingError, studyTrial, type Treatment } from './studyReef.ts'
 
@@ -118,11 +118,19 @@ export function exposure(row: StudyRecord) {
   return findings
 }
 
-// Replay one wave from its actual opening, disabling a single species.
+export function partners(row: StudyRecord) {
+  return replayWaves(row, 'species')
+}
+
+export function mutationEffects(row: StudyRecord) {
+  return replayWaves(row, 'mutation')
+}
+
+// Replay one wave from its actual opening, disabling one species or effect.
 // Later choices can become unaffordable. Report each skipped command and
 // track each planting because attacks also consume combat IDs. A skipped
 // purchase must never redirect an upgrade to the next successful purchase.
-export function partners(row: StudyRecord) {
+function replayWaves(row: StudyRecord, mode: 'species' | 'mutation') {
   const play = recordedTrial(row, 0)
   const starts: number[] = []
   const moves = row.result.actions.map((command, i) => {
@@ -140,14 +148,19 @@ export function partners(row: StudyRecord) {
 
   return starts.map((i, index) => {
     const wave = row.result.waves[index]
-    function branch(muted?: Species) {
+    function branch(muted?: string) {
       const trial = recordedTrial(row, i)
-      const game = trial.run.game
-      const disabled = game.disabled.bind(game)
-      game.disabled = turret => turret.kind === muted || disabled(turret)
+      const { colony, game } = trial.run
+      if (muted && mode === 'mutation') {
+        // Keep the price paid, the offers seen and all earlier waves intact.
+        colony.mutations = colony.mutations.filter(id => id !== muted)
+      } else if (muted) {
+        const disabled = game.disabled.bind(game)
+        game.disabled = turret => turret.kind === muted || disabled(turret)
+      }
       return trial
     }
-    function measure(muted?: Species) {
+    function measure(muted?: string) {
       const passive = branch(muted)
       passive.act('go')
       const active = branch(muted)
@@ -177,32 +190,43 @@ export function partners(row: StudyRecord) {
       if (active.phase === 'wave') {
         active.act('go')
       }
-      return { muted, handsOff: passive.waves.at(-1)!.hpAfter, replay: active.waves.at(-1)!.hpAfter, skipped }
+      const outcome = active.waves.at(-1)!
+      return {
+        muted, handsOff: passive.waves.at(-1)!.hpAfter, replay: outcome.hpAfter, kills: outcome.kills, skipped,
+        ...(mode === 'mutation' && muted && { activations: wave.triggers[muted] ?? 0 }),
+      }
     }
 
-    const kinds = new Set(branch().run.game.turrets.map(p => p.kind))
-    // A rescue can introduce a species that was absent from the opening.
-    for (const move of moves.slice(i)) {
-      if (move.kind) {
-        kinds.add(move.kind)
-      }
-      if (move.end) {
-        break
+    const { game, colony } = branch().run
+    const keys = new Set<string>(mode === 'mutation' ? colony.mutations : game.turrets.map(p => p.kind))
+    if (mode === 'species') {
+      // A rescue can introduce a species that was absent from the opening.
+      for (const move of moves.slice(i)) {
+        if (move.kind) {
+          keys.add(move.kind)
+        }
+        if (move.end) {
+          break
+        }
       }
     }
     const control = measure()
     deepStrictEqual(control.replay, wave.hpAfter)
-    return { reef: wave.reef, wave: wave.wave, control, disabled: [...kinds].map(measure) }
+    deepStrictEqual(control.kills, wave.kills)
+    return { reef: wave.reef, wave: wave.wave, control, disabled: [...keys].map(measure) }
   })
 }
 
 if (import.meta.main) {
   const mode = process.argv[2]
-  const check = mode === 'exposure' ? exposure : mode === 'partners' ? partners : decisions
+  const check = mode === 'exposure' ? exposure : mode === 'partners' ? partners
+    : mode === 'mutations' ? mutationEffects : decisions
   for (const file of process.argv.slice(check === decisions ? 2 : 3)) {
-    const row = JSON.parse(readFileSync(file, 'utf8'))
-    if (row.result.status !== 'unfinished') {
-      console.log(JSON.stringify({ name: row.name, file, changes: check(row) }))
+    const input = JSON.parse(readFileSync(file, 'utf8'))
+    for (const row of input.records ?? [input]) {
+      if (row.result && row.result.status !== 'unfinished') {
+        console.log(JSON.stringify({ name: row.name, file, seed: row.setup.seed, changes: check(row) }))
+      }
     }
   }
 }
