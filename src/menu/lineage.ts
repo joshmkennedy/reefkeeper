@@ -80,15 +80,15 @@ export function lineageView(lineage: Lineage, photos: Record<string, string>, ac
     <div class="lineage-scroll" tabindex="0" role="region" aria-label="Lineage history and rewards">
       <div class="lineage-history">
         <h3>Species &amp; mutations</h3>
-        <div>Earn Essence once per milestone, even for offers you pass up.</div>
+        <div>Earn Essence once per milestone. Skipped offers count as discoveries.</div>
         <div class="lineage-legend">${legend}</div>
         <div class="lineage-entries">${entryIds.map(id => entry(id, lineage.entries[id], photos)).join('')}</div>
       </div>
       <div class="lineage-catalysts">
         <h3>Catalysts <small>${lineage.catalysts.length} / ${catalystIds.length} active</small></h3>
         ${active
-          ? '<div class="lineage-locked">Expedition in progress. Spend Essence after victory or defeat, before starting again.</div>'
-          : '<div>Spend Essence to unlock permanent effects for future expeditions.</div>'}
+          ? '<div class="lineage-locked">Spend Essence after this expedition ends.</div>'
+          : '<div>Unlock permanent effects for future expeditions.</div>'}
         ${catalystIds.map(id => catalyst(id, lineage, active)).join('')}
       </div>
     </div>

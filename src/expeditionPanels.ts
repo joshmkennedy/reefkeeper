@@ -27,8 +27,8 @@ function rosterStatus(expedition: Expedition) {
 function balance(expedition: Expedition) {
   const { pearls, health, maxHealth } = expedition.colony
   return `<div class="expedition-balance" aria-live="polite">
-    <span>${pearl} ${pearls} pearls</span>
     <span>${icon('seed')} Seed ${health}/${maxHealth}</span>
+    <span class="shop-pearls">${pearl} <b>${pearls}</b> Pearls</span>
   </div>`
 }
 
@@ -38,10 +38,7 @@ function forecast(game: Game, photos: Photos) {
   ).join('')
   return `<div class="expedition-forecast">
     ${icon('current')}
-    <div>
-      <strong>Incoming</strong>
-      Wave ${game.wave} of ${game.waveCount}
-    </div>
+    <strong>Wave ${game.wave} of ${game.waveCount}</strong>
     <div class="expedition-school">${incoming}</div>
   </div>`
 }
@@ -49,11 +46,11 @@ function forecast(game: Game, photos: Photos) {
 function offerLabel(offer: Offer) {
   switch (offer.type) {
     case 'recruit':
-      return 'Recruitment'
+      return offer.kind ? `Recruit · Plant ${pearl}${species[offer.kind].cost}` : 'Recruit'
     case 'mutation':
       return 'Mutation'
     case 'support':
-      return offer.id === 'borrowedTide' ? 'Support · This reef' : 'Support · Next wave'
+      return 'Support'
     case 'pearls':
       return 'Instant'
   }
@@ -77,26 +74,6 @@ function effectText(offer: Offer) {
   return highlightValues(offer.description)
 }
 
-function shopCard(photos: Photos, offer: Offer, slot: number, error: string | null, sold: boolean) {
-  const { id, kind, name, price } = offer
-  const planting = offer.type === 'recruit' && kind ? ` · Plant ${pearl} ${species[kind].cost}` : ''
-  let label = `${error ? 'Cost' : 'Buy'} ${pearl} ${price}`
-  if (offer.type === 'recruit' && kind) {
-    label = sold ? 'Recruited' : 'Recruit ' + pearl + ' ' + price
-  } else if (sold) {
-    label = 'Purchased'
-  }
-
-  return `<button class="expedition-card" data-type="${offer.type}" data-expedition="buy-${id}"
-      ${sold || error ? 'disabled' : ''} ${error && !sold ? `title="${error}"` : ''}>
-    <span class="expedition-tag">${offerLabel(offer)}${planting}</span>
-    <span class="expedition-art">${offerPicture(photos, offer, slot)}</span>
-    <strong>${name}</strong>
-    <span class="expedition-effect">${effectText(offer)}</span>
-    <span class="expedition-cta">${label}</span>
-  </button>`
-}
-
 const menuButton = `<button class="expedition-menu" data-expedition="menu">${menuIcon('back')} Main menu</button>`
 const exploreButton = `<button class="expedition-menu" data-expedition="explore">${icon('view')} View reef</button>`
 
@@ -105,15 +82,26 @@ const recruitColors = {
   veil: '#94efa3', reed: '#7edfff', clam: '#92f5e9', orchid: '#e6a1ff',
 }
 
-function evolutionCard(photos: Photos, offer: Offer, slot: number) {
-  const recruit = offer.type === 'recruit' ? offer.kind : undefined
-  const color = recruit ? recruitColors[recruit] : offer.type === 'pearls' ? '#87dfff' : '#ffb77d'
-  const label = recruit ? `Recruit · Plant ${pearl}${species[recruit].cost}` : offer.type === 'pearls' ? 'Instant' : 'Mutation'
-  return `<button data-expedition="choose-${offer.id}" style="--gem:${color}">
+function offerCard(photos: Photos, offer: Offer, slot: number, purchase?: { sold: boolean; error: string | null }) {
+  const recruit = offer.type === 'recruit' && offer.kind
+  const color = recruit ? recruitColors[recruit] : offer.type === 'pearls' ? '#87dfff'
+    : offer.type === 'support' ? '#cab4ff' : '#ffb77d'
+  const action = purchase ? 'buy' : 'choose'
+  const disabled = purchase?.sold || purchase?.error
+  let price = ''
+  if (purchase) {
+    const label = purchase.sold ? (recruit ? 'Recruited' : 'Purchased')
+      : `${recruit ? 'Recruit' : 'Buy'} ${pearl} ${offer.price}`
+    price = `<span class="expedition-cta">${label}</span>`
+  }
+
+  return `<button data-expedition="${action}-${offer.id}" style="--gem:${color}"
+      ${disabled ? 'disabled' : ''} ${purchase?.error ? `title="${purchase.error}"` : ''}>
     <i class="finial"></i>${offerPicture(photos, offer, slot)}
-    <span class="lifetime">${label}</span>
+    <span class="lifetime">${offerLabel(offer)}</span>
     <b>${offer.name}</b>
     <small>${effectText(offer)}</small>
+    ${price}
   </button>`
 }
 
@@ -122,7 +110,7 @@ function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Ph
   return `<div class="expedition-tag">${expedition.game.map.name} reclaimed</div>
     <h2 id="expedition-title">Choose an evolution</h2>
     <div class="reward-choices" style="--choices:${evolution.offers.length}">
-      ${evolution.offers.map((offer, index) => evolutionCard(photos, offer, index)).join('')}
+      ${evolution.offers.map((offer, index) => offerCard(photos, offer, index)).join('')}
     </div>
     <p class="evolution-summary">+${evolution.bounty} pearls${heal} · ${rosterStatus(expedition)}</p>
     ${menuButton}${exploreButton}`
@@ -140,7 +128,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
     if (error) {
       alerts.add(error)
     }
-    return shopCard(photos, offer, index, error, sold)
+    return offerCard(photos, offer, index, { sold, error })
   })
   if (repair && !visit.repaired && expedition.repairHP) {
     alerts.add(repair)
@@ -152,7 +140,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
   return `<div class="expedition-tag">${expedition.game.map.name} · ${rosterStatus(expedition)}</div>
     <h2 id="expedition-title">Reef shop</h2>
     ${balance(expedition)}
-    <div class="expedition-offers">${cards.join('')}</div>
+    <div class="reward-choices" style="--choices:${cards.length}">${cards.join('')}</div>
     ${forecast(expedition.game, photos)}
     <div class="expedition-buttons">
       <button data-expedition="repair" ${repair ? 'disabled' : ''}>
@@ -169,8 +157,8 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos) {
 function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos) {
   const won = result.outcome === 'won'
   const reason = {
-    victory: `Every seed survived. Final reef bounty +${reefBounty} pearls.`,
-    seed: 'Too many swimmers reached the seed. Its health fell to zero.',
+    victory: `Final reef bounty +${reefBounty} pearls.`,
+    seed: '',
     stranded: 'You have no turrets left and too few pearls to restore or plant one.',
   }[result.reason]
   const roster = result.roster.map(kind =>
@@ -187,7 +175,7 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
       <span><b>${icon('seed')}${result.health} / ${expedition.colony.maxHealth}</b>Seed health</span>
       <span><b>${pearl}${result.pearls}</b>Pearls</span>
     </div>
-    <p>${reason}</p>
+    ${reason ? `<p>${reason}</p>` : ''}
     ${won ? `<div class="trophies">${trophies(expedition.game.blessings, 'final-')}</div>
       <p>${result.roster.map(kind => species[kind].name).join(' · ')}</p>`
       : `<div class="expedition-team" aria-label="Roster">${roster}</div>`}

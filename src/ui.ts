@@ -93,7 +93,7 @@ export function howToPlay(photos: Record<string, string>, map?: Reef) {
     {
       picture: routeArt(`<image href="${photos.jelly}" x="3" y="20" width="50" height="50"/><image href="${photos.spore}" x="67" width="52" height="52"/><path d="M77 25Q53-5 35 32" fill="none" stroke="#c5f279" stroke-width="3" stroke-dasharray="3 4"/>`),
       title: 'Choose an evolution',
-      text: `Between reefs, recruit a species or choose a lasting mutation for free. Your roster holds ${rosterLimit} species including Arc Coral. Recruitment stops when it fills.`,
+      text: `Between reefs, take one free recruit or mutation. Your roster holds ${rosterLimit} species including Arc Coral. Planting still costs pearls.`,
     },
     {
       picture: `<svg viewBox="0 0 120 76" aria-hidden="true">
@@ -106,10 +106,10 @@ export function howToPlay(photos: Record<string, string>, map?: Reef) {
       text: `Drag to pan, ${touch ? 'pinch' : 'scroll'} to zoom. ${touch ? 'Tap' : 'Click'} the map to travel, seed health to find the shrine or the crab for counters.`,
     },
   ]
-  const fieldNotes = `<p class="notes"><b>Earn pearls</b> Defeat swimmers and survive waves. Between reefs, the shop sells additional recruits, mutations, support and seed repairs. Planting costs pearls even after a free recruitment. Select a turret to upgrade, change targets or sell for 100% before a wave and 70% during combat.</p>
-    <p class="notes"><b>Between waves</b> Turrets recover and you choose one blessing. Damage, speed and range bonuses last until this reef ends. Restore a lost turret before the next wave for half its normal cost including upgrades.</p>
-    <p class="notes"><b>Between reefs</b> Visit the shop on the map before entering the next reef. Keep your roster, mutations and unspent pearls. Buy fresh level 1 turrets and upgrades on each reef.</p>
-    <p class="notes"><b>Advance your Lineage</b> Earn Essence by discovering species and mutations, adding them to your expedition and winning with them. Open Lineage between expeditions to unlock lasting advantages called Catalysts.</p>`
+  const fieldNotes = `<p class="notes"><b>Pearls</b> Defeat swimmers and clear waves to earn pearls. Select a turret to upgrade, change targets or sell. Sales refund 100% before a wave and 70% during combat.</p>
+    <p class="notes"><b>Between waves</b> Turrets heal. Choose a blessing for this reef. Restore lost turrets for half their cost, including upgrades, before the next wave.</p>
+    <p class="notes"><b>Between reefs</b> Visit the shop before entering the next reef. Your roster, mutations and pearls carry over. Buy new turrets and upgrades on each reef.</p>
+    <p class="notes"><b>Lineage</b> Earn Essence when you discover, acquire or win with a species or mutation. Spend it on permanent Catalysts between expeditions.</p>`
   return `<div class="manual" tabindex="0" aria-label="How to play">
     ${chapters.map(({ picture, title, text }) => `<section>
       <div class="seal">${picture}</div><div><h3>${title}</h3><p>${text}</p></div>
