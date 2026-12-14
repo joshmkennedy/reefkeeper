@@ -1,6 +1,8 @@
 # Ember Atoll · Which builds survive contact with a real expedition?
 
-**Internal design study · 14 December 2026.** Browser game fingerprint `c792062cc5` on `68d6fac`. Keep these solutions, placements and pairings out of player-facing text. All proposed rules here run in the headless lab only.
+**Historical internal study · 14 December 2026.** Browser game fingerprint `c792062cc5` on `68d6fac`. Keep these solutions, placements and pairings out of player-facing text. “Current” below refers to that revision.
+
+**Decision after the study.** The proposed poison burst was rejected. Venom Veil retains its ordinary timed damage. The following experiments document the original comparison. Use the [current turret reference](../turret-attributes.md) for live rules. New agent playtests ask about variety and replay value only.
 
 ## Decision in brief
 

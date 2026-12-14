@@ -24,14 +24,14 @@ Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run a
 ### How an expedition works
 
 - **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. You get 30 more for surviving an intermediate wave or a 100-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.
-- **Choose a blessing between waves.** Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
+- **Choose a blessing.** Temple and Kelp offer a choice between waves. On Ember, check both incoming schools and choose before planting, then choose again after wave two. You still earn the first wave’s 30 pearls. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
 - **Visit the shop on the map.** Between reefs, the ink clears and the map selects the shop. Select the next reef on the map when you’re ready to defend it. Buy recruits for 15 pearls, mutations, temporary support, a stock refresh or seed repairs. You can revisit or skip the shop until you enter the next reef.
 - **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. Within a reef, restore a destroyed turret during the next preparation for half its normal price including upgrades, rounded up. Place it from reserve or sell it for the restoration cost.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef. The browser saves commands, wave transitions and periodic combat checkpoints locally. A resumed battle opens paused. Closing the browser abruptly can lose progress since the last checkpoint. When the seed falls or you cannot field a turret, the expedition ends. A new expedition always starts at Temple.
 
-The reefs keep their landmarks between expeditions. Kelp and Ember draw different schools each run. During preparation, Ember shows the swimmers headed for each rim. A saved wave retains its original plan. A save made before the redesign finishes its current reef on the previous layout.
+The reefs keep their landmarks between expeditions. Kelp and Ember draw schools each run. During preparation, Ember shows the swimmers headed for each rim. A saved reef retains its layout, wave plan, prices, combat rules and blessing timing until the next reef.
 
 ### Advance your Lineage
 
@@ -42,6 +42,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 ### Controls and tactics
 
 - **Placement** — An orange ring at the base means enemies swim over that spot and damage the turret once per crossing. Surviving turrets recover between waves. Eels briefly stun turrets they cross, marked by a yellow pause symbol.
+- **Inspect a turret** — Select a plant to check its effect in combat. Downstream guides show where Cradle Clam and Mirage Orchid can catch passing swimmers. Spore Pod hits hardest near the center of its blast.
 - **Arc Coral** — Normal strikes chain for 100%, 25%, 15% and 10% damage. Every third consecutive strike on the same target delivers a visibly charged attack.
 - **Counters** — Select the crab beside the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby turrets more time to fire.
 - **Game speed** — Select **1×** or **2×** beside the wave number to change the simulation speed.

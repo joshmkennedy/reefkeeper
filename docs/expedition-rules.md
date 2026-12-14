@@ -55,7 +55,8 @@ The playable route has three reefs. The table shows starting values before Catal
 | Sale | Preparation refunds the full resale basis. During combat the refund is 70% rounded to the nearest pearl. |
 | Opening | Arc Coral, 60 pearls and 10 shared seed health. |
 | Income | Standard swimmers drop 1 pearl. Large swimmers drop 2. Surviving an intermediate wave pays 30. Reclaiming a reef pays 100, including on the final reef. |
-| Blessing | Choose one after each intermediate wave. Damage or speed increases by 20%, or range by 1.3, for the rest of this reef. Repeated damage bonuses multiply. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
+| Blessing | On Temple and Kelp choose after each intermediate wave. On Ember choose after leaving the shop, before planting, then after wave two. Both intermediate waves pay the normal bounty. Damage or speed increases by 20%, or range by 1.3, for the rest of this reef. Repeated damage bonuses multiply. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
+| Upgrades | Arc Coral, Tide Anemone and Spore Pod pay 80% and 120% of the planting price for levels 2 and 3. The six newer recruits pay 80% of each of those rounded prices, rounded to a whole pearl. A pending reef keeps its saved prices and combat timing. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
 | Evolution | Choose after Temple and Kelp. The roster and owned mutations influence the offers. Nine species, nine mutations and four temporary supports are playable. |
 | Shop timing | Choosing an evolution reveals a separate shop on the map before Kelp and Ember. The map selects the shop first. Select a reef to skip the shop or reopen it with the same stock. Entering the reef closes that stop. |

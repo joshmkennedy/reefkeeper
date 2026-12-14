@@ -2,7 +2,7 @@
 
 [Enemy attributes](enemy-attributes.md) · [Growth stage paintings](art/turrets/rooted/growth-stages/index.html) · [Attack studies](art/turrets/rooted/studio/six-attacks.mp4) · [Build experiments](research/builds.md)
 
-**Playable reference · December 13, 2026.** The six recruits below are available through evolution, shops and practice. Their numbers are starting points for playtesting. The attack reel demonstrates the gestures. Its three-second scenes do not set combat timing. The original three species are listed separately for comparison.
+**Playable reference · December 14, 2026.** The six recruits below are available through evolution, shops and practice. These values apply to fresh reefs under combat version 2. The paintings and attack reel document early designs. For current models and firing gestures, use the [combat model viewer](ui-review.md). The examples below are internal playtest notes.
 
 ## Six recruits at a glance
 
@@ -10,12 +10,12 @@ All figures are for growth stage 1. Reach and area use reef units. Interval is t
 
 | Species | Pearls | Reach | Interval | Time to impact | Damage | Area and effect |
 | --- | ---: | ---: | ---: | --- | ---: | --- |
-| [Cradle Clam](#cradle-clam) | 25 | 10 | 2.4 s plus food | 0.4 s | 10 | One downstream survivor. Root for 1.4 s. |
-| [Reef Maw](#reef-maw) | 30 | 3.6 | 2.2 s | Immediate | 38 | One bite. Hold a survivor for 0.65 s. |
-| [Venom Veil](#venom-veil) | 30 | 5.6 | 1.8 s | Sweep at 0.2 s | 4 × 6 | 100° fan. Poison every swimmer caught for 3 s. |
-| [Snapreed](#snapreed) | 35 | 9.2 | 1.3 s | 0.15 s, then 18 units/s | 16 | Straight wave 1.6 units wide. Pierce up to five swimmers. |
-| [Sunwell Sponge](#sunwell-sponge) | 20 | 4.8 | 1.8 s | Pulse at 0.2 s | 0 | Full circle. Mark each swimmer for one stronger hit within 2.4 s. |
-| [Mirage Orchid](#mirage-orchid) | 25 | 4.5 | 2.6 s | Pull starts immediately | 12 | One swimmer. Draw it back 2.8 units over 0.6 s. |
+| [Cradle Clam](#cradle-clam) | 25 | 10 | 2–4 s | 0.4 s | 16 | Up to two downstream swimmers. Pin survivors for 1.4 s. |
+| [Reef Maw](#reef-maw) | 30 | 4.2 | 1.47 s | Immediate | 38 | One bite. Hold a survivor for 0.65 s. |
+| [Venom Veil](#venom-veil) | 30 | 5.6 | 1.5 s | Sweep at 0.2 s | 4 × 6 | 100° fan. Poison every swimmer caught for 3 s. |
+| [Snapreed](#snapreed) | 35 | 9.2 | 1.08 s | 0.15 s, then 18 units/s | 16 | Straight wave 1.6 units wide. Pierce up to five swimmers. |
+| [Sunwell Sponge](#sunwell-sponge) | 20 | 5.8 | 1.5 s | Pulse at 0.2 s | 0 | Full circle. Mark each swimmer for one stronger hit within 2.4 s. |
+| [Mirage Orchid](#mirage-orchid) | 25 | 5.5 | 2.17 s | Pull starts immediately | 16 | Pull up to two swimmers on one route back together, up to 2.8 units in 0.6 s. |
 
 ## Playable baseline
 
@@ -25,31 +25,32 @@ These are the current expedition values without mutations, temporary support or 
 | --- | ---: | ---: | ---: | --- |
 | Arc Coral | 30 | 6.8 | 0.56 s | Deal 8 immediately. Every third consecutive strike on the same primary deals 12. Up to three jumps within 5.2 units of the previous swimmer deal 25%, 15% and 10% of the initial strike. Switching or losing the primary breaks the streak. |
 | Tide Anemone | 20 | 5.2 | 1.45 s | Immediately deal 4 to everyone in reach and reduce movement speed by 52% for 1 / 1.15 / 1.30 s by stage. Overlap keeps the longer remaining slow. |
-| Spore Pod | 35 | 8.1 | 1.4 s | After 0.35 s, deal 23 in a circle of radius 3.8 around the target’s original position. Swimmers can enter or escape before impact. |
+| Spore Pod | 35 | 8.1 | 1.6 s | After 0.35 s, deal 23 within 1.25 units of the original target position. Damage drops linearly to 40% at 3.8 units. Giant Bloom extends the outer edge to 4.8. Stowaway bursts retain their own radius and uniform damage. |
 
-Arc Coral supplies the rapid single-target build. Three uninterrupted hits deal **28** to the primary before bonuses. A level 1 Pod can deal **69** across three swimmers in one blast. Those two numbers illustrate why alignment, time on target and overkill matter more than comparing single damage figures.
+Arc Coral supplies the rapid single-target build. Three uninterrupted hits deal **28** to the primary before bonuses. A level 1 Pod can deal **69** across three swimmers in its center, or **27.6** across three at its far edge. Whether a swimmer stays near the impact point now matters even when both placements would hit.
 
 ## Growth stages
 
-All nine species use the same upgrade rules. An **upgrade** changes one turret. A **mutation** changes every turret of its species for the expedition. See the [glossary](../CONTEXT.md#growth-stages).
+An **upgrade** changes one turret. A **mutation** changes every turret of its species for the expedition. See the [glossary](../CONTEXT.md#growth-stages).
 
 | Attribute | Stage 1 | Stage 2 | Stage 3 |
 | --- | ---: | ---: | ---: |
 | Maximum health | 100 | 135 | 170 |
-| Price of this step | Plant price | 80% of plant price | 120% of plant price |
+| Original three | Plant price | 80% of plant price | 120% of plant price |
+| Six newer recruits | Plant price | 80% of the rounded stage 2 price above | 80% of the rounded stage 3 price above |
 | Damage multiplier | 1× | 1.85× | 3.2× |
 | Reach added to base | 0 | 0.65 | 1.30 |
 
-The price of each step rounds to the nearest pearl. Buying a 30-pearl Maw and both upgrades costs 30 + 24 + 36 = **90 pearls**. Each upgrade adds 35 current health. Attack intervals stay fixed. A fan, pulse or line extends to the new reach. Line width, fan angle, food radius and target caps stay fixed.
+The price of each step rounds to the nearest pearl. Buying a 30-pearl Maw and both upgrades costs 30 + 19 + 29 = **78 pearls**. Each upgrade adds 35 current health. Attack intervals stay fixed. A fan, pulse or line extends to the new reach. Line width, fan angle, food radius and target caps stay fixed.
 
-| Proposed species | Stage 1 | Stage 2 | Stage 3 |
+| Species | Stage 1 | Stage 2 | Stage 3 |
 | --- | --- | --- | --- |
-| Cradle Clam | 10 damage, 1.4 s root | 18.5 damage, 1.6 s root | 32 damage, 1.8 s root |
+| Cradle Clam | 16 damage, 1.4 s root | 29.6 damage, 1.6 s root | 51.2 damage, 1.8 s root |
 | Reef Maw | 38 bite, 0.65 s grip | 70.3 bite, 0.75 s grip | 121.6 bite, 0.85 s grip |
 | Venom Veil | 4 per tick, 24 total | 7.4 per tick, 44.4 total | 12.8 per tick, 76.8 total |
 | Snapreed | 16 per swimmer | 29.6 per swimmer | 51.2 per swimmer |
-| Sunwell Sponge | Add 8 + 40% of hit | Add 14.8 + 40% of hit | Add 25.6 + 40% of hit |
-| Mirage Orchid | 12 damage, pull 2.8 | 22.2 damage, pull 3.6 | 38.4 damage, pull 4.4 |
+| Sunwell Sponge | Add 16 + 40% of hit | Add 29.6 + 40% of hit | Add 51.2 + 40% of hit |
+| Mirage Orchid | 16 damage, pull 2.8 | 29.6 damage, pull 3.6 | 51.2 damage, pull 4.4 |
 
 ## Attack rules
 
@@ -59,12 +60,12 @@ These species use the existing **First** (least route left), **Last** (most rout
 
 **Staghorn Snare** · [See the three stages](art/turrets/rooted/growth-stages/cradle-clam.png) · [Watch the cutting](art/turrets/rooted/studio/staghorn-snare.mp4)
 
-Plant the nursery where enemies **die**. Put a second attacker where survivors **stop**.
+Plant the nursery upstream of the stretch you want to cover. The dashed ring shows where defeats speed regrowth.
 
-- Start each wave empty. Each defeat within 4 units feeds one growth step to every nearby Clam. Two steps grow one forked cutting. Store one cutting and discard excess food while full. A swimmer reaching the seed supplies nothing.
-- For each route, find its closest point to the shell. A target must be at least 2 route units past that point and within the Clam’s reach. At a fork, measure along the swimmer’s own route. Prefer the earlier point if two are equally close.
-- The shell snaps and spends its cutting. The cutting follows one target for 0.4 s, deals damage, then cages a survivor in place. A lost target wastes the cutting. The nursery can refill during recovery.
-- **Tradeoff.** Strong can save the cutting for a healthier swimmer already in range. A lone opening crab gives an empty Clam nothing to harvest. Upgrading nearby damage can move the deaths outside the nursery.
+- Start each wave ready. A volley regrows in 4 s. Each defeat within 6 units removes 2 s from that wait, down to the ordinary attack interval. Haste changes the minimum interval. A swimmer reaching the seed supplies nothing.
+- For each route, find its closest point to the shell. A target must have reached that point and still be within the Clam’s reach. At a fork, measure along the swimmer’s own route. Prefer the earlier point if two are equally close.
+- Fire at the chosen target and the most advanced other eligible swimmer, even if it is on a different rim. Each cutting tracks its own swimmer for 0.4 s, deals damage and pins a survivor. If one target dies in flight the other cutting can still land.
+- **Tradeoff.** A lone leader can draw the whole volley early. Upgrading nearby damage can move the deaths outside the nursery.
 
 ### Reef Maw
 
@@ -73,7 +74,7 @@ Plant the nursery where enemies **die**. Put a second attacker where survivors *
 Leave the mouth open for the one swimmer that matters.
 
 - On contact within reach, the combs snap shut on one target. Deal the full bite immediately. A lethal bite swallows the victim. A survivor stays targetable at the bite point until release.
-- The jaws reopen 2.2 s after the bite starts, even if the prey dies early. At stage 1, a full grip leaves 1.55 s of recovery. Other swimmers pass freely.
+- The next bite is ready about 1.47 s after the bite starts. At stage 1, a full grip leaves about 0.82 s of recovery. Other swimmers pass freely.
 - **Tradeoff.** Set Strong near the exit of a bend to catch a heavy among survivors. Strong cannot reserve a bite for a crab that has yet to arrive. Put the jaws just off the route to avoid needless crossing damage.
 
 ### Venom Veil
@@ -105,7 +106,7 @@ Decide which ally gets the next hit by moving the pulse relative to its reach.
 - Whenever ready with at least one swimmer in reach, the shutters compress. After 0.2 s, mark every swimmer currently in the circle. Each receives an independent mark lasting 2.4 s. Keep one mark per swimmer. Equal or stronger marks replace and refresh it. Weaker marks do nothing.
 - The next **direct strike** consumes that swimmer’s mark. Count Coral’s primary, a Maw bite, a Clam cutting, an Orchid hit and each actual Snapreed contact. Exclude chain jumps, Tide pulses, Pod blasts, bud bursts and poison. The gold cracks close on consumption or expiry.
 - Add the stage’s flat bonus plus 40% of the strike after its own charge bonuses and before enemy modifiers. Apply the enemy multiplier once to the combined hit. Extra damage stays on the marked swimmer.
-- **Tradeoff.** A stage 1 bite goes from 38 to **61.2**. An ordinary Coral primary goes from 8 to **19.2**. Letting Coral fire first may save a leak or spend the mark too soon. The Sponge deals no damage alone.
+- **Tradeoff.** A stage 1 bite goes from 38 to **69.2**. An ordinary Coral primary goes from 8 to **27.2**. Letting Coral fire first may save a leak or spend the mark too soon. The Sponge deals no damage alone. Its inspector counts marks spent by allies.
 
 ### Mirage Orchid
 
@@ -114,12 +115,13 @@ Decide which ally gets the next hit by moving the pulse relative to its reach.
 Turn a leader back through a firing line. A poorly placed lure can pull it clear of a blast.
 
 - Select a swimmer that has passed the nearest point on its own route to the flower by at least 1 unit. Use the Clam’s tie rule. The lure folds in, deals one hit and draws a survivor backward along its route over 0.6 s. At stage 1 a full pull travels about 4.67 units/s.
+- If another eligible swimmer is on the same rim within the pull distance minus 0.1, gather the nearest such partner. Both aim for the same spot, one full pull behind the leader. The trailing swimmer travels a shorter distance.
 - Stop at the gate if the full distance is unavailable. Keep the original fork and resume forward motion from the new position. The swimmer can be lured only once across all Orchids. Its movement remains visible and targetable throughout.
 - **Tradeoff.** At ordinary speed a full stage 1 pull costs a Crab 1.6 s of progress, including the pull. A Dart loses only 1.1 s. Moving a target out of Coral’s reach also breaks the charge streak.
 
 ## When effects meet
 
-| Situation | Proposed ruling |
+| Situation | Current rule |
 | --- | --- |
 | Root, bite and lure overlap | These three attacks skip swimmers already held or being pulled. After release, give 1 s of immunity to all three actions. A cutting already in flight deals only damage if its target is controlled or immune on arrival. Other swimmers can pass through the held target. |
 | Slow, haste or poison during control | Timers and poison ticks continue. A hold stops movement. A lure controls displacement for its duration. Apply still-active speed changes when forward movement resumes. Only Tide’s slow qualifies for existing slow-dependent mutations. |
@@ -141,7 +143,7 @@ The [current expedition](expedition-rules.md#current-browser-build) starts with 
 
 **One choice worth preserving.** After recruiting a Veil, the next evolution could buy a new position with Orchid or deepen the existing Coral with a mutation. The first choice spends more planting pearls. The second leaves more for upgrades. [Designing for builds](research/builds.md) covers all 15 pairs of the new recruits and how to test a missed draft.
 
-## First balance pass
+## First balance pass (historical)
 
 The [paper playtest](research/turret-paper-playtest.md) walks through three encounters by hand. Keep the proposed numbers until we see how players respond. The comparisons suggest three decisions worth testing in play.
 

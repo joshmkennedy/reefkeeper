@@ -35,11 +35,17 @@ npm run arena -- codex --reef=kelp --seeds=schools --pearls=150 --roster=coral,s
 - **School coverage** uses `--seeds=schools` for eight fixed seeds covering each Kelp schedule once and each Ember schedule once. This samples eight pairings of the two reefs. Temple has a fixed schedule. Use `--seeds=106,963` for targeted repeats. A fresh model decision can vary on the same seed.
 - **Strategy tests** can repeat `--strategy="Concentrate around one shared bend"` and `--strategy="Cover both rims separately"` in one invocation. Inspect the actual placements for compliance. Leave strategy unspecified to test discovery. Keep these instructions and internal combinations out of player-facing copy.
 
-### Measure tactical choices and enjoyment
+### Measure tactical choices and replay value
 
 With `--checkpoint=26`, starting a wave advances 26 simulated seconds. If combat is still active, the player sees the moving school, health and earnings. It can plant, sell, upgrade, retarget or wait again. A short wave can finish before the checkpoint. Replays record ordinary `start` and `wait` actions. The default decision limit rises to 36 with a checkpoint. Use `--limit=60` for a full expedition if frequent short waits matter. The agent has unlimited thinking time on a paused simulation within each SDK request, a substantial advantage over real-time input.
 
-With `--rate`, the same thread gets one extra call after victory or defeat. It rates fun, agency, variety and interest in replaying from 1 to 10 and names a turning point, a frustration and a change. Check these comments against the action tape. A rating measures that model's reaction to the decisions it saw. It cannot assess the art, controls or a human's enjoyment. A missing evaluation never counts as a zero. Reporting keeps different checkpoint settings separate and includes the number of rated games. Offline scripts and sweeps do not generate ratings.
+With `--rate`, the same thread gets one extra call after victory or defeat. It rates variety and replay value from 1 to 10, identifies a turning point, frustration and proposed change, and names a specific alternative it could try on the same draw. Check those claims against the action tape. Human playtests are needed to assess enjoyment, art and controls. A missing evaluation never counts as a zero. Reports separate checkpoint settings and include the number of rated games. Offline scripts and sweeps do not generate ratings.
+
+### Compare combat rules
+
+Use `--combat=1` for the original uniform Spore blast, older recruit rules and first Ember blessing after wave one. Version 2 is the default. On Ember it offers an opening blessing with both forecasts before any planting. A move list must start with `bless power`, `bless reach` or `bless harvest` after entry. The next blessing follows wave two. A recording stores the rules in `setup.combatVersion`. Recordings made before that field existed replay as version 1.
+
+For a paired browser check, open `/?practice=ember&seed=106&pearls=155&health=10&roster=coral,reed,maw,sponge` on a preview build. Add `&combat=1` to compare the same school under the earlier rules. Practice accepts a comma-separated list of mutation IDs in `mutations`. Keep Arc Coral first and use at most three other species for an expedition-sized roster. Omitting the roster opens the unrestricted practice tray. Reset repeats the school. Practice leaves campaign saves and Lineage alone.
 
 Use `--dry-run` to check the maximum number of calls including the rating. When comparing conditions, keep the model, effort, starting state and strategy constant. Check how often the agent changed its mind during combat and whether it had enough time to do so. See [the Ember strategy study](research/ember-strategy.md) for the internal experiments.
 
