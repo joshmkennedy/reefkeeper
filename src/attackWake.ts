@@ -2,8 +2,7 @@ import * as T from 'three'
 
 // Moving sheets of water behind the attack fronts. Every strip shares one
 // draw call. The leading and trailing edges can fade independently.
-export function attackWake(scene: T.Object3D) {
-  const capacity = 4096
+export function attackWake(scene: T.Object3D, capacity = 4096) {
   const positions = new T.BufferAttribute(new Float32Array(capacity * 3), 3)
   const colors = new T.BufferAttribute(new Float32Array(capacity * 4), 4)
   const triangles = new T.BufferAttribute(new Uint16Array(capacity * 3), 1)
@@ -34,7 +33,7 @@ export function attackWake(scene: T.Object3D) {
   }
 
   function edge(lip: T.Vector3, tail: T.Vector3, color: T.Color, opacity: number, trailing = 0) {
-    if (vertices >= capacity) {
+    if (vertices + 2 > capacity) {
       return
     }
     const i = vertices

@@ -2,6 +2,7 @@ import { isSpecies, speciesIds } from './species.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { attackEffects } from './attackEffects.ts'
+import { attackPreview } from './attackPreview.ts'
 import { turretMotion } from './turretMotion.ts'
 import { createEnemy, createTurret, type Living, type SwimmerModel } from './creatures.ts'
 import { lightSwimmer, variantScale } from './marine.ts'
@@ -355,6 +356,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   // Sample each lane once so shared approaches don't stack their range markers.
   const samples = laneMarkers(currentReef)
   const covered = new T.BufferAttribute(new Float32Array(samples.length * 3), 3)
+  const previewShot = attackPreview(scene, covered)
   const markers = new T.Points(
     new T.BufferGeometry().setAttribute('position', covered),
     new T.PointsMaterial({
@@ -406,6 +408,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     upgrading = false,
     reserveId?: number,
     tideAim?: { point: Point; radius: number },
+    probe?: Point,
   ) => {
     if (current !== game) {
       // An attempt can restart on the same reef and reuse the old simulation IDs.
@@ -503,6 +506,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         ghost.animate(time)
       }
     }
+    previewShot(game, turret, upgrading ? undefined : probe, count)
     present.clear()
     for (const t of game.turrets) {
       present.add(t.id)

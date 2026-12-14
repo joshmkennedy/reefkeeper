@@ -336,12 +336,21 @@ const mutationTallies = {
   maw: 'Giant', orchid: 'Solo hits', clam: '2× hits',
 } satisfies Record<Rooted, string>
 
+const shotHints: Partial<Record<Species, string>> = {
+  coral: 'Hover dots for jump range',
+  spore: 'Hover dots for blast area',
+  veil: 'Hover dots for fan angle',
+  reed: 'Hover dots for wave path',
+}
+
 function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turret, photo: string, aimingTide: boolean) {
   const { game } = expedition
   const { kind, level } = turret
   const cost = game.upgradeCost(turret)
   const showTally = game.combatVersion >= 2 || kind === 'coral' || kind === 'clam'
   const tally = rooted(kind) && game.colony?.mutations.includes(recruitMutation[kind]) ? kind : undefined
+  const hint = matchMedia('(any-hover: hover)').matches &&
+    (tally === 'veil' ? 'Hover dots for both fans' : shotHints[kind])
   const targets =
     kind === 'sponge' ? `<span class="slow">${tally ? 'Next 2 direct hits' : 'Next direct hit'} · +40%</span>`
     : kind === 'anemone'
@@ -378,7 +387,13 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   let lastRole = ''
 
   function update() {
-    if (charge && kind !== 'coral' && game.combatVersion >= 2) {
+    if (charge && hint && game.phase === 'build' && !turret.effectCount && !turret.charge &&
+        (kind !== 'coral' || !game.relay)) {
+      if (pricePhase !== game.phase) {
+        charge.textContent = hint
+        lastCharge = undefined
+      }
+    } else if (charge && kind !== 'coral' && game.combatVersion >= 2) {
       const count = turret.effectCount ?? 0
       const hits = turret.mutationHits ?? 0
       const fed = tally === 'clam' && !!turret.food

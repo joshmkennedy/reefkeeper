@@ -105,6 +105,7 @@ export function rootedMotion(kind: Rooted, root: T.Group) {
   const weights = mesh.morphTargetInfluences!
   const tips = mesh.geometry.userData.tips as T.Vector3[]
   const { impact, release } = forms[kind]
+  const rest = actor.rotation.y
   let started = -Infinity
   let yaw = actor.rotation.y
   let turn = 0
@@ -112,7 +113,7 @@ export function rootedMotion(kind: Rooted, root: T.Group) {
   let folded = 0
   let biteUntil = 0.65
 
-  function fire(time: number, to: Point, _charged = false, duration = 0.65) {
+  function fire(time: number, to: Point, charged = false, duration = 0.65) {
     if (time === started) {
       return []
     }
@@ -127,7 +128,7 @@ export function rootedMotion(kind: Rooted, root: T.Group) {
     // symmetric trap can bite, so its crown never spins through a half turn.
     if (kind === 'sponge' || kind === 'clam') {
       turn = 0
-    } else if (kind === 'maw' && Math.abs(turn) > Math.PI / 2) {
+    } else if ((kind === 'maw' || (kind === 'veil' && charged)) && Math.abs(turn) > Math.PI / 2) {
       turn -= Math.sign(turn) * Math.PI
     }
     return []
@@ -141,6 +142,10 @@ export function rootedMotion(kind: Rooted, root: T.Group) {
     let relax = kind === 'maw'
       ? T.MathUtils.smoothstep(age, biteUntil, Math.min(release, biteUntil + 0.4))
       : T.MathUtils.smoothstep(age, impact + 0.08, release)
+    if (kind === 'veil') {
+      // The broad fan opens back toward the player between sweeps.
+      actor.rotation.y = T.MathUtils.lerp(actor.rotation.y, rest, relax)
+    }
     if (kind === 'clam') {
       // The mantle unfolds with the fresh cuttings. Ease the two seconds
       // gained by a nearby kill so the hinge never jumps between poses.

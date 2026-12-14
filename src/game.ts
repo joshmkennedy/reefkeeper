@@ -149,6 +149,7 @@ const swimmers = {
 }
 
 export const slowFraction = 0.52
+export const arcReach = 5.2
 export const sporeRadius = 3.8
 export const sporeCore = 1.25
 export const sporeEdge = 0.4
@@ -449,6 +450,14 @@ export class Game {
 
   range(kind: Species, level: number) {
     return this.attacks[kind].reach + this.reach + (level - 1) * 0.65 + (this.hasSupport('reach') ? 1 : 0)
+  }
+
+  get jumpReach() {
+    return arcReach + (this.hasMutation('longArc') ? 1 : 0)
+  }
+
+  get largeBlastRadius() {
+    return sporeRadius + (this.hasMutation('giantBloom') ? 1 : 0)
   }
 
   downstreamStarts(kind: Species, point: Point) {
@@ -1238,7 +1247,7 @@ export class Game {
     if (charged && this.hasMutation('forkedDischarge')) {
       shares.push(0.1)
     }
-    const hopSquared = (this.hasMutation('longArc') ? 6.2 : 5.2) ** 2
+    const hopSquared = this.jumpReach ** 2
     const visited = [target]
     let previous = target
     for (const share of shares) {
@@ -1250,7 +1259,7 @@ export class Game {
       if (visited.length === 4) {
         this.trigger('forkedDischarge', next.id, turret.id)
       }
-      if (distanceSquared(previous, next) > 5.2 ** 2) {
+      if (distanceSquared(previous, next) > arcReach ** 2) {
         this.trigger('longArc', next.id, turret.id)
       }
       this.report?.increment(turret.id, 'effects')
@@ -1363,7 +1372,7 @@ export class Game {
         shot.duration += radius / crestSpeed
       }
     } else {
-      const radius = sporeRadius + (target.variant === 'large' && this.hasMutation('giantBloom') ? 1 : 0)
+      const radius = target.variant === 'large' ? this.largeBlastRadius : sporeRadius
       if (radius > sporeRadius) {
         this.trigger('giantBloom', target.id, turret.id)
       }

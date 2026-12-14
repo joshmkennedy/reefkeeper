@@ -900,8 +900,10 @@ renderer.setAnimationLoop((ms) => {
   const aim = aimingTide && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
   const source = aim && game.turrets.find(turret => turret.id === selected)
   const tideAim = aim && source ? { point: nearestRoute(aim), radius: game.range('anemone', source.level) } : undefined
+  const probe = selected >= 0 && !modal && !aimingTide && !kind && game.phase === 'build' && cursor
+    ? nav.unproject(cursor.x, cursor.y) : undefined
   const { covers, exposed, error } = actors(
-    game, time, combatTime, selected, menu.markers, kind, point, !modal && hud.previewUpgrade(), reserveId, tideAim,
+    game, time, combatTime, selected, menu.markers, kind, point, !modal && hud.previewUpgrade(), reserveId, tideAim, probe,
   )
   if (point && cursor && kind) {
     const warning = exposed

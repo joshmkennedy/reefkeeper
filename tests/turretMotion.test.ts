@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Group, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
+import { BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { attackEffects } from '../src/attackEffects.ts'
+import { attackPreview } from '../src/attackPreview.ts'
 import { attackWake } from '../src/attackWake.ts'
+import { Expedition } from '../src/expedition.ts'
 import { rootedEffects } from '../src/rootedEffects.ts'
 import { crestHalfWidth } from '../src/rooted.ts'
 import { createTurret } from '../src/creatures.ts'
@@ -115,6 +117,81 @@ test('a Clam eases open as cuttings grow, even when a kill shortens the timer', 
   animate(2.1)
   motion.update(2.1, 0)
   assert.ok(weights[2] < 0.001)
+})
+
+test('the mirrored Veil uses the nearer side and opens back out after a sweep', () => {
+  const { root, animate } = createTurret('veil', 2)
+  const motion = turretMotion('veil', root)
+  const fan = root.children[0]
+  const rest = fan.rotation.y
+  motion.fire(0, { x: -2, z: -4 }, true)
+  animate(0.2)
+  motion.update(0.2)
+  assert.ok(Math.abs(fan.rotation.y - Math.atan2(2, 4)) < 1e-6)
+  animate(1)
+  motion.update(1)
+  assert.ok(Math.abs(fan.rotation.y - rest) < 1e-6)
+})
+
+function forecast(kind: Species, mutations: string[] = []) {
+  const { game, colony } = new Expedition({ seed: 106 })
+  colony.mutations = mutations
+  if (kind !== 'coral') {
+    colony.roster.push(kind)
+  }
+  assert.ok(game.plant({ x: -4, z: -1 }, kind))
+  const scene = new Group()
+  const turret = game.turrets[0]
+  const point = { x: -1, z: -1 }
+  const dots = new BufferAttribute(new Float32Array([point.x, 0.12, point.z]), 3)
+  const preview = attackPreview(scene, dots)
+  const mesh = scene.children[0] as Mesh
+  const { index, attributes, drawRange } = mesh.geometry
+  const before = game.snapshot()
+  preview(game, turret, point, 1)
+  assert.ok(mesh.visible)
+  assert.deepEqual(game.snapshot(), before)
+  const vertices = Array.from({ length: drawRange.count }, (_, i) => {
+    const j = index!.getX(i)
+    return { x: attributes.position.getX(j) - turret.x, z: attributes.position.getZ(j) - turret.z }
+  })
+  return { preview, game, turret, mesh, point, vertices }
+}
+
+test('shot previews match the Veil fans, Snapreed width and attack reach after mutations', () => {
+  const front = forecast('veil')
+  const both = forecast('veil', ['mirrorFan'])
+  const reach = both.game.range('veil', 1)
+  assert.ok(front.vertices.every(p => p.x >= 0))
+  assert.ok(Math.abs(Math.min(...both.vertices.map(p => p.x)) + reach) < 1e-5)
+  assert.ok(Math.abs(Math.max(...both.vertices.map(p => p.x)) - reach) < 1e-5)
+
+  const reed = forecast('reed')
+  assert.ok(Math.abs(Math.max(...reed.vertices.map(p => p.x)) - reed.game.range('reed', 1)) < 1e-5)
+  assert.ok(Math.abs(Math.max(...reed.vertices.map(p => Math.abs(p.z))) - crestHalfWidth(2)) < 0.04)
+  for (const [kind, mutation, radius] of [['spore', 'giantBloom', 4.8], ['coral', 'longArc', 6.2]] as const) {
+    const { vertices } = forecast(kind, [mutation])
+    const distances = vertices.map(p => Math.hypot(p.x - 3, p.z))
+    assert.ok(Math.abs(Math.max(...distances) - radius) < 1e-5)
+    assert.ok(distances.some(r => Math.abs(r - 0.21) < 1e-5), 'the aim marker fits after the outer ring')
+  }
+})
+
+test('a stationary preview reuses GPU data and clears on missed dots, deselection and wave start', () => {
+  const { preview, game, turret, mesh, point } = forecast('veil')
+  const positions = mesh.geometry.attributes.position as BufferAttribute
+  const version = positions.version
+  preview(game, turret, point, 1)
+  assert.equal(positions.version, version)
+  preview(game, turret, point, 0)
+  assert.equal(mesh.visible, false)
+  preview(game, turret, point, 1)
+  preview(game, undefined, point, 1)
+  assert.equal(mesh.visible, false)
+  preview(game, turret, point, 1)
+  assert.ok(game.start())
+  preview(game, turret, point, 1)
+  assert.equal(mesh.visible, false)
 })
 
 test('Snapreed points the same valve down the firing line at different frame rates', () => {
