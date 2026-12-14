@@ -121,7 +121,7 @@ Turn a leader back through a firing line. A poorly placed lure can pull it clear
 
 ## Recruit mutations
 
-These are expedition-wide changes to the corresponding attacks. The player must first recruit the species. The mutation can then appear at a free evolution or in a shop. The final column describes the trigger counted in the playtest history.
+These are expedition-wide changes to the corresponding attacks. The player must first recruit the species. The mutation can then appear at a free evolution or in a shop. The final column describes the trigger counted in the playtest history and on the selected turret. Each plant keeps its own totals through upgrades, waves and reloads. A killing blow can earn a mutation hit even when no swimmer survives to be pinned or pulled. Earlier saves begin tracking these hits when play resumes.
 
 | Species | Mutation | Change | Recorded trigger |
 | --- | --- | --- | --- |

@@ -69,6 +69,7 @@ test('Twin Suns spends a mark twice without resetting its lifetime, even across 
   close(prey.mark!.left, time - dt)
   assert.equal(game.spentMarks[0].use, 1)
   assert.equal(triggers.length, 0)
+  assert.equal(sponge.mutationHits, undefined)
 
   const saved = game.snapshot()
   const resumed = new Game(map, undefined, { colony: structuredClone(game.colony!), encounters: [1] }, saved)
@@ -77,6 +78,7 @@ test('Twin Suns spends a mark twice without resetting its lifetime, even across 
   close(prey.hp, 250 - 2 * 27.2)
   assert.equal(prey.mark, undefined)
   assert.equal(sponge.effectCount, 2)
+  assert.equal(sponge.mutationHits, 1)
   assert.equal(game.spentMarks[0].use, 2)
   assert.deepEqual(resumed.spentMarks, game.spentMarks)
   assert.deepEqual(triggers, [prey.id])
@@ -86,8 +88,10 @@ test('Twin Suns spends a mark twice without resetting its lifetime, even across 
 test('Rising Crest adds a quarter of base damage per earlier contact, ending at five swimmers', () => {
   const prey = [1, 2, 3, 4, 5, 6].map(x => swim(x))
   const { game, triggers } = mutationBattle('risingCrest', ...prey)
-  plant(game, 'reed', 0)
+  const reed = plant(game, 'reed', 0)
   game.update(0.5)
+  assert.equal(reed.effectCount, 5)
+  assert.equal(reed.mutationHits, 4)
   assert.deepEqual(prey.map(e => e.hp), [84, 80, 76, 72, 68, 100])
   assert.deepEqual(triggers, prey.slice(1, 5).map(e => e.id))
 })
@@ -97,10 +101,11 @@ test('Giant Bite rewards aiming the Maw at large swimmers only', () => {
     const prey = swim(1)
     prey.variant = variant
     const { game, triggers } = mutationBattle('giantBite', prey)
-    plant(game, 'maw', 0, 2)
+    const maw = plant(game, 'maw', 0, 2)
     game.update(dt)
     assert.equal(prey.hp, variant === 'large' ? 43 : 62)
     assert.equal(triggers.length, variant === 'large' ? 1 : 0)
+    assert.equal(maw.mutationHits ?? 0, triggers.length)
   }
 })
 
@@ -117,6 +122,7 @@ test('Pearl Feast carries the fed volley through flight and pays out only on con
   resumed.update(0.5)
   assert.deepEqual(prey.map(e => e.hp), [68, 68])
   assert.deepEqual(triggers, [prey[1].id, prey[0].id])
+  assert.equal(clam.mutationHits, 2)
   assert.deepEqual(game.snapshot(), resumed.snapshot())
 })
 
@@ -124,11 +130,26 @@ test('Solo Bloom strengthens a solitary pull while a gathered pair takes ordinar
   for (const count of [1, 2]) {
     const prey = [2, 3].slice(0, count).map(x => swim(x))
     const { game, triggers } = mutationBattle('soloBloom', ...prey)
-    plant(game, 'orchid', 0, 2)
+    const orchid = plant(game, 'orchid', 0, 2)
     game.update(dt)
     assert.deepEqual(prey.map(e => e.hp), count === 1 ? [60] : [84, 84])
     assert.equal(triggers.length, count === 1 ? 1 : 0)
+    assert.equal(orchid.mutationHits ?? 0, triggers.length)
     assert.ok(prey.every(e => e.control?.kind === 'orchid'))
+  }
+})
+
+test('a killing strike can earn the mutation hit without claiming a pull or pin', () => {
+  for (const kind of ['clam', 'orchid'] as const) {
+    const game = battle(swim(2, 5))
+    game.colony!.mutations = [kind === 'clam' ? 'pearlFeast' : 'soloBloom']
+    const turret = plant(game, kind, 0, 2)
+    if (kind === 'clam') {
+      turret.food = 1
+    }
+    game.update(0.5)
+    assert.equal(turret.effectCount, undefined)
+    assert.equal(turret.mutationHits, 1)
   }
 })
 
@@ -259,6 +280,7 @@ test('Mirror Fan sweeps opposite water on the same beat, once per swimmer', () =
     assert.equal(veil.effectCount ?? 0, 0)
     game.update(dt)
     assert.equal(veil.effectCount, mirrored ? 2 : 1)
+    assert.equal(veil.mutationHits ?? 0, mirrored ? 1 : 0)
     assert.deepEqual(triggers, mirrored ? [rear.id] : [])
     assert.deepEqual([front.hp, rear.hp], [100, 100])
     assert.ok(game.sell(veil.id))
@@ -274,6 +296,7 @@ test('Mirror Fan ignores a stronger existing dose and both lobes cancel together
   const veil = plant(game, 'veil', 0, 1.1)
   game.update(0.25)
   assert.equal(veil.effectCount, 1)
+  assert.equal(veil.mutationHits, undefined)
   assert.deepEqual(triggers, [])
   close(rear.poison.left, 1.75)
   close(rear.poison.next, 0.2)

@@ -19,6 +19,7 @@ export type Turret = Point & {
   food?: number
   regrowAt?: number
   effectCount?: number
+  mutationHits?: number
   plantId?: number
   paid?: number
   primaryId?: number
@@ -883,13 +884,21 @@ export class Game {
 
   // Count effects on this plant through upgrades and across waves. A shot
   // can still land after its source was sold or destroyed.
-  private credit(fromId: number, count = 1) {
-    if (!count || this.combatVersion === 1) {
+  private credit(fromId: number, count = 1, mutationHits = 0) {
+    if (this.combatVersion === 1 || (!count && !mutationHits)) {
       return
     }
     const turret = this.turrets.find(t => t.id === fromId)
-    if (turret) {
+    if (!turret) {
+      return
+    }
+    // A killing blow can benefit from a mutation even though there's no
+    // survivor to pull or pin. Keep those two counts independent.
+    if (count) {
       turret.effectCount = (turret.effectCount ?? 0) + count
+    }
+    if (mutationHits) {
+      turret.mutationHits = (turret.mutationHits ?? 0) + mutationHits
     }
   }
 
@@ -910,12 +919,14 @@ export class Game {
         const contacts = shot.contacts!
         const before = contacts.length
         pierce(shot, this.enemies, step, shot.blast, this.hit, this.combatVersion, shot.charged)
-        if (shot.charged && this.observe) {
-          for (let i = Math.max(1, before); i < contacts.length; i++) {
+        const firstBoosted = Math.max(1, before)
+        const boosted = shot.charged ? Math.max(0, contacts.length - firstBoosted) : 0
+        if (boosted && this.observe) {
+          for (let i = firstBoosted; i < contacts.length; i++) {
             this.observe('trigger', { ability: 'risingCrest', victim: contacts[i] })
           }
         }
-        this.credit(shot.fromId, contacts.length - before)
+        this.credit(shot.fromId, contacts.length - before, boosted)
       }
       if (shot.age + 1e-9 < shot.duration) {
         this.shots[active++] = shot
@@ -926,8 +937,8 @@ export class Game {
       if (shot.kind === 'spore') {
         this.landSpore(shot)
       } else if (shot.kind === 'sponge' || shot.kind === 'veil') {
-        const doses = pulse(shot, this.enemies, shot.blast, this.observe)
-        this.credit(shot.fromId, doses)
+        const { doses, rear } = pulse(shot, this.enemies, shot.blast, this.observe)
+        this.credit(shot.fromId, doses, rear)
       } else if (shot.kind === 'clam') {
         const prey = this.enemies.find(enemy => enemy.id === shot.toId && enemy.hp > 0)
         if (prey) {
@@ -938,8 +949,9 @@ export class Game {
             this.observe?.('trigger', { ability: 'pearlFeast', victim: prey.id })
           }
           this.hit(prey, shot.kind, shot.blast, true)
-          if (hold(prey, shot.kind, shot.level!)) {
-            this.credit(shot.fromId)
+          const pinned = hold(prey, shot.kind, shot.level!)
+          this.credit(shot.fromId, pinned ? 1 : 0, shot.charged ? 1 : 0)
+          if (pinned) {
             this.observe?.('control', { kind: shot.kind, victim: prey.id, from: shot.fromId })
           }
         } else {
@@ -1065,14 +1077,15 @@ export class Game {
     const marked = direct && !!enemy.mark
     const markedBy = direct ? enemy.mark?.fromId : undefined
     const twin = marked && this.hasMutation('twinSuns')
+    const second = twin && enemy.mark?.spentOnce
     if (markedBy !== undefined) {
-      this.credit(markedBy)
+      this.credit(markedBy, 1, second ? 1 : 0)
       this.spentMarks.push({
         x: enemy.x, z: enemy.z, victim: enemy.id,
-        ...(twin && { use: enemy.mark?.spentOnce ? 2 : 1 }),
+        ...(twin && { use: second ? 2 : 1 }),
       })
     }
-    if (twin && enemy.mark?.spentOnce) {
+    if (second) {
       this.observe?.('trigger', { ability: 'twinSuns', victim: enemy.id })
     }
     const damage = (direct ? directDamage(enemy, baseDamage, twin) : baseDamage) * damageFactor(enemy, kind)
@@ -1257,7 +1270,6 @@ export class Game {
     if (kind === 'coral') {
       this.fireCoral(turret, target, damage)
     } else if (kind === 'maw') {
-      this.credit(turret.id)
       this.grip(turret, kind, target, damage)
       if (this.combatVersion >= 2 && target.hp <= 0) {
         this.fireAt.set(turret.id, this.elapsed + cooldown / 2)
@@ -1311,13 +1323,11 @@ export class Game {
     const scale = giant ? 1.5 : solo ? 2.5 : 1
     this.hit(target, kind, damage * scale, true)
     const caught = hold(target, kind, turret.level, pull)
+    this.credit(turret.id, kind === 'maw' || caught ? 1 : 0, giant || solo ? 1 : 0)
     if (kind === 'maw') {
       strike.duration = caught?.left ?? (this.combatVersion >= 2 ? 0.2 : strike.duration)
     }
     if (caught) {
-      if (kind === 'orchid') {
-        this.credit(turret.id)
-      }
       this.observe?.('control', { kind, victim: target.id, from: turret.id, poison: !!target.poison })
     }
   }

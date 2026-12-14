@@ -43,6 +43,34 @@ test('a crossing resumes with exactly the remaining drag and cannot damage the s
   }
 })
 
+test('the rear tally belongs to the planted Veil, survives reload and stays off older saves', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const saved = reviewSnapshot('map')
+  saved.shop = null
+  saved.colony.roster = ['coral', 'veil']
+  saved.colony.mutations = ['mirrorFan']
+  const run = new Expedition({ saved })
+  assert.ok(run.chooseBlessing(0))
+  assert.ok(run.game.plant({ x: -25, z: 0 }, 'veil'))
+  assert.ok(run.game.plant({ x: -26, z: 1 }, 'veil'))
+  const [front, back] = run.game.turrets
+  front.effectCount = 18
+  back.effectCount = 62
+  back.mutationHits = 23
+  assert.ok(run.game.upgrade(back.id))
+  await store.write(run.snapshot())
+
+  const resumed = new Expedition({ saved: store.current.active })
+  assert.deepEqual(resumed.game.turrets.map(turret => turret.mutationHits), [undefined, 23])
+  const invalid = resumed.snapshot()!
+  invalid.game.towers[1].mutationHits = -1
+  await assert.rejects(store.write(invalid), /incomplete data/)
+  const unearned = resumed.snapshot()!
+  unearned.colony.mutations = []
+  await assert.rejects(store.write(unearned), /incomplete data/)
+})
+
 test('a spent mark, growing crest and fed volley retain their effects across combat checkpoints', async t => {
   tab(t)
   const store = await openSave(true)

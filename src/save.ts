@@ -8,7 +8,7 @@ import {
 } from './lineage.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
 import { shopWave, validOffer, visitId } from './offers.ts'
-import { species } from './species.ts'
+import { rooted, species } from './species.ts'
 import { clamRegrowth, crossingDuration } from './rooted.ts'
 import { blessingOffers } from './rewards.ts'
 
@@ -371,6 +371,10 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
         nonnegative(turret.regrowAt) && turret.regrowAt <= game.elapsed + clamRegrowth)
     }
     usable(turret.effectCount === undefined || integer(turret.effectCount))
+    if (turret.mutationHits !== undefined) {
+      usable(game.combatVersion === 2 && rooted(turret.kind) && integer(turret.mutationHits) &&
+        colony.mutations.some(id => mutationInfo(id)?.kind === turret.kind))
+    }
     usable(turret.charge === undefined || integer(turret.charge, 0, 2))
     usable(turret.primaryId === undefined || validId(turret.primaryId))
   }

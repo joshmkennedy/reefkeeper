@@ -169,6 +169,7 @@ export function direction({ from, to }: Pick<Shot, 'from' | 'to'>) {
 export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (event: string, fields: Record<string, unknown>) => void) {
   const aim = direction(shot)
   let doses = 0
+  let rear = 0
   for (const enemy of enemies) {
     const dx = enemy.x - shot.from.x
     const dz = enemy.z - shot.from.z
@@ -192,13 +193,14 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
       continue
     }
     if (along < 0) {
+      rear++
       observe?.('trigger', { ability: 'mirrorFan', victim: enemy.id })
     }
     observe?.('dose', { victim: enemy.id, shot: shot.id })
     enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5 }
     doses++
   }
-  return doses
+  return { doses, rear }
 }
 
 // Sweep the moving front against the swimmer's own movement over this step.
