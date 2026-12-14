@@ -69,6 +69,14 @@ The first pass selects a placement and upgrade plan for each trio on four school
 
 `choices` counts draws with zero through four successful trios. A trio must be fully planted to count. `keep` counts wins when keeping the Kelp trio, including early wins. `rescued` counts losses with that plan where switching to a different trio would have worked. This measures alternatives available in hindsight. Each agent or human gets one attempt in a real expedition.
 
+To test whether a winning team needs each member, reuse the same study and one recruit-only replay file. This runs several extra battles per plan.
+
+```sh
+node --experimental-strip-types "$study/rosterControls.ts" "$out/trios.jsonl" "$out/after.jsonl"
+```
+
+The control checks the recorded commands and outcome first. `allThreeNeeded` counts wins that turn to defeats when any one species is silenced, leaving its plants and cost in place. `noReplacement` counts wins for which no single recruited species wins by itself at those same sites and levels. Each substitute pays its own prices as income arrives. `both` counts plans that pass both checks. A different layout might still favor a single species.
+
 ### Is there a reason to choose a different opening blessing?
 
 Keep the `study`, `out` and `trios.jsonl` from the previous commands. The [256 archived draws](research/ember-draws.json) came from randomly drawn scripted expeditions with no player data. Use a count in place of the file to generate fresh draws. The replay tools also accept a previous replay file as a source of draws.

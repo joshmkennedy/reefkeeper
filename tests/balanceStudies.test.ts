@@ -7,6 +7,7 @@ import { openingPlans, openingReport, playOpening } from '../tools/agent/studies
 import { preferred } from '../tools/agent/studies/reference.ts'
 import { layouts, summarizeTeams, trios } from '../tools/agent/studies/rosterStudy.ts'
 import { playRoster, readExamples, summarizeRosters } from '../tools/agent/studies/rosterReplay.ts'
+import { comparePlants, compareRosters } from '../tools/agent/studies/rosterControls.ts'
 
 test('the same bank, upgrade and planting permutations are available to every three-species team', () => {
   const teams = [...trios()]
@@ -105,6 +106,21 @@ test('a fresh draft offers four paired Ember retries on the same earned wallet',
   assert.equal(report.rescued, 1)
   assert.equal(report.unfinishedBuildWins, 1)
   assert.throws(() => summarizeRosters([row, row]), /unique draws/)
+})
+
+test('substitution trials first reproduce the exact earned opening and the original purchases', () => {
+  const rows = [...trios()].map(team => ({ team, rules: 'current', plan: [...layouts(team)][0] }))
+  const examples = readExamples(rows, 2)
+  const draw = playRoster(106, 2, 'wide', examples)
+  const controls = compareRosters([draw], examples)
+  assert.equal(controls.attempts, 4)
+  assert.equal(controls.wins, draw.options.filter(o => o.won && o.planted).length)
+  assert.ok(controls.both <= controls.noReplacement && controls.both <= controls.allThreeNeeded)
+  assert.ok(controls.noReplacement <= controls.wins && controls.allThreeNeeded <= controls.wins)
+
+  assert.throws(() => comparePlants({ ...draw, prefix: [...draw.prefix, 'buy power'] }, examples), /recruit-only/)
+  draw.options[0].health++
+  assert.throws(() => comparePlants(draw, examples), /no longer matches/)
 })
 
 test('the opening study picks one available team before comparing gifts and paying at the second shop', () => {
