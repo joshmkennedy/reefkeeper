@@ -842,7 +842,11 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     }
     let body = ''
     if (view === 'reward') {
+      const forecast = game.openingBlessing
+        ? `<div class="opening-school" role="group" aria-label="Incoming swimmers">${routeForecast(game, photos)}</div>`
+        : ''
       body = `<div id="blessings" class="reward-choices">${game.rewards.map(blessing).join('')}</div>
+        ${forecast}
         <button data-action="explore">${icon('view')} View reef</button>
         <button data-action="menu">${menuIcon('back')} Main menu</button>`
     } else if (view === 'collection') {

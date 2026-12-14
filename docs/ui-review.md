@@ -47,7 +47,7 @@ Use **1280 × 800 CSS pixels**, 100% zoom and the same browser, device scale, ca
 | `map.png` | Picker → **map** | Two reefs reclaimed, shop selected, 261 pearls. Back and both edges visible. |
 | `shop.png` | Visit Shop | Three choices, balance and prices readable. Leave inventory untouched. |
 | `reef.png` | Back to map | Ember Atoll selected. Compare both map edges with the first shot. |
-| `hud.png` | Defend Reef | Live Ember reef, wave 1, both routes and three cards. |
+| `hud.png` | Defend Reef → Deep Current | Live Ember reef, wave 1, both routes and three cards. |
 | `pause.png` | Pause | Complete framed panel, chart, Resume and secondary actions. |
 | `title.png` | Main menu | Continue visible with illuminated seed, logo and menu. |
 | `lineage.png` | Lineage | Top of list, Back, milestones, Catalyst artwork and spending state. |
@@ -60,7 +60,8 @@ Add the relevant states to the same set for both judges. A new screen needs a fi
 
 | Area | Additional checks |
 | --- | --- |
-| Rewards and economy | **kelp** opens the second evolution. From **map**, visit the shop, recruit Cradle Clam for 15, inspect Sold and 4/4, refresh for 5 and verify 261 → 246 → 241. Check fourth-card fit in combat. **reserve** sets 40 pearls. A 30-pearl mutation must explain the planting reserve while a 15-pearl recruit remains available. |
+| Rewards and economy | **kelp** opens the second evolution. From **map**, visit the shop, recruit Cradle Clam for 15, inspect Recruited and 4/4, refresh for 5 and verify 261 → 246 → 241. Check fourth-card fit in combat. **reserve** sets 40 pearls. A 30-pearl mutation must explain the planting reserve while a 15-pearl recruit remains available. |
+| Ember opening | From **map**, visit the shop, then Back to map → Defend reef. Capture `opening.png` before picking a blessing. Check both rims and the current pearl balance against the HUD. Visit View reef and return. Leave via Main menu, reload and continue. Choose Pearl Cache and reload again. The balance should increase just once. Also check the forecast at 1150 × 560. |
 | Recaps and Lineage | **won** and **lost** open just before the result. Resume to see each recap. The loss fixture deliberately exposes a one-health seed. Compare Lineage during an expedition and from a completed recap. Check the last row after scrolling. |
 | Secondary menus | Title → Settings, How to play and New expedition confirmation. Cancel and verify return focus. Inspect the longest text and the smallest utility controls. |
 | Combat panels | [Kelp practice](http://127.0.0.1:4197/?practice=kelp&check) → crab beside the wave → expand an enemy. Check a species info panel, plant and inspect a turret, then preview an upgrade. Practice has all species and a separate budget. |

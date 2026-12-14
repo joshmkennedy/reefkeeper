@@ -33,6 +33,35 @@
 }
 .payout::after { scale: -1 1 }
 .payout .pearl { width: 22px; height: 22px; box-shadow: 0 0 16px #94f7ff8c }
+.opening-school {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 42px;
+  margin-top: 22px;
+  font: 750 16px var(--body);
+  color: var(--cream);
+  text-shadow: 0 1px 4px #001522;
+}
+.opening-school .traffic b { font-size: 14px }
+.opening-school .traffic img { width: 39px; height: 35px }
+.opening-school .traffic span { gap: 3px }
+@media (max-height: 680px) {
+  .opening-school { margin-top: 10px }
+}
+@media (min-height: 551px) and (max-height: 659px) {
+  #hud dialog[data-view="reward"]:has(.opening-school) {
+    padding-block: 10px;
+  }
+  #hud dialog:has(.opening-school) .reward-choices button {
+    gap: 7px;
+    padding-block: 21px;
+  }
+  #hud dialog:has(.opening-school) .relic-art {
+    height: clamp(76px, 100vh - 480px, 116px);
+  }
+}
 
 .counter {
   margin-bottom: 12px;
