@@ -1,6 +1,7 @@
 import { expeditionEncounters } from './encounters.ts'
 import { expeditionRoute } from './expeditionTypes.ts'
 import { rosterLimit } from './species.ts'
+import { crossingDuration, crossingSlow } from './rooted.ts'
 import { relicArt } from './relics.ts'
 import type { Reef } from './layout.ts'
 
@@ -71,11 +72,14 @@ export function offerArt(id: string, prefix: string) {
   return relicArt(art[id] ?? 'harvest', prefix)
 }
 
-export function howToPlay(photos: Record<string, string>, map?: Reef) {
+export function howToPlay(photos: Record<string, string>, map?: Reef, crossingDrag = true) {
   const route = map?.description ?? 'Swimmers enter through the blue gates.'
   const waves = expeditionRoute.map((id) => expeditionEncounters[id].length).join(' / ')
   const touch = matchMedia('(pointer: coarse)').matches
   const select = touch ? 'tap' : 'click'
+  const crossing = crossingDrag
+    ? `Orange bases take damage and slow swimmers by ${Math.round(crossingSlow * 100)}% for ${crossingDuration}s.`
+    : 'Each swimmer that crosses your turret damages it.'
   const routeArt = (body: string) => `<svg viewBox="0 0 120 76" aria-hidden="true">
     <path d="M1 56C40 56 50 5 119 25" stroke="#65cabb" stroke-opacity=".27" stroke-width="11" fill="none"/>
     <path d="M1 56C40 56 50 5 119 25" stroke="#a3f5ef" stroke-dasharray="4 4" fill="none"/>
@@ -90,7 +94,7 @@ export function howToPlay(photos: Record<string, string>, map?: Reef) {
     {
       picture: routeArt(`<ellipse cx="63" cy="45" rx="45" ry="27" fill="#36c4aa33" stroke="#ffdc83"/><path d="M21 52Q49 33 89 22" fill="none" stroke="#ff9139" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="4"/><image href="${photos.coral}" x="37" y="9" width="53" height="53"/>`),
       title: 'Plant a turret',
-      text: `Drag Arc Coral onto the seabed or select it and ${select} to plant. Orange dots show reach. Each swimmer that crosses your turret damages it.`,
+      text: `Drag Arc Coral onto the seabed or select it and ${select} to plant. Dots show reach. ${crossing}`,
     },
     {
       picture: routeArt(`<image href="${photos.jelly}" x="3" y="20" width="50" height="50"/><image href="${photos.spore}" x="67" width="52" height="52"/><path d="M77 25Q53-5 35 32" fill="none" stroke="#c5f279" stroke-width="3" stroke-dasharray="3 4"/>`),

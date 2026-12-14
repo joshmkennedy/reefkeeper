@@ -9,7 +9,7 @@ import {
 import { mutationInfo, supportInfo } from './mutations.ts'
 import { shopWave, validOffer, visitId } from './offers.ts'
 import { species } from './species.ts'
-import { clamRegrowth } from './rooted.ts'
+import { clamRegrowth, crossingDuration } from './rooted.ts'
 import { blessingOffers } from './rewards.ts'
 
 type Save = {
@@ -263,6 +263,7 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   if (game.combatVersion !== undefined) {
     usable(game.combatVersion === 1 || (game.combatVersion === 2 && expedition.chartVersion === 2))
   }
+  usable(game.crossingDrag === undefined || (game.crossingDrag === true && game.combatVersion === 2))
   const opening = reef === 'ember' && game.combatVersion === 2
   const choosingFirst = opening && game.wave === 1 && game.phase === 'reward'
   if (opening) {
@@ -388,6 +389,10 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(nonnegative(enemy.slow) && nonnegative(enemy.surge) && (enemy.boosted === undefined || typeof enemy.boosted === 'boolean')
       && (enemy.shelteredBy === undefined || validId(enemy.shelteredBy)))
     usable(unique(enemy.crossed) && enemy.crossed.every(validId))
+    if (enemy.crossingLeft !== undefined) {
+      usable(game.crossingDrag === true && enemy.crossed.length > 0 &&
+        nonnegative(enemy.crossingLeft) && enemy.crossingLeft > 0 && enemy.crossingLeft <= crossingDuration)
+    }
     if (enemy.mark !== undefined) {
       usable(nonnegative(enemy.mark.bonus) && nonnegative(enemy.mark.left) && enemy.mark.left <= 2.4)
       usable(enemy.mark.fromId === undefined || validId(enemy.mark.fromId))

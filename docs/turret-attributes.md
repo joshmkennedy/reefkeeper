@@ -104,7 +104,7 @@ The swimmer sets the angle. The planted reed determines how much of the school l
 Decide which ally gets the next hit by moving the pulse relative to its reach.
 
 - Whenever ready with at least one swimmer in reach, the shutters compress. After 0.2 s, mark every swimmer currently in the circle. Each receives an independent mark lasting 2.4 s. Keep one mark per swimmer. Equal or stronger marks replace and refresh it. Weaker marks do nothing.
-- The next **direct strike** consumes that swimmer’s mark. Count Coral’s primary, a Maw bite, a Clam cutting, an Orchid hit and each actual Snapreed contact. Exclude chain jumps, Tide pulses, Pod blasts, bud bursts and poison. The gold cracks close on consumption or expiry.
+- The next **direct strike** consumes one charge. Count Coral’s primary, a Maw bite, a Clam cutting, an Orchid hit and each actual Snapreed contact. Exclude chain jumps, Tide pulses, Pod blasts, bud bursts and poison. Each gold sun is one charge. Twin Suns spends the left one first. A used sun folds inward and an unused sun expires quietly.
 - Add the stage’s flat bonus plus 40% of the strike after its own charge bonuses and before enemy modifiers. Apply the enemy multiplier once to the combined hit. Extra damage stays on the marked swimmer.
 - **Tradeoff.** A stage 1 bite goes from 38 to **69.2**. An ordinary Coral primary goes from 8 to **27.2**. Letting Coral fire first may save a leak or spend the mark too soon. The Sponge deals no damage alone. Its inspector counts marks spent by allies.
 

@@ -625,7 +625,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       drop.hidden = false
     }
     const left = Math.max(110, Math.min(innerWidth - 110, x))
-    const top = y < 120 ? y + 38 : y - 76
+    const top = y < 165 ? y + 58 : y - 126
     if (dropX !== left || dropY !== top) {
       dropX = left
       dropY = top
@@ -894,7 +894,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     } else if (view === 'scout') {
       body = waveDetails(game, photos, colony.roster)
     } else if (view === 'help') {
-      body = howToPlay(photos, game.map) + `<button class="return" data-action="resume">${menuIcon('back')}Back to reef</button>`
+      body = howToPlay(photos, game.map, game.crossingDrag) + `<button class="return" data-action="resume">${menuIcon('back')}Back to reef</button>`
     } else if (view === 'pause') {
       body = `<aside class="pause-map" style="--reef:${game.map.accent}">
           <div class="pause-chart">${chart(game.map)}</div>

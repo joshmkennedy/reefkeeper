@@ -1,4 +1,5 @@
 import { rooted } from './species.ts'
+import { crossingDuration } from './rooted.ts'
 import { rootedEffects } from './rootedEffects.ts'
 import * as T from 'three'
 import { burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
@@ -27,6 +28,8 @@ const gold = new T.Color(0xff9432)
 const lime = new T.Color(0xadff33)
 const cream = new T.Color(0xffed91)
 const electric = new T.Color(0x9af9ff)
+const ripple = new T.Color(0x52d5f0)
+const sides = [-1, 1] as const
 
 // One shared soft starburst for the luminous head of each arc and spore.
 function sparkTexture() {
@@ -298,8 +301,37 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
+  // A bow wave parts at the swimmer's shoulders, rolls back and disperses
+  // as it regains speed. Tide keeps its own pink slow cue.
+  function crossing(enemy: Enemy, center: T.Vector3, left: number) {
+    const u = 1 - left / crossingDuration
+    const gain = smooth(u, 0, 0.13) * (1 - smooth(u, 0.42, 1))
+    const dx = sin(enemy.heading), dz = cos(enemy.heading)
+    const size = enemy.variant === 'large' ? 1.19 : 1
+    for (const side of sides) {
+      wake.begin()
+      for (let i = 0; i <= 12; i++) {
+        const f = i / 12
+        const ahead = (0.63 - 1.35 * f - u * u) * size
+        const width = side * (0.43 + 0.52 * sin(2.17 * f) + 0.39 * u) * size
+        const height = 0.24 + 0.4 * center.y + 0.29 * sin(f * PI)
+        next.set(center.x + ahead * dx - width * dz, height, center.z + ahead * dz + width * dx)
+        other.set(next.x + dz * width * 0.52, height - 0.12, next.z - dx * width * 0.52)
+        const foam = sin(PI * f) * gain
+        wake.edge(next, other, ripple, 0.45 * foam)
+        if (i % 3 === 1) {
+          next.y += 0.14 * u
+          mote(next, 0.055 * foam, electric, 1.12)
+        }
+      }
+    }
+  }
+
   function status(enemy: Enemy, { root, height }: Swimmer, time: number, twins: boolean) {
     const center = root.position
+    if (enemy.crossingLeft) {
+      crossing(enemy, center, enemy.crossingLeft)
+    }
     if (enemy.mark) {
       const y = center.y + height
       if (twins && !enemy.mark.spentOnce) {
@@ -394,7 +426,7 @@ export function attackEffects(scene: T.Object3D) {
     }
     for (const enemy of game.enemies) {
       const swimmer = swimmers.get(enemy.id)
-      if (swimmer && (enemy.control || enemy.mark || enemy.poison)) {
+      if (swimmer && (enemy.control || enemy.mark || enemy.poison || enemy.crossingLeft)) {
         status(enemy, swimmer, time, twins)
       }
       if (enemy.shelteredBy) {

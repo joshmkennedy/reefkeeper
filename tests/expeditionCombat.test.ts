@@ -120,17 +120,17 @@ test('recruitment gates cash planting, reserve retains its paid basis, and terra
   assert.equal(colony.destroyed.length, 0)
 })
 
-test('crossing deaths keep the exact turret for one preparation and pay no refund', () => {
+test('the first Coral buys time for the second, leaving one paid restoration and no free refund', () => {
   const { game, colony } = battle({ pearls: 60 })
   game.plant(route[25], 'coral')
   game.plant(route[40], 'coral')
   const turrets = game.turrets.map(turretRecord)
   game.start()
   game.update(120)
-  assert.equal(game.turrets.length, 0)
-  assert.deepEqual(colony.destroyed, turrets)
-  assert.equal(colony.pearls, 40)
-  assert.equal(colony.health, 9)
+  assert.deepEqual(game.turrets.map(turretRecord), [turrets[1]])
+  assert.deepEqual(colony.destroyed, [turrets[0]])
+  assert.equal(colony.pearls, 42)
+  assert.equal(colony.health, 10)
   assert.ok(game.choose(0))
   game.start()
   assert.deepEqual(colony.destroyed, [])
@@ -186,6 +186,19 @@ test('Long Arc reaches an isolated school, Patient Hunter and Conductive Tide af
     game.update(step + coralCooldown)
     assert.deepEqual(damage(game, coralCooldown), longArc ? [20, 3, 1.8, 1.2, 1.2] : [20, 0, 0, 0, 0])
   }
+})
+
+test('crossing a turret cannot power Conductive Tide or Pressure Bloom', () => {
+  const game = school(['conductiveTide', 'pressureBloom'])
+  assert.ok(game.plant(route[30], 'coral'))
+  const [leader] = game.enemies
+  game.turrets[0].primaryId = leader.id
+  game.turrets[0].charge = 2
+  assert.equal(damage(game, step)[0], 12)
+  assert.ok(leader.crossingLeft)
+  assert.ok(game.plant(route[48], 'spore'))
+  assert.equal(damage(game, 0.4)[0], 23)
+  assert.ok(leader.crossingLeft)
 })
 
 test('Storm Relay stores one spark, persists it and adds only base damage to the receiver primary', () => {

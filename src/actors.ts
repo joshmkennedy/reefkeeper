@@ -5,7 +5,7 @@ import { attackEffects } from './attackEffects.ts'
 import { turretMotion } from './turretMotion.ts'
 import { createEnemy, createTurret, type Living, type SwimmerModel } from './creatures.ts'
 import { lightSwimmer, variantScale } from './marine.ts'
-import { contactRadius, onRoute, segment, speedBoosted, type Game, type Species, type Enemy } from './game.ts'
+import { contactRadius, onRoute, segment, speedBoosted, type Game, type Species, type Enemy, type Turret } from './game.ts'
 import { currentReef, type Point, type Reef } from './layout.ts'
 import { harvestRadius } from './rooted.ts'
 import { radialTexture } from './textures.ts'
@@ -198,21 +198,21 @@ function healthBar(className: string) {
 
 // One luminous whorl shared by player-grown organisms. Its inside edge
 // follows the contact circle, with pearl tips around the outer leaves.
-function rootCrest() {
+function rootCrest(exposed = false) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 256
   const ctx = canvas.getContext('2d')!
   ctx.translate(128, 128)
   const pool = ctx.createRadialGradient(0, 0, 32, 0, 0, 122)
   pool.addColorStop(0, '#051622ed')
-  pool.addColorStop(.52, '#053f49ed')
-  pool.addColorStop(.73, '#38e5cb80')
-  pool.addColorStop(1, '#39dcca00')
+  pool.addColorStop(.52, exposed ? '#632d1aed' : '#053f49ed')
+  pool.addColorStop(.73, exposed ? '#ff671493' : '#38e5cb80')
+  pool.addColorStop(1, exposed ? '#ff671400' : '#39dcca00')
   ctx.fillStyle = pool
   ctx.fillRect(-128, -128, 256, 256)
   ctx.beginPath()
   ctx.arc(0, 0, 79, 0, Math.PI * 2)
-  ctx.strokeStyle = '#85ffe6'
+  ctx.strokeStyle = exposed ? '#ffae54' : '#85ffe6'
   ctx.lineWidth = 3
   ctx.stroke()
   for (let i = 0; i < 8; i++) {
@@ -221,7 +221,7 @@ function rootCrest() {
     ctx.moveTo(83, 1)
     ctx.quadraticCurveTo(99, 15, 83, 45)
     ctx.quadraticCurveTo(83, 25, 83, 1)
-    ctx.fillStyle = '#7dfce6'
+    ctx.fillStyle = exposed ? '#ff8839' : '#7dfce6'
     ctx.fill()
     if (i % 2) {
       ctx.beginPath()
@@ -297,12 +297,14 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const turrets = new Map<
     number,
     Living & {
+      turret: Turret
       motion: ReturnType<typeof turretMotion>
       level: number
       born: number
       bar: ReturnType<typeof healthBar>
     }
   >()
+  const sinking: { root: T.Group; start: number; size: number }[] = []
   const enemies = new Map<number, ReturnType<typeof swimmer>>()
   const attacks = attackEffects(scene)
   const range = new T.Group()
@@ -374,6 +376,9 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const previews = new Map<string, Living>()
   const baseShadow = shadow(2.7, 2.3)
   const foundation = rootCrest()
+  const exposedBase = rootCrest(true)
+  const warning = exposedBase.clone()
+  scene.add(warning)
   baseShadow.position.y = 0.04
   const present = new Set<number>()
   let lastX = NaN,
@@ -406,6 +411,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       // An attempt can restart on the same reef and reuse the old simulation IDs.
       turrets.forEach(remove)
       enemies.forEach(remove)
+      for (const plant of sinking) {
+        scene.remove(plant.root)
+      }
+      sinking.length = 0
       turrets.clear()
       enemies.clear()
       bursts.clear()
@@ -428,7 +437,8 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     const previewLevel = turret?.level ?? owned?.level ?? 1
     const preview = turret?.kind ?? kind
     const location = turret ?? point
-    range.visible = footprint.visible = !!location && !!preview
+    range.visible = !!location && !!preview
+    footprint.visible = warning.visible = false
     for (const ghost of previews.values()) {
       ghost.root.visible = false
     }
@@ -443,7 +453,12 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         exposed = turret?.exposed ?? onRoute(location, game.map)
       }
       rim.material.color.set(invalid ? 0xff5634 : 0xa3f9ed)
-      footprint.material.color.set(exposed && !invalid ? 0xff9e45 : rim.material.color)
+      // The amber base is the same size and color before and after dropping.
+      // Show the risk on the first frame, even during a very quick drag.
+      warning.visible = !turret && exposed && !invalid
+      footprint.visible = !exposed || invalid
+      footprint.material.color.copy(rim.material.color)
+      warning.position.set(location.x, 0.09, location.z)
       fill.material.color.set(invalid ? 0xff4530 : 0x51dbd2)
       range.scale.setScalar(game.range(preview, previewLevel))
       range.position.set(location.x, 0.078, location.z)
@@ -499,13 +514,14 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         const model = createTurret(t.kind, t.level)
         actor = {
           ...model,
+          turret: t,
           motion: turretMotion(t.kind, model.root),
           level: t.level,
           born: time,
           bar: healthBar('hp turret'),
         }
         actor.root.position.set(t.x, 0, t.z)
-        actor.root.add(baseShadow.clone(), foundation.clone())
+        actor.root.add(baseShadow.clone(), (t.exposed ? exposedBase : foundation).clone())
         scene.add(actor.root)
         turrets.set(t.id, actor)
       }
@@ -524,10 +540,31 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     }
     for (const [id, actor] of turrets) {
       if (!present.has(id)) {
-        remove(actor)
+        if (actor.turret.hp === 0) {
+          actor.bar.node.remove()
+          sinking.push({ root: actor.root, start: combatTime, size: actor.root.scale.x })
+        } else {
+          remove(actor)
+        }
         turrets.delete(id)
       }
     }
+    // A crushed plant immediately leaves targeting and collision. Let the
+    // visible crown fold back into the sand as the swimmer clears it.
+    let falling = 0
+    for (const plant of sinking) {
+      const u = T.MathUtils.smoothstep(combatTime - plant.start, 0, 0.54)
+      if (u >= 1) {
+        scene.remove(plant.root)
+        continue
+      }
+      const width = plant.size * (1 - u * u)
+      plant.root.scale.set(width, plant.size * (1 - u), width)
+      plant.root.position.y = -0.17 * u
+      plant.root.children[0].rotation.z = u * 0.68
+      sinking[falling++] = plant
+    }
+    sinking.length = falling
     for (const location of game.kills) {
       bursts.emit(location, time)
     }

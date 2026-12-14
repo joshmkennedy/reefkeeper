@@ -3,7 +3,7 @@ import { allEncounters, encounter, schoolHealth, planWave, previewEncounter, typ
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
 import {
-  advanceEffects, clamRegrowth, crestSpeed, directDamage, downstreamOffset, eligible, gatherPair,
+  advanceEffects, clamRegrowth, crestSpeed, crossingDuration, crossingSlow, directDamage, downstreamOffset, eligible, gatherPair,
   harvestRadius, hold, markBonus, nearestProgress, pierce, pullDistance, pulse, rootedAttacks, tickPoison, type Effects,
 } from './rooted.ts'
 import { originalNotes, rooted, species, speciesNotes, type Species } from './species.ts'
@@ -84,6 +84,7 @@ export type GameSnapshot = {
   phase: Phase
   wave: number
   combatVersion?: CombatVersion
+  crossingDrag?: true
   blessings?: Reward['id'][]
   encounters: number[]
   towers: Turret[]
@@ -234,6 +235,7 @@ export function onRoute(point: Point, map: Reef = currentReef) {
 export class Game {
   readonly encounters: readonly number[]
   readonly combatVersion: CombatVersion
+  readonly crossingDrag: boolean
   private readonly attacks: typeof attacks
   readonly colony?: Colony
   private readonly wallet: Pick<Colony, 'pearls' | 'health' | 'maxHealth'>
@@ -277,6 +279,8 @@ export class Game {
     // A reef already in progress keeps its prices, timings and reward schedule.
     const version = saved ? saved.combatVersion ?? 1 : expedition?.combatVersion ?? currentCombatVersion
     this.combatVersion = expedition && !map.previous ? version : 1
+    // Keep a reef already in progress on the movement rules it started with.
+    this.crossingDrag = this.combatVersion >= 2 && (!saved || !!saved.crossingDrag)
     this.attacks = this.combatVersion === 1 ? originalAttacks : attacks
     if (saved) {
       this.restore(saved)
@@ -329,6 +333,7 @@ export class Game {
       phase: this.phase,
       wave: this.wave,
       ...(this.combatVersion !== 1 && { combatVersion: this.combatVersion }),
+      ...(this.crossingDrag && { crossingDrag: true as const }),
       blessings: this.blessings.map(gift => gift.id),
       encounters: [...this.encounters],
       towers: this.turrets,
@@ -996,7 +1001,10 @@ export class Game {
       speed *= enemy.surge > surgeDuration ? 0.45 : 1.8
       enemy.surge = Math.max(0, enemy.surge - step)
     }
-    enemy.distance = advanceEffects(enemy, step, step * speed * (enemy.slow > 0 ? 1 - slowFraction : 1))
+    // Tide wins while both overlap. A crossing alone cannot activate
+    // Conductive Tide or Pressure Bloom.
+    const drag = enemy.slow > 0 ? slowFraction : enemy.crossingLeft ? crossingSlow : 0
+    enemy.distance = advanceEffects(enemy, step, step * speed * (1 - drag))
     enemy.slow = Math.max(0, enemy.slow - step)
     if (this.distanceToSeed(enemy) <= 0) {
       this.observe?.('leak', { enemy: enemy.kind, victim: enemy.id, route: enemy.routeIndex, harm: stats.harm, hp: enemy.hp })
@@ -1026,6 +1034,18 @@ export class Game {
       if (!enemy.crossed.has(turret.id) && touchesTurret(turret, previousX, previousZ, enemy)) {
         enemy.crossed.add(turret.id)
         turret.hp = Math.max(0, turret.hp - stats.impact)
+        if (this.crossingDrag) {
+          // Crossing a tight row still costs each plant health, but another
+          // delay needs clear water between contacts.
+          const delayed = !enemy.crossingLeft
+          if (delayed) {
+            enemy.crossingLeft = crossingDuration
+          }
+          this.observe?.('crossing', {
+            victim: enemy.id, enemy: enemy.kind, route: enemy.routeIndex, id: turret.id,
+            kind: turret.kind, hp: turret.hp, delayed, tide: enemy.slow > 0,
+          })
+        }
         if (enemy.kind === 'eel') {
           turret.disabledUntil = this.elapsed + stunTime
         }

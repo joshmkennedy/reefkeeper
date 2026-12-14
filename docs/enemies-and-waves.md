@@ -27,7 +27,7 @@ The behaviors below are agreed. The first appearances are the proposed rollout f
 
 **Manta protection replaces the speed boost at every stage.** A swimmer can enter or leave the canopy. Only swimmers under the wings share damage, and protection ends when the manta dies. Speed matching belongs to Schooling Instinct alone. Area attacks can put the manta at risk by hitting several sheltered swimmers together.
 
-**Crossings.** Every turret planted in a route impedes swimmers that pass over or around it. They lose some speed and the turret risks crossing damage. Some turret species can cause a greater delay. Keep local detours small enough that the route remains readable. The exact movement and delay are open for testing.
+**Crossings.** Each swimmer damages each exposed turret once, even if a pull takes it back across the same spot. In new battles the swimmer loses 35% of its speed for 0.8 seconds, even if the turret breaks. Another crossing during that interval still damages the second plant but gives no extra delay. Tide's stronger slow takes precedence. Only Tide activates its damage mutations. A reef already in progress keeps its saved movement rules. Species-specific delays and local detours remain open for testing.
 
 Swimmers pursue the seed and may interact opportunistically with nearby turrets. Save more disruptive interactions for mature forms. Contamination, briefly clogging a turret and opportunistic predation remain ideas for later families. Leave parasitism out.
 
@@ -49,4 +49,4 @@ All swimmers arrive through visible gates. Choose an evolution before seeing the
 
 The [encounter selection](../src/encounters.ts) uses fixed waves on Sunken Temple. Kelp Chasm and Ember Atoll each draw from two authored alternatives per wave. The alternatives preserve total headcount while allowing different families, counts per family, timing or routes. The expedition seed determines the selection. See the [layout and wave comparisons](research/reef-playtests.md) for simulated results.
 
-In [combat](../src/game.ts), mantas now protect nearby swimmers, crabs have health without a separate armor value, and crossings damage turrets without a general slowdown. [Enemy forms](../src/enemies/progression.ts) change name and appearance with the reef. Protective Canopy is playable. Schooling Instinct and the other new advanced abilities remain planned.
+In [combat](../src/game.ts), mantas protect nearby swimmers, crabs rely on health, and crossing an exposed turret costs speed. [Enemy forms](../src/enemies/progression.ts) change name and appearance with the reef. Protective Canopy is playable. Schooling Instinct and the other new advanced abilities remain planned.

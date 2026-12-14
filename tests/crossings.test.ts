@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Game, onRoute } from '../src/game.ts'
+import { Game, onRoute, slowFraction } from '../src/game.ts'
+import { crossingDuration, crossingSlow } from '../src/rooted.ts'
 import { currentReef, route } from '../src/layout.ts'
 import { Expedition } from '../src/expedition.ts'
 
@@ -131,5 +132,75 @@ test('a swimmer cutting the inside of a bend respects the planting warning', () 
     assert.equal(turret.exposed, exposed)
     game.update(1 / 60)
     assert.equal(turret.hp, exposed ? 90 : 100)
+    assert.equal(swimmer.crossingLeft, exposed ? crossingDuration : undefined)
   }
+})
+
+function crossingLane() {
+  const { colony } = new Expedition({ seed: 80 })
+  colony.roster.push('sponge')
+  const game = new Game(currentReef, undefined, { colony, encounters: [1] })
+  game.start()
+  game.update(0.5)
+  return game
+}
+
+test('a crossing slows the swimmer briefly even if the turret is lost, independent of frame rate', () => {
+  for (const frames of [1, 24, 96]) {
+    const game = crossingLane()
+    const [leader] = game.enemies
+    assert.ok(game.plant(leader, 'sponge'))
+    game.turrets[0].hp = 1
+    game.update(1 / 60)
+    assert.equal(game.turrets.length, 0)
+    assert.equal(leader.crossingLeft, 0.8)
+    assert.equal(leader.slow, 0)
+    const start = leader.distance
+    for (let frame = 0; frame < frames; frame++) {
+      game.update(crossingDuration / frames)
+    }
+    assert.equal(leader.crossingLeft, undefined)
+    assert.ok(Math.abs(leader.distance - start - leader.speed * 0.8 * 0.65) < 1e-8)
+    const free = leader.distance
+    game.update(0.2)
+    assert.ok(Math.abs(leader.distance - free - leader.speed * 0.2) < 1e-8)
+  }
+})
+
+test('overlapping crossings damage both plants but only a later obstruction buys a second delay', () => {
+  const game = crossingLane()
+  const [leader] = game.enemies
+  const contacts: unknown[] = []
+  game.observe = (type, fields) => {
+    if (type === 'crossing' && fields.victim === leader.id) {
+      contacts.push(fields.delayed)
+    }
+  }
+  for (const index of [28, 43, 78]) {
+    assert.ok(game.plant(route[index], 'sponge'))
+  }
+  game.update(0.4)
+  assert.deepEqual(contacts, [true, false])
+  assert.equal(leader.crossed.size, 2)
+  assert.ok(game.turrets.slice(0, 2).every(t => t.hp < t.maxHp))
+  game.update(0.95)
+  assert.deepEqual(contacts, [true, false, true])
+  assert.equal(leader.crossed.size, 3)
+  assert.ok(leader.crossingLeft! > 0)
+})
+
+test('Tide takes precedence over a crossing without stacking both slows', () => {
+  const game = crossingLane()
+  const [leader] = game.enemies
+  assert.ok(game.plant(leader, 'sponge'))
+  game.update(1 / 60)
+  const start = leader.distance
+  leader.slow = 0.4
+  game.update(0.2)
+  assert.ok(Math.abs(leader.distance - start - leader.speed * 0.2 * (1 - slowFraction)) < 1e-8)
+  leader.slow = 0
+  const after = leader.distance
+  game.update(0.2)
+  assert.ok(Math.abs(leader.distance - after - leader.speed * 0.2 * (1 - crossingSlow)) < 1e-8)
+  assert.equal(leader.slow, 0)
 })

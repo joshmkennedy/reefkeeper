@@ -6,6 +6,7 @@ import { frameClock } from './frameClock.ts'
 import type { ExpeditionSnapshot } from './expeditionTypes.ts'
 import { Expedition } from './expedition.ts'
 import { waveBounty } from './rewards.ts'
+import { crossingSlow } from './rooted.ts'
 import {
   arriving, practice, blocked, changingReef, checkpoint, discoverOffers, getLineage, notice,
   purchaseCatalyst, savedExpedition, verifyCurrent,
@@ -788,7 +789,16 @@ renderer.setAnimationLoop((ms) => {
       if (selected >= 0 && !game.turrets.some((turret) => turret.id === selected)) {
         deselect()
       }
-      hud.message('Turret destroyed on the route')
+      const count = turretCount - game.turrets.length
+      const wreck = expedition.colony.destroyed.at(-1)
+      if (count === 1 && wreck) {
+        const restore = game.wave < game.waveCount
+          ? ` · Restore for ${game.restoreCost(wreck)} pearls after this wave`
+          : ' on the route'
+        hud.message(`${species[wreck.kind].name} lost${restore}`)
+      } else {
+        hud.message(count === 1 ? 'Turret lost on the route' : `${count} turrets lost on the route`)
+      }
     }
     const fired = game.fired.at(-1)
     if (fired && time - lastNote > 0.15) {
@@ -837,7 +847,9 @@ renderer.setAnimationLoop((ms) => {
   )
   if (point && cursor && kind) {
     const warning = exposed
-      ? 'On route · Enemies will damage this turret'
+      ? game.crossingDrag
+        ? `Turret takes damage and slows swimmers by ${Math.round(100 * crossingSlow)}%`
+        : 'On route · Enemies will damage this turret'
       : covers
         ? ''
         : 'Route out of range'

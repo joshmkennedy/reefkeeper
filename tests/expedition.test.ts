@@ -148,12 +148,21 @@ test('shop purchases, refresh cost, support expiry and free specialization survi
   assert.ok(!battle.shop!.offers.some(card => card.id === mutation.id))
 })
 
-test('both Corals lost on the lane require paid restoration and undeployed wrecks expire', () => {
-  const expedition = new Expedition({ seed: 80 })
+// Both Corals were lost in this opening before crossing drag. Keep the
+// original shop, restoration and repair scenarios on those movement rules.
+function originalWrecks() {
+  const saved = new Expedition({ seed: 80 }).snapshot()!
+  delete saved.game.crossingDrag
+  const expedition = new Expedition({ saved })
   for (const index of [25, 40]) {
     assert.ok(expedition.game.plant(expedition.game.map.routes[0][index], 'coral'))
   }
   play(expedition)
+  return expedition
+}
+
+test('both Corals lost on the lane require paid restoration and undeployed wrecks expire', () => {
+  const expedition = originalWrecks()
   assert.equal(expedition.colony.pearls, 40)
   assert.equal(expedition.colony.health, 9)
   assert.equal(expedition.game.turrets.length, 0)
@@ -220,11 +229,7 @@ test('last-wave losses and upgraded survivors stay behind without a sale or rest
 })
 
 test('repair charges for actual missing health and leaves a restoration affordable', () => {
-  const expedition = new Expedition({ seed: 80 })
-  for (const index of [25, 40]) {
-    assert.ok(expedition.game.plant(expedition.game.map.routes[0][index], 'coral'))
-  }
-  play(expedition)
+  const expedition = originalWrecks()
   legacyShop(expedition)
   expedition.colony.pearls = 30 // A legacy balance just covering repair, refresh and restoration.
   assert.equal(expedition.repairHP, 1)
@@ -268,12 +273,16 @@ test('a wave funds replanting and an instant blessing can still rescue a legacy 
   kelp.enterReef()
   assert.equal(kelp.colony.pearls, 156)
 
-  // Each exposed Pod is destroyed. Preserve the old checkpoint's exact
-  // outcome and check a slightly later bend under the new blast rules.
-  for (const [version, bank, pearls, health] of [[1, 19, 89, 1], [2, 25, 91, 3]]) {
+  // The same exposed Pod earns more at the bend when crossings cost speed.
+  for (const [version, drag, bank, pearls, health] of [
+    [1, false, 19, 89, 1], [2, false, 25, 91, 3], [2, true, 25, 93, 5],
+  ] as const) {
     const saved = kelp.snapshot()!
     if (version === 1) {
       delete saved.game.combatVersion
+    }
+    if (!drag) {
+      delete saved.game.crossingDrag
     }
     const expedition = new Expedition({ saved })
     const game = expedition.game

@@ -41,7 +41,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 
 ### Controls and tactics
 
-- **Placement** — An orange ring at the base means enemies swim over that spot and damage the turret once per crossing. Surviving turrets recover between waves. Eels briefly stun turrets they cross, marked by a yellow pause symbol.
+- **Placement** — An amber base marks a turret on the route. Each swimmer damages it once and slows by 35% for 0.8 seconds. Another crossing during that time still costs the next turret health without extending the slow. Tide’s stronger slow takes precedence. Eels briefly stun turrets they cross. Surviving turrets recover between waves.
 - **Inspect a turret** — Select a plant to check its effect in combat. Downstream guides show where Cradle Clam and Mirage Orchid can catch passing swimmers. Spore Pod hits hardest near the center of its blast.
 - **Arc Coral** — Normal strikes chain for 100%, 25%, 15% and 10% damage. Every third consecutive strike on the same target delivers a visibly charged attack.
 - **Counters** — Select the crab beside the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby turrets more time to fire.

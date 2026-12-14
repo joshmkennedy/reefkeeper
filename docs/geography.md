@@ -16,7 +16,7 @@ The first reason to leave the gate is still an **inference from question 2**. A 
 
 Start with the shape of the reef. Offer several plausible planting sites. Their value can be uneven across builds. A placement on the path trades exposure to crossing damage for a better position. Keep the terrain fixed and leave currents outside player control.
 
-A passive terrain effect would need a visible cause and an observable consequence. Avoid marked bonus spots. The [crossing decision](enemies-and-waves.md#enemy-growth) extends the original workbook proposal. Every turret in a swimmer’s path should slow it briefly. The amount and any local detour remain open.
+A passive terrain effect needs a visible cause and an observable consequence. Avoid marked bonus spots. The [crossing decision](enemies-and-waves.md#enemy-growth) is playable. An amber base shows the risk while planting and stays on the reef and minimap. The swimmer raises a short bow wave as it loses speed. Local detours remain an open idea.
 
 ## Routes · 9–12
 

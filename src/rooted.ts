@@ -16,10 +16,13 @@ export const crestHalfWidth = (version: CombatVersion) => version === 1 ? 0.8 : 
 export const fanHalfAngle = Math.PI * 50 / 180
 const fanCosine = Math.cos(fanHalfAngle)
 export const clamRegrowth = 4
+export const crossingDuration = 0.8
+export const crossingSlow = 0.35
 export const harvestRadius = (version: CombatVersion) => version === 1 ? 4 : 6
 export const pullDistance = (level: number) => 2.8 + 0.8 * (level - 1)
 export const markBonus = (level: number, version: CombatVersion) => [0, 8, 14.8, 25.6][level] * (version === 1 ? 1 : 2)
 export type Effects = {
+  crossingLeft?: number
   mark?: { bonus: number; left: number; fromId?: number; spentOnce?: boolean }
   poison?: { damage: number; left: number; next: number }
   control?: { kind: 'maw' | 'clam' | 'orchid'; left: number; speed: number }
@@ -115,6 +118,9 @@ export function gatherPair(target: Enemy, inRange: Enemy[], reach: number) {
 }
 
 export function advanceEffects(enemy: Enemy, dt: number, travel: number) {
+  if (enemy.crossingLeft && (enemy.crossingLeft -= dt) < 1e-9) {
+    delete enemy.crossingLeft
+  }
   if (enemy.mark && (enemy.mark.left -= dt) < 1e-9) {
     delete enemy.mark
   }

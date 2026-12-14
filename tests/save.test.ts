@@ -11,6 +11,38 @@ import { reviewSnapshot } from '../tools/ui-review.ts'
 
 const key = 'reefkeeper.temporary.v1'
 
+test('a crossing resumes with exactly the remaining drag and cannot damage the same plant twice', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const run = new Expedition({ seed: 80 })
+  assert.ok(run.game.plant(run.game.map.routes[0][30], 'coral'))
+  assert.ok(run.start())
+  run.update(0.5)
+  const checkpoint = run.snapshot()!
+  const [leader] = checkpoint.game.enemies
+  assert.ok(leader.crossingLeft! > 0 && leader.crossingLeft! < 0.8)
+  assert.equal(checkpoint.game.towers[0].hp, 90)
+  await store.write(checkpoint)
+  for (const time of [-0.1, NaN, 0.81]) {
+    const bad = run.snapshot()!
+    bad.game.enemies[0].crossingLeft = time
+    await assert.rejects(store.write(bad), /incomplete data/)
+  }
+  const impossible = run.snapshot()!
+  impossible.game.enemies[0].crossed = []
+  await assert.rejects(store.write(impossible), /incomplete data/)
+  const old = run.snapshot()!
+  delete old.game.crossingDrag
+  await assert.rejects(store.write(old), /incomplete data/)
+
+  const loaded = new Expedition({ saved: store.current.active })
+  for (const seconds of [0.05, 1, 2]) {
+    run.update(seconds)
+    loaded.update(seconds)
+    assert.deepEqual(loaded.snapshot(), run.snapshot())
+  }
+})
+
 test('a spent mark, growing crest and fed volley retain their effects across combat checkpoints', async t => {
   tab(t)
   const store = await openSave(true)
@@ -161,6 +193,7 @@ test('an existing Ember checkpoint keeps the original prices, speed and blessing
   const store = await openSave(true)
   const legacy = reviewSnapshot('map')
   delete legacy.game.combatVersion
+  delete legacy.game.crossingDrag
   legacy.game.phase = 'build'
   legacy.shop = openShop({ seed: legacy.seed, index: legacy.index, wave: 1, combatVersion: 1,
     roster: legacy.colony.roster, mutations: legacy.colony.mutations })

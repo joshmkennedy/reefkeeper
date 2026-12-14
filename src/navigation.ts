@@ -416,7 +416,7 @@ function chart(canvas: HTMLCanvasElement) {
     }
     for (const t of game.turrets) {
       dot(ctx, t, 0.95 * unit, '#011118')
-      dot(ctx, t, 0.68 * unit, '#8cffbe')
+      dot(ctx, t, 0.68 * unit, t.exposed ? '#ffca68' : '#8cffbe')
     }
     for (const e of game.enemies) {
       dot(ctx, e, 1.02 * unit, '#510b19')
