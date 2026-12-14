@@ -417,6 +417,13 @@ dialog::backdrop {
   filter: drop-shadow(0 0 5px #27e1ffba);
   opacity: .68;
 }
+/* Let the amber targeting dots show through the whole-reef route. */
+#hud:has(#deck [data-kind][aria-pressed="true"], #inspect:not([hidden])) #overview svg {
+  opacity: .29;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #overview svg { transition: opacity .14s ease }
+}
 #overview .objective {
   position: absolute;
   transform: translate(-50%,-50%);

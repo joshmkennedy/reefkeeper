@@ -67,10 +67,10 @@ function turretDescription(game: Game, kind: Species) {
     return game.speciesNotes.sponge + ' Blasts, pulses and damage over time leave the mark intact.'
   }
   if (kind === 'clam' && game.combatVersion >= 2) {
-    return 'Pins up to 2 downstream survivors for 1.4s. Cuttings regrow in 4s. Each kill inside the dashed ring shortens that by 2s.'
+    return 'Amber dots show where the Clam can pin up to 2 swimmers for 1.4s. Cuttings regrow in 4s. Each kill inside the dashed ring saves 2s.'
   }
   if (kind === 'orchid' && game.combatVersion >= 2) {
-    return 'Pulls up to 2 passing swimmers together, up to 2.8 units back on the same route. Once per swimmer.'
+    return 'Pulls up to 2 swimmers from the dotted stretch together, up to 2.8 units back on the same route. Once per swimmer.'
   }
   return details[kind] ?? game.speciesNotes[kind]
 }

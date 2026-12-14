@@ -8,6 +8,7 @@ import { lightSwimmer, variantScale } from './marine.ts'
 import { contactRadius, onRoute, segment, speedBoosted, type Game, type Species, type Enemy } from './game.ts'
 import { currentReef, type Point, type Reef } from './layout.ts'
 import { harvestRadius } from './rooted.ts'
+import { radialTexture } from './textures.ts'
 import { stageFor } from './enemies/progression.ts'
 import { shadow } from './world.ts'
 
@@ -354,8 +355,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const markers = new T.Points(
     new T.BufferGeometry().setAttribute('position', covered),
     new T.PointsMaterial({
-      size: 0.16,
-      color: 0xffb464,
+      map: radialTexture(16, d => 1 - T.MathUtils.smoothstep(d, 0.65, 1)),
+      sizeAttenuation: false,
+      size: 6,
+      color: 0xffc06a,
       transparent: true,
       opacity: 0.94,
       depthWrite: false,
