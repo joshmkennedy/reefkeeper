@@ -19,7 +19,7 @@ Local development and preview builds record your games on this computer. Press *
 
 ### How an expedition works
 
-- **Earn pearls.** Each kill pays 1 pearl. You get 20 more for surviving an intermediate wave or a 60-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.
+- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. You get 20 more for surviving an intermediate wave or a 60-pearl reef bounty for reclaiming a reef. Between reefs the connected seeds recover up to 2 shared health.
 - **Choose a blessing between waves.** Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.

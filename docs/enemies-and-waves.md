@@ -41,7 +41,7 @@ All swimmers arrive through visible gates. Choose an evolution before seeing the
 
 ## Open for playtesting
 
-- **Reef populations.** Choose each reef’s signature families, possible supporting families and population ranges. A difficulty budget for combinations is one option. Check pearl income alongside difficulty because every defeat currently pays one pearl.
+- **Reef populations.** Choose each reef’s signature families, possible supporting families and population ranges. A difficulty budget for combinations is one option. Check pearl income alongside difficulty because large swimmers drop twice as many pearls as standard ones.
 - **Manta.** Test the 25% transfer and nearest-protector rule. Decide which swimmers join a school and how many can fit.
 - **Other families.** Try refreshing the Discharge timer on repeated pulses. Compare a 1.5-second inflation and 2.4-second dash with the [current puffer](enemy-attributes.md#damage-and-speed). Try molting at 30% health and limiting Chain Shock to three additional jumps. These are starting points for separate tests.
 

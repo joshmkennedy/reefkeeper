@@ -56,6 +56,12 @@ test('the local encounter plan drives the preview, stats, cleanup and wallet bef
   assert.equal(game.range('coral', 1), 7.8)
   assert.ok(game.plant(safeBend, 'coral'))
   game.turrets[0].hp = 1
+  const rewards: unknown[] = []
+  game.observe = (event, fields) => {
+    if (event === 'kill') {
+      rewards.push([fields.variant, fields.earned])
+    }
+  }
   game.start()
   game.update(100)
   assert.equal(game.phase, 'reward')
@@ -65,7 +71,8 @@ test('the local encounter plan drives the preview, stats, cleanup and wallet bef
   assert.equal(game.encounterId, 3)
   assert.equal(game.preview[0].kind, 'crab')
   assert.equal(game.enemyStats('crab', 'standard').hp, Math.round(88 * 3.1))
-  assert.equal(colony.pearls, 70 + game.kills.length + 20)
+  assert.deepEqual(rewards, [...Array(8).fill(['standard', 1]), ['large', 2], ['large', 2]])
+  assert.equal(colony.pearls, 70 + 8 + 2 * 2 + 20)
   assert.equal(colony.health, game.kills.length)
   assert.equal(game.turrets[0].hp, 100)
   assert.equal(game.turrets[0].disabledUntil, 0)
@@ -84,7 +91,7 @@ test('the final wave leaves the bounty to the controller and expires unused orde
   game.start()
   game.update(100)
   assert.equal(game.phase, 'won')
-  assert.equal(colony.pearls, 70 + game.kills.length)
+  assert.equal(colony.pearls, 70 + 8 + 2) // One large Dart escapes.
   assert.deepEqual(colony.supports, [])
   assert.equal(game.start(), false)
 })
@@ -122,7 +129,7 @@ test('crossing deaths keep the exact turret for one preparation and pay no refun
   game.update(120)
   assert.equal(game.turrets.length, 0)
   assert.deepEqual(colony.destroyed, turrets)
-  assert.equal(colony.pearls, 29)
+  assert.equal(colony.pearls, 30)
   assert.equal(colony.health, 9)
   assert.ok(game.choose(0))
   game.start()

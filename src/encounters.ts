@@ -9,7 +9,7 @@ export const expeditionEncounters: Record<ReefId, number[]> = {
   ember: [3, 4, 5],
 }
 
-// Each pair of authored schools has the same kill budget. Use a dedicated
+// Each pair has the same headcount but may differ in large swimmers. Use a dedicated
 // stream so a purchase, reload or change of game speed cannot reroll a wave.
 export function reefEncounters(reef: ReefId, seed: number) {
   if (reef === 'temple') {

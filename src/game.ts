@@ -9,6 +9,7 @@ import type { MutationId, SupportId } from './mutations.ts'
 export { species, type Species } from './species.ts'
 export type EnemyKind = 'dart' | 'crab' | 'jelly' | 'puffer' | 'eel' | 'manta'
 export type Variant = 'standard' | 'large'
+export const killPearls = { standard: 1, large: 2 } as const
 export type Target = 'first' | 'strong' | 'last'
 export type Turret = Point & {
   id: number
@@ -929,8 +930,10 @@ export class Game {
       if (enemy.kind === 'manta') {
         this.updateCanopies()
       }
-      this.observe?.('kill', { enemy: enemy.kind, victim: enemy.id, route: enemy.routeIndex, x: enemy.x, z: enemy.z })
-      this.pearls++
+      const earned = killPearls[enemy.variant]
+      this.observe?.('kill', { enemy: enemy.kind, variant: enemy.variant, earned,
+        victim: enemy.id, route: enemy.routeIndex, x: enemy.x, z: enemy.z })
+      this.pearls += earned
       this.kills.push({ x: enemy.x, z: enemy.z })
       for (const turret of this.turrets) {
         if (turret.kind === 'clam' && distanceSquared(turret, enemy) <= 16) {

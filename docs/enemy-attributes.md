@@ -17,7 +17,7 @@ Read each pair as **standard / large**. Speeds are reef units per second before 
 | Eel | 23 / 31 | 5 / 4 | 1 | 10 | A crossing also disables the turret for 1.6 s. |
 | Manta | 65 / 87 | 3.4 / 2.7 | 2 | 16 | Absorbs 25% of incoming damage for other families within 4.5 units. |
 
-Enemies have no repeating ranged attack or attack interval. A swimmer damages the seed once on arrival and leaves play. A crossing within **0.9 units** of a turret hits it once per swimmer, even during a long slow. One swimmer can hit several different turrets. Five Crab crossings destroy a full-health stage 1 turret. Surviving expedition turrets heal to full between waves. Every defeated swimmer pays 1 pearl regardless of size.
+Enemies have no repeating ranged attack or attack interval. A swimmer damages the seed once on arrival and leaves play. A crossing within **0.9 units** of a turret hits it once per swimmer, even during a long slow. One swimmer can hit several different turrets. Five Crab crossings destroy a full-health stage 1 turret. Surviving expedition turrets heal to full between waves. A defeated standard swimmer drops 1 pearl. A large swimmer drops 2. Escaping swimmers pay nothing.
 
 ## Growth stages
 
@@ -32,7 +32,7 @@ These are the 30 defined forms. Each column shows the form a family uses **if it
 | Eel | Reef Eel | Ribbon Eel | Emberjaw | Bone Eel | Stormcoil |
 | Manta | Reef Manta | Moonveil | Basilisk Ray | Omenwing | Night Choir |
 
-A standard Sunclaw and a large Sunclaw share stage 2. Both deal 2 seed damage. At Kelp’s second wave, the standard one has **273 HP** and moves at **2.8**. The large one has **347 HP** and moves at **2.2**. Changing the reef form alone grants no new ability.
+A standard Sunclaw and a large Sunclaw share stage 2. Both deal 2 seed damage. At Kelp’s second wave, the standard one has **251 HP** and moves at **2.8**. The large one has **319 HP** and moves at **2.2**. Changing the reef form alone grants no new ability.
 
 ## Wave health and variation
 
@@ -40,9 +40,9 @@ These values cover new expeditions on the current charts. The game selects one a
 
 | Reef | Wave 1 | Wave 2 | Wave 3 |
 | --- | --- | --- | --- |
-| Sunken Temple | 10 swimmers · 1.25× base HP | 17 swimmers · 1.9× base HP | — |
-| Kelp Chasm | 17 swimmers · 1.9× base HP | 17 swimmers · 3.1× base HP | 27 swimmers · 4.7× base HP |
-| Ember Atoll | 21 swimmers · 3.9× base HP | 31 swimmers · 5.4× base HP | 37 swimmers · 6.7× base HP |
+| Sunken Temple | 10 swimmers · 1.25× base HP | 17 swimmers · 2.05× base HP | — |
+| Kelp Chasm | 17 swimmers · 1.9× base HP | 17 swimmers · 2.85× base HP | 27 swimmers · 4.15× base HP |
+| Ember Atoll | 21 swimmers · 2.25× base HP | 31 swimmers · 3.15× base HP | 37 swimmers · 4.45× base HP |
 
 **Temple opener.** Eight standard Darts have 23 HP each. Two large Darts have 30 HP each. A stage 1 Coral’s uninterrupted 8 + 8 + 12 sequence can drop a fresh standard Dart on hit three. The large one survives with 2 HP unless another attack has softened it.
 

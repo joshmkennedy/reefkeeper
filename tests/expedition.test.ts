@@ -36,7 +36,7 @@ function prepareTemple(seed = 106) {
   play(expedition)
   assert.equal(expedition.game.phase, 'build')
   assert.equal(expedition.game.wave, 2)
-  assert.equal(expedition.colony.pearls, 30)
+  assert.equal(expedition.colony.pearls, 32)
   assert.equal(expedition.shop, null)
   return expedition
 }
@@ -45,7 +45,7 @@ test('three reefs, two free recruits and two shops can reach victory on the norm
   const temple = prepareTemple()
   assert.ok(temple.game.upgrade(temple.game.turrets[0].id))
   play(temple)
-  assert.equal(temple.colony.pearls, 83) // 30 - 24 upgrade + 17 kills + 60 clear
+  assert.equal(temple.colony.pearls, 89) // 32 - 24 upgrade + 13 standard + 4 large × 2 + 60 clear
   assert.equal(temple.evolution?.bounty, 60)
   assert.equal(temple.evolution?.healed, 0)
   assert.equal(temple.nextGame?.map.id, 'kelp')
@@ -65,7 +65,7 @@ test('three reefs, two free recruits and two shops can reach victory on the norm
   assert.deepEqual(kelp.game.blessings, [])
   assert.equal(kelp.game.stats('coral', 1).damage, 8)
   assert.equal(kelp.deploy(1, { x: -23, z: -20 }), false)
-  assert.equal(kelp.colony.pearls, 83)
+  assert.equal(kelp.colony.pearls, 89)
   assert.ok(kelp.buy('stowaway'))
   assert.equal(kelp.buy('stowaway'), false)
   kelp.enterReef()
@@ -73,7 +73,7 @@ test('three reefs, two free recruits and two shops can reach victory on the norm
   assert.equal(kelp.refresh(), false)
   assert.ok(kelp.game.plant({ x: -8, z: -5 }, 'spore'))
   assert.equal(kelp.game.turrets[0].level, 1)
-  assert.equal(kelp.colony.pearls, 18)
+  assert.equal(kelp.colony.pearls, 24)
   play(kelp)
   assert.ok(kelp.game.upgrade(kelp.game.turrets[0].id))
   play(kelp)
@@ -104,7 +104,7 @@ test('three reefs, two free recruits and two shops can reach victory on the norm
   const balance = ember.colony.pearls
   play(ember)
   assert.equal(ember.result?.reason, 'victory')
-  assert.equal(ember.result?.pearls, balance + 36 + 60) // One crab gets through.
+  assert.equal(ember.result?.pearls, balance + 23 + 13 * 2 + 60) // One standard crab gets through.
   assert.equal(ember.evolution, null)
   assert.equal(ember.snapshot(), null)
   assert.equal(ember.start(), false)
@@ -121,10 +121,10 @@ test('shop purchases, refresh cost, support expiry and free specialization survi
   assert.ok(expedition.refresh())
   const loaded = resume(expedition)
   assert.equal(loaded.refreshPrice, 10)
-  assert.equal(loaded.colony.pearls, 10)
+  assert.equal(loaded.colony.pearls, 12)
   assert.equal(loaded.buy(support.id), false)
   assert.equal(loaded.buy('stowaway'), false)
-  assert.equal(loaded.colony.pearls, 10)
+  assert.equal(loaded.colony.pearls, 12)
   assert.ok(loaded.start())
   assert.equal(loaded.refresh(), false)
   assert.equal(loaded.start(), false)
@@ -148,10 +148,17 @@ test('both Corals lost on the lane require paid restoration and undeployed wreck
     assert.ok(expedition.game.plant(expedition.game.map.routes[0][index], 'coral'))
   }
   play(expedition)
-  assert.equal(expedition.colony.pearls, 29)
+  assert.equal(expedition.colony.pearls, 30)
   assert.equal(expedition.colony.health, 9)
   assert.equal(expedition.game.turrets.length, 0)
   assert.equal(expedition.colony.destroyed.length, 2)
+  const both = resume(expedition)
+  assert.ok(both.restore(1))
+  assert.ok(both.restore(2))
+  assert.equal(both.colony.pearls, 0)
+
+  // A legacy save one pearl short must still protect the last restoration.
+  expedition.colony.pearls = 29
   legacyShop(expedition)
   const support = expedition.shop!.offers.find(offer => offer.type === 'support')!
   assert.match(expedition.buyError(support.id)!, /15 pearls to restore/)
@@ -216,13 +223,14 @@ test('repair charges for actual missing health and leaves a restoration affordab
   assert.equal(expedition.repairHP, 1)
   assert.equal(expedition.repairPrice, 10)
   assert.ok(expedition.repair())
-  assert.equal(expedition.colony.pearls, 19)
+  assert.equal(expedition.colony.pearls, 20)
   assert.equal(expedition.colony.health, 10)
-  assert.equal(expedition.refresh(), false) // 14 pearls would strand the player
+  assert.ok(expedition.refresh()) // Exactly enough left for restoration.
+  assert.equal(expedition.refresh(), false)
   assert.ok(expedition.restore(1))
   assert.equal(expedition.canSellReserve(1), true)
   assert.ok(expedition.sellReserve(1))
-  assert.equal(expedition.colony.pearls, 19)
+  assert.equal(expedition.colony.pearls, 15)
   assert.equal(expedition.repair(), false)
 })
 
@@ -249,6 +257,7 @@ test('an instant blessing can rescue a colony that loses its last affordable tur
   const expedition = prepareTemple(329)
   play(expedition)
   assert.ok(expedition.choose('spore'))
+  assert.ok(expedition.refresh())
   expedition.enterReef()
   assert.equal(expedition.colony.pearls, 106)
   assert.ok(expedition.game.plant(expedition.game.map.routes[0][19], 'spore'))

@@ -125,7 +125,7 @@ test('a clear pays once, waits for one choice and only then advances the preview
   assert.equal(game.remaining, 0)
   assert.equal(game.wave, 1)
   assert.equal(game.rewards.length, 3)
-  assert.equal(game.pearls, 60)
+  assert.equal(game.pearls, 62)
   assert.equal(game.plant(rightBend, 'anemone'), false)
   assert.equal(game.upgrade(turret.id), false)
   assert.equal(game.sell(turret.id), false)
@@ -133,7 +133,7 @@ test('a clear pays once, waits for one choice and only then advances the preview
   assert.equal(game.start(), false)
   assert.equal(game.choose(-1), false)
   game.update(100)
-  assert.equal(game.pearls, 60)
+  assert.equal(game.pearls, 62)
 
   const before = game.stats('coral', 1)
   const chosen = game.rewards[1]

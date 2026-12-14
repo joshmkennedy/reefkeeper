@@ -3,6 +3,7 @@ import {
   counterBonus,
   counters,
   canopyShare,
+  killPearls,
   mantaRadius,
   slowFraction,
   species,
@@ -115,7 +116,7 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
       </div>
       <p>${traits[kind]}</p>
       <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}
-      <p>Speed is in units per second. Hit is damage per crossing. Large swimmers have pale markings.</p></details>
+      <p>Speed is in units per second. Hit is damage per crossing. Standard swimmers drop ${killPearls.standard} pearl. Large swimmers have pale markings and drop ${killPearls.large} pearls.</p></details>
     </section>`
   }).join('')
   const boost = preview.some(({ kind }) => kind === 'puffer')
