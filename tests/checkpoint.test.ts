@@ -127,13 +127,13 @@ test('all five reefs restore mid-wave with their gates and first blessing still 
   }
 })
 
-for (const version of [4, 5, 6] as const) {
+for (const version of [4, 5, 6, 7] as const) {
   test('wave ten resumes with the correct blessings and the remaining arrivals on every reef in version ' + version, async t => {
     const saves = await temporary(t)
     for (const reef of expeditionRoute) {
       const saved = arrival(reef, version).snapshot()!
       saved.game.wave = 10
-      saved.game.blessings = version === 6
+      saved.game.blessings = version >= 6
         ? Array.from({ length: 5 }, (_, i) => blessingChoices(saved.seed, reef, version, i)[0].id)
         : ['power', 'haste', 'reach', 'power', 'reach', 'haste', 'reach', 'power', 'haste']
       const run = new Expedition({ saved })
@@ -154,6 +154,32 @@ for (const version of [4, 5, 6] as const) {
     }
   })
 }
+
+test('a wave eight checkpoint keeps the release times of the expedition that earned it', async t => {
+  const saves = await temporary(t)
+  for (const reef of ['ember', 'mirror'] as const) {
+    for (const version of [6, 7] as const) {
+      const saved = arrival(reef, version).snapshot()!
+      saved.game.wave = 8
+      saved.game.blessings = Array.from({ length: 4 }, (_, i) => blessingChoices(saved.seed, reef, version, i)[0].id)
+      const run = new Expedition({ saved })
+      assert.ok(run.game.plant(run.game.map.routes[0][40], 'coral'))
+      assert.ok(run.start())
+      run.update(6)
+
+      const active = run.snapshot()!
+      await saves.write(active)
+      const resumed = new Expedition({ saved: (await openSave()).current.active })
+      run.update(13)
+      resumed.update(13)
+      // Temporary saves omit optional fields whose value is undefined.
+      assert.deepEqual(JSON.parse(JSON.stringify(resumed.snapshot())), JSON.parse(JSON.stringify(run.snapshot())))
+
+      active.game.encounters![7] = reefEncounters(reef, saved.seed, version === 6 ? 7 : 6)[7]
+      await assert.rejects(saves.write(active), /incomplete data/)
+    }
+  }
+})
 
 test('wave five preserves four blessing picks and rejects missing, late or redirected swimmers', async t => {
   const saves = await temporary(t)

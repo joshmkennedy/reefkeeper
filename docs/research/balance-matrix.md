@@ -1,6 +1,6 @@
 # Reefkeeper balance matrix
 
-Internal reference for `7cd5804.def4c2264f`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
+Internal reference for `d952fe5.51ea41eb13`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
 
 No Catalysts. 945 short controls, 77 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
 
@@ -8,10 +8,10 @@ No Catalysts. 945 short controls, 77 scripted cases and 70 distinct reef encount
 | --- | ---: | ---: | ---: |
 | temple | 5 | 49 | 4 |
 | kelp | 10 | 92 | 7 |
-| ember | 23 | 191 | 16 |
-| mirror | 9 | 56 | 2 |
+| ember | 23 | 190 | 16 |
+| mirror | 9 | 55 | 2 |
 | crown | 21 | 77 | 1 |
-| expedition | 9 | 376 | 1 |
+| expedition | 9 | 374 | 1 |
 
 ## Short courses
 
@@ -112,11 +112,11 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
 | `ember-coral` | 106 | 165 | Arc Coral | compact / mixed | ember/3 | lost ember/4 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-original` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won ember/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `ember-hold` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/7 | lost ember/9 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `ember-hold` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/7 | lost ember/8 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-pierce` | 106 | 165 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | — | won ember/10 | 10 | Which teams survive the same budget, layout policy and draw? |
 | `ember-gather` | 106 | 165 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | ember/1 | lost ember/6 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-spread` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | ember/3 | lost ember/3 | 0 | Does covering more lanes beat concentrating the hold team? |
-| `ember-draw` | 2147483754 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/2 | won ember/10 | 3 | Which leaks change on the opposite opening draw? |
+| `ember-draw` | 2147483754 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/2 | won ember/10 | 2 | Which leaks change on the opposite opening draw? |
 | `ember-original-rush` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / rush | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
 | `ember-original-even` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / even | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
 | `ember-original-wide` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / wide | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
@@ -132,13 +132,13 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `ember-false-start-gate` | 1 | 165 | Arc Coral + Tide Anemone + Spore Pod | gate / mixed | — | won ember/10 | 10 | Which First-priority openings look safe and then leak on the southern rim? |
 | `ember-strong` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod · spore strong | compact / mixed | — | won ember/10 | 10 | Does changing only Pod priority from First matter? |
 | `ember-last` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod · spore last | compact / mixed | — | won ember/10 | 10 | Does changing only Pod priority from First matter? |
-| `ember-bite` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam · giantBite | compact / mixed | ember/7 | won ember/10 | 4 | Can Giant Bite change the hold team’s leaks? |
+| `ember-bite` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam · giantBite | compact / mixed | ember/7 | won ember/10 | 2 | Can Giant Bite change the hold team’s leaks? |
 
 ### Mirror
 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
-| `mirror-coral` | 106 | 196 | Arc Coral | compact / mixed | mirror/7 | lost mirror/9 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `mirror-coral` | 106 | 196 | Arc Coral | compact / mixed | mirror/7 | lost mirror/8 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-original` | 106 | 196 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won mirror/10 | 10 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-hold` | 106 | 196 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | mirror/6 | lost mirror/7 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-pierce` | 106 | 196 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | — | won mirror/10 | 10 | Which teams survive the same budget, layout policy and draw? |
@@ -178,12 +178,12 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
-| `voyage-80-early` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | ember/2 | lost crown/3 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-80-early` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | ember/2 | lost crown/2 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-80-save` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/2 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-80-skip` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/2 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-313-early` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | kelp/7 | lost ember/7 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-313-save` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/4 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-313-skip` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/4 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-2147483754-early` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | crown/2 | won crown/10 | 5 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-2147483754-save` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/1 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-2147483754-save` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost mirror/10 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-2147483754-skip` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/3 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |

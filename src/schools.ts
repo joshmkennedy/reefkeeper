@@ -25,8 +25,8 @@ export const wavePlans = {
 export const lateWaves = {
   temple: [60, 85, 86, 87, 64],
   kelp: [90, 91, 92, 93, 94],
-  ember: [70, 71, 72, 73, 74],
-  mirror: [75, 76, 77, 78, 79],
+  ember: [70, 71, 95, 73, 74],
+  mirror: [75, 76, 96, 78, 79],
   crown: [80, 81, 82, 83, 84],
 } satisfies Record<ReefId, number[]>
 
@@ -528,5 +528,20 @@ export const schools: Record<number, ReturnType<typeof school>> = {
     ['crab', 8, 0.9, 3, 1], ['manta', 4, 0.86, 2, 0, 0], ['jelly', 9, 0.4, 4, 0, 3],
     ['puffer', 8, 0.54, 3, 1, 7], ['eel', 8, 0.45, 3, 0, 10],
     ['manta', 3, 0.8, 1, 1, 16], ['dart', 8, 0.43, 3, 1, 21],
+  ),
+
+  // Ember wave 8. South darts catch the jellies as the north rim fills.
+  // Eels follow before the last crabs leave the central bends.
+  95: school(12.5,
+    ['manta', 5, 0.9, 2, 1], ['jelly', 11, 0.4, 4, 1],
+    ['crab', 9, 0.96, 3, 0, 2], ['puffer', 8, 0.62, 3, 0],
+    ['dart', 8, 0.48, 3, 1, 8], ['eel', 8, 0.46, 3, 0, 13],
+  ),
+  // Mirror wave 8. Open both gates with slow swimmers. The faster packs
+  // catch them at the shared channel if the outer bends go undefended.
+  96: school(21,
+    ['crab', 10, 1, 4, 0], ['puffer', 9, 0.62, 3, 1, 0],
+    ['manta', 5, 0.86, 2, 1, 13], ['jelly', 10, 0.4, 4, 1, 17],
+    ['eel', 10, 0.46, 3, 1, 24], ['dart', 7, 0.43, 3, 0, 30],
   ),
 }

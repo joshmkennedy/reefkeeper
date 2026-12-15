@@ -4,9 +4,39 @@
 
 Use the cheapest test that can answer the question. **A changed result is a reason to inspect the game.** We deliberately keep losing builds, marginal clears and comfortable wins. Protect the rules of play. Decide whether each shift in difficulty or strategy is welcome.
 
+## Wave eight on Ember and Mirror
+
+Version 7 changes release times on two waves. Ember brings the south sprint forward while the north crabs are still passing through the bends. Mirror starts both slow groups together and delays the faster swimmers so that more of them reach the shared channel together. The same swimmers take the same routes with the same health and potential pearl income. Version 6 saves and replays retain their schedules.
+
+We took the wave 7 and 8 positions from 64 agent-directed expeditions with shared placement and four direct plays, all without Catalysts. For each surviving position we compared making its recorded wave 8 purchases with saving those pearls. Both branches used the same wave 7 blessing. A purchase helped if it left the seed with more health at the end of wave 8.
+
+| Reef | Positions | Purchases helped before | Purchases help now | Lost with recorded purchases now | Lost when saving now |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ember | 66 | 3 | 12 | 0 | 2 |
+| Mirror | 64 | 0 | 3 | 0 | 1 |
+
+The player can still save. In one Ember position, spending 30 of the original 102 pearls prevented both points of damage. On Mirror, one defense held with 4 health after spending 42 pearls, held with 6 after spending 72, and lost when saving everything. Neither alternate Mirror wave 9 schedule increased the number of positions where purchases helped. Wave 9 stays unchanged.
+
+These comparisons isolate one wave using the original starting positions. They measure the cost of waiting in those positions. They do not predict a human clear rate or the effect of entering with a different build.
+
+Replaying all 64 agent-directed expeditions with the new schedules preserved the same 36 winners. Each run kept its earlier agent decisions and recomputed spending, upgrades and placement against the actual wallet. One former Mirror loss reached Crown. Luna made the newly available choices and lost on Crown wave 5.
+
+### Can control teams finish Crown without Coral?
+
+On version 6, 20 of the saved Crown teams had at least one of Tide Anemone, Cradle Clam or Mirage Orchid and an alternative damage dealer. Replaying their original rotations reproduced all 20 results. We then replaced each Coral slot with one damage dealer already owned. The pilot used the same ordered planting sites while available, recalculated purchases at actual prices and chose new sites if it outgrew the recording. Two teams had two alternatives, giving 22 comparisons.
+
+| Replacement | Original wins | Replacement wins |
+| --- | ---: | ---: |
+| Snapreed | 6/6 | 5/6 |
+| Spore Pod | 3/4 | 3/4 |
+| Reef Maw | 6/11 | 1/11 |
+| Venom Veil | 1/1 | 0/1 |
+
+Replacing the damage slots preserved more clears with Snapreed or Spore Pod than simply deleting Coral from the rotation. These small samples test a switch at Crown. A player who plans around a recruit earlier could use different mutations or sites. No turret tuning followed from these results.
+
 ## Five decisions per reef
 
-Combat version 6 offers three distinct random blessings after each odd wave. For comparisons, use the same expedition seed on both sides. It fixes the enemy schedule and the sequence of blessing offers for that reef. The 32 seeds used by the Crown study cover all opening schools once each, with one set of blessing draws per schedule. They do not cover all possible combinations of cards and schools.
+Since combat version 6, each odd wave offers three distinct random blessings. For comparisons, use the same expedition seed on both sides. It fixes the enemy schedule and the sequence of blessing offers for that reef. The 32 seeds used by the Crown study cover all opening schools once each, with one set of blessing draws per schedule. They do not cover all possible combinations of cards and schools.
 
 The first two waves keep their previous enemy health. Later waves compensate for fewer blessing opportunities using the fixed [reef factors](expedition-rules.md#current-browser-build). Anemone, planting costs, payouts, map order and enemy speed stayed fixed. Without any health adjustment, the recorded winner's placements lost on all five reefs in isolated replays. Compensating for every missing damage bonus let a late defense coast. The current factors preserve more pressure on Mirror and Crown.
 

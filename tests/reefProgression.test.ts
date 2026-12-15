@@ -68,7 +68,7 @@ test('revised waves keep the same budgets and leave older ten-wave expeditions i
   for (const map of reefMaps) {
     for (const seed of [106, 2147483754]) {
       const previous = reefEncounters(map.id, seed, 4)
-      const current = reefEncounters(map.id, seed)
+      const current = reefEncounters(map.id, seed, 5)
       const changed = current.flatMap((id, i) => id === previous[i] ? [] : [i + 1])
       assert.deepEqual(changed, map.id === 'temple' ? [7, 8, 9] : map.id === 'kelp' ? [5, 6, 7, 8, 9, 10] : [])
       for (const wave of changed) {
@@ -79,6 +79,30 @@ test('revised waves keep the same budgets and leave older ten-wave expeditions i
         assert.deepEqual(counts(current[wave - 1]), counts(previous[wave - 1]))
       }
     }
+  }
+})
+
+test('version 7 retimes wave eight on Ember and Mirror with the same swimmers on each route', () => {
+  for (const map of reefMaps) {
+    const previous = reefEncounters(map.id, 106, 6)
+    const current = reefEncounters(map.id, 106, 7)
+    if (map.id !== 'ember' && map.id !== 'mirror') {
+      assert.deepEqual(current, previous)
+      continue
+    }
+
+    const ember = map.id === 'ember'
+    assert.equal(previous[7], ember ? 72 : 77)
+    assert.deepEqual(current, previous.with(7, ember ? 95 : 96))
+    assert.equal(encounter(current[7]).hpScale, encounter(previous[7]).hpScale)
+
+    const before = planWave(previous[7], map.routes.length)
+    const after = planWave(current[7], map.routes.length)
+    const roster = (queue: typeof before) => queue.map(s => [s.routeIndex, s.kind, s.variant].join('/')).sort()
+    assert.deepEqual(roster(after), roster(before))
+    assert.equal(after.find(s => s.kind === 'dart')?.at, ember ? 8 : 30)
+    assert.equal(after.find(s => s.kind === 'eel')?.at, ember ? 13 : 24)
+    assert.equal(after.find(s => s.routeIndex === 1)?.at, 0)
   }
 })
 

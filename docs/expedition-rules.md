@@ -49,7 +49,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 6. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 7. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 | Reef | Routes | Swimmers per wave | Reef bounty | Shop after reclaiming |
 | --- | --- | --- | --- | --- |
@@ -60,6 +60,8 @@ New expeditions use combat version 6. A full victory spans 50 waves, 25 blessing
 | Crown Trench | West, Center and East gates converge at the seed | 22, 27, 31, 36, 42, 46, 50, 54, 58, 62 | 100 pearls | Victory |
 
 Temple has a fixed sequence. Each later reef draws one of two authored schools per wave for waves 1–5 from the expedition seed. Waves 6–10 use a fixed sequence on each reef. Alternatives have the same headcount and number of large swimmers, keeping the available pearl income equal. Swimmer types, timing and routes can change. Kelp introduces the shorter North cut with a small group. The routes reunite sooner than on Ember. Mirror and Crown can release groups from several gates at once. See [school definitions](../src/schools.ts) and [wave scheduling](../src/encounters.ts).
+
+On wave 8, Ember releases the south darts at 8 seconds and the north eels at 13 seconds. Mirror opens both gates together, then sends eels at 24 seconds and darts at 30 seconds so faster swimmers catch the slower ones near the shared channel. Both schools keep their previous swimmers, routes, health and rewards. Existing expeditions retain their original timing.
 
 Each blessing draw samples three of the five cards without replacement. At least one grants damage, speed or range. The expedition seed, reef and pick number determine the draw. Reloading, shopping and choosing a different card leave later draws unchanged. Even clears through wave 8 still pay 30 pearls and restore surviving turrets before preparation.
 
