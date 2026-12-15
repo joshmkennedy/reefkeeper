@@ -5,6 +5,7 @@ import { mutationInfo } from '../src/mutations.ts'
 import { plans } from '../tools/agent/climb/plans.ts'
 import { draft } from '../tools/agent/climb/draft.ts'
 import { interval, jobs } from '../tools/agent/climb/run.ts'
+import { access } from '../tools/agent/climb/access.ts'
 import { report, compare } from '../tools/agent/climb/report.ts'
 import { play } from '../tools/agent/climb/play.ts'
 
@@ -77,4 +78,17 @@ test('both placement pilots run every build and a draw stays matched across offl
     const count = control.filter(r => r.plan === p.id && r.options.coverage).length
     assert.equal(count, 2)
   }
+})
+
+test('draft access distinguishes a connected pair, full plan and mutation on each species', () => {
+  const plan = plans[0]
+  const partial = access(plan, { roster: ['coral', 'anemone'], mutations: ['conductiveTide'] })
+  assert.equal(partial.recognizable, true)
+  assert.equal(partial.strong, false)
+  const cards = [...plan.cards]
+  const hand = { roster: [plan.opener, ...plan.partners], mutations: cards }
+  assert.equal(access(plan, hand).exact, true)
+  assert.equal(access(plan, hand).exceptional, false)
+  cards.push('deepHold')
+  assert.equal(access(plan, hand).exceptional, true)
 })

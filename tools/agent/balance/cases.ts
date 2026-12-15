@@ -162,8 +162,15 @@ for (const seed of [80, 313, 2147483754]) {
 
 // Keep the same purchases through Mirror, then vary coverage on the three approaches.
 for (const crownLayout of ['compact', 'spread'] as const) {
-  add('voyage-stormcoil-' + crownLayout, 'Can the original trio reach each Stormcoil before Coral takes over?', {
+  add('voyage-stormcoil-' + crownLayout, 'Can a team seeking Tide and Spore cover every Stormcoil when a recruit misses?', {
     reef: 'expedition', seed: 2147483754, layout: 'compact', plants: teams.original, shop: 'early', crownLayout,
+  })
+}
+
+// Preserve the older draw above even when one of its recruits misses.
+for (const crownLayout of ['compact', 'spread'] as const) {
+  add('voyage-trio-' + crownLayout, 'Does Crown formation matter with Tide and Spore both recruited before Kelp?', {
+    reef: 'expedition', seed: 17, layout: 'compact', plants: teams.original, shop: 'early', crownLayout,
   })
 }
 

@@ -272,11 +272,11 @@ test('recruits unlock their own mutations in evolutions and shops, without dupli
   }
 })
 
-test('the reserved mutation slot rolls by species and preserves the recruitment stream', () => {
+test('version 2 rolls the reserved mutation by species and preserves the version 1 recruit stream', () => {
   let shopClams = 0
   let freeClams = 0
   for (let seed = 0; seed < 512; seed++) {
-    const shop: Context = { ...temple, seed, index: 1, wave: 1, roster: ['coral', 'clam'] }
+    const shop: Context = { ...temple, seed, combatVersion: 2, index: 1, wave: 1, roster: ['coral', 'clam'] }
     const oldShop = openShop({ ...shop, combatVersion: 1 })
     const visit = openShop(shop)
     const recruit = (card: Offer) => card.type === 'recruit'
@@ -328,4 +328,52 @@ test('an exhausted catalog grants a single cache, and edited prices and unknown 
   assert.equal(validOffer({ ...card, price: 0 }, 'shop'), false)
   assert.equal(validOffer({ ...card, id: '__proto__' }, 'shop'), false)
   assert.equal(validOffer({ ...card, name: 'Bad card' }, 'shop'), false)
+})
+
+test('partner weighting keeps the previous draws, owner odds, eligibility and unique hands', () => {
+  const base: Context = { seed: 24, index: 2, wave: 10, combatVersion: 12, shells: 4,
+    roster: ['coral', 'anemone', 'spore'], mutations: [] }
+  assert.deepEqual(ids(evolutionOffers(base)), ['maw', 'tidePool', 'patientHunter'])
+  assert.deepEqual(ids(openShop({ ...base, wave: 1 }).offers), ['seedBank', 'veil', 'borrowedTide'])
+
+  let before = 0
+  let after = 0
+  const owner = (id: string) => mutations[id as keyof typeof mutations]
+  for (let seed = 1; seed <= 512; seed++) {
+    const ctx = { ...base, seed, combatVersion: 13 as const }
+    const old = ids(evolutionOffers({ ...base, seed }, 4))
+    const hand = ids(evolutionOffers(ctx, 4))
+    assert.equal(owner(hand[1]).kind, owner(old[1]).kind)
+    assert.equal(new Set(hand).size, 4)
+    assert.ok(hand.every(id => isEligibleEvolution(ctx, id)))
+    before += Number(owner(old[1]).requires.length > 1)
+    after += Number(owner(hand[1]).requires.length > 1)
+    assert.equal(evolutionOffers({ ...ctx, roster: ['drum'] })[1].id,
+      evolutionOffers({ ...base, seed, roster: ['drum'] })[1].id)
+  }
+  assert.ok(after > before && after < 512)
+})
+
+test('six reserved names rotate on an open roster and every recruit can still miss', () => {
+  const missing = new Set<string>()
+  for (let seed = 0; seed < 128; seed++) {
+    const ctx: Context = { ...temple, seed, wave: 10, combatVersion: 13, shells: 2 }
+    const opening = ids(evolutionOffers(ctx)).slice(0, 2)
+    const shop = openShop({ ...ctx, index: 1, wave: 1 })
+    const visit = shop.offers.find(o => o.type === 'recruit')!.id
+    const later = [1, 2, 3].map(index => evolutionOffers({ ...ctx, index })[0].id)
+    const sequence = new Set([...opening, visit, ...later])
+    assert.equal(sequence.size, 6)
+    for (const id of recruits) {
+      if (!sequence.has(id)) {
+        missing.add(id)
+      }
+    }
+
+    const owned = { ...ctx, index: 1, roster: ['coral', later[0]] as Species[] }
+    const fallback = evolutionOffers(owned)
+    assert.ok(fallback.every(o => isEligibleEvolution(owned, o.id)))
+    assert.equal(new Set(ids(fallback)).size, 3)
+  }
+  assert.equal(missing.size, recruits.length)
 })

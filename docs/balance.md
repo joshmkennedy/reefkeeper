@@ -8,6 +8,8 @@ Use the cheapest test that can answer the question. **A changed result is a reas
 
 [Expedition tuning](research/climb.md) follows 18 proposed builds with natural draws, recording deployed and active species separately. The version 12 reference includes six changed expedition decisions due to new mutation offers. All 89 cases retained their original outcome and final wave. The six decisions changed at Kelp, Mirror or Crown. Two losses differed by two pearls. The lane checks were unchanged. The desktop comparison scenes replay their recorded version 10 offers.
 
+The [version 13 study](research/climb-results.md) rotates recruits and favors paired mutations for eligible owners. Eleven expedition histories changed at a choice, with no isolated reef or short-course differences. The compact Stormcoil case on seed 2147483754 missed Spore and changed from a win to a loss. Keep both formations on that draw. Seed 17 supplies the original trio before Kelp, giving a second pair of controls. The compact defense wins with six health and the spread defense loses on Crown wave three. These deliberately selected regression cases measure sensitivity to changes. Estimate population rates on new draws.
+
 ## Crown and recruitment choices
 
 Version 9 makes the shield a Stormcoil trait. The [matched comparisons](research/stormcoils.md#version-9--every-stormcoil) include two complete expeditions that differ only in their Crown placement policy. The nine earlier expedition cases remain in the suite, including the former win that lost on Crown wave two.

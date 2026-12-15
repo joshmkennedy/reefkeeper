@@ -134,6 +134,27 @@ function draw(pool: string[], random: () => number) {
   return pool.splice(index, 1)[0]
 }
 
+function paired(id: string) {
+  return (mutationInfo(id)?.requires.length ?? 0) > 1
+}
+
+// Reuse the fraction left over from picking an owner. This keeps the next
+// recruit roll independent of the number of compatible cards in this group.
+function ownerCard(ctx: Context, group: string[], fraction: number) {
+  if ((ctx.combatVersion ?? currentCombatVersion) < 13) {
+    return group[Math.floor(fraction * group.length)]
+  }
+  const weight = (id: string) => paired(id) ? 5 : 2
+  let ticket = fraction * group.reduce((sum, id) => sum + weight(id), 0)
+  for (const id of group) {
+    ticket -= weight(id)
+    if (ticket < 0) {
+      return id
+    }
+  }
+  return group[group.length - 1]
+}
+
 // Make the reserved mutation slot equally likely to feature each eligible
 // species. Split a single roll so recruitment still draws from the same stream.
 function drawMutation(ctx: Context, pool: string[], random: () => number) {
@@ -155,9 +176,24 @@ function drawMutation(ctx: Context, pool: string[], random: () => number) {
   const groups = [...bySpecies.values()]
   const roll = random() * groups.length
   const group = groups[Math.floor(roll)]
-  const card = group[Math.floor((roll % 1) * group.length)]
+  const card = ownerCard(ctx, group, roll % 1)
   pool.splice(pool.indexOf(card), 1)
   return card
+}
+
+// The two Temple recruits start a shuffled sequence. Kelp's first shop
+// uses its third name, then the remaining three free picks use names 4–6.
+// Other shops, refreshes and flexible slots stay independent. An owned or
+// unavailable name falls back to the normal draw from the eligible pool.
+function drawRecruit(ctx: Context, pool: string[], random: () => number, position: number) {
+  const fallbackIndex = Math.floor(random() * pool.length)
+  const first = randomFor({ ...ctx, index: 0 }, 'evolution', 0)
+  const deck = [...recruits]
+  for (let i = 0; i < position; i++) {
+    draw(deck, first)
+  }
+  const index = pool.indexOf(draw(deck, first))
+  return pool.splice(index < 0 ? fallbackIndex : index, 1)[0]
 }
 
 export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
@@ -167,7 +203,8 @@ export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
   const ids: string[] = []
   const recruitCount = ctx.index === 0 ? 2 : 1
   while (recruitsLeft.length && ids.length < recruitCount) {
-    ids.push(draw(recruitsLeft, random))
+    const rotate = ctx.index > 0 && (ctx.combatVersion ?? currentCombatVersion) >= 13
+    ids.push(rotate ? drawRecruit(ctx, recruitsLeft, random, ctx.index + 2) : draw(recruitsLeft, random))
   }
   if (effects.length) {
     ids.push(drawMutation(ctx, effects, random))
@@ -175,7 +212,15 @@ export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
 
   const remaining = [...recruitsLeft, ...effects].sort()
   while (remaining.length && ids.length < choices) {
-    ids.push(draw(remaining, random))
+    if ((ctx.combatVersion ?? currentCombatVersion) < 13) {
+      ids.push(draw(remaining, random))
+      continue
+    }
+    // An extra ticket in flexible slots. Remove the winner from the
+    // original pool so a four-card hand cannot repeat a card.
+    const next = draw([...remaining, ...remaining.filter(paired)], random)
+    ids.push(next)
+    remaining.splice(remaining.indexOf(next), 1)
   }
   return ids.length ? ids.map((id) => offer(id, 'evolution')!) : [{ ...fallback }]
 }
@@ -297,7 +342,12 @@ function stock(ctx: Context, roll: number, sold: string[], previous: Offer[], la
   if (remainingSlots && candidates.length) {
     const recruitPearls = ctx.shells === undefined ? prices.recruit : 0
     const affordable = candidates.filter(kind => recruitPearls + species[kind].cost <= (ctx.pearls ?? Infinity))
-    reserve(affordable.length ? affordable : candidates)
+    const choices = affordable.length ? affordable : candidates
+    if ((ctx.combatVersion ?? currentCombatVersion) >= 13 && ctx.index === 1 && roll === 0) {
+      ids.push(drawRecruit(ctx, choices.slice(), random, 2))
+    } else {
+      reserve(choices)
+    }
   }
   if (includeSupport) {
     reserve(support)

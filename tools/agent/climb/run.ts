@@ -64,7 +64,7 @@ export function jobs(count: number, group: string, options: Options) {
 async function main() {
   const { values: v } = parseArgs({ options: {
     count: { type: 'string', default: '8' }, group: { type: 'string', default: 'train' },
-    jobs: { type: 'string', default: '2' }, out: { type: 'string' }, all: { type: 'boolean' },
+    opener: { type: 'string' }, jobs: { type: 'string', default: '2' }, out: { type: 'string' }, all: { type: 'boolean' },
     split: { type: 'boolean' }, strength: { type: 'string' },
     coverage: { type: 'boolean' }, draft: { type: 'boolean' }, refresh: { type: 'boolean' }, style: { type: 'string', default: 'experiment' },
     hp: { type: 'string' },
@@ -88,6 +88,7 @@ async function main() {
     check(expeditionRoute.includes(reef as ReefId) && +hp >= 0.9 && +hp <= 1.1, 'Use --hp reef:factor within 10%')
     options.tune = { reef: reef as ReefId, hp: +hp }
   }
+  check(!v.opener || (!v.draft && openers.some(k => k === v.opener)), 'Choose one combat opener or omit --opener.')
   const build = revision()
   if (v.draft) {
     const results = plans.map(plan => {
@@ -106,14 +107,14 @@ async function main() {
   for (const file of ['run', 'play', 'plans', 'draft', 'coverage', '../pace', '../board', '../play']) {
     hash.update(readFileSync(new URL(file + '.ts', import.meta.url)))
   }
-  const manifest = JSON.stringify({ build, pilot: hash.digest('hex'), group: v.group, count, options })
+  const manifest = JSON.stringify({ build, pilot: hash.digest('hex'), group: v.group, count, options, opener: v.opener })
   if (!existsSync(path)) {
     writeFileSync(path, manifest + '\n', { flag: 'wx' })
   }
   const [header, ...lines] = readFileSync(path, 'utf8').trimEnd().split('\n')
   check(header === manifest, 'Build or policy changed. Use a new output path.')
   const rows = lines.map(line => JSON.parse(line) as Run)
-  const work = jobs(count, v.group, options)
+  const work = jobs(count, v.group, options).filter(job => !v.opener || plans[job.plan - 1].opener === v.opener)
   const key = (j: { seed: number, plan: number }) => j.seed + '/' + j.plan
   const finished = new Set(rows.map(key))
   check(finished.size === rows.length && work.filter(j => finished.has(key(j))).length === rows.length, 'Duplicate or unrelated attempts')

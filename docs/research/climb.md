@@ -41,3 +41,24 @@ Use `--split` to assign half of each plan's seeds to the route coverage pilot an
 For a separate laboratory comparison, run `node tools/agent/climb/match.ts --count 2 --reef crown --pearls 380`. Each plan has a legal equal-size alternative card set. The cards are assigned for this test only. Compare wins and inspect triggers. A nonzero `firstChanged` is the first wave where the two purchase histories diverged, including cases where leaks changed income. Those results include the follow-on spending effect.
 
 A scorecard shows point estimates, deviations, reef denominators and roster combinations. A target outside the observed range needs investigation. A sample reaching 1,000 only describes size. A training group, overrides, Catalyst run or incomplete comparison cannot validate the balance. A player may make several distinct strategies work with the same roster. A winning roster alone cannot establish a dominant strategy.
+
+## Access definitions
+
+Run `node tools/agent/climb/access.ts --group confirmDeckA --count 2048` and repeat with `--refresh`. These are proposed measurements for the approved percentage bands. Freeze them across experiments. Each draw uses the real shop and draft, assumes survival and pursues the named plan. The refresh arm allows one refresh per shop with enough shells left for a card. Default play uses no Catalysts. A card in the offering does not count as owned.
+
+| Access | Required by entry to Crown |
+| --- | --- |
+| Functional | Own at least one intended recruit |
+| Recognizable | Own the whole planned team or a paired mutation connecting two members of that plan |
+| Strong | Own the whole planned team and at least one named mutation |
+| Main | Own the whole planned team and the first named mutation |
+| Exact | Own the whole planned team and all named mutations |
+| Exceptional | Complete the exact plan with a mutation owned by each planned species |
+
+These are measures of access, independent of field performance. The no-refresh band is the primary comparison. Show all refresh rates separately, including effects outside the bands. A focused pair has fewer requirements, so keep all six pair plans out of the main twelve-plan average. Group by random draw for confidence intervals on the mean across plans. Use Wilson intervals for individual plans. Draft receipt counts do not measure combat effectiveness.
+
+## Tuning journal
+
+The [first comparisons](climb-results.md) record complete samples only. Match the assigned plan, seed, Catalyst setting, policy and buyer. Save the original logs before changing the game. Retire every sample used for selection. Reserve fresh groups for confirmation.
+
+For a late-wave sensitivity check, run `node tools/agent/climb/crown.ts "$out/base.jsonl" --delay 2.5`. This takes natural Crown entrants and recreates the roster, card inventory, seed health, temporary support and pearls at entry. It checks the original ending, health, leaks, spending and species against the record before changing wave seven's puffer release and the packs following it. The delay applies in the offline process only. Use `--opener urchin` on a combat survey to repeat only one opener's assigned rows. Each opener keeps the same draws as the full survey.

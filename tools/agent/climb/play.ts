@@ -33,10 +33,21 @@ function planFor(plan: Plan, style: Style) {
   return plan
 }
 
-export function play(original: Plan, seed: number, options: Options) {
+export type CrownEntry = {
+  pearls: number
+  health: number
+  roster: Species[]
+  mutations: string[]
+  supports: string[]
+}
+
+export function play(original: Plan, seed: number, options: Options, crown?: CrownEntry) {
   const { style, all = false } = options
   const plan = planFor(original, style)
-  const trial = new Trial({ seed, combatVersion: options.combatVersion, opener: plan.opener, catalysts: all ? [...catalystIds] : [] })
+  const trial = new Trial({
+    seed, combatVersion: options.combatVersion, opener: plan.opener, catalysts: all ? [...catalystIds] : [],
+    ...(crown && { reef: 'crown', ...crown }),
+  })
   const locked = style === 'focused' || style === 'solo'
   const skilled = style === 'adaptive' || style === 'specialist'
   const learning = style === 'learning'
@@ -48,6 +59,8 @@ export function play(original: Plan, seed: number, options: Options) {
   const damage: Record<string, number> = {}
   const decisions: string[] = []
   const arrivals: number[] = []
+  const entryHealth: number[] = []
+  let entrySupports: string[] = []
   const rng = keyedRandom('pilot|' + seed)
   const spending = options.spending ?? (learning ? 'rush' : rng() < 0.25 ? 'even' : 'mixed')
   // Cross formation with every opener. The preferred plan still gets half the trials.
@@ -153,6 +166,8 @@ export function play(original: Plan, seed: number, options: Options) {
     const reef = game.map.id
     if (game.wave === 1) {
       arrivals.push(game.pearls)
+      entryHealth.push(game.health)
+      entrySupports = [...colony.supports]
       planted.set(reef, new Set())
       if (options.strength) {
         const stats = game.stats.bind(game)
@@ -213,7 +228,10 @@ export function play(original: Plan, seed: number, options: Options) {
   const last = trial.waves.at(-1)!
   return {
     seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage,
-    branch, forced, offersSeen, firstMiss, emptyChoices,
+    branch, forced, offersSeen, firstMiss, emptyChoices, entryHealth, entrySupports,
+    leaks: trial.waves.filter(w => w.hpAfter < w.hpBefore).map(w => ({
+      reef: w.reef, wave: w.wave, lost: w.hpBefore - w.hpAfter, causes: w.leaks,
+    })),
     won: trial.phase === 'won', reef: last.reef, wave: last.wave, health: last.hpAfter,
     waves: trial.waves.length, placed: [...placed], active: [...active], roster: colony.roster,
     planted: Object.fromEntries([...planted].map(([reef, set]) => [reef, [...set]])),

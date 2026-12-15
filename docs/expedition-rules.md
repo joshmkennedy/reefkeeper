@@ -37,7 +37,8 @@ Each new reef starts with an empty board. Check the route portraits and counts, 
 - **Roster.** An expedition can have four species, including the chosen opener. Each recruitment uses one of the three remaining slots, whether free or purchased. Planting each new turret costs pearls. Selling or losing every turret of a species leaves that species on the roster.
 - **Full roster.** Free evolutions offer eligible mutations until those run out, then the existing 20-pearl cache. Shops and refreshes offer mutations and temporary support. Older saves retain all recruited species and purchases. Unclaimed recruit offers on full rosters are replaced without a refresh fee. Default practice includes Arc Coral and all eight recruits. A custom practice roster can substitute a different opener.
 - **Turrets and upgrades.** Leave them behind when the reef is reclaimed. On the next reef, buy level 1 turrets and upgrade each one individually.
-- **Mutations.** A mutation applies to every current and future turret of the affected species for the rest of the expedition.
+- **Recruit offers.** Version 13 shuffles eight recruits. The first two reserved names appear after Temple, the third in the first Kelp shop, and the next three after Kelp, Ember and Mirror. An unavailable species falls back to an eligible recruit. Extra slots and other shop draws can repeat earlier offers.
+- **Mutations.** A mutation applies to every current and future turret of the affected species for the rest of the expedition. Required partners must already be on the roster. Reserved slots choose an eligible owner uniformly, then weight a partner mutation 5 to 2 against an independent one. Flexible free slots give paired cards twice the usual weight. No draft guarantees a particular combination.
 - **Pearls.** Plant, upgrade and restore individual turrets. Unspent pearls carry forward. Spending less on one reef can fund a stronger opening on the next.
 - **Shells.** Pay for shop purchases and services. Carry any unused shells to the next shop. Both expedition balances reset when the expedition ends.
 
@@ -49,7 +50,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 12. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 13. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 **Glass Urchin · Solitude.** An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 

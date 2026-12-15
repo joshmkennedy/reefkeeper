@@ -3,6 +3,8 @@ import { openers, recruits } from '../../../src/species.ts'
 import { expeditionRoute } from '../../../src/expeditionTypes.ts'
 import { check } from '../play.ts'
 import { interval, summarize } from './run.ts'
+import { plans } from './plans.ts'
+import { access } from './access.ts'
 import { targets } from './targets.ts'
 import type { Run } from './play.ts'
 
@@ -43,6 +45,21 @@ export function report(rows: Pair[]) {
     const group = a.filter(r => fn(r) === k)
     return [k, sample(group, r => r.won)]
   }))
+  const atCrown = rows.filter(r => r.reef === 'crown')
+  const reached = atCrown.map(row => {
+    const plan = plans[row.plan - 1]
+    const hand = access(plan, row)
+    return {
+      ...hand, won: row.won,
+      plantedPlan: plan.partners.every(k => row.placed.includes(k)),
+      activePlan: plan.partners.every(k => row.active.includes(k)),
+      mainTriggered: !!row.triggers[plan.cards[0]],
+    }
+  })
+  function measure(predicate: (r: typeof reached[number]) => boolean) {
+    const group = reached.filter(predicate)
+    return { access: interval(group.length, reached.length), victory: interval(group.filter(r => r.won).length, group.length) }
+  }
   const summary = summarize(rows)
   const rates = openers.map(k => summary.byOpener[k]?.pct).filter(p => p !== undefined)
   const spread = rates.length === 3 ? Math.max(...rates) - Math.min(...rates) : null
@@ -51,6 +68,14 @@ export function report(rows: Pair[]) {
     benched: groups(rows, r => String(r.roster.filter(k => !r.placed.includes(k)).length)),
     active: groups(rows, r => String(r.active.length)),
     recruits: Object.fromEntries(recruits.map(k => [k, sample(wins, r => r.active.includes(k))])),
+    crownEntrants: rows[0]?.style === 'solo' ? undefined : {
+      functional: measure(r => r.functional), recognizable: measure(r => r.recognizable),
+      strong: measure(r => r.strong), main: measure(r => r.main),
+      exact: measure(r => r.exact), exceptional: measure(r => r.exceptional),
+      plannedPartnersPlanted: measure(r => r.plantedPlan),
+      plannedPartnersFired: measure(r => r.activePlan),
+      signatureTriggered: measure(r => r.mainTriggered),
+    },
     bought: sample(wins, r => r.decisions.some(action => action.includes('/buy '))),
     forcedByReef: Object.fromEntries(expeditionRoute.map(id => [id, rows.filter(r => r.forced.includes(id)).length])),
     focused: { opportunity: interval(focused.length, rows.length), takingThird: compare(focused, focused.map(r => r.alternative!)) },

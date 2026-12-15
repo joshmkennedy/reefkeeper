@@ -4,8 +4,8 @@ import { draftAccess, mirrorPair } from '../tools/agent/balance/availability.ts'
 import { rosterLimit } from '../src/species.ts'
 
 test('access counts the first completed team, including a purchase at the last shop', () => {
-  assert.equal(draftAccess(0, 'either', 'shelf').assembled, 'kelp/shop')
-  const last = draftAccess(23, 'either', 'refresh')
+  assert.equal(draftAccess(17, 'either', 'shelf').assembled, 'kelp/shop')
+  const last = draftAccess(31, 'either', 'refresh')
   assert.equal(last.assembled, 'crown/shop')
   assert.equal(last.refreshes, 3)
   assert.equal(last.spent, 5)
