@@ -1,7 +1,7 @@
 import { stormcoilArcs } from './enemies/stormcoil.ts'
 import type { Variant } from './game.ts'
 import * as T from 'three'
-import { Surface, scales, largeScales, variantScale, seeded, tau, type Point, type Ring } from './marine.ts'
+import { Surface, scales, largeScales, samplePigment, variantScale, seeded, tau, type Point, type Ring } from './marine.ts'
 import { list, tube, thorn } from './enemies/geometry.ts'
 import type { Stage } from './enemies/progression.ts'
 
@@ -599,6 +599,7 @@ function build(k: Stage) {
 }
 const boneMaterial = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x181411, shininess: 14 })
 boneMaterial.onBeforeCompile = (shader) => {
+  samplePigment(shader)
   shader.vertexShader =
     '#ifdef LARGE_PIGMENT\nattribute vec3 largePigment;\n#endif\nvarying vec3 bindP;\n' +
     shader.vertexShader

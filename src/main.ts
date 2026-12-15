@@ -210,12 +210,19 @@ let click: { x: number; y: number; id: number } | undefined
 if (practice) {
   practiceControls(practice, newExpedition)
 }
-if (arriving && expedition.shop) {
+// Every evolution reveals the next reef, even without a shop. Local replays
+// can also arrive on a planted board or paused wave and should open directly.
+const freshReef = game.phase === 'build' && game.wave === 1 && !game.turrets.length
+let awaitingEntry = arriving && !practice && (!!expedition.shop || (expedition.index > 0 && freshReef))
+if (awaitingEntry) {
   menu.show(sound)
   menu.showMap(true)
 } else if (arriving) {
   void landscape.enter(true)
   modal = game.phase === 'wave' ? 'pause' : ''
+  if (freshReef) {
+    nav.arrive()
+  }
   redraw()
 } else {
   menu.show(sound)
@@ -276,7 +283,8 @@ function newExpedition() {
   combatTime = 0
   lastNote = 0
   deselect()
-  nav.reset()
+  awaitingEntry = false
+  nav.arrive()
   checkpoint(expedition)
   redraw()
 }
@@ -286,7 +294,7 @@ async function restart() {
     : 'Return to Sunken Temple with a fresh roster and budget. Your Lineage and Catalysts carry over.'
   const answer = await notice('Start over?', message, ['Keep playing', 'Start over'])
   if (answer === 1 && !blocked) {
-    newExpedition()
+    action('expedition-again')
   }
 }
 
@@ -388,7 +396,7 @@ function action(id: string) {
     }
     return
   }
-  if (id === 'menu' || id === 'expedition-menu' || id === 'expedition-lineage') {
+  if (id === 'menu' || id === 'expedition-menu' || id === 'expedition-lineage' || id === 'expedition-again') {
     historyLog.action('menu')
     if (active && !expedition.result) {
       checkpoint(expedition)
@@ -399,11 +407,13 @@ function action(id: string) {
     deselect()
     redraw()
     menu.show(sound)
-    if (id === 'expedition-lineage') {
+    if (id === 'expedition-again') {
+      menu.showMap(false, null)
+    } else if (id === 'expedition-lineage') {
       menu.showLineage()
     }
     return
-  } else if (id === 'new-expedition' || id === 'expedition-again') {
+  } else if (id === 'new-expedition') {
     newExpedition()
     return
   } else if (id === 'continue-expedition' && active) {
@@ -411,6 +421,10 @@ function action(id: string) {
       expedition.enterReef()
       checkpoint(expedition)
     }
+    if (awaitingEntry && freshReef) {
+      nav.arrive()
+    }
+    awaitingEntry = false
     historyLog.begin(expedition, 'resume', practice ? [] : getLineage().catalysts)
     modal = game.phase === 'wave' ? 'pause' : ''
     frames.reset()
@@ -808,7 +822,7 @@ renderer.setAnimationLoop((ms) => {
   const active =
     (!modal && game.phase === 'wave') ||
     ms < interactiveUntil ||
-    panning || !!drag?.moving
+    nav.touring || panning || !!drag?.moving
   // Let the final volley finish behind the reward dialog before suspending rendering.
   const still =
     (modal === 'menu' && menu.onMap) ||

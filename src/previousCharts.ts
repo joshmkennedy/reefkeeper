@@ -1,4 +1,4 @@
-import type { ReefId } from './expeditionTypes.ts'
+import type { ShortReefId } from './expeditionTypes.ts'
 
 // Before the course redesign, saves stored distances along the old splines
 // and absolute turret positions. Finish that reef on its original chart.
@@ -8,7 +8,7 @@ type Chart = {
   seed?: number
 }
 
-export const previousCharts: Record<ReefId, Chart> = {
+export const previousCharts: Record<ShortReefId, Chart> = {
   temple: {
     lanes: [
       [[-23,-6],[-19,-5.4],[-15.5,-5.9],[-12.5,-4.8],[-11.9,-1.7],[-14,2.5],[-13.5,6],[-9,8.3],[-5.2,6.2],[-4.7,2.6],[-6.4,-3.6],[-4.1,-8],[1,-8.9],[5,-6.1],[5.6,-2.6],[3.4,2],[4.8,6.1],[8.8,7.2],[12.5,4.3],[13.1,0.2],[16,-1.8],[19.1,-0.1],[19.9,3.5],[22,5]],

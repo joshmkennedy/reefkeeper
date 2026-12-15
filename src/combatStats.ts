@@ -49,6 +49,7 @@ type Plant = Totals & {
 export type WaveReport = {
   reef: ReefId
   previous?: true
+  forked?: true
   wave: number
   plants: Plant[]
   partial?: true
@@ -104,6 +105,7 @@ export class CombatStats {
     this.waves.push({
       reef: this.reef, wave: game.wave, plants: [],
       ...(game.map.previous && { previous: true }),
+      ...(game.map.id === 'kelp' && game.map.routes.length === 2 && { forked: true }),
       ...(partial && { partial: true }),
     })
     for (const turret of game.turrets) {
@@ -218,7 +220,7 @@ function sum(total: Totals, row: Plant) {
   }
 }
 
-export type PlantSummary = Plant & { reef: ReefId; number: number; previous?: true }
+export type PlantSummary = Plant & { reef: ReefId; number: number; previous?: true; forked?: true }
 export type SpeciesSummary = Totals & { kind: Species; plants: PlantSummary[] }
 
 // Only aggregate on demand. The same placement keeps its number when
@@ -255,7 +257,7 @@ export function summarizeCombat(waves: WaveReport[], reef?: ReefId, wave?: numbe
       let individual = plants.get(key)
       if (!individual) {
         const { id, kind, level, x, z } = plant
-        individual = { ...empty(), id, kind, level, x, z, reef: entry.reef, previous: entry.previous, number: numbers.get(key)! }
+        individual = { ...empty(), id, kind, level, x, z, reef: entry.reef, previous: entry.previous, forked: entry.forked, number: numbers.get(key)! }
         plants.set(key, individual)
         group.plants.push(individual)
       }

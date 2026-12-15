@@ -4,6 +4,30 @@ import * as T from 'three'
 import { radialTexture } from '../src/textures.ts'
 import { water } from '../src/water.ts'
 import { shadow } from '../src/world.ts'
+import { createTurret } from '../src/creatures.ts'
+import { largeScales } from '../src/marine.ts'
+
+test('upgraded Coral and adult markings sample emission inside MSAA silhouettes', () => {
+  const materials = new Set<T.MeshPhongMaterial>([largeScales])
+  createTurret('coral', 2).root.traverse(node => {
+    if (node instanceof T.Mesh && node.material instanceof T.MeshPhongMaterial) {
+      assert.equal(node.geometry.getAttribute('color').itemSize, 4)
+      materials.add(node.material)
+    }
+  })
+  assert.ok(materials.size > 1)
+
+  for (const material of materials) {
+    const shader = { ...T.ShaderLib.phong } as T.WebGLProgramParametersWithUniforms
+    material.onBeforeCompile(shader, {} as T.WebGLRenderer)
+    assert.match(shader.vertexShader, /centroid varying vec4 vColor;/)
+    assert.match(shader.fragmentShader, /centroid varying vec4 vColor;/)
+    assert.match(shader.fragmentShader, /totalEmissiveRadiance \+= vColor.rgb \* vColor.a/)
+    if (material === largeScales) {
+      assert.match(shader.vertexShader, /vColor.rgb = largePigment/)
+    }
+  }
+})
 
 test('contact shadows share geometry and a falloff map but retain independent footprints', () => {
   const enemy = shadow(1.52, 1.52)

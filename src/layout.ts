@@ -1,6 +1,6 @@
 import { previousCharts } from './previousCharts.ts'
 import type { ReefId } from './expeditionTypes.ts'
-import { previousChart, sceneReef } from './sceneReef.ts'
+import { sceneChart, sceneReef } from './sceneReef.ts'
 import { seeded32 } from './random.ts'
 
 export type Point = { x: number; z: number }
@@ -183,43 +183,69 @@ function templeCourse(): Course {
   }
 }
 
-function kelpCourse(): Course {
-  // A narrow throat brings the current back past the entrance to the
-  // tide wheel basin. The eastern hook folds more tightly around open sand.
-  const chasm = lane([
-    [-25, -25],
-    [-26, -18],
-    [-23, -13],
-    [-17, -11],
-    [-12, -8],
-    [-13, -3],
-    [-20, 1],
-    [-23, 7],
-    [-20, 13],
-    [-13, 15],
-    [-6, 10],
-    [-5, 2],
-    [-6, -7],
-    [-4, -15],
-    [3, -18],
-    [9, -14],
-    [9, -7],
-    [6, 1],
-    [8, 8],
-    [14, 9],
-    [20, 3],
-    [25, 4],
-    [25, 10],
-    [18, 17],
-    [17, 21],
-    [20, 25],
-  ])
+// Retain the original bends for the short voyage's saved swimming distances.
+const approach: [number, number][] = [
+  [-25, -25],
+  [-26, -18],
+  [-23, -13],
+]
+const basin: [number, number][] = [
+  [-17, -11],
+  [-12, -8],
+  [-13, -3],
+  [-20, 1],
+  [-23, 7],
+  [-20, 13],
+  [-13, 15],
+  [-6, 10],
+  [-5, 2],
+  [-6, -7],
+  [-4, -15],
+]
+const hook: [number, number][] = [
+  [3, -18],
+  [9, -14],
+  [9, -7],
+  [6, 1],
+  [8, 8],
+  [14, 9],
+  [20, 3],
+  [25, 4],
+  [25, 10],
+  [18, 17],
+  [17, 21],
+  [20, 25],
+]
 
+function singleKelpCourse(): Course {
+  const chasm = lane([...approach, ...basin, ...hook])
+  return { entries: [chasm[0]], seed: chasm.at(-1)!, routes: [chasm], lanes: [chasm] }
+}
+
+function kelpCourse(): Course {
+  // A few swimmers cut above the tide wheel. Both schools share the
+  // eastern hook so a missed shortcut still leaves room for a recovery.
+  const split: [number, number] = [-21, -12]
+  const merge: [number, number] = [-2, -16.5]
+  const inlet = lane([...approach, split])
+  const main = lane([split, [-19, -11.3], ...basin, merge])
+  const cut = lane([
+    split,
+    [-19.6, -11.45],
+    [-17, -12.5],
+    [-14.6, -17.5],
+    [-11.5, -19.1],
+    [-8, -17.5],
+    [-5, -15.8],
+    [-3.4, -15.8],
+    merge,
+  ])
+  const outlet = lane([merge, [0, -17.5], ...hook])
   return {
-    entries: [chasm[0]],
-    seed: chasm.at(-1)!,
-    routes: [chasm],
-    lanes: [chasm],
+    entries: [inlet[0]],
+    seed: outlet.at(-1)!,
+    routes: [join(inlet, main, outlet), join(inlet, cut, outlet)],
+    lanes: [inlet, main, cut, outlet],
   }
 }
 
@@ -429,6 +455,33 @@ function crownCourse(): Course {
   }
 }
 
+const kelpInfo: ReefInfo = {
+  id: 'kelp',
+  name: 'Kelp Chasm',
+  accent: '#7ae4b2',
+  description: 'Wind past a sunken tide wheel and towering kelp.',
+  bounds: { x: 32, z: 31 },
+}
+const kelpShelves: [number, number, number][] = [
+  [-15, 6, 3.3],
+  [-10, 3, 1.8],
+  [-13, 11, 1.4],
+  [-17, -18, 2.3],
+  [-11, -16, 2],
+  [-9, -22, 2.5],
+  [2, -11, 2.65],
+  [0, -5, 1.6],
+  [13, 2, 2.25],
+  [15, -4, 2.4],
+  [18, -10, 2.7],
+  [22, -15, 2.25],
+  [26, -20, 2.9],
+  [10, 17, 2.8],
+  [5, 20, 2.2],
+  [1, 24, 2.1],
+]
+const singleKelp = defineReef(kelpInfo, singleKelpCourse, kelpShelves, 7304)
+
 export const reefMaps: Reef[] = [
   defineReef(
     {
@@ -476,35 +529,7 @@ export const reefMaps: Reef[] = [
       [22.7, 11.5, 2.25],
     ],
   ),
-  defineReef(
-    {
-      id: 'kelp',
-      name: 'Kelp Chasm',
-      accent: '#7ae4b2',
-      description: 'Wind past a sunken tide wheel and towering kelp.',
-      bounds: { x: 32, z: 31 },
-    },
-    kelpCourse,
-    [
-      [-15, 6, 3.3],
-      [-10, 3, 1.8],
-      [-13, 11, 1.4],
-      [-17, -18, 2.3],
-      [-11, -16, 2],
-      [-9, -22, 2.5],
-      [2, -11, 2.65],
-      [0, -5, 1.6],
-      [13, 2, 2.25],
-      [15, -4, 2.4],
-      [18, -10, 2.7],
-      [22, -15, 2.25],
-      [26, -20, 2.9],
-      [10, 17, 2.8],
-      [5, 20, 2.2],
-      [1, 24, 2.1],
-    ],
-    7304,
-  ),
+  defineReef(kelpInfo, kelpCourse, kelpShelves, 7304),
   defineReef(
     {
       id: 'ember',
@@ -578,9 +603,12 @@ export const reefMaps: Reef[] = [
 
 const archived = new Map<ReefId, Reef>()
 
-export function battleMap(id: ReefId, previous = false) {
+export function battleMap(id: ReefId, chartVersion: 1 | 2 | 3 = 3) {
   const map = reefMaps.find(reef => reef.id === id)!
-  if (!previous) {
+  if (chartVersion === 2 && id === 'kelp') {
+    return singleKelp
+  }
+  if (chartVersion !== 1 || id === 'mirror' || id === 'crown') {
     return map
   }
 
@@ -602,17 +630,26 @@ export function battleMap(id: ReefId, previous = false) {
 }
 
 export function chartImage(map: Reef) {
+  if (map.id === 'kelp' && map.routes.length > 1) {
+    return '/charts/kelp-fork.webp'
+  }
   return `/charts/${map.previous ? 'previous/' : ''}${map.id}.webp`
 }
 
 // Boot resolves the saved expedition before any renderer imports this module.
 const selected = sceneReef ?? new URLSearchParams(globalThis.location?.search).get('level')
 export const currentReef = sceneReef
-  ? battleMap(sceneReef, previousChart)
+  ? battleMap(sceneReef, sceneChart)
   : reefMaps.find((map) => map.id === selected) ?? reefMaps[0]
 export const { bounds, seed, reefs } = currentReef
 export const entry = currentReef.entries[0]
 export const route = currentReef.routes[0]
+
+// The outer shelves frame the arena. They stay outside the planting bounds
+// so revealing them never moves a lane or changes saved tower positions.
+export function sceneryBounds(extent: Point) {
+  return { x: extent.x + 4, z: extent.z + 4 }
+}
 
 export function landmarkFor(map: Reef) {
   return map.id === 'temple'

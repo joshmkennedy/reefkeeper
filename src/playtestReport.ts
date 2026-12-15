@@ -1,4 +1,5 @@
 import { readableReport, type WaveReport } from './combatStats.ts'
+import type { CombatVersion } from './expeditionTypes.ts'
 import { mutations } from './mutations.ts'
 import { species, speciesIds, type Species } from './species.ts'
 
@@ -13,6 +14,7 @@ export type Evidence = {
   at: number
   t: number
   encounter?: number
+  combatVersion?: CombatVersion
   board?: { kind: Species; id: number; x: number; z: number; hp: number; level: number; target: string }[]
   roster?: Species[]
   reserve?: Species[]

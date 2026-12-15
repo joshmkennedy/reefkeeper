@@ -7,10 +7,10 @@ import {
   reconcileRosterOffers, refreshCost, refreshShop, shellPrices, shopWave, validOffer, type Context,
 } from './offers.ts'
 import {
-  expeditionRoute, type Colony, type Evolution, type ReefId, type ExpeditionResult,
+  hasShop, routeFor, type Colony, type Evolution, type ReefId, type ExpeditionResult,
   type ExpeditionSnapshot, type ShopCurrency, type Visit,
 } from './expeditionTypes.ts'
-import { kelpPearlsByShopCurrency, reefBounty, shellBounties } from './rewards.ts'
+import { reefReward, shellReward } from './rewards.ts'
 import { CombatStats, readableReport } from './combatStats.ts'
 
 const repairLimit = 2
@@ -42,15 +42,16 @@ function newColony({ startingPearls, maxHealth }: ReturnType<typeof catalystEffe
 }
 
 function board(reef: ReefId, colony: Colony, seed: number, combatVersion: CombatVersion, onRock?: RockCheck, saved?: ExpeditionSnapshot) {
-  const previous = !!saved && saved.chartVersion === undefined
-  const encounters = previous ? expeditionEncounters[reef] : reefEncounters(reef, seed)
-  return new Game(battleMap(reef, previous), onRock, { colony, encounters, combatVersion }, saved?.game)
+  const chart = saved ? saved.chartVersion ?? 1 : combatVersion >= 3 ? 3 : 2
+  const encounters = chart === 1 && reef !== 'mirror' && reef !== 'crown'
+    ? expeditionEncounters[reef] : reefEncounters(reef, seed, combatVersion)
+  return new Game(battleMap(reef, chart), onRock, { colony, encounters, combatVersion }, saved?.game)
 }
 
 // The reclaimed reef stays visible until the player chooses an evolution.
 // Only the roster, mutations, seed health and unspent currency travel onward.
 export class Expedition {
-  readonly route = expeditionRoute
+  readonly route: readonly ReefId[]
   readonly id: string
   readonly seed: number
   readonly colony: Colony
@@ -64,12 +65,14 @@ export class Expedition {
   private freeRefreshShop?: string
 
   constructor({
-    saved, seed, onRock, catalysts = [], combatVersion = currentCombatVersion,
+    saved, seed, onRock, catalysts = [],
+    combatVersion = saved && saved.chartVersion !== 3 ? 2 : currentCombatVersion,
     shopCurrency = combatVersion === 1 ? 'pearls' : 'shells',
   }: ExpeditionOptions = {}) {
     const state = saved ? structuredClone(saved) : undefined
     this.effects = catalystEffects(catalysts)
     this.combatVersion = combatVersion
+    this.route = routeFor(combatVersion)
     this.freeRefreshShop = state?.freeRefreshShop
     this.id = state?.id ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
     this.seed = state?.seed ?? (seed === undefined ? crypto.getRandomValues(new Uint32Array(1))[0] : seed >>> 0)
@@ -98,7 +101,7 @@ export class Expedition {
     }
 
     return {
-      ...(!this.game.map.previous && { chartVersion: 2 as const }),
+      chartVersion: this.game.map.previous ? undefined : this.combatVersion >= 3 ? 3 : 2,
       id: this.id,
       seed: this.seed,
       index: this.index,
@@ -183,16 +186,14 @@ export class Expedition {
     } else if (this.game.phase === 'build' && this.colony.pearls < this.minimumTurretCost()) {
       this.finish('stranded')
     } else if (this.game.phase === 'won') {
-      const bounty = this.game.map.id === 'kelp' && this.game.combatVersion >= 2
-        ? kelpPearlsByShopCurrency[this.shopCurrency]
-        : reefBounty
+      const bounty = reefReward(this.route[this.index], this.game.combatVersion, this.shopCurrency)
       this.colony.pearls += bounty
       const next = this.route[this.index + 1]
       if (!next) {
         this.finish('victory')
       } else {
         if (this.colony.shells !== undefined) {
-          this.colony.shells += shellBounties[this.route[this.index]]
+          this.colony.shells += shellReward(this.route[this.index], this.game.combatVersion)
         }
         const healed = Math.min(this.effects.recovery, this.colony.maxHealth - this.colony.health)
         this.colony.health += healed
@@ -263,7 +264,7 @@ export class Expedition {
     this.evolution = null
     if (colony.pearls < this.minimumTurretCost()) {
       this.finish('stranded')
-    } else if (this.game.wave === shopWave(this.index)) {
+    } else if (hasShop(this.index, this.combatVersion) && this.game.wave === shopWave(this.index)) {
       this.shop = openShop(this.context())
     }
     return true

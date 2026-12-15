@@ -2,14 +2,50 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { encounter, planWave, reefEncounters } from '../src/encounters.ts'
 import { Expedition } from '../src/expedition.ts'
-import { Game } from '../src/game.ts'
-import { battleMap } from '../src/layout.ts'
+import { Game, killPearls } from '../src/game.ts'
+import { battleMap, reefMaps } from '../src/layout.ts'
+import { wavePlans } from '../src/schools.ts'
 
-test('authored alternatives vary the threat without rerolling the pearl budget', () => {
+test('five-wave alternatives preserve the crowd and earnings while varying who arrives when', () => {
+  for (const map of reefMaps) {
+    const waves = wavePlans[map.id]
+    assert.equal(waves.length, 5)
+    let lastSize = 0
+    for (const options of waves) {
+      const schedules = options.map(id => planWave(id, map.routes.length))
+      const first = schedules[0]
+      assert.ok(first.length > lastSize)
+      lastSize = first.length
+      const bounty = (queue: typeof first) => queue.reduce((sum, spawn) => sum + killPearls[spawn.variant], 0)
+      for (const queue of schedules) {
+        assert.equal(queue.length, first.length)
+        assert.equal(bounty(queue), bounty(first))
+        assert.equal(new Set(queue.map(s => s.routeIndex)).size, map.routes.length)
+        assert.equal(queue[0].at, 0)
+        assert.ok(queue.every((s, i) => !i || s.at >= queue[i - 1].at))
+      }
+      if (map.id !== 'temple') {
+        assert.equal(schedules.length, 2)
+        assert.notDeepEqual(schedules[0], schedules[1])
+      }
+    }
+  }
+})
+
+test('Kelp introduces the shorter cut a few swimmers at a time', () => {
+  const [basin, cut] = battleMap('kelp').routes
+  assert.ok(cut.length < basin.length)
+  const cutCounts = wavePlans.kelp.map(options =>
+    options.map(id => planWave(id, 2).filter(spawn => spawn.routeIndex === 1).length),
+  )
+  assert.deepEqual(cutCounts, [[2, 2], [3, 3], [5, 5], [7, 8], [8, 8]])
+})
+
+test('short-route authored alternatives vary the threat without rerolling the pearl budget', () => {
   const plans = { kelp: new Set<string>(), ember: new Set<string>() }
   for (let seed = 0; seed < 4096; seed++) {
     for (const reef of ['kelp', 'ember'] as const) {
-      plans[reef].add(reefEncounters(reef, seed).join(','))
+      plans[reef].add(reefEncounters(reef, seed, 2).join(','))
     }
   }
   for (const reef of ['kelp', 'ember'] as const) {
@@ -61,7 +97,7 @@ function upgrade(run: Expedition, index: number) {
 }
 
 function reachAtoll(seed: number) {
-  const run = new Expedition({ seed })
+  const run = new Expedition({ seed, combatVersion: 2 })
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
   clear(run)
@@ -127,7 +163,7 @@ test('a second Pod can take the place of a third species', () => {
 })
 
 test('a two-species colony can pay for every reef and win without Pods, sales or catalysts', () => {
-  const run = new Expedition({ seed: 121 })
+  const run = new Expedition({ seed: 121, combatVersion: 2 })
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
   clear(run)

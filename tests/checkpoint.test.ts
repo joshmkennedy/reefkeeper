@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
-import { expeditionEncounters, planWave, reefEncounters } from '../src/encounters.ts'
+import { expeditionEncounters, reefEncounters } from '../src/encounters.ts'
 import { Expedition } from '../src/expedition.ts'
-import { expeditionRoute } from '../src/expeditionTypes.ts'
-import { battleMap } from '../src/layout.ts'
+import { combatVersions, expeditionRoute, routeFor, type CombatVersion, type ReefId } from '../src/expeditionTypes.ts'
 import { advanceLineage, emptyLineage } from '../src/lineage.ts'
+import { openShop } from '../src/offers.ts'
+import { shellReward } from '../src/rewards.ts'
 import { openSave, StaleSaveError } from '../src/save.ts'
+import { waveSnapshot } from '../tools/agent/experiments.ts'
+import { Trial } from '../tools/agent/play.ts'
 
 function install(t: TestContext, key: string, value: unknown) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, key)
@@ -57,27 +60,207 @@ test('a live checkpoint owns its battle, progress and result before queued I/O',
   await assert.rejects(stale.checkpoint(run, stale.current.profile.lineage), StaleSaveError)
 })
 
+// Begin a reef after banking every grant, independent of a particular win.
+function arrival(reef: ReefId, version: CombatVersion = 3) {
+  const active = new Expedition({ seed: 331, combatVersion: version }).snapshot()!
+  active.index = expeditionRoute.indexOf(reef)
+  if (version === 1 && reef !== 'mirror' && reef !== 'crown') {
+    delete active.chartVersion
+    active.game.encounters = expeditionEncounters[reef]
+  } else {
+    active.colony.shells = expeditionRoute.slice(0, active.index).reduce((sum, id) => sum + shellReward(id, version), 0)
+    active.game.encounters = reefEncounters(reef, active.seed, version)
+  }
+  if (version === 2 && reef === 'ember') {
+    active.game.phase = 'reward'
+  }
+  return new Expedition({ saved: active })
+}
+
 test('current and legacy checkpoint bounds match every playable reef route', async t => {
   const saves = await temporary(t)
-  for (const [index, reef] of expeditionRoute.entries()) {
-    for (const previous of [false, true]) {
-      const active = new Expedition({ seed: 11, combatVersion: previous ? 1 : 2 }).snapshot()!
-      active.index = index
-      active.chartVersion = previous ? undefined : 2
-      const routes = battleMap(reef, previous).routes.length
-      const game = active.game
-      game.phase = 'wave'
-      if (!previous && reef === 'ember') {
-        game.blessings = ['power']
+  for (const combatVersion of combatVersions) {
+    for (const reef of routeFor(combatVersion)) {
+      const run = arrival(reef, combatVersion)
+      const { routes } = run.game.map
+      if (combatVersion === 2 && reef === 'ember') {
+        assert.ok(run.chooseBlessing(0))
       }
-      game.encounters = previous ? expeditionEncounters[reef] : reefEncounters(reef, active.seed)
-      game.queue = planWave(game.encounters[0], routes)
-      game.queue[0].routeIndex = routes - 1
+      assert.ok(run.game.plant(routes[0][40], 'coral'))
+      assert.ok(run.start())
+      const active = run.snapshot()!
+      const { queue } = active.game
+      assert.ok(queue.some(spawn => spawn.routeIndex === routes.length - 1))
       await saves.write(active)
+      const loaded = new Expedition({ saved: (await openSave()).current.active })
+      assert.equal(loaded.game.map.routes.length, routes.length)
+      assert.deepEqual(loaded.game.snapshot(), active.game)
 
-      game.queue[0].routeIndex = routes
+      queue[0].routeIndex = routes.length
       await assert.rejects(saves.write(active), /incomplete data/)
-      assert.equal(saves.current.active?.game.queue[0].routeIndex, routes - 1)
+      assert.deepEqual(saves.current.active?.game.queue, run.game.snapshot().queue)
     }
   }
+})
+
+test('all five reefs restore mid-wave with their gates and first blessing still pending', async t => {
+  const saves = await temporary(t)
+  for (const reef of expeditionRoute) {
+    const run = arrival(reef)
+    assert.equal(run.game.phase, 'build')
+    assert.equal(run.game.waveCount, 5)
+    assert.equal(run.chooseBlessing(0), false)
+    assert.ok(run.game.plant(run.game.map.routes[0][40], 'coral'))
+    assert.ok(run.start())
+    assert.equal(run.update(1.23), false)
+    const active = run.snapshot()!
+    assert.equal(active.chartVersion, 3)
+    assert.ok(active.game.enemies.length)
+    assert.ok(active.game.queue.length)
+    await saves.write(active)
+
+    const resumed = new Expedition({ saved: (await openSave()).current.active })
+    assert.deepEqual(resumed.snapshot(), active)
+    resumed.update(6)
+    run.update(6)
+    assert.deepEqual(resumed.snapshot(), run.snapshot())
+  }
+})
+
+test('wave five preserves four blessing picks and rejects missing, late or redirected swimmers', async t => {
+  const saves = await temporary(t)
+  const saved = arrival('crown').snapshot()!
+  saved.game.wave = 5
+  saved.game.blessings = ['power', 'haste', 'reach', 'power']
+  const run = new Expedition({ saved })
+  assert.ok(run.game.plant(run.game.map.routes[0][40], 'coral'))
+  assert.ok(run.start())
+  run.update(1.23)
+  const valid = run.snapshot()!
+  await saves.write(valid)
+  const resumed = new Expedition({ saved: (await openSave()).current.active })
+  assert.deepEqual(resumed.snapshot(), valid)
+  assert.deepEqual(resumed.game.stats('coral', 1), run.game.stats('coral', 1))
+
+  for (const change of [
+    (s: typeof valid) => { s.game.queue.pop() },
+    (s: typeof valid) => { s.game.queue[0].at += 0.05 },
+    (s: typeof valid) => { s.game.queue[0].routeIndex = (s.game.queue[0].routeIndex + 1) % 3 },
+    (s: typeof valid) => { s.game.enemies[0].routeIndex = 3 },
+    (s: typeof valid) => { s.game.encounters.reverse() },
+    (s: typeof valid) => { s.game.wave = 6 },
+    (s: typeof valid) => { s.game.blessings!.pop() },
+    (s: typeof valid) => { s.game.blessings![3] = 'reach' },
+    (s: typeof valid) => { delete s.game.blessings },
+    (s: typeof valid) => { delete s.game.crossingDrag },
+    (s: typeof valid) => { s.game.combatVersion = 2 },
+    (s: typeof valid) => { s.chartVersion = 2 },
+    (s: typeof valid) => { delete s.colony.shells },
+  ]) {
+    const changed = structuredClone(valid)
+    change(changed)
+    await assert.rejects(saves.write(changed), /incomplete data/)
+  }
+  assert.deepEqual((await openSave()).current.active, valid)
+})
+
+test('new shops open only before Kelp, Mirror and Crown and account for all grants since the last visit', async t => {
+  const saves = await temporary(t)
+  for (const reef of expeditionRoute) {
+    const run = arrival(reef)
+    const { colony, seed, index } = run
+    const visit = openShop({ ...colony, seed, index, wave: 1, combatVersion: 3 })
+    if (reef === 'temple' || reef === 'ember') {
+      const bad = run.snapshot()!
+      bad.shop = visit
+      await assert.rejects(saves.write(bad), /incomplete data/)
+      const premature = run.snapshot()!
+      premature.game.phase = 'reward'
+      await assert.rejects(saves.write(premature), /incomplete data/)
+      if (reef === 'ember') {
+        colony.shells = 0
+        await assert.rejects(saves.write(run.snapshot()), /incomplete data/)
+      }
+      continue
+    }
+
+    run.shop = visit
+    const earned = reef === 'crown' ? 2 : 3
+    const invalid = run.snapshot()!
+    invalid.colony.shells = earned - 1
+    await assert.rejects(saves.write(invalid), /incomplete data/)
+    colony.shells = earned
+    const recruit = visit.offers.find(card => card.type === 'recruit')!
+    assert.ok(run.buy(recruit.id))
+    await saves.write(run.snapshot())
+
+    const resumed = new Expedition({ saved: (await openSave()).current.active })
+    assert.deepEqual(resumed.snapshot(), run.snapshot())
+    assert.equal(resumed.colony.shells, earned - 2)
+    assert.equal(resumed.buy(recruit.id), false)
+    resumed.enterReef()
+    await saves.write(resumed.snapshot())
+  }
+})
+
+test('a Mirror refresh at the roster cap keeps the sold recruit and its receipt across reloads', async t => {
+  const saves = await temporary(t)
+  const run = arrival('mirror')
+  const { colony, seed, index } = run
+  colony.roster.push('spore', 'anemone')
+  colony.shells = 4
+  run.shop = openShop({ ...colony, seed, index, wave: 1, combatVersion: 3 })
+  const recruit = run.shop.offers.find(card => card.type === 'recruit')!
+  assert.ok(run.buy(recruit.id))
+  assert.ok(run.refresh())
+  await saves.write(run.snapshot())
+
+  const loaded = new Expedition({ saved: (await openSave()).current.active })
+  assert.deepEqual(loaded.shop?.sold, [recruit.id])
+  assert.deepEqual(loaded.shop?.offers.filter(card => card.type === 'recruit'), [recruit])
+  assert.equal(loaded.buy(recruit.id), false)
+  assert.equal(loaded.colony.roster.length, 4)
+  assert.equal(loaded.colony.shells, 1)
+})
+
+test('isolated Ember recordings can enter browser review under each version of the campaign', async t => {
+  const saves = await temporary(t)
+  for (const combatVersion of combatVersions) {
+    const trial = new Trial({ reef: 'ember', combatVersion, seed: 106, pearls: 155, catalysts: [] })
+    if (trial.phase === 'reward') {
+      trial.act('bless power')
+    }
+    trial.act('plant coral -5 0')
+    const before = trial.run.game.snapshot()
+    trial.act('start')
+    const saved = waveSnapshot({
+      setup: trial.setup, player: 'test', strategy: '', build: 'test', turns: [], result: trial.summary(),
+    }, 0)
+
+    await saves.write(saved)
+    const reviewed = new Expedition({ saved: (await openSave()).current.active })
+    assert.deepEqual(reviewed.game.snapshot(), before)
+    assert.equal(reviewed.colony.pearls, trial.waves[0].pearlsBefore)
+    assert.equal(reviewed.colony.shells, combatVersion === 3 ? 1 : trial.run.colony.shells)
+  }
+})
+
+test('banked shells cannot conceal a missing mutation or support receipt at a later shop', async t => {
+  const saves = await temporary(t)
+  const run = arrival('mirror')
+  const { colony, seed, index } = run
+  run.shop = openShop({ ...colony, seed, index, wave: 1, combatVersion: 3 })
+  for (const type of ['mutation', 'support']) {
+    const item = run.shop.offers.find(card => card.type === type)!
+    assert.ok(run.buy(item.id))
+  }
+  assert.equal(colony.shells, 3)
+  await saves.write(run.snapshot())
+
+  for (const id of run.shop.sold) {
+    const damaged = run.snapshot()!
+    damaged.shop!.sold = run.shop.sold.filter(receipt => receipt !== id)
+    await assert.rejects(saves.write(damaged), /incomplete data/)
+  }
+  assert.deepEqual((await openSave()).current.active, run.snapshot())
 })

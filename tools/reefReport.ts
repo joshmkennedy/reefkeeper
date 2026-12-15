@@ -1,5 +1,5 @@
 /// <reference lib="es2024.collection" />
-import { expeditionRoute } from '../src/expeditionTypes.ts'
+import { expeditionRoute, hasShop } from '../src/expeditionTypes.ts'
 import { mutationInfo } from '../src/mutations.ts'
 import type { Evidence } from '../src/playtestReport.ts'
 import { isSpecies } from '../src/species.ts'
@@ -23,6 +23,10 @@ function opening(events: Evidence[]) {
   const before = first < 0 ? events : events.slice(0, first)
   const committed = ['plant', 'deploy', 'start'].includes(events[first]?.type)
   const arrival = before.find(e => e.type === 'arrival' || e.type === 'new')
+  // The long voyage banks Kelp's shell through Ember. Only real shop stops
+  // can be skipped. Unversioned records predate the five-reef route.
+  const index = expeditionRoute.findIndex(id => id === arrival?.reef)
+  const stop = arrival?.type === 'arrival' && hasShop(index, arrival.combatVersion ?? 2)
   const pick = before.findIndex(e => e.type === 'blessing')
   const gift = before[pick]
   const shopping = pick < 0 ? before : before.slice(0, pick)
@@ -35,8 +39,8 @@ function opening(events: Evidence[]) {
   const entered = committed || !!gift || shopping.some(e => e.type === 'resume')
   return {
     arrival: arrival?.pearls,
-    afterShop: arrival && entered ? wallet : undefined,
-    ...(arrival?.shells !== undefined && arrival.reef !== expeditionRoute[0] && {
+    afterShop: stop && entered ? wallet : undefined,
+    ...(stop && arrival.shells !== undefined && {
       shellsIn: arrival.shells,
       shellsLeft: entered ? shells : undefined,
       visited: visited || entered ? visited : undefined,

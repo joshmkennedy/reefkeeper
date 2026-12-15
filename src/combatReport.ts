@@ -66,7 +66,7 @@ function metrics(kind: Species, row: Totals, total: number) {
 
 // The chart image has a two-unit border, just like the pause chart.
 function placement(plant: PlantSummary, live: boolean) {
-  const map = battleMap(plant.reef, plant.previous)
+  const map = battleMap(plant.reef, plant.previous ? 1 : plant.forked ? 3 : 2)
   const left = 50 + 50 * plant.x / (map.bounds.x + 2)
   const top = 50 + 50 * plant.z / (map.bounds.z + 2)
   const label = `${species[plant.kind].name} ${plant.number}`
@@ -168,7 +168,7 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
       const reefs = visited.map(id =>
         `<button data-reef="${id}" aria-pressed="${reef === id}">${battleMap(id).name}</button>`).join('')
       const scopes = visited.length === 1
-        ? `<b>${battleMap(current, waves[0]?.previous).name}</b>`
+        ? `<b>${battleMap(current).name}</b>`
         : `<div role="group" aria-label="Reef"><button data-reef="all" aria-pressed="${!reef}">Expedition</button>${reefs}</div>`
       const picker = rounds.length > 1
         ? `<div role="group" aria-label="Wave">

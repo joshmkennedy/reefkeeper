@@ -4,7 +4,9 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
-- [What is a shell worth?](shop-economy.md) compares spending early, saving for a later draw, switching teams and earning permanent unlocks. It includes the tests behind the current shop and turret prices.
+- [Five-reef balance check](five-reef-balance.md) covers the 25-wave expedition, 384 scripted attempts and a paired comparison of Ember placements.
+- [Returning to Sunken Temple](returning-to-temple.md) records the first-play and replay tradeoff, the single-Coral opening, and open questions about counters and a second starting species.
+- [What is a shell worth?](shop-economy.md) compares spending early, saving for a later draw, switching teams and earning permanent unlocks on the earlier three-reef route.
 - [Ember strategy study](ember-strategy.md) compares team composition, placement, recruitment, spending and post-game ratings. Includes an offline way to replay the comparisons.
 - [Designing for builds](builds.md) covers the proposed rooted species, choices when a draft misses and how to test interactions.
 - [When the same bend wants a different build](reef-synergies.md) records the original Kelp comparison, combat opportunities and future terrain experiments.

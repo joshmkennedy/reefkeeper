@@ -4,6 +4,9 @@ import { mkdtemp, rm, appendFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Expedition } from '../src/expedition.ts'
+import { combatVersions, expeditionRoute, routeFor } from '../src/expeditionTypes.ts'
+import { replayRoutes } from '../src/historyReplay.ts'
+import { practiceRun } from '../src/practice.ts'
 import { recorder, type Batch } from '../src/recordPlay.ts'
 import { recordedWaves, summarize, type Evidence } from '../src/playtestReport.ts'
 import { combatCsv, summarizeCombat } from '../src/combatStats.ts'
@@ -99,6 +102,75 @@ test('a shell shop reports saving, spending and a free refresh separately from p
   assert.equal(reefReport([temple, { ...temple, type: 'plant' }])[0].shellsIn, undefined)
 })
 
+test('banking a shell through Ember counts only the three real shop stops in a five-reef journal', () => {
+  const log = expeditionRoute.flatMap((reef, index) => {
+    const fields = { reef, combatVersion: 3 as const, wave: 1, pearls: 145, shells: [0, 3, 4, 6, 8][index] }
+    return [
+      event(index === 0 ? 'new' : 'arrival', fields),
+      ...(reef === 'mirror' ? [event('shop', fields)] : []),
+      event('resume', fields),
+      event('start', fields),
+    ]
+  })
+  const rows = reefReport(log)
+  const stops = rows.filter(row => row.shellsIn !== undefined)
+  assert.deepEqual(stops.map(row => [row.reef, row.visited, row.shellsLeft]),
+    [['kelp', false, 3], ['mirror', true, 6], ['crown', false, 8]])
+  const ember = rows.find(row => row.reef === 'ember')!
+  assert.equal(ember.arrival, 145)
+  assert.equal(ember.opening, 145)
+  assert.equal(ember.afterShop, undefined)
+  assert.equal(ember.visited, undefined)
+
+  const old = log.filter(e => e.reef === 'ember').map(e => ({ ...e, combatVersion: 2 as const }))
+  const [visit] = reefReport([old[0], { ...old[0], type: 'shop' }, ...old.slice(1)])
+  assert.equal(visit.visited, true)
+  assert.equal(visit.afterShop, 145)
+})
+
+test('recorded paths, route labels and turret positions retain the chart played on each version', () => {
+  const labels = {
+    temple: ['Gate'],
+    kelp: ['Basin', 'North cut'],
+    ember: ['North rim', 'South rim'],
+    mirror: ['Gate 1 · West', 'Gate 2 · East'],
+    crown: ['Gate 1 · West', 'Gate 2 · Center', 'Gate 3 · East'],
+  }
+  for (const version of combatVersions) {
+    for (const reef of routeFor(version)) {
+      const options = new URLSearchParams('health=1&combat=' + version)
+      const run = practiceRun(reef, () => false, options)
+      run.trackCombat()
+      const records: Evidence[] = []
+      const log = recorder(batch => {
+        for (const entry of batch.events) {
+          records.push(event(String(entry.type), { ...entry, run: batch.run, seed: batch.seed }))
+        }
+      })
+      log.begin(run, 'new')
+      if (run.game.openingBlessing) {
+        assert.ok(run.chooseBlessing(0))
+        log.blessing('power')
+      }
+      assert.ok(run.game.plant({ x: 0, z: 0 }, 'sponge'))
+      assert.ok(run.start())
+      log.start()
+      log.tick(run.update(180))
+      const chart = replayRoutes(records).get(reef)!
+      assert.equal(chart.paths, records[0].routes)
+      assert.deepEqual(chart.labels, reef === 'kelp' && version < 3 ? ['Gate'] : labels[reef])
+      assert.equal(reefReport(records)[0].visited, undefined, 'Practice never offers a shop')
+      const waves = recordedWaves(records)
+      assert.deepEqual(waves, run.game.report!.waves)
+      const [plant] = summarizeCombat(waves).species[0].plants
+      assert.equal(!!plant.forked, reef === 'kelp' && version === 3)
+      assert.equal(plant.reef, reef)
+      assert.equal(plant.x, 0)
+      assert.equal(plant.z, 0)
+    }
+  }
+})
+
 test('paid recruits link to later visible, affordable and activated mutations in that expedition only', () => {
   const cards = (id: string, cost: number) => [{ id, cost, plant: 0 }]
   const [kelp, ember] = reefReport([
@@ -179,7 +251,7 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
   function write(batch: Batch) {
     for (const record of batch.events) events.push(event(String(record.type), { ...record, run: batch.run, seed: batch.seed }))
   }
-  let run = new Expedition({ seed: reviewSeed })
+  let run = new Expedition({ seed: reviewSeed, combatVersion: 2 })
   run.trackCombat()
   let log = recorder(write)
   log.begin(run, 'new')

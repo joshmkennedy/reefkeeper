@@ -6,12 +6,15 @@ import { schoolSeeds } from '../experiments.ts'
 import { Trial } from '../play.ts'
 import { observeCombat } from './strategySignals.ts'
 
+// Historical comparisons use the two-wave Temple and single-lane Kelp.
+export const shortVersions = [1, 2] as const
+export type ShortVersion = typeof shortVersions[number]
 export const templeMoves = [
   'plant coral -9 6', 'plant coral 9 -3', 'go', 'bless harvest', 'upgrade 1', 'upgrade 1', 'go',
 ]
 
 export function arriveAtKelp(seed: number) {
-  const t = new Trial({ seed, catalysts: [] })
+  const t = new Trial({ seed, catalysts: [], combatVersion: 2 })
   for (const action of templeMoves) {
     t.act(action)
   }
@@ -57,7 +60,7 @@ if (import.meta.main) {
       for (const partnerFirst of [false, true]) {
         for (const seed of schoolSeeds) {
           const roster: Species[] = partner === 'coral' ? ['coral'] : ['coral', partner]
-          const t = new Trial({ seed, reef: 'kelp', pearls, catalysts: [], roster })
+          const t = new Trial({ seed, reef: 'kelp', pearls, catalysts: [], roster, combatVersion: 2 })
           const signals = observeCombat(t)
           kelpPair(t, partner, bank, partnerFirst)
           console.log(JSON.stringify({ name: partner, bank, partnerFirst, setup: t.setup, signals, result: t.summary() }))

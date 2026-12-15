@@ -2,14 +2,15 @@ import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { combatVersions } from '../../src/expeditionTypes.ts'
 import { revision } from '../revision.ts'
 import { board } from './board.ts'
-import { playModel, withCodex, type Player, type TurnLog } from './codex.ts'
-import { ember, guard, recordedSetup, replay, report, schoolSeeds, sweep, type RecordOfPlay } from './experiments.ts'
+import { decisionLimit, playModel, withCodex, type Player, type TurnLog } from './codex.ts'
+import { ember, guard, recordedSetup, replay, report, seedsForSchools, sweep, type RecordOfPlay } from './experiments.ts'
 import { check, Trial, type Setup, type TrialOptions } from './play.ts'
 
 const help = `npm run arena -- COMMAND [options]
-  bench                 Offline Ember comparison on all eight schedules
+  bench                 Offline Ember comparison on all 32 five-wave schedules
   codex                 Run live OpenAI players. Uses the signed-in Codex account.
   board                 Inspect a setup, optionally after --moves="plant coral -4 -1; go"
   report FILE...        Compare result files without model calls
@@ -18,11 +19,12 @@ const help = `npm run arena -- COMMAND [options]
 
 Defaults for codex: one full expedition, fresh random draw, gpt-6.3-astra, low effort.
   --models=gpt-6.3-astra  --efforts=low,high  --strategy="..." (repeatable)
-  --seeds=random, --seeds=106,963 or --seeds=schools  --repeat=1  --limit=24  --dry-run
+  --seeds=random, --seeds=106,963 or --seeds=schools  --repeat=1  --dry-run
+  --limit=64             Five-reef decision limit, 96 with checkpoints. Shorter tests use 24 or 36.
   --rate                 Ask about variety, replay and a specific alternative after each game
   --checkpoint=26        Pause each wave at 26 seconds for another player decision
-For board and codex: --catalysts=resilience,tidalShift --combat=1|2
-Isolated reef: --reef=ember --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
+For board and codex: --catalysts=resilience,tidalShift --combat=${combatVersions.join('|')}
+Isolated reef: --reef=temple|kelp|ember|mirror|crown --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
 Results: --json for machine-readable output. See docs/agent-playtesting.md.`
 
 const str = { type: 'string' } as const
@@ -92,14 +94,15 @@ async function main() {
   }
 
   const selection = command === 'bench' ? 'schools' : values.seeds ?? (live ? 'random' : '106')
-  const seeds = selection === 'schools' ? schoolSeeds
+  const combatVersion = values.combat === undefined ? undefined : Number(values.combat) as Setup['combatVersion']
+  const reef = values.reef as Setup['reef']
+  const seeds = selection === 'schools' ? seedsForSchools(combatVersion, reef)
     : selection === 'random' ? [undefined] : list(selection).map(Number)
   check(new Set(seeds).size === seeds.length && !values.seeds?.split(',').some(s => !s.trim()), 'Use distinct seeds.')
   const setups = seeds.map(seed => {
     const setup: TrialOptions = command === 'bench' ? { ...ember, seed } : {
       seed, catalysts: (values.catalysts ? list(values.catalysts) : []) as Setup['catalysts'],
-      reef: values.reef as Setup['reef'],
-      ...(values.combat !== undefined && { combatVersion: Number(values.combat) as Setup['combatVersion'] }),
+      reef, combatVersion,
       ...(values.pearls !== undefined && { pearls: Number(values.pearls) }),
       ...(values.health !== undefined && { health: Number(values.health) }),
       ...(values.roster !== undefined && { roster: list(values.roster) as Setup['roster'] }),
@@ -120,7 +123,7 @@ async function main() {
   const repeats = Number(values.repeat ?? 1)
   const checkpoint = values.checkpoint === undefined ? undefined : Number(values.checkpoint)
   check(checkpoint === undefined || (checkpoint > 0 && checkpoint < 180), 'Use a checkpoint between 0 and 180 seconds.')
-  const limit = Number(values.limit ?? (checkpoint ? 36 : 24))
+  const limit = Number(values.limit ?? decisionLimit(setups[0], checkpoint))
   check(Number.isSafeInteger(repeats) && repeats > 0 && Number.isSafeInteger(limit) && limit > 0, 'Use positive integer limits.')
   const players: Player[] = []
   if (live) {

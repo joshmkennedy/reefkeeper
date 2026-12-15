@@ -99,10 +99,10 @@ test('the same-species gap leaves the live control untouched and permits pairs a
 test('layout search holds out four complete schedules and balances earlier encounters', async () => {
   const { training, holdout } = await import('../tools/agent/studies/buildSearch.ts')
   const { reefEncounters } = await import('../src/encounters.ts')
-  const courses = [...training, ...holdout].map(seed => reefEncounters('ember', seed))
+  const courses = [...training, ...holdout].map(seed => reefEncounters('ember', seed, 1))
   assert.equal(new Set(courses.map(c => c.join())).size, 8)
   for (const selection of [training, holdout]) {
-    const forecasts = selection.map(seed => reefEncounters('ember', seed))
+    const forecasts = selection.map(seed => reefEncounters('ember', seed, 1))
     for (const i of [0, 1, 2]) {
       const counts = Map.groupBy(forecasts, f => f[i])
       assert.deepEqual([...counts.values()].map(a => a.length), [2, 2])

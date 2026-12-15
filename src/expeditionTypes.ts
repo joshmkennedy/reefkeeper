@@ -1,9 +1,36 @@
 import type { GameSnapshot, Species, Target } from './game.ts'
 import type { WaveReport } from './combatStats.ts'
 
-export const expeditionRoute = ['temple', 'kelp', 'ember'] as const
+export const shortRoute = ['temple', 'kelp', 'ember'] as const
+export type ShortReefId = typeof shortRoute[number]
+export const expeditionRoute = [...shortRoute, 'mirror', 'crown'] as const
 export type ReefId = (typeof expeditionRoute)[number]
 export type ShopCurrency = 'shells' | 'pearls'
+
+// A saved reef and a recorded playthrough keep the rules they started with.
+// Version 2 introduced recruit tuning and the Ember opening blessing.
+// Version 3 restores the five-reef voyage with blessings only between waves.
+export const combatVersions = [1, 2, 3] as const
+export type CombatVersion = typeof combatVersions[number]
+export const currentCombatVersion = combatVersions[combatVersions.length - 1]
+
+export function isCombatVersion(value: unknown): value is CombatVersion {
+  return combatVersions.some(version => version === value)
+}
+
+export function routeFor(version: CombatVersion): readonly ReefId[] {
+  return version >= 3 ? expeditionRoute : shortRoute
+}
+
+export function preparationRefundPercent(version: CombatVersion) {
+  return version >= 3 ? 95 : 100
+}
+
+// Stops belong to the reef being approached. Kelp's shell travels to the
+// shop beyond Ember. Short expeditions still have both their original stops.
+export function hasShop(index: number, version: CombatVersion) {
+  return version >= 3 ? index === 1 || index === 3 || index === 4 : index === 1 || index === 2
+}
 
 export type TurretRecord = {
   // Persistent v1 identifier, independent of the turret's ID on each reef.
@@ -65,7 +92,7 @@ export type ExpeditionResult = {
 }
 
 export type ExpeditionSnapshot = {
-  chartVersion?: 2
+  chartVersion?: 2 | 3
   id: string
   seed: number
   index: number

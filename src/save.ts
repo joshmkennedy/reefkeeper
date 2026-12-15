@@ -1,16 +1,19 @@
 // This module is used before loading a reef. Its runtime dependencies must be scene-independent.
 import type { Expedition } from './expedition.ts'
-import { expeditionRoute, type ReefId, type TurretRecord, type ExpeditionResult, type ExpeditionSnapshot } from './expeditionTypes.ts'
-import { expeditionEncounters, reefEncounters } from './encounters.ts'
+import {
+  currentCombatVersion, expeditionRoute, hasShop, isCombatVersion, routeFor, shortRoute,
+  type ExpeditionResult, type ExpeditionSnapshot, type ReefId, type TurretRecord,
+} from './expeditionTypes.ts'
+import { expeditionEncounters, planWave, reefEncounters, waveCountFor } from './encounters.ts'
 import {
   advanceLineage, catalystEffects, discover, emptyLineage, includesProgress,
   unlockCatalyst, validLineage, type Lineage,
 } from './lineage.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
 import { shellPrices, shopPrices, shopWave, validOffer, visitId } from './offers.ts'
-import { rooted, species } from './species.ts'
+import { rooted, rosterLimit, species } from './species.ts'
 import { clamRegrowth, crossingDuration } from './rooted.ts'
-import { blessingOffers, shellBounties } from './rewards.ts'
+import { blessingOffers, shellReward } from './rewards.ts'
 
 type Save = {
   schema: 2
@@ -251,20 +254,31 @@ function checkRoster({ roster, mutations: owned }: ExpeditionSnapshot['colony'] 
     mutationInfo(id)?.requires.every(kind => roster.includes(kind))))
 }
 
-function checkShells({ colony, index, growth, shop, freeRefreshShop }: ExpeditionSnapshot) {
+function checkShells({ colony, index, growth, shop, freeRefreshShop, game }: ExpeditionSnapshot) {
+  const version = game.combatVersion ?? 1
   if (colony.shells === undefined) {
+    usable(version < 3)
     return
   }
 
+  // Count every grant since the previous opportunity to spend. In particular,
+  // Kelp's shell must reach the Mirror shop together with Ember's bounty.
   const cleared = index + (growth ? 1 : 0)
   let awarded = 0
+  let unspent = 0
   for (let i = 0; i < cleared; i++) {
-    awarded += shellBounties[expeditionRoute[i]]
+    if (hasShop(i, version)) {
+      unspent = 0
+    }
+    const grant = shellReward(expeditionRoute[i], version)
+    awarded += grant
+    unspent += grant
   }
-  // At an evolution screen the latest bounty cannot have been spent yet.
-  const pending = growth ? shellBounties[expeditionRoute[index]] : 0
-  usable(integer(colony.shells, pending, awarded))
+  usable(integer(colony.shells, 0, awarded))
   if (!shop) {
+    if (growth || !hasShop(index, version)) {
+      usable(colony.shells >= unspent)
+    }
     return
   }
 
@@ -274,25 +288,31 @@ function checkShells({ colony, index, growth, shop, freeRefreshShop }: Expeditio
   const paidRolls = shop.roll - Number(freeRefreshShop === shop.id)
   const services = paidRolls * shellPrices.refresh + (shop.repaired ? shellPrices.repair : 0)
   const purchases = shop.offers.reduce((sum, card) => sum + (shop.sold.includes(card.id) ? card.price : 0), 0)
-  usable(integer(colony.shells + services + purchases, shellBounties[expeditionRoute[index - 1]], awarded))
+  usable(integer(colony.shells + services + purchases, unspent, awarded))
 }
 
 function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typeof catalystEffects>) {
   const { id, seed, index, colony, game, shop, growth: evolution, freeRefreshShop } = expedition
   usable(typeof id === 'string' && id.length > 0 && integer(seed, 0, 0xffffffff))
-  usable(integer(index, 0, expeditionRoute.length - 1))
-  const reef = expeditionRoute[index]
-  usable(expedition.chartVersion === undefined || expedition.chartVersion === 2)
-  const waves = expedition.chartVersion === 2 ? reefEncounters(reef, seed) : expeditionEncounters[reef]
+  const version = game.combatVersion === undefined ? 1 : game.combatVersion
+  usable(isCombatVersion(version))
+  usable((expedition.chartVersion === undefined && version === 1) ||
+    (expedition.chartVersion === 2 && version < 3) || (expedition.chartVersion === 3 && version === 3))
+  const route = routeFor(version)
+  usable(integer(index, 0, route.length - 1))
+  const reef = route[index]
+  const waves = expedition.chartVersion === undefined && reef !== 'mirror' && reef !== 'crown'
+    ? expeditionEncounters[reef] : reefEncounters(reef, seed, version)
   usable(integer(game.wave, 1, waves.length) && Array.isArray(game.encounters) &&
     game.encounters.length === waves.length && waves.every((wave, i) => game.encounters[i] === wave))
-  if (game.combatVersion !== undefined) {
-    usable(game.combatVersion === 1 || (game.combatVersion === 2 && expedition.chartVersion === 2))
-  }
-  usable(game.crossingDrag === undefined || (game.crossingDrag === true && game.combatVersion === 2))
-  const opening = reef === 'ember' && game.combatVersion === 2
+  usable(game.crossingDrag === undefined || (game.crossingDrag === true && version >= 2))
+  const opening = reef === 'ember' && version === 2
   const choosingFirst = opening && game.wave === 1 && game.phase === 'reward'
-  if (opening) {
+  if (version >= 3) {
+    usable(game.crossingDrag === true && colony.roster.length <= rosterLimit)
+    usable(Array.isArray(game.blessings) && game.blessings.length === game.wave - 1)
+    usable(game.blessings.every((id, i) => blessingOffers[i].some(gift => gift.id === id)))
+  } else if (opening) {
     // The first pick belongs to wave one, even before any swimmers arrive.
     const count = choosingFirst ? 0 : Math.max(1, game.wave - 1)
     usable(Array.isArray(game.blessings) && game.blessings.length === count)
@@ -312,8 +332,8 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
     supportInfo(id)?.requires.every(kind => colony.roster.includes(kind))))
 
   if (evolution !== null) {
-    usable(game.phase === 'won' && game.wave === waves.length && index < expeditionRoute.length - 1)
-    usable(evolution.next === expeditionRoute[index + 1] && integer(evolution.bounty) &&
+    usable(game.phase === 'won' && game.wave === waves.length && index < route.length - 1)
+    usable(evolution.next === route[index + 1] && integer(evolution.bounty) &&
       integer(evolution.healed, 0, effects.recovery))
     usable(Array.isArray(evolution.offers) && integer(evolution.offers.length, 1, effects.evolutionChoices) &&
       unique(evolution.offers.map(offer => offer.id)) && evolution.offers.every(offer =>
@@ -323,11 +343,15 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   }
 
   if (shop !== null) {
+    if (version >= 3) {
+      usable(hasShop(index, version) && !game.elapsed && !game.towers.length &&
+        !colony.destroyed.length && !colony.reserve.length)
+    }
     usable((opening ? choosingFirst : game.phase === 'build') && game.wave === shopWave(index) &&
       shop.id === visitId({ seed, index, wave: game.wave }))
     usable(integer(shop.roll) && typeof shop.repaired === 'boolean' && unique(shop.sold))
     usable(shop.lastReefPrices === undefined || (shop.lastReefPrices === true &&
-      index === expeditionRoute.length - 1 && game.combatVersion === 2))
+      index === route.length - 1 && version >= 2))
     usable(Array.isArray(shop.offers) && shop.offers.length === 3 && unique(shop.offers.map(offer => offer.id)))
     usable(shop.sold.every(id => shop.offers.some(offer => offer.id === id)))
     const prices = shopPrices(colony, shop.lastReefPrices)
@@ -344,8 +368,11 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
       const sold = shop.sold.includes(offer.id)
       if (offer.type === 'recruit') {
         usable(index > 0 && colony.roster.includes(offer.kind!) === sold)
-      } else if (sold) {
-        usable(colony.mutations.includes(offer.id) || colony.supports.includes(offer.id))
+      } else if (sold || version >= 3) {
+        // Current shops never draw an owned mutation and start with no
+        // supports. Banked shells alone cannot identify a missing receipt.
+        const owned = colony.mutations.includes(offer.id) || colony.supports.includes(offer.id)
+        usable(owned === sold)
       }
     }
     usable(!effects.freeRefresh || shop.roll === 0 || freeRefreshShop !== undefined)
@@ -353,8 +380,9 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
 
   // Tidal Shift records the successful visit even after the shop closes.
   if (freeRefreshShop !== undefined) {
-    const visit = expeditionRoute.findIndex((_, i) => freeRefreshShop === visitId({ seed, index: i, wave: shopWave(i) }))
+    const visit = route.findIndex((_, i) => freeRefreshShop === visitId({ seed, index: i, wave: shopWave(i) }))
     usable(effects.freeRefresh && integer(visit, colony.shells === undefined ? 0 : 1, index))
+    usable(version < 3 || hasShop(visit, version))
     if (visit === index) {
       usable(game.wave >= shopWave(index) && (!shop || shop.roll > 0))
     }
@@ -382,11 +410,30 @@ function checkTurrets({ colony, game }: ExpeditionSnapshot) {
   game.towers.forEach(checkTurret)
 }
 
-// Both chart versions currently have the same route counts. Keep validation
-// independent of layout.ts, which constructs the selected scene on import.
-const routeCounts: Record<ReefId, number> = { temple: 1, kelp: 1, ember: 2 }
+// Keep validation independent of layout.ts, which constructs the selected
+// scene on import. Only current Kelp has the shortcut.
+const routeCounts: Record<ReefId, number> = { temple: 1, kelp: 2, ember: 2, mirror: 2, crown: 3 }
+
+// A simultaneous release can span several gates. The save must contain the
+// whole unspawned suffix of that wave, including the instant before tick one.
+function checkQueue(game: ExpeditionSnapshot['game'], routes: number) {
+  const plan = planWave(game.encounters[game.wave - 1], routes)
+  let queued = 0
+  for (const spawn of plan) {
+    if (game.elapsed > 0 && spawn.at <= game.elapsed) {
+      continue
+    }
+    const next = game.queue[queued++]
+    usable(!!next && next.at === spawn.at && next.kind === spawn.kind &&
+      next.variant === spawn.variant && next.routeIndex === spawn.routeIndex)
+  }
+  usable(queued === game.queue.length)
+}
 
 function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
+  const version = game.combatVersion ?? 1
+  const reef = expeditionRoute[index]
+  const routes = version < 3 && reef === 'kelp' ? 1 : routeCounts[reef]
   usable(integer(game.nextId, 1) && nonnegative(game.elapsed) && nonnegative(game.sparkUntil))
   usable(nonnegative(game.remainder) && game.remainder < 1 / 60)
   usable([game.queue, game.enemies, game.shots, game.fireAt].every(Array.isArray))
@@ -394,6 +441,10 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(game.queue.length + game.enemies.length > 0)
   } else {
     usable(!game.queue.length && !game.enemies.length && !game.shots.length && game.remainder === 0)
+  }
+  if (version >= 3 && game.phase !== 'build') {
+    // A reward or evolution requires every scheduled pack to have arrived.
+    checkQueue(game, routes)
   }
   const validId = (id: number) => integer(id, 1, game.nextId - 1)
   const ids = [...game.towers, ...game.enemies, ...game.shots].map(item => item.id)
@@ -403,22 +454,21 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(nonnegative(turret.disabledUntil) && typeof turret.exposed === 'boolean')
     usable(turret.food === undefined || (turret.kind === 'clam' && integer(turret.food, 0, 2)))
     if (turret.regrowAt !== undefined) {
-      usable(game.combatVersion === 2 && game.phase === 'wave' && turret.kind === 'clam' &&
+      usable(version >= 2 && game.phase === 'wave' && turret.kind === 'clam' &&
         nonnegative(turret.regrowAt) && turret.regrowAt <= game.elapsed + clamRegrowth)
     }
     usable(turret.effectCount === undefined || integer(turret.effectCount))
     if (turret.mutationHits !== undefined) {
-      usable(game.combatVersion === 2 && rooted(turret.kind) && integer(turret.mutationHits) &&
+      usable(version >= 2 && rooted(turret.kind) && integer(turret.mutationHits) &&
         colony.mutations.some(id => mutationInfo(id)?.kind === turret.kind))
     }
     usable(turret.charge === undefined || integer(turret.charge, 0, 2))
     usable(turret.primaryId === undefined || validId(turret.primaryId))
   }
 
-  const lastRoute = routeCounts[expeditionRoute[index]] - 1
   for (const swimmer of [...game.queue, ...game.enemies]) {
     usable(['dart', 'jelly', 'puffer', 'crab', 'eel', 'manta'].includes(swimmer.kind))
-    usable(['standard', 'large'].includes(swimmer.variant) && integer(swimmer.routeIndex, 0, lastRoute))
+    usable(['standard', 'large'].includes(swimmer.variant) && integer(swimmer.routeIndex, 0, routes - 1))
   }
   usable(game.queue.every((spawn, index) => nonnegative(spawn.at) &&
     (index === 0 || spawn.at >= game.queue[index - 1].at)))
@@ -528,10 +578,16 @@ function validateSave(input: Save | LegacySave): Save {
     const result = saved.lastResult
     if (result !== null) {
       usable(saved.active === null && integer(result.index, 0, expeditionRoute.length - 1))
-      usable(integer(result.wave, 1, expeditionEncounters[expeditionRoute[result.index]].length))
+      const waves = waveCountFor(expeditionRoute[result.index], currentCombatVersion)
+      usable(integer(result.wave, 1, waves))
       usable(integer(result.pearls) && integer(result.health, 0, effects.maxHealth))
       usable((result.outcome === 'won' && result.reason === 'victory') ||
         (result.outcome === 'lost' && ['seed', 'stranded'].includes(result.reason)))
+      if (result.outcome === 'won') {
+        // Completed runs predate chart versions. Recognize either finish.
+        usable((result.index === shortRoute.length - 1 && result.wave === expeditionEncounters.ember.length) ||
+          (result.index === expeditionRoute.length - 1 && result.wave === waves))
+      }
       checkRoster(result)
     }
     usable(includesProgress(lineage, earned(lineage, saved)))

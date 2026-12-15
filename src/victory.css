@@ -21,6 +21,7 @@
   font: 760 clamp(19px, 3vh, 34px) var(--display);
 }
 .expedition-summary svg { width: 1em; height: 1em; color: var(--mint) }
+.expedition-summary small { color: var(--mint); font-size: inherit; letter-spacing: .04em }
 #expedition-panel .ending-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px }
 #expedition-panel .lineage-progress { color: var(--mint) }
 #expedition-panel [data-expedition="again"] {
@@ -35,14 +36,32 @@
   background: url('./menu/inlay.svg') center / 100% 100% no-repeat,
     var(--shells), linear-gradient(#fff5bcba,#ffc75b22 50%,#b6783370),var(--gradient);
 }
-#expedition-panel .expedition-team img { width: clamp(40px, 7vh, 76px); height: auto; aspect-ratio: 1 }
+.expedition-team, .expedition-team > span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(4px, .7vh, 8px);
+}
+.expedition-team {
+  --gem: #ffb05f;
+  --portrait: clamp(40px, min(7vh, 5.6vw), 76px);
+  column-gap: clamp(16px, 2.6vh, 30px);
+  margin: .8vh auto;
+}
+.expedition-team :is(img, svg) {
+  display: block;
+  width: var(--portrait);
+  height: var(--portrait);
+  object-fit: contain;
+}
 #expedition-panel[data-view="lost"] .crown { filter: sepia(.8) hue-rotate(321deg) }
 #expedition-panel[data-view="lost"] .expedition-summary svg { color: #eeab91 }
 #expedition-panel[data-view="lost"] .primary { --gradient: linear-gradient(110deg,#a8613f,#fbb779,#dca26a) }
-#expedition-panel .trophies { display: flex; gap: 16px; justify-content: center }
+#expedition-panel .trophies { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center }
 #expedition-panel .token { display: inline-grid; position: relative; width: 60px }
 #expedition-panel .token .relic { width: 100% }
-#expedition-panel .token svg { width: 87%; filter: drop-shadow(0 1px 5px var(--gem)) }
+#expedition-panel .token svg { width: 87%; height: auto; filter: drop-shadow(0 1px 5px var(--gem)) }
 #expedition-panel .stack {
   position: absolute;
   right: -4px;
@@ -109,13 +128,15 @@
   }
   #expedition-panel[data-view="won"] .trophies .token {
     position: absolute;
+    pointer-events: auto;
     width: min(10vh, 8vw);
     translate: -50% -50%;
     top: 13vh;
     left: calc(50% - min(30vh, 33vw));
   }
   #expedition-panel[data-view="won"] .trophies .token:nth-child(even) { left: calc(50% + min(30vh, 33vw)) }
-  #expedition-panel[data-view="won"] .trophies .token:only-child { top: 36vh; left: 50%; width: 7vh }
+  #expedition-panel[data-view="won"] .trophies .token:nth-child(n+3) { top: 29vh }
+  #expedition-panel[data-view="won"] .trophies .token:nth-child(odd):last-child { top: 36vh; left: 50%; width: 7vh }
   #expedition-panel[data-view="won"] .expedition-summary {
     width: fit-content;
     margin: 1.4vh auto;

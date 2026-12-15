@@ -65,9 +65,14 @@
 .waters {
   position: absolute;
   inset: 4% auto max(96px, 12%) 0;
-  width: calc(100% * 1000 / 610);
+  width: 100%;
   background: #041c2e url('./reefs.webp') center / 100% 100%;
   background-image: image-set(url('./reefs.webp') 1x, url('./reefs-2x.webp') 2x);
+}
+/* The three-reef saves use the left 610 units of the same painting. */
+.campaign.short .waters {
+  width: calc(100% * 1000 / 610);
+  --sea-center: 30.5%;
 }
 @media (min-width: 1000px) {
   .waters {
@@ -84,7 +89,7 @@
   z-index: 1;
   background:
     linear-gradient(#010e1e 4.5%, #021329b0 12%, transparent 24% 66%, #01132680 79%, #010e1e 90%),
-    radial-gradient(ellipse at 30.5% 50%, #0022390d 40%, #00122766 92%);
+    radial-gradient(ellipse at var(--sea-center, 50%) 50%, #0022390d 40%, #00122766 92%);
   pointer-events: none;
 }
 .waters::after {

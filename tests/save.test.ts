@@ -1,15 +1,64 @@
 import { legacyShop } from './legacyShop.ts'
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
+import { reefEncounters } from '../src/encounters.ts'
 import { Expedition } from '../src/expedition.ts'
-import type { ExpeditionResult } from '../src/expeditionTypes.ts'
+import type { ExpeditionResult, ShopCurrency } from '../src/expeditionTypes.ts'
+import { Game } from '../src/game.ts'
+import { battleMap } from '../src/layout.ts'
 import { advanceLineage, availableEssence, catalystIds, discover, emptyLineage } from '../src/lineage.ts'
 import { mutations } from '../src/mutations.ts'
 import { openShop } from '../src/offers.ts'
 import { openSave, StaleSaveError } from '../src/save.ts'
-import { reviewSnapshot } from '../tools/ui-review.ts'
 
 const key = 'reefkeeper.temporary.v1'
+
+// The short route still has an Ember shop and an opening blessing.
+function emberCheckpoint(combatVersion: 2 | 3 = 3, currency: ShopCurrency = 'shells') {
+  const run = new Expedition({ seed: 822477, combatVersion, shopCurrency: currency })
+  const { seed, colony } = run
+  colony.roster.push('spore', 'anemone')
+  colony.mutations.push('stowaway')
+  colony.pearls = 220
+  if (currency === 'shells') {
+    colony.shells = 3
+  }
+
+  run.index = 2
+  run.game = new Game(battleMap('ember', combatVersion), undefined, {
+    colony, combatVersion, encounters: reefEncounters('ember', seed, combatVersion),
+  })
+  if (combatVersion === 2) {
+    run.shop = openShop({ ...colony, seed, index: run.index, wave: 1, combatVersion })
+  }
+  return run.snapshot()!
+}
+
+function firstBlessing() {
+  const run = new Expedition({ seed: 106 })
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+  assert.ok(run.start())
+  assert.ok(run.update(180))
+  assert.equal(run.game.phase, 'reward')
+  return run
+}
+
+function firstEvolution() {
+  const run = firstBlessing()
+  while (run.game.phase === 'reward') {
+    assert.ok(run.chooseBlessing(0))
+    for (const turret of run.game.turrets) {
+      if (turret.level < 3 && run.colony.pearls >= run.game.upgradeCost(turret)) {
+        assert.ok(run.game.upgrade(turret.id))
+      }
+    }
+    assert.ok(run.start())
+    assert.ok(run.update(180))
+  }
+  assert.ok(run.evolution)
+  return run.snapshot()!
+}
 
 test('a crossing resumes with exactly the remaining drag and cannot damage the same plant twice', async t => {
   tab(t)
@@ -46,12 +95,10 @@ test('a crossing resumes with exactly the remaining drag and cannot damage the s
 test('the rear tally belongs to the planted Veil, survives reload and stays off older saves', async t => {
   tab(t)
   const store = await openSave(true)
-  const saved = reviewSnapshot('map')
-  saved.shop = null
+  const saved = emberCheckpoint()
   saved.colony.roster = ['coral', 'veil']
   saved.colony.mutations = ['mirrorFan']
   const run = new Expedition({ saved })
-  assert.ok(run.chooseBlessing(0))
   assert.ok(run.game.plant({ x: -25, z: 0 }, 'veil'))
   assert.ok(run.game.plant({ x: -26, z: 1 }, 'veil'))
   const [front, back] = run.game.turrets
@@ -74,13 +121,11 @@ test('the rear tally belongs to the planted Veil, survives reload and stays off 
 test('a spent mark, growing crest and fed volley retain their effects across combat checkpoints', async t => {
   tab(t)
   const store = await openSave(true)
-  const saved = reviewSnapshot('map')
-  saved.shop = null
+  const saved = emberCheckpoint()
   saved.colony.roster = ['coral', 'sponge', 'reed', 'clam']
   const pending = new Set(['twinSuns', 'risingCrest', 'pearlFeast'] as const)
   saved.colony.mutations = [...pending]
   const run = new Expedition({ saved })
-  assert.ok(run.chooseBlessing(0))
   assert.ok(run.game.plant({ x: -25, z: 0 }, 'sponge'))
   assert.ok(run.game.plant({ x: -27, z: 2 }, 'reed'))
   assert.ok(run.game.plant({ x: -28, z: 0 }, 'clam'))
@@ -124,17 +169,26 @@ test('a spent mark, growing crest and fed volley retain their effects across com
 test('Long Fronds covers the wider Ember rims and keeps its actual bonus across a checkpoint', async t => {
   tab(t)
   const store = await openSave(true)
-  const temple = new Expedition({ saved: reviewSnapshot('blessing') })
+  const temple = firstBlessing()
   const base = temple.game.range('coral', 1)
   assert.ok(temple.chooseBlessing(1))
   assert.equal(temple.game.range('coral', 1), base + 1.3)
 
-  const ember = new Expedition({ saved: reviewSnapshot('map') })
-  ember.enterReef()
+  const ember = new Expedition({ saved: emberCheckpoint() })
+  assert.equal(ember.chooseBlessing(1), false)
+  for (const point of [{ x: -6.7, z: 0.3 }, { x: 29.5, z: -1.5 }]) {
+    assert.ok(ember.game.plant(point, 'coral'))
+    const turret = ember.game.turrets.at(-1)!
+    assert.ok(ember.game.upgrade(turret.id))
+    assert.ok(ember.game.upgrade(turret.id))
+  }
+  assert.ok(ember.start() && ember.update(180))
+  assert.equal(ember.game.phase, 'reward')
   await store.write(ember.snapshot())
   const pending = new Expedition({ saved: store.current.active })
   assert.match(pending.game.rewards[1].description, /gains 3 range/)
   assert.ok(pending.chooseBlessing(1))
+  assert.equal(pending.game.wave, 2)
   assert.equal(pending.game.range('coral', 1), base + 3)
   await store.write(pending.snapshot())
 
@@ -146,7 +200,7 @@ test('Long Fronds covers the wider Ember rims and keeps its actual bonus across 
 test('shell checkpoints enforce grants, prices and receipts after purchases and refreshes', async t => {
   tab(t)
   const store = await openSave(true)
-  const cleared = reviewSnapshot('evolution')
+  const cleared = firstEvolution()
   for (const shells of [-1, 0, 2, 3.5, 4, NaN]) {
     const bad = structuredClone(cleared)
     bad.colony.shells = shells
@@ -154,7 +208,7 @@ test('shell checkpoints enforce grants, prices and receipts after purchases and 
   }
   await store.write(cleared)
   const run = new Expedition({ saved: store.current.active })
-  assert.ok(run.choose('spore'))
+  assert.ok(run.choose(run.evolution!.offers.find(o => o.type === 'recruit')!.id))
   assert.ok(run.refresh())
   assert.ok(run.buy(run.shop!.offers.find(o => o.type === 'recruit')!.id))
   const paid = run.snapshot()!
@@ -182,8 +236,8 @@ test('a Tidal Shift receipt leaves the free refresh out of shell expenses, inclu
   await store.write(null, null, earned)
   assert.ok(await store.unlock('tidalShift'))
   const catalysts = store.current.profile.lineage.catalysts
-  const run = new Expedition({ saved: reviewSnapshot('evolution'), catalysts })
-  assert.ok(run.choose('spore'))
+  const run = new Expedition({ saved: firstEvolution(), catalysts })
+  assert.ok(run.choose(run.evolution!.offers.find(o => o.type === 'recruit')!.id))
   assert.ok(run.refresh())
   await store.write(run.snapshot())
   const loaded = new Expedition({ saved: store.current.active, catalysts })
@@ -197,10 +251,10 @@ test('a Tidal Shift receipt leaves the free refresh out of shell expenses, inclu
   await assert.rejects(store.write(altered), /incomplete data/)
 })
 
-test('Ember saves its opening pick after the shop and before wave one, then pays each reward once', async t => {
+test('a legacy Ember visit retains its opening pick, then pays each reward once', async t => {
   tab(t)
   const store = await openSave(true)
-  const shop = new Expedition({ saved: reviewSnapshot('map') })
+  const shop = new Expedition({ saved: emberCheckpoint(2) })
   const balance = shop.colony.pearls
   assert.ok(shop.buy('clam'))
   assert.equal(shop.chooseBlessing(2), false)
@@ -272,10 +326,42 @@ test('Ember saves its opening pick after the shop and before wave one, then pays
   assert.deepEqual(last.game.blessings.map(r => r.id), ['harvest', 'haste'])
 })
 
+test('a short expedition keeps its original prices and route after entering a new reef', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const temple = new Expedition({ seed: 106, combatVersion: 2 })
+  assert.ok(temple.game.plant({ x: -9, z: 6 }, 'coral'))
+  assert.ok(temple.game.plant({ x: 9, z: -3 }, 'coral'))
+  assert.ok(temple.start())
+  assert.ok(temple.update(180))
+  assert.ok(temple.chooseBlessing(2))
+  assert.ok(temple.game.upgrade(1))
+  assert.equal(temple.colony.pearls, 42)
+  await store.write(temple.snapshot())
+
+  const loaded = new Expedition({ saved: store.current.active })
+  assert.equal(loaded.game.upgradeCost(loaded.game.turrets[1]), 30)
+  assert.equal(loaded.game.upgradeCost(loaded.game.turrets[0]), 42)
+  assert.ok(loaded.game.upgrade(1))
+  assert.equal(loaded.colony.pearls, 0)
+  assert.ok(loaded.start())
+  assert.ok(loaded.update(180))
+  assert.ok(loaded.choose(loaded.evolution!.offers[0].id))
+  await store.write(loaded.snapshot())
+
+  const kelp = new Expedition({ saved: store.current.active })
+  assert.equal(kelp.colony.shells, 3)
+  assert.deepEqual(kelp.route, ['temple', 'kelp', 'ember'])
+  assert.equal(kelp.game.map.routes.length, 1)
+  assert.equal(kelp.game.waveCount, 3)
+  assert.equal(kelp.game.upgradeCost({ kind: 'coral', level: 1 }), 30)
+  assert.equal(kelp.game.upgradeCost({ kind: 'coral', level: 2 }), 42)
+})
+
 test('an existing Ember checkpoint keeps the original prices, speed and blessing timing', async t => {
   tab(t)
   const store = await openSave(true)
-  const legacy = reviewSnapshot('map', 'pearls')
+  const legacy = emberCheckpoint(2, 'pearls')
   delete legacy.game.combatVersion
   delete legacy.game.crossingDrag
   legacy.game.phase = 'build'
@@ -303,7 +389,7 @@ test('an existing Ember checkpoint keeps the original prices, speed and blessing
 test('a pending shell shop updates old support wording without rerolling or clearing receipts', async t => {
   tab(t)
   const store = await openSave(true)
-  const run = new Expedition({ saved: reviewSnapshot('map') })
+  const run = new Expedition({ saved: emberCheckpoint(2) })
   assert.ok(run.buy('clam'))
   const before = run.snapshot()!
   const early = structuredClone(before)
@@ -322,7 +408,7 @@ test('a legacy final shop preserves both generations of pearl prices through pur
   tab(t)
   const store = await openSave(true)
   for (const old of [true, false]) {
-    const snapshot = reviewSnapshot('map', 'pearls')
+    const snapshot = emberCheckpoint(2, 'pearls')
     if (old) {
       snapshot.shop = openShop({ seed: snapshot.seed, index: snapshot.index, wave: 1, combatVersion: 1,
         roster: snapshot.colony.roster, mutations: snapshot.colony.mutations })
@@ -457,7 +543,7 @@ test('invalid turret ownership and unknown save versions cannot replace a valid 
 
 test('v1 shop wording and pending evolution survive the terminology change', async t => {
   const storage = tab(t)
-  const expedition = new Expedition({ seed: 80 })
+  const expedition = new Expedition({ seed: 80, combatVersion: 2 })
   expedition.game.plant({ x: -4, z: -1 }, 'coral')
   expedition.game.plant({ x: 8, z: 0 }, 'coral')
   expedition.start()
@@ -492,10 +578,10 @@ test('v1 shop wording and pending evolution survive the terminology change', asy
   assert.equal(restored.game.map.id, 'kelp')
 })
 
-test('a mid-wave reload preserves the simulation, shop purchases, pending evolution and next reef', async t => {
+test('a legacy mid-wave reload preserves the simulation, shop purchases, pending evolution and next reef', async t => {
   tab(t)
   const saves = await openSave(true)
-  const original = new Expedition({ seed: 120 })
+  const original = new Expedition({ seed: 120, combatVersion: 2 })
   assert.ok(original.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(original.game.plant({ x: -1, z: 1 }, 'coral'))
   assert.ok(original.start())
@@ -543,7 +629,7 @@ test('a mid-wave reload preserves the simulation, shop purchases, pending evolut
 test('invalid live timers, altered prices and mismatched visits cannot replace the checkpoint', async t => {
   tab(t)
   const saves = await openSave(true)
-  const expedition = new Expedition({ seed: 34 })
+  const expedition = new Expedition({ seed: 34, combatVersion: 2 })
   assert.ok(expedition.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(expedition.start())
   await saves.write(expedition.snapshot())
@@ -598,6 +684,20 @@ test('migration credits only a recorded victory and leaves an unreadable legacy 
   assert.deepEqual(resumed.current.lastResult, victory)
   assert.equal(availableEssence(resumed.current.profile.lineage), 4)
   assert.equal(await resumed.unlock('tidalShift'), false)
+})
+
+test('only the short and full expedition finishes can award a recorded victory', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const crown = { ...victory, index: 4, wave: 5 }
+  for (const result of [victory, crown]) {
+    await saves.write(null, result)
+    assert.deepEqual((await openSave()).current.lastResult, result)
+  }
+  for (const [index, wave] of [[2, 5], [3, 5], [4, 4], [4, 6], [5, 5]]) {
+    await assert.rejects(saves.write(null, { ...victory, index, wave }), /incomplete data/)
+  }
+  assert.deepEqual((await openSave()).current.lastResult, crown)
 })
 
 test('new sightings survive abandonment and a late checkpoint cannot undo milestones or spend Essence', async t => {
@@ -668,7 +768,7 @@ test('all five Catalysts survive a reload with one free refresh, three health re
   }
   const { lineage } = saves.current.profile
   assert.equal(availableEssence(lineage), 0)
-  const expedition = new Expedition({ seed: 80, catalysts: lineage.catalysts })
+  const expedition = new Expedition({ seed: 80, combatVersion: 2, catalysts: lineage.catalysts })
   assert.equal(expedition.colony.health, 11)
   assert.equal(expedition.colony.pearls, 70)
   expedition.game.plant({ x: -4, z: -1 }, 'coral')
@@ -729,10 +829,10 @@ test('defeat keeps discoveries and integrations without awarding Flourished or c
   assert.deepEqual(saved.profile.lineage.entries, lineage.entries)
 })
 
-test('a pre-redesign checkpoint finishes its original chart then joins the new route', async t => {
+test('a pre-redesign checkpoint finishes its original chart and continues on the short route', async t => {
   tab(t)
   const saves = await openSave(true)
-  const old = new Expedition({ seed: 80 }).snapshot()!
+  const old = new Expedition({ seed: 80, combatVersion: 1 }).snapshot()!
   delete old.chartVersion
   old.game.encounters = [1, 2]
   const original = new Expedition({ saved: old })
@@ -759,12 +859,7 @@ test('a pre-redesign checkpoint finishes its original chart then joins the new r
 test('pending blessings survive a save, apply once and expire at the reef boundary', async t => {
   tab(t)
   const saves = await openSave(true)
-  const run = new Expedition({ seed: 106 })
-  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
-  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
-  assert.ok(run.start())
-  assert.ok(run.update(180))
-  assert.equal(run.game.phase, 'reward')
+  const run = firstBlessing()
   assert.equal(run.start(), false)
   await saves.write(run.snapshot())
 
@@ -791,8 +886,11 @@ test('pending blessings survive a save, apply once and expire at the reef bounda
   assert.equal(empowered.game.stats('coral', 1).damage, 8 * 1.2)
   assert.ok(empowered.start())
   assert.ok(empowered.update(180))
-  assert.deepEqual(empowered.game.rewards, [])
-  assert.ok(empowered.choose('spore'))
-  assert.equal(empowered.game.stats('coral', 1).damage, 8)
-  assert.deepEqual(empowered.game.blessings, [])
+  assert.equal(empowered.game.phase, 'reward')
+  assert.equal(empowered.game.wave, 2)
+
+  const next = new Expedition({ saved: firstEvolution() })
+  assert.ok(next.choose(next.evolution!.offers[0].id))
+  assert.equal(next.game.stats('coral', 1).damage, 8)
+  assert.deepEqual(next.game.blessings, [])
 })

@@ -546,6 +546,10 @@ dialog::backdrop {
   padding: 16px 24px 4px;
   text-align: center;
 }
+@media (prefers-reduced-motion: no-preference) {
+  #hud .wave { transition: opacity .26s ease-out }
+  #hud .wave.touring { opacity: 0; visibility: hidden; transition: none }
+}
 .count { gap: 8px; font-size: 22px; justify-content: center }
 .count small { color: #bad9dd; font: 650 16px var(--body) }
 #pips { justify-content: center; gap: 13px; margin: 8px 0 2px }
@@ -680,17 +684,6 @@ dialog::backdrop {
 .copy b { font-weight: 800; font-size: clamp(14px, 1.15vw, 19px); color: var(--cream) }
 .copy small { font-size: clamp(12px, .94vw, 15px); color: #c0dce0; font-weight: 600 }
 .card strong { margin-top: 5px; gap: 7px; font-size: 16px }
-kbd {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  padding: 1px 6px;
-  background: #051b27;
-  color: var(--gold);
-  font: 800 12px var(--body);
-  border: 1px solid #ad9a6e;
-  border-radius: 7px 2px;
-}
 .specimen > .tool {
   position: absolute;
   right: 0;
@@ -849,7 +842,6 @@ dialog p b { color: var(--gold); margin-right: .25em }
   .copy b { font-size: clamp(12px, 3.35vw, 15px) }
   .copy small { font-size: 11px }
   .card strong { margin-top: 2px }
-  kbd { display: none }
   .specimen > .tool { right: -1px; top: -1px; width: 35px; height: 38px; align-items: start; padding-top: 7px }
   .specimen > .tool svg { width: 17px }
   #chart { bottom: calc(var(--gap) + 149px) }
@@ -913,7 +905,7 @@ dialog p b { color: var(--gold); margin-right: .25em }
 @media (max-height: 500px) and (max-width: 670px) {
   .identity { --crest-offset: 0px; padding-right: 5px }
   .brand { font-size: 13px }
-  [data-action="seed"] img, .card .portrait, kbd { display: none }
+  [data-action="seed"] img, .card .portrait { display: none }
   .wave { left: 52%; padding-inline: 6px; min-width: 150px }
   .card { width: 20.5vw; justify-content: center; border-radius: 6px }
   .specimen { border-radius: 6px }
@@ -967,7 +959,6 @@ dialog p b { color: var(--gold); margin-right: .25em }
   #deck { bottom: var(--bottom) }
   header { --hud-top: max(9px, env(safe-area-inset-top)) }
   #chart { bottom: var(--bottom) }
-  kbd { display: none }
   @media (max-width: 974px), (max-height: 500px) {
     .card { width: min(21vw, (100vw - 2 * var(--gap) - 220px) / 3) }
     #chart { bottom: calc(var(--bottom) + 100px) }

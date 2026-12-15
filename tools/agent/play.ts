@@ -1,14 +1,14 @@
 import { Expedition } from '../../src/expedition.ts'
-import { expeditionRoute, type ReefId, type ExpeditionSnapshot, type ShopCurrency } from '../../src/expeditionTypes.ts'
+import { expeditionRoute, hasShop, isCombatVersion, type ReefId, type ExpeditionSnapshot, type ShopCurrency } from '../../src/expeditionTypes.ts'
 import { reefEncounters } from '../../src/encounters.ts'
 import { Game, counters, currentCombatVersion, type CombatVersion, type Target } from '../../src/game.ts'
 import { gardenCollision } from '../../src/garden.ts'
-import { battleMap, type Point } from '../../src/layout.ts'
+import { battleMap, type Reef, type Point } from '../../src/layout.ts'
 import { catalystIds, type CatalystId } from '../../src/lineage.ts'
 import { mutationInfo, supportInfo } from '../../src/mutations.ts'
 import { species, rosterLimit, isSpecies, tallyNames, type Species } from '../../src/species.ts'
-import { rosterResponse } from '../../src/waveGuide.ts'
-import { shellBounties } from '../../src/rewards.ts'
+import { rosterResponse, routeLabel } from '../../src/waveGuide.ts'
+import { shellReward } from '../../src/rewards.ts'
 
 export type Setup = {
   seed: number
@@ -32,12 +32,12 @@ export function check(condition: unknown, message: string): asserts condition {
   }
 }
 
-const rocks = new Map<ReefId, ReturnType<typeof gardenCollision>>()
+const rocks = new Map<Reef, ReturnType<typeof gardenCollision>>()
 
-function collision(reef: ReefId) {
+function collision(reef: Reef) {
   return (point: Point) => {
     if (!rocks.has(reef)) {
-      rocks.set(reef, gardenCollision(battleMap(reef)))
+      rocks.set(reef, gardenCollision(reef))
     }
     return rocks.get(reef)!(point)
   }
@@ -45,16 +45,18 @@ function collision(reef: ReefId) {
 
 function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
   const reef = saved ? expeditionRoute[saved.index] : setup.reef ?? expeditionRoute[0]
+  const combatVersion = setup.combatVersion ?? currentCombatVersion
+  const chart = saved ? saved.chartVersion ?? 1 : combatVersion >= 3 ? 3 : 2
   return new Expedition({
-    seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(reef),
-    combatVersion: setup.combatVersion, shopCurrency: setup.shopCurrency,
+    seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(battleMap(reef, chart)),
+    combatVersion, shopCurrency: setup.shopCurrency,
   })
 }
 
 function initial(setup: TrialOptions) {
   const { seed, reef, catalysts, pearls, health, roster, mutations } = setup
-  check(setup.combatVersion === undefined || setup.combatVersion === 1 || setup.combatVersion === 2,
-    'Choose combat version 1 or 2.')
+  check(setup.combatVersion === undefined || isCombatVersion(setup.combatVersion),
+    'Choose a combat version from 1 to ' + currentCombatVersion + '.')
   check(setup.shopCurrency === undefined || setup.shopCurrency === 'pearls' || setup.shopCurrency === 'shells',
     'Choose pearls or shells for the shop.')
   check(seed === undefined || (Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff), 'Use a 32-bit unsigned seed.')
@@ -67,7 +69,7 @@ function initial(setup: TrialOptions) {
   }
 
   // A controlled reef starts after entering, without generating an extra shop.
-  check(expeditionRoute.includes(reef), 'Choose temple, kelp or ember.')
+  check(run.route.includes(reef), 'Choose a reef from ' + run.route.join(', ') + '.')
   const start = run.snapshot()!
   const colony = start.colony
   colony.roster = roster ?? ['coral']
@@ -86,8 +88,8 @@ function initial(setup: TrialOptions) {
     'Set a whole pearl budget that can afford a turret.')
   check(Number.isInteger(colony.health) && colony.health > 0 && colony.health <= colony.maxHealth, 'Invalid seed health.')
   start.index = expeditionRoute.indexOf(reef)
-  start.game = new Game(battleMap(reef), undefined, {
-    colony, encounters: reefEncounters(reef, run.seed), combatVersion: setup.combatVersion,
+  start.game = new Game(battleMap(reef, start.chartVersion), undefined, {
+    colony, encounters: reefEncounters(reef, run.seed, run.game.combatVersion), combatVersion: setup.combatVersion,
   }).snapshot()
   return open(setup, start)
 }
@@ -271,12 +273,16 @@ export class Trial {
       return { ...base, health: this.summary().health, reason: run.result?.reason ?? 'reef cleared' }
     }
     if (evolution) {
-      return { ...base, next: evolution.next, free: evolution.offers.map(card => ({
-        ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
-      })) }
+      return {
+        ...base, next: evolution.next, shopBeforeNextReef: hasShop(run.index + 1, game.combatVersion),
+        free: evolution.offers.map(card => ({
+          ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
+        })),
+      }
     }
 
     const forecast = {
+      routeLabels: game.map.routes.map((_, i) => routeLabel(game.map, i)),
       routes: game.routePreview.map(route => Object.fromEntries(route)),
       school: game.preview.map(pack => ({ ...pack, counter: counters[pack.kind],
         rosterResponse: rosterResponse(pack.kind, colony.roster, game.combatVersion),
@@ -288,9 +294,17 @@ export class Trial {
       }) }
     }
     if (shop) {
+      // The first stop on the long route is two reefs away from the next
+      // one. The player can see the savings projection in the browser too.
+      const next = run.route.findIndex((_, i) => i > run.index && hasShop(i, game.combatVersion))
+      const nextShop = next < 0 ? undefined : {
+        before: run.route[next],
+        shellsToEarn: colony.shells === undefined ? undefined : run.route.slice(run.index, next)
+          .reduce((total, id) => total + shellReward(id, game.combatVersion), 0),
+      }
       return {
-        ...base, ...forecast, finalShop: run.index === run.route.length - 1,
-        ...(colony.shells !== undefined && { shellRewardAfterClear: shellBounties[run.route[run.index]] }),
+        ...base, ...forecast, finalShop: next < 0, nextShop,
+        ...(colony.shells !== undefined && { shellRewardAfterClear: shellReward(run.route[run.index], game.combatVersion) }),
         offers: shop.offers.map(card => ({
           ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
           blocked: shop.sold.includes(card.id) ? 'Sold' : run.buyError(card.id),

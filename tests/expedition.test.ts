@@ -29,8 +29,9 @@ function play(expedition: Expedition) {
   assert.equal(expedition.colony.shells, shells)
 }
 
+// These short-route fixtures replay the previous release's shop draws and prices.
 function prepareTemple(seed = reviewSeed, shopCurrency: 'pearls' | 'shells' = 'shells') {
-  const expedition = new Expedition({ seed, shopCurrency })
+  const expedition = new Expedition({ seed, shopCurrency, combatVersion: 2 })
   assert.equal(expedition.start(), false)
   assert.equal(expedition.shop, null)
   assert.equal(expedition.game.plant({ x: -4, z: -1 }, 'spore'), false)
@@ -45,7 +46,7 @@ function prepareTemple(seed = reviewSeed, shopCurrency: 'pearls' | 'shells' = 's
 }
 
 test('the browser report survives a mid-wave reload, upgrades and a reef change without altering play', () => {
-  const run = new Expedition({ seed: 106 })
+  const run = new Expedition({ seed: 106, combatVersion: 2 })
   run.trackCombat()
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
@@ -99,7 +100,7 @@ test('the browser report survives a mid-wave reload, upgrades and a reef change 
 })
 
 test('local CSV keeps placement numbers, per-wave levels and zero mutation hits for owned abilities', () => {
-  const run = new Expedition({ seed: 106 })
+  const run = new Expedition({ seed: 106, combatVersion: 2 })
   run.trackCombat()
   run.colony.mutations = ['longArc']
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
@@ -133,7 +134,7 @@ test('older battles and unreadable optional stats resume with a partial report',
   assert.deepEqual(repaired.snapshot(), loaded.snapshot())
 })
 
-test('three reefs, two free recruits and two shops can reach victory on the normal budget', () => {
+test('on a saved short expedition, three reefs, two free recruits and two shops can reach victory on the normal budget', () => {
   const temple = prepareTemple()
   assert.ok(temple.game.upgrade(temple.game.turrets[0].id))
   play(temple)
@@ -386,7 +387,7 @@ test('both Corals lost on the lane require paid restoration and undeployed wreck
   assert.equal(loaded.colony.reserve[0].paid, 15)
   assert.equal(loaded.deploy(1, loaded.game.map.seed), false)
   assert.ok(loaded.deploy(1, { x: -4, z: -1 }))
-  assert.equal(loaded.game.sellValue(loaded.game.turrets[0]), 15)
+  assert.equal(loaded.game.sellValue(loaded.game.turrets[0]), 14)
   assert.ok(loaded.start())
   assert.equal(loaded.colony.destroyed.length, 0)
   assert.equal(loaded.restore(2), false)
@@ -443,7 +444,7 @@ test('repair charges for actual missing health and leaves a restoration affordab
 })
 
 test('a two-point repair remains spent after refreshing and loading the next reef shop', () => {
-  const expedition = new Expedition({ seed: 1 })
+  const expedition = new Expedition({ seed: 1, combatVersion: 2 })
   assert.ok(expedition.game.plant({ x: -18, z: -4 }, 'coral'))
   assert.ok(expedition.game.plant({ x: -16, z: -4 }, 'coral'))
   play(expedition)
@@ -513,9 +514,70 @@ test('restoration halves ordinary cost at each level and rounds up once', () => 
   function costs(kind: Species) {
     return [1, 2, 3].map(level => game.restoreCost({ level, kind }))
   }
-  assert.deepEqual(costs('coral'), [15, 30, 51])
+  assert.deepEqual(costs('coral'), [15, 27, 48])
   assert.deepEqual(costs('anemone'), [10, 18, 30])
   assert.deepEqual(costs('spore'), [18, 32, 53])
+})
+
+test('repositioning between waves costs a pearl on a basic Coral and full refunds survive on short routes', () => {
+  for (const combatVersion of [1, 2, 3] as const) {
+    const run = new Expedition({ seed: 106, combatVersion })
+    assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+    assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+    play(run)
+    const saved = resume(run)
+    const { game, colony } = saved
+    assert.equal(game.wave, 2)
+    const before = colony.pearls
+    const refund = game.sellValue(game.turrets[0])
+    assert.equal(refund, combatVersion === 3 ? 29 : 30)
+    assert.ok(saved.sell(1))
+    assert.equal(saved.sell(1), false)
+    assert.equal(colony.pearls, before + refund)
+    assert.ok(game.plant({ x: -9, z: 6 }, 'coral'))
+    assert.equal(colony.pearls, before + refund - 30)
+
+    assert.ok(saved.start())
+    const live = resume(saved)
+    const tower = live.game.turrets[0]
+    assert.equal(live.game.sellValue(tower), 21)
+    assert.ok(live.sell(tower.id))
+    assert.equal(live.colony.pearls, colony.pearls + 21)
+  }
+})
+
+test('the last turret cannot be sold if the fee would leave no affordable replacement', () => {
+  const run = new Expedition({ seed: 106 })
+  run.colony.pearls = 30
+  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
+  assert.equal(run.canSell(1), false)
+  assert.equal(run.sell(1), false)
+  assert.equal(run.colony.pearls, 0)
+  run.colony.pearls++
+  assert.ok(run.sell(1))
+  assert.equal(run.colony.pearls, 30)
+  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+  assert.equal(run.canSell(2), false)
+})
+
+test('canceling a restoration returns its price, but selling a planted Anemone costs at least one pearl', () => {
+  const run = originalWrecks()
+  run.colony.roster.push('anemone')
+  run.colony.destroyed[0].kind = 'anemone'
+  run.colony.destroyed[0].paid = 20
+  const before = run.colony.pearls
+  assert.ok(run.restore(1))
+  assert.equal(run.colony.pearls, before - 10)
+  const loaded = resume(run)
+  assert.ok(run.sellReserve(1))
+  assert.equal(run.colony.pearls, before)
+
+  assert.ok(loaded.deploy(1, { x: -4, z: -1 }))
+  const saved = resume(loaded)
+  const tower = saved.game.turrets[0]
+  assert.equal(saved.game.sellValue(tower), 9)
+  assert.ok(saved.sell(tower.id))
+  assert.equal(saved.colony.pearls, before - 1)
 })
 
 test('each species gets two ordinary upgrades per level and a sale frees that price', () => {
@@ -527,34 +589,38 @@ test('each species gets two ordinary upgrades per level and a sale frees that pr
 
   assert.ok(run.game.upgrade(1))
   assert.ok(run.game.upgrade(1))
-  assert.equal(run.game.upgradeCost(run.game.turrets[1]), 30)
+  assert.equal(run.game.upgradeCost(run.game.turrets[1]), 24)
   assert.ok(run.game.upgrade(2))
   const loaded = resume(run)
   const { game, colony } = loaded
   const third = game.turrets[2]
-  assert.equal(game.upgradeCost(third), 48)
+  assert.equal(game.upgradeCost(third), 42)
   assert.equal(game.upgradeCost({ kind: 'spore', level: 1 }), 28)
   assert.equal(game.upgradeCost({ kind: 'sponge', level: 1 }), 13)
-  assert.equal(game.restoreCost({ kind: 'coral', level: 2 }), 39)
+  assert.equal(game.restoreCost({ kind: 'coral', level: 2 }), 36)
 
-  colony.pearls = 47
+  colony.pearls = 41
   assert.equal(game.upgrade(third.id), false)
-  assert.equal(colony.pearls, 47)
-  colony.pearls = 150
+  assert.equal(colony.pearls, 41)
+  colony.pearls = 144
   assert.ok(game.upgrade(third.id))
-  assert.equal(game.sellValue(third), 78)
+  assert.equal(third.paid, 72)
+  assert.equal(game.sellValue(third), 68)
   assert.equal(game.upgradeCost(third), 42)
   assert.ok(game.upgrade(2))
   assert.equal(game.upgradeCost(third), 60)
   assert.ok(game.upgrade(third.id))
   assert.equal(colony.pearls, 0)
   assert.ok(loaded.sell(1))
-  assert.equal(colony.pearls, 102)
-  assert.equal(game.sellValue(third), 138)
-  assert.ok(loaded.sell(third.id))
-  assert.equal(colony.pearls, 240)
-  assert.equal(game.upgradeCost({ kind: 'coral', level: 1 }), 30)
-  assert.equal(game.upgradeCost({ kind: 'coral', level: 2 }), 42)
+  assert.equal(colony.pearls, 91)
+  const saved = resume(loaded)
+  const surcharged = saved.game.turrets.find(t => t.id === third.id)!
+  assert.equal(surcharged.paid, 132)
+  assert.equal(saved.game.sellValue(surcharged), 125)
+  assert.ok(saved.sell(third.id))
+  assert.equal(saved.colony.pearls, 216)
+  assert.equal(saved.game.upgradeCost({ kind: 'coral', level: 1 }), 24)
+  assert.equal(saved.game.upgradeCost({ kind: 'coral', level: 2 }), 42)
 })
 
 test('wrecks only count toward repeat prices once restored, including in reserve', () => {
@@ -562,22 +628,22 @@ test('wrecks only count toward repeat prices once restored, including in reserve
   run.colony.pearls = 300
   for (const wreck of run.colony.destroyed) {
     wreck.level = 2
-    wreck.paid = 60
+    wreck.paid = 54
   }
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(run.game.upgrade(run.game.turrets[0].id))
-  assert.equal(run.game.restoreCost(run.colony.destroyed[0]), 30)
+  assert.equal(run.game.restoreCost(run.colony.destroyed[0]), 27)
   assert.ok(run.restore(1))
   const saved = resume(run)
-  assert.equal(saved.game.restoreCost(saved.colony.destroyed[0]), 39)
+  assert.equal(saved.game.restoreCost(saved.colony.destroyed[0]), 36)
   assert.ok(saved.restore(2))
-  assert.equal(saved.colony.reserve[1].paid, 39)
-  assert.equal(saved.colony.pearls, 171)
+  assert.equal(saved.colony.reserve[1].paid, 36)
+  assert.equal(saved.colony.pearls, 183)
   assert.ok(saved.sellReserve(2))
-  assert.equal(saved.colony.pearls, 210)
-  assert.equal(saved.game.upgradeCost({ kind: 'coral', level: 1 }), 48)
+  assert.equal(saved.colony.pearls, 219)
+  assert.equal(saved.game.upgradeCost({ kind: 'coral', level: 1 }), 42)
   assert.ok(saved.sellReserve(1))
-  assert.equal(saved.game.upgradeCost({ kind: 'coral', level: 1 }), 30)
+  assert.equal(saved.game.upgradeCost({ kind: 'coral', level: 1 }), 24)
 })
 
 test('a Pearl Cache can still fully upgrade one of two opening Corals', () => {
@@ -589,15 +655,15 @@ test('a Pearl Cache can still fully upgrade one of two opening Corals', () => {
   assert.ok(run.chooseBlessing(2))
   assert.equal(run.colony.pearls, 72)
   assert.ok(run.game.upgrade(1))
-  assert.equal(run.colony.pearls, 42)
+  assert.equal(run.colony.pearls, 48)
   const saved = resume(run)
   assert.ok(saved.game.upgrade(1))
-  assert.equal(saved.colony.pearls, 0)
-  assert.equal(saved.game.sellValue(saved.game.turrets[0]), 102)
+  assert.equal(saved.colony.pearls, 6)
+  assert.equal(saved.game.sellValue(saved.game.turrets[0]), 91)
   assert.equal(saved.game.upgrade(2), false)
 })
 
-test('pre-shell expeditions keep their original Coral costs and Kelp payout on the current combat rules', () => {
+test('pre-shell expeditions keep their original Coral costs and Kelp payout on the short route', () => {
   const old = resume(prepareTemple(reviewSeed, 'pearls'))
   assert.equal(old.game.combatVersion, 2)
   assert.deepEqual([1, 2, 3].map(level => old.game.restoreCost({ level, kind: 'coral' })), [15, 27, 45])
@@ -644,7 +710,7 @@ test('one shell buys support throughout the next reef, including after a reload'
 
 test('all Catalysts apply together across reloads without raising the shop repair limit', () => {
   const catalysts = catalystIds
-  const temple = new Expedition({ seed: 80, catalysts })
+  const temple = new Expedition({ seed: 80, catalysts, combatVersion: 2 })
   assert.equal(temple.colony.pearls, 70)
   assert.equal(temple.colony.health, 11)
   assert.equal(temple.colony.maxHealth, 11)
@@ -684,7 +750,7 @@ test('all Catalysts apply together across reloads without raising the shop repai
 
 test('Tidal Shift carries an unused refresh to a later shop', () => {
   const catalysts = ['tidalShift'] as const
-  const temple = new Expedition({ seed: 80, catalysts })
+  const temple = new Expedition({ seed: 80, catalysts, combatVersion: 2 })
   assert.equal(temple.refresh(), false)
   assert.ok(temple.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(temple.game.plant({ x: 8, z: 0 }, 'coral'))

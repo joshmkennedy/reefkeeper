@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { speciesIds } from '../src/species.ts'
 import { replay } from '../tools/agent/experiments.ts'
 import { expeditionAttempt, expeditionReport, studySeeds, type ExpeditionRecord } from '../tools/agent/studies/expeditionStudy.ts'
+import { shortVersions } from '../tools/agent/studies/kelpStudy.ts'
 import { openingPlans, openingReport, playOpening } from '../tools/agent/studies/openingReplay.ts'
 import { preferred } from '../tools/agent/studies/reference.ts'
 import { layouts, summarizeTeams, trios } from '../tools/agent/studies/rosterStudy.ts'
@@ -53,10 +54,10 @@ test('a between-wave layout uses its chosen opening and never buys while the sch
   assert.equal(plan.inCombat, false)
 })
 
-test('campaign policies play through both shops, spend real pearls and replay every accepted command', () => {
+test('archived short campaigns play through both shops and replay every accepted command', () => {
   const attempts: ExpeditionRecord[] = []
   for (const approach of ['partner', 'trio', 'wide'] as const) {
-    for (const version of [1, 2] as const) {
+    for (const version of shortVersions) {
       const attempt = expeditionAttempt(preferred.get('hunt')!, 106, version, approach)
       assert.ok(attempt.arrival)
       assert.equal(attempt.setup.reef, undefined)
@@ -76,9 +77,9 @@ test('campaign policies play through both shops, spend real pearls and replay ev
     assert.ok(group.wonAsPlanted <= group.planted && group.planted <= group.assembled)
   }
   assert.throws(() => expeditionReport([...attempts, attempts[0]]), /Duplicate/)
-  const current = attempts.find(attempt => attempt.setup.combatVersion === 2)!
-  const legacy = { ...current, setup: { ...current.setup, shopCurrency: undefined } }
-  assert.deepEqual(expeditionReport([current, legacy]).map(group => group.shopCurrency), ['shells', 'pearls'])
+  const shellGame = attempts.find(attempt => attempt.setup.combatVersion === 2)!
+  const legacy = { ...shellGame, setup: { ...shellGame.setup, shopCurrency: undefined } }
+  assert.deepEqual(expeditionReport([shellGame, legacy]).map(group => group.shopCurrency), ['shells', 'pearls'])
 })
 
 test('a fresh draft offers four paired Ember retries on the same earned wallet', () => {

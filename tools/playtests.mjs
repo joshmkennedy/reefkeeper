@@ -28,7 +28,7 @@ if (balance) {
     }))
     console.log('Peak counts simultaneous turrets. Opening is the budget before planting, including any early blessing.')
     if (shops.length) {
-      console.log('Shells left at reef entry carry to the next shop. Ember is the last stop.')
+      console.log('Unspent shells carry to the next shop. Only reefs with a shop stop appear here.')
       console.table(shops)
     }
     const followups = rows.flatMap(({ run, reef, recruits }) => (recruits ?? []).map(item => ({

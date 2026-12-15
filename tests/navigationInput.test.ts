@@ -4,7 +4,7 @@ import { PerspectiveCamera, Vector3 } from 'three'
 
 // Exercise the real orbit controls and minimap without a renderer.
 async function setup(t: TestContext) {
-  const state = { dialog: false, explore: false }
+  const state = { dialog: false, explore: false, reduceMotion: false, panel: new Set<string>(), deckTop: 526 }
   const seed = { style: { left: '', top: '' } }
   const routes = {
     path: '',
@@ -26,6 +26,12 @@ async function setup(t: TestContext) {
     createElement: () => map,
     querySelectorAll: () => [],
     querySelector(selector: string) {
+      if (selector === '#hud .wave') {
+        return { classList: {
+          add: (name: string) => state.panel.add(name),
+          remove: (name: string) => state.panel.delete(name),
+        } }
+      }
       if (selector === '#overview') {
         return overview
       }
@@ -37,11 +43,17 @@ async function setup(t: TestContext) {
       }
       const rects = state.explore
         ? { '#back': { height: 44, top: 552 } }
-        : { '.wave': { bottom: 70 }, '#deck': { top: 526 } }
+        : { '.wave': { bottom: 70 }, '#deck': { top: state.deckTop } }
       return { getBoundingClientRect: () => Reflect.get(rects, selector) ?? { height: 0, top: 0, bottom: 0 } }
     },
   })
-  const window = new EventTarget()
+  const window = Object.assign(new EventTarget(), {
+    matchMedia: (query: string) => ({
+      get matches() {
+        return query.includes('prefers-reduced-motion') && state.reduceMotion
+      },
+    }),
+  })
   const globals = { window, document, innerWidth: 960, innerHeight: 620, location: { search: '?level=crown' }, history: { state: { defended: 4 } } }
   Object.assign(globalThis, globals)
   t.after(() => {
@@ -52,12 +64,15 @@ async function setup(t: TestContext) {
 
   const { navigation } = await import('../src/navigation.ts')
   const { Game } = await import('../src/game.ts')
-  const canvas = Object.assign(new EventTarget(), { style: {}, ownerDocument: document })
+  const canvas = Object.assign(new EventTarget(), {
+    style: {}, ownerDocument: document,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight }),
+  })
   const camera = new PerspectiveCamera(35)
   const nav = navigation(canvas as unknown as HTMLCanvasElement, camera)
   const key = (type: string, key: string, ctrlKey = false) =>
     window.dispatchEvent(Object.assign(new Event(type), { key, ctrlKey }))
-  return { nav, camera, state, key, overview, seed, routes, focusRoute, game: new Game() }
+  return { nav, camera, canvas, state, key, overview, seed, routes, focusRoute, game: new Game() }
 }
 
 test('floor picks stay independent and invalid rays or a collapsed viewport give no pick', async (t) => {
@@ -119,7 +134,7 @@ test('whole reef leaves room for Back in Explore and reframes for the deck on re
   assert.ok(y(23) < 526)
 })
 
-test('overview projects every lane and the seed, then clears when returning to the entrance', async (t) => {
+test('overview projects every lane and the seed, then clears when returning to the center', async (t) => {
   const { nav, camera, game, overview, seed, routes, focusRoute } = await setup(t)
   nav.locateEntry(1)
   nav.reset(true)
@@ -136,6 +151,105 @@ test('overview projects every lane and the seed, then clears when returning to t
   nav.reset()
   nav.update(0, game)
   assert.equal(overview.hidden, true)
+})
+
+test('pulling back from a gate shows the seed and still permits manual pan and zoom', async t => {
+  const { nav, camera, game, overview, canvas, state } = await setup(t)
+  const visible = () => {
+    const { x, z } = game.map.seed
+    const p = new Vector3(x, 2, z).project(camera)
+    assert.ok(Math.abs(p.x) < 0.85)
+    assert.ok((1 - p.y) * 310 > 70 && (1 - p.y) * 310 < state.deckTop)
+  }
+  for (const i of game.map.entries.keys()) {
+    nav.locateEntry(i)
+    nav.zoom(100)
+    const wide = nav.update(0, game)
+    assert.equal(overview.hidden, true)
+    visible()
+    const start = camera.position.z
+    nav.move(0, -5)
+    assert.ok(camera.position.z < start)
+    nav.zoom(0.6)
+    assert.ok(nav.update(0, game) < wide)
+  }
+  nav.reset()
+  const wheelOut = () => {
+    canvas.dispatchEvent(Object.assign(new Event('wheel'), { clientX: 150, clientY: 520, deltaY: 150 }))
+    nav.update(1 / 60, game)
+  }
+  for (let i = 0; i < 24; i++) {
+    wheelOut()
+  }
+  visible()
+  nav.move(0, -100)
+  wheelOut()
+  visible()
+  state.deckTop = 420
+  nav.resize()
+  nav.update(0, game)
+  visible()
+})
+
+test('a fresh arrival tours once and reduced motion goes straight to the resting view', async t => {
+  const { nav, camera, state, game } = await setup(t)
+  const resting = camera.position.clone()
+  assert.equal(nav.touring, false)
+  nav.arrive()
+  assert.ok(state.panel.has('touring'))
+  const first = camera.position.clone()
+  assert.ok(first.distanceTo(resting) > 1)
+  Object.assign(globalThis, { innerWidth: 1280 })
+  nav.resize()
+  assert.ok(nav.touring)
+  Object.assign(globalThis, { innerWidth: 960 })
+  nav.resize()
+  assert.ok(camera.position.distanceTo(first) < 1e-6)
+  nav.update(1, game)
+  assert.ok(camera.position.distanceTo(first) > 1)
+  assert.ok(nav.touring)
+  for (let i = 0; i < 360; i++) {
+    nav.update(1 / 60, game)
+  }
+  assert.equal(nav.touring, false)
+  assert.ok(!state.panel.has('touring'))
+  assert.ok(camera.position.distanceTo(resting) < 1e-6)
+
+  state.reduceMotion = true
+  nav.locateSeed()
+  nav.arrive()
+  assert.equal(nav.touring, false)
+  assert.ok(!state.panel.has('touring'))
+  assert.ok(camera.position.distanceTo(resting) < 1e-6)
+})
+
+test('input interrupts the intro in place before aiming a turret or moving the camera', async t => {
+  const { nav, camera, key, game, state } = await setup(t)
+  for (const type of ['pointerdown', 'wheel', 'click', 'keydown']) {
+    nav.arrive()
+    nav.update(1, game)
+    const before = camera.position.clone()
+    if (type === 'keydown') {
+      key(type, '1')
+    } else {
+      window.dispatchEvent(new Event(type))
+    }
+    assert.equal(nav.touring, false)
+    assert.ok(!state.panel.has('touring'))
+    nav.update(1, game)
+    assert.deepEqual(camera.position, before)
+  }
+
+  nav.arrive()
+  nav.zoom(0.8)
+  assert.equal(nav.touring, false)
+  nav.arrive()
+  nav.reset(true)
+  assert.equal(nav.touring, false)
+  nav.arrive()
+  assert.ok(game.start())
+  nav.update(1, game)
+  assert.equal(nav.touring, false)
 })
 
 test('a stationary view leaves bounds and matrices alone until camera input', async t => {

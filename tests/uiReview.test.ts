@@ -11,7 +11,8 @@ test('shop comparisons leave the refresh and purchase to the player', () => {
 
   for (const scene of ['saved', 'spent', 'miss'] as const) {
     const run = new Expedition({ saved: reviewSnapshot(scene) })
-    assert.equal(run.index, 2)
+    assert.equal(run.index, 4)
+    assert.equal(run.game.map.id, 'crown')
     assert.equal(run.shop?.roll, 0)
     assert.deepEqual(run.shop?.sold, [])
     assert.equal(run.colony.shells, scene === 'spent' ? 2 : 3)
@@ -26,19 +27,30 @@ test('review scenes resume at the intended decisions and endings', () => {
   assert.equal(reviewSnapshot('evolution').growth?.next, 'kelp')
   assert.equal(reviewSnapshot('kelp').growth?.next, 'ember')
 
+  const ember = new Expedition({ saved: reviewSnapshot('ember') })
+  assert.equal(ember.game.map.id, 'ember')
+  assert.equal(ember.game.phase, 'build')
+  assert.equal(ember.game.wave, 1)
+  assert.equal(ember.game.blessings.length, 0)
+  assert.ok(!ember.shop)
+
   const shop = new Expedition({ saved: reviewSnapshot('map') })
-  assert.equal(shop.game.map.id, 'ember')
-  assert.equal(shop.colony.pearls, 326)
-  assert.equal(shop.colony.shells, 3)
-  assert.ok(shop.buy('clam'))
-  assert.equal(shop.colony.pearls, 326)
+  const pearls = shop.colony.pearls
+  assert.equal(shop.game.map.id, 'mirror')
+  assert.equal(shop.colony.shells, 4)
+  assert.ok(shop.buy('reed'))
+  assert.equal(shop.colony.pearls, pearls)
   assert.equal(shop.colony.roster.length, 4)
-  assert.equal(shop.refresh(), false)
-  assert.equal(shop.colony.shells, 1)
   const visit = shop.shop
   assert.ok(visit)
-  assert.deepEqual(visit.sold, ['clam'])
+  assert.deepEqual(visit.sold, ['reed'])
   assert.ok(visit.offers.every(offer => offer.type !== 'recruit' || visit.sold.includes(offer.id)))
+  assert.ok(shop.refresh())
+  assert.equal(shop.colony.shells, 1)
+  const refreshed = shop.shop
+  assert.ok(refreshed)
+  assert.deepEqual(refreshed.sold, ['reed'])
+  assert.ok(refreshed.offers.every(offer => offer.type !== 'recruit' || refreshed.sold.includes(offer.id)))
 
   const reserve = new Expedition({ saved: reviewSnapshot('reserve') })
   assert.match(reserve.buyError('clam') ?? '', /Keep 20 pearls/)
@@ -48,6 +60,8 @@ test('review scenes resume at the intended decisions and endings', () => {
   for (const outcome of ['won', 'lost'] as const) {
     const run = new Expedition({ saved: reviewSnapshot(outcome) })
     assert.equal(run.game.phase, 'wave')
+    assert.equal(run.game.map.id, outcome === 'won' ? 'crown' : 'temple')
+    assert.equal(run.game.wave, outcome === 'won' ? 5 : 1)
     run.update(0.35)
     assert.equal(run.result?.outcome, outcome)
   }

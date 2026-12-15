@@ -1,7 +1,7 @@
 import './style.css'
 import './session.css'
 import { arriving, notice, prepareScene, savedExpedition } from './session.ts'
-import { expeditionRoute } from './expeditionTypes.ts'
+import { routeFor } from './expeditionTypes.ts'
 
 async function boot() {
   if (new URLSearchParams(location.search).has('history')) {
@@ -13,7 +13,7 @@ async function boot() {
   const opening = document.querySelector('#opening')!
   const saved = savedExpedition()
   if (arriving && saved) {
-    opening.querySelector('span')!.textContent = `Entering reef ${saved.index + 1} of ${expeditionRoute.length}…`
+    opening.querySelector('span')!.textContent = `Entering reef ${saved.index + 1} of ${routeFor(saved.game.combatVersion ?? 1).length}…`
   }
 
   try {

@@ -1,5 +1,4 @@
-import { expeditionEncounters } from './encounters.ts'
-import { expeditionRoute, type ShopCurrency } from './expeditionTypes.ts'
+import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type ShopCurrency } from './expeditionTypes.ts'
 import { repeatUpgradeFee, rosterLimit } from './species.ts'
 import { crossingDuration, crossingSlow } from './rooted.ts'
 import { relicArt } from './relics.ts'
@@ -79,11 +78,11 @@ export function offerArt(id: string, prefix: string) {
   return relicArt(art[id] ?? 'harvest', prefix, true)
 }
 
-type GuideOptions = { map?: Reef; crossingDrag?: boolean; shopCurrency?: ShopCurrency }
+type GuideOptions = { version?: CombatVersion; map?: Reef; crossingDrag?: boolean; shopCurrency?: ShopCurrency }
 
-export function howToPlay(photos: Record<string, string>, { map, crossingDrag = true, shopCurrency = 'shells' }: GuideOptions = {}) {
+export function howToPlay(photos: Record<string, string>, { map, version = currentCombatVersion, crossingDrag = true, shopCurrency = 'shells' }: GuideOptions = {}) {
   const route = map?.description ?? 'Swimmers enter through the blue gates.'
-  const waves = expeditionRoute.map((id) => expeditionEncounters[id].length).join(' / ')
+  const voyage = version >= 3 ? '5 reefs with 5 waves each' : '3 reefs in 8 waves'
   const touch = matchMedia('(pointer: coarse)').matches
   const select = touch ? 'tap' : 'click'
   const crossing = crossingDrag
@@ -98,7 +97,7 @@ export function howToPlay(photos: Record<string, string>, { map, crossingDrag = 
     {
       picture: routeArt(`<image href="${photos.dart}" x="5" y="23" width="51" height="51"/>`),
       title: 'Guard the seed',
-      text: `${route} Reclaim ${expeditionRoute.length} reefs (${waves} waves). Escapes drain shared seed health. At zero, the expedition ends.`,
+      text: `${route} Reclaim ${voyage}. Escapes drain shared seed health. At zero, the expedition ends.`,
     },
     {
       picture: routeArt(`<ellipse cx="63" cy="45" rx="45" ry="27" fill="#36c4aa33" stroke="#ffdc83"/><path d="M21 52Q49 33 89 22" fill="none" stroke="#ff9139" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="4"/><image href="${photos.coral}" x="37" y="9" width="53" height="53"/>`),
@@ -121,12 +120,17 @@ export function howToPlay(photos: Record<string, string>, { map, crossingDrag = 
       text: `Drag to pan, ${touch ? 'pinch' : 'scroll'} to zoom. ${touch ? 'Tap' : 'Click'} the map to travel, seed health to find the shrine or the crab for counters.`,
     },
   ]
+  const stops = version >= 3 ? 'Temple, Ember and Mirror' : 'Temple and Kelp'
   const shopping = shopCurrency === 'shells'
-    ? '<b>Shells</b> Reclaim reefs to earn shells. Spend them in the shop or save them for the next stop. A recruit’s mutations may appear in later offers.'
+    ? `<b>Shells</b> Reclaim reefs to earn shells. Shops open after ${stops}. Unspent shells carry over. A recruit’s mutations may appear in later offers.`
     : '<b>Shop</b> Spend pearls before entering the next reef. Set some aside for planting.'
-  const fieldNotes = `<p class="notes"><b>Pearls</b> Defeat swimmers and clear waves to earn pearls. Select a turret to upgrade, change targets or sell. Sales refund 100% before a wave and 70% during combat.</p>
+  const blessings = version === 2
+    ? 'Choose between waves. On Ember, choose before the first wave and after the second.'
+    : 'Choose one after each wave except the last.'
+  const refund = preparationRefundPercent(version)
+  const fieldNotes = `<p class="notes"><b>Pearls</b> Defeat swimmers and clear waves to earn pearls. Select a turret to upgrade, change targets or sell. Sales refund ${refund}% before a wave and 70% during combat. ${refund < 100 ? 'Moving costs at least 1 pearl.' : ''}</p>
     ${shopCurrency === 'shells' ? `<p class="notes"><b>Upgrades</b> Once two turrets of the same species reach a level, each additional one costs ${repeatUpgradeFee} extra pearls to reach it. Level 2 and level 3 count separately.</p>` : ''}
-    <p class="notes"><b>Blessings</b> Choose between waves. On Ember Atoll, choose before planting and again after wave two.</p>
+    <p class="notes"><b>Blessings</b> ${blessings} Combat bonuses last until the reef ends.</p>
     <p class="notes"><b>Between waves</b> Surviving turrets heal. Restore lost turrets for half their cost, including upgrades, before the next wave.</p>
     <p class="notes"><b>Between reefs</b> Your roster, mutations and pearls carry over. Buy new turrets and upgrades on each reef.</p>
     <p class="notes">${shopping}</p>

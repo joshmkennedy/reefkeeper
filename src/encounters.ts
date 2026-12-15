@@ -1,34 +1,41 @@
 import type { EnemyKind, Variant } from './game.ts'
-import type { ReefId } from './expeditionTypes.ts'
+import { currentCombatVersion, type CombatVersion, type ReefId, type ShortReefId } from './expeditionTypes.ts'
+import { school, schools, wavePlans } from './schools.ts'
 import { seeded32 } from './random.ts'
 
 // Preserve the original IDs for existing saves and stand-alone simulations.
-export const expeditionEncounters: Record<ReefId, number[]> = {
+export const expeditionEncounters: Record<ShortReefId, number[]> = {
   temple: [1, 2],
   kelp: [2, 3, 4],
   ember: [3, 4, 5],
 }
 
-// Each pair has the same headcount but may differ in large swimmers. Use a dedicated
-// stream so a purchase, reload or change of game speed cannot reroll a wave.
-export function reefEncounters(reef: ReefId, seed: number) {
+const currents = { temple: 0, kelp: 0x72656566, ember: 0x72696d73, mirror: 0x73686f61, crown: 0x64656570 }
+
+export function waveCountFor(reef: ReefId, version: CombatVersion) {
+  if (version < 3 && reef !== 'mirror' && reef !== 'crown') {
+    return expeditionEncounters[reef].length
+  }
+  return wavePlans[reef].length
+}
+
+// Draw once per wave from a dedicated stream. Purchases and reloads cannot
+// reroll the current or the remaining schools.
+export function reefEncounters(reef: ReefId, seed: number, version = currentCombatVersion) {
+  const random = seeded32(seed ^ currents[reef])
+  if (version >= 3 || reef === 'mirror' || reef === 'crown') {
+    return wavePlans[reef].map(options => options[Math.floor(random() * options.length)])
+  }
+
   if (reef === 'temple') {
     return [1, 15]
   }
 
-  const random = seeded32(seed ^ (reef === 'kelp' ? 0x72656566 : 0x72696d73))
   const pairs = reef === 'kelp' ? [[2, 6], [3, 7], [4, 8]] : [[9, 10], [11, 12], [13, 14]]
   return pairs.map(([a, b]) => random() < 0.5 ? a : b)
 }
 
-// Large swimmers bring up the rear and count toward the pack size.
-// Gaps between packs leave room to watch the new arrivals and adjust defenses.
-type Pack = [kind: EnemyKind, count: number, gap: number, large?: number, rim?: 'north' | 'south']
 export type Spawn = { at: number; kind: EnemyKind; variant: Variant; routeIndex: number }
-
-function school(hpScale: number, ...packs: Pack[]) {
-  return { hpScale, packs, size: packs.reduce((total, [, count]) => total + count, 0) }
-}
 
 // IDs are stored in checkpoints. Keep the original five schools intact.
 export const allEncounters = [1, 2, 3, 4, 5] as const
@@ -134,7 +141,7 @@ const encounters: Record<number, ReturnType<typeof school>> = {
 }
 
 export function encounter(id: number) {
-  const definition = encounters[id]
+  const definition = schools[id] ?? encounters[id]
   if (!definition) {
     throw new RangeError('Unknown encounter')
   }
@@ -170,13 +177,15 @@ export function planWave(id: number, routes: number) {
   const { packs } = encounter(id)
   const spawns: Spawn[] = []
   let at = 0
-  for (const [kind, count, gap, large = 0, rim] of packs) {
+  for (const [kind, count, gap, large = 0, lane, start] of packs) {
+    at = start ?? at
+    const fixed = lane === 'north' ? 0 : lane === 'south' ? 1 : lane
     for (let i = 0; i < count; i++) {
-      const routeIndex = !rim || routes !== 2 ? spawns.length % routes : Number(rim === 'south')
+      const routeIndex = fixed !== undefined && fixed < routes ? fixed : spawns.length % routes
       spawns.push({ at, kind, routeIndex, variant: i >= count - large ? 'large' : 'standard' })
       at += gap
     }
     at += 1.25
   }
-  return spawns
+  return spawns.sort((a, b) => a.at - b.at)
 }

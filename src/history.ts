@@ -1,4 +1,5 @@
 import { recordedWaves, summarize, type Evidence } from './playtestReport.ts'
+import { replayRoutes } from './historyReplay.ts'
 import { createCombatReport } from './combatReport.ts'
 import { species, isSpecies } from './species.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
@@ -20,13 +21,13 @@ function table(rows: Record<string, string | number>[]) {
   return table
 }
 
-function describe(e: Evidence) {
+function describe(e: Evidence, labels?: string[]) {
   if (e.type === 'blessing' && e.choice && Object.hasOwn(gifts, e.choice)) {
     const name = gifts[e.choice as keyof typeof gifts].name
     return `${e.reef} W${e.wave}  Blessing · ${name}${e.result === 'stranded' ? ' · Stranded' : ''}`
   }
   const word = (id: string) => isSpecies(id) ? species[id].name : mutationInfo(id)?.name ?? supportInfo(id)?.name ?? id
-  const route = e.route === undefined ? '' : ' · Gate ' + (e.route + 1)
+  const route = e.route === undefined ? '' : ' · ' + (labels?.[e.route] ?? 'Gate ' + (e.route + 1))
   const details = e.cards?.map(c => word(c.id)).join(' · ') ?? e.reason ?? e.result ??
     (e.ability && mutationInfo(e.ability)?.name) ??
     (e.choice && word(e.choice)) ?? e.enemy ?? (e.kind && word(e.kind)) ?? ''
@@ -165,6 +166,7 @@ export async function showHistory() {
       return
     }
     const waves = recordedWaves(log)
+    const charts = replayRoutes(log)
     if (waves.length) {
       review.hidden = false
       review.onclick = () => {
@@ -178,9 +180,9 @@ export async function showHistory() {
     function seek(index: number) {
       slider.value = String(index)
       const frame = frames[index]
-      const routes = log.find(e => e.reef === frame.reef && e.routes)?.routes ?? []
-      plot(canvas, routes, frame)
-      document.querySelector('output')!.textContent = describe(frame) + ' · ' + frame.health + ' HP · ' + frame.pearls + ' pearls'
+      const chart = charts.get(frame.reef)
+      plot(canvas, chart?.paths ?? [], frame)
+      document.querySelector('output')!.textContent = describe(frame, chart?.labels) + ' · ' + frame.health + ' HP · ' + frame.pearls + ' pearls'
       document.querySelector('#legend')!.textContent = frame.board!.map(t => initials(t.kind) +
         ' ' + (species[t.kind]?.name ?? t.kind) + ' ' + t.level + ' · ' + t.target).join('   /   ')
       if (index >= frames.length - 1) stop()
@@ -196,7 +198,8 @@ export async function showHistory() {
         triggered.add(key)
       }
       const button = document.createElement('button')
-      button.textContent = describe(e)
+      const description = describe(e, charts.get(e.reef)?.labels)
+      button.textContent = description
       button.dataset.event = e.type
       if (e.result === 'seed' || e.result === 'stranded') {
         button.dataset.event = 'loss'
@@ -205,7 +208,7 @@ export async function showHistory() {
       button.onclick = () => {
         stop()
         seek(index)
-        if (!e.board) document.querySelector('output')!.textContent = describe(e) + ' · last recorded position'
+        if (!e.board) document.querySelector('output')!.textContent = description + ' · last recorded position'
       }
       timeline.append(button)
     }

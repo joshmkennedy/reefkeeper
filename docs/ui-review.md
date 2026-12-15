@@ -36,7 +36,7 @@ For a model comparison open [Growth stages](http://127.0.0.1:4197/tools/turret-r
 
 Open [the scene picker](http://127.0.0.1:4197/tools/ui-review.html) in a dedicated tab. Use a fresh browser profile if this origin has player data. **Each button replaces the review expedition on this origin.** The picker refuses other origins and unrecognized active saves. Never clear player data to make it work. If the port is busy, identify the listener before proceeding.
 
-The [picker](../tools/ui-review.html) runs [seed 822477](../tools/ui-review.ts) through the simulation, writes a checkpoint and reloads into the game. It lives outside the production bundle. Reopen the picker URL in the same tab to switch scenes. The review profile retains discoveries, so use the same scene order and a fresh profile for exact Lineage comparisons. `?check` classifies [playtest events](playtesting.md) only. Browser origin isolates the save.
+The [picker](../tools/ui-review.html) simulates a [five-reef expedition](../tools/ui-review.ts), writes a checkpoint and reloads into the game. It lives outside the production bundle. The core scenes use seed 822477. **first shop**, **saved** and **spent** use 1418. **miss** uses 3168. **reserve** loads a short expedition with the previous pearl shop. Reopen the picker URL in the same tab to switch scenes. The review profile retains discoveries, so use the same scene order and a fresh profile for exact Lineage comparisons. `?check` classifies [playtest events](playtesting.md) only. Browser origin isolates the save.
 
 ## Capture the nine core screens
 
@@ -44,10 +44,10 @@ Use **1280 × 800 CSS pixels**, 100% zoom and the same browser, device scale, ca
 
 | Save as | How to reach it | Check before saving |
 | --- | --- | --- |
-| `map.png` | Picker → **map** | Two reefs reclaimed, shop selected, 3 shells and 326 pearls. Back and both edges visible. |
-| `shop.png` | Visit Shop | Three choices, balance and prices readable. Leave inventory untouched. |
-| `reef.png` | Back to map | Ember Atoll selected. Compare both map edges with the first shot. |
-| `hud.png` | Defend Reef → Deep Current | Live Ember reef, wave 1, both routes and three cards. |
+| `map.png` | Picker → **map** | Three of five reefs reclaimed, shop before Mirror selected, 4 shells and 340 pearls. Back and both edges visible. |
+| `shop.png` | Visit shop | Forked Discharge, Snapreed and Long Fronds. Balance and prices readable. Leave inventory untouched. |
+| `reef.png` | Back to map | Mirror Shoals selected, two gates, two routes and five waves. Compare both map edges with the first shot. |
+| `hud.png` | Defend reef → let the camera settle | Mirror wave 1, two numbered gates, both route forecasts and three cards. The first blessing follows wave 1. |
 | `pause.png` | Pause | Complete framed panel, chart, Resume and secondary actions. |
 | `title.png` | Main menu | Continue visible with illuminated seed, logo and menu. |
 | `lineage.png` | Lineage | Top of list, Back, milestones, Catalyst artwork and spending state. |
@@ -60,22 +60,25 @@ Add the relevant states to the same set for both judges. A new screen needs a fi
 
 | Area | Additional checks |
 | --- | --- |
-| First shop | **evolution** → Spore Pod → Visit shop. Recruit Snapreed for 2 shells. Check the 1 remaining shell, unchanged planting budget and 2 shells due on reclaiming Kelp. Return to the map and check the carryover note. **kelp** opens the second free evolution. |
-| Final shop | **map** → Visit shop. Recruit Cradle Clam for 2 shells. Check Recruited, 4/4 and 326 unchanged pearls. Refresh is disabled with 1 shell left. The map should flag it. Reopen the shop, buy Long Fronds and confirm that the warning clears. Check fourth-card fit in combat. |
-| Shop decisions | **first shop** starts with 3 shells and Snapreed available. On **saved**, **spent** and **miss**, visit the last shop and refresh once. Rising Crest is affordable on **saved**, visible but too expensive on **spent** and absent on **miss**. Check the planting balance before and after a purchase. |
-| Existing pearl expeditions | **reserve** sets 30 pearls. A 15-pearl recruit must explain the 20-pearl planting reserve while a 10-pearl mutation remains available. |
-| Ember opening | From **map**, visit the shop, then Back to map → Defend reef. Capture `opening.png` before picking a blessing. Check both rims and the current pearl balance against the HUD. Visit View reef and return. Leave via Main menu, reload and continue. Choose Pearl Cache and reload again. The balance should increase just once. Also check the forecast at 1150 × 560. |
-| Recaps and Lineage | **won** and **lost** open just before the result. Resume to see each recap. The loss fixture deliberately exposes a one-health seed. Compare Lineage during an expedition and from a completed recap. Check the last row after scrolling. |
-| Secondary menus | Title → Settings, How to play and New expedition confirmation. Cancel and verify return focus. Inspect the longest text and the smallest utility controls. |
+| First shop and Kelp fork | **evolution** → Spore Pod → Visit shop. Recruit Snapreed for 2 shells. Check 1 shell left, 185 unchanged pearls and 3 shells to earn across Kelp and Ember. Back to map should select Kelp. Check the fork on the thumbnail, then Defend reef and compare the Basin and North cut counts. |
+| Ember opening | **kelp** opens the second free evolution. Choose Tide Anemone, or load **ember** directly. The map selects Ember Atoll with no intervening shop. Defend reef and capture `opening.png` after the tour. Check an empty board, 263 pearls, both rims and no opening blessing. Also check the forecast at 1150 × 560. |
+| Mirror shop and roster cap | **map** → Visit shop. Recruit Snapreed for 2 shells. Check Recruited, 4/4 and 340 unchanged pearls. Refresh once. The sold card remains and 1 shell is left. Check the fourth card after entering Mirror. |
+| Final shop | **crown** shows four reefs reclaimed, cleared ink, 6 shells, 356 pearls and the shop selected. Check the last-shop warning when selecting Crown. For a tight balance, reopen **saved**, visit the shop and buy Giant Bloom. With 1 shell left, refresh is disabled. Return to the map, check the warning, reopen the shop and buy Long Fronds. The warning should clear. |
+| Shop decisions | **first shop** starts with 3 shells and Snapreed available. Open each of **saved**, **spent** and **miss** fresh. Visit the last shop and refresh once. Rising Crest is affordable on **saved**, visible but too expensive on **spent** and absent on **miss**. Check that purchases leave the planting balance intact. |
+| Existing pearl expeditions | **reserve** shows a three-reef map with Ember at the end. In the shop, a 15-pearl recruit must explain the 20-pearl planting reserve while a 10-pearl mutation remains available. Enter Ember to verify the saved opening blessing. |
+| Blessing and resume | Load **blessing** and note the planting balance. Choose Pearl Cache, return to Main menu, reload and continue. The balance should increase by 30 exactly once. Verify wave 2 is ready and resuming skips the tour. |
+| Camera and gates | **crown** → select Crown Trench → Defend reef. Watch the sweep across three gates, the seed and the centered resting view. Check the forecast reappears and each numbered gate locates its route. Repeat with a click or scroll during the tour, then with reduced motion. Check **M** for the overview and **R** for the centered view. |
+| Recaps and Lineage | **won** and **lost** open paused near the end of Crown wave 5 and Temple wave 1 respectively. Resume to see each recap. The loss fixture deliberately exposes a one-health seed. Compare Lineage during an expedition and from a completed recap. Check the last row after scrolling. |
+| Secondary menus and restart | Title → Settings, How to play and New expedition confirmation. Cancel and verify return focus. Confirm New expedition, then choose Back on the fresh Temple map. Continue must still reach the original save. Check that restarting from Pause or a recap also opens the Temple map. Start a new defense last, since **Defend reef** replaces the review save. |
 | Combat panels | [Kelp practice](http://127.0.0.1:4197/?practice=kelp&check) → crab beside the wave → expand an enemy. Check a species info panel, plant and inspect a turret, then preview an upgrade. Practice has all species and a separate budget. |
-| Four-species deck | [Ember practice](http://127.0.0.1:4197/?practice=ember&seed=106&pearls=155&roster=coral,reed,clam,sponge) → Long Fronds → crab beside the wave. Check the Clam's pin against eels, Coral's damage bonus against crabs and the unowned slow bonus under Enemy stats. Open each card's info and check that the panel points to the selected card. |
+| Four-species deck | [Crown practice](http://127.0.0.1:4197/?practice=crown&seed=106&pearls=155&roster=coral,reed,clam,sponge&check) → crab beside the wave. Check the Clam's pin against eels, Coral's damage bonus against crabs and the unowned slow bonus under Enemy stats. Open each card's info and check that the panel points to the selected card. |
 
 Spot-check changed layouts at 1280 × 720, 1366 × 768, 1024 × 768 and 1440 × 900. Watch for cropped footers, overlapping prices, clipped focus rings, long labels and accidental horizontal scroll. Keep mobile as a separate review when requested.
 
 ### Capture a settled frame in Neuron
 
 1. Call `preview_status`, then `preview_open` with the picker URL and `reuseExistingTab: false`. Retain the returned `tabId` for every operation. Set `preview_resize` to `mode: "freeform", width: 1280, height: 800`. Use `preview_navigate` to return to the picker.
-2. Inspect with `preview_snapshot`. Use `preview_click` with visible labels or the matching locator. Wait for the intended content and WebGL scene. Allow about 5–6 seconds after loading a reef and 1–2 seconds for panel entrances, longer on a slow machine. Move the pointer off buttons. Take a warm-up snapshot after a transition.
+2. Inspect with `preview_snapshot`. Use `preview_click` with visible labels or the matching locator. Wait for the intended content and WebGL scene. Allow about 5–6 seconds after entering a reef and 1–2 seconds for panel entrances, longer on a slow machine. Let the camera finish and the route forecast appear. The camera uses the game clock, so finishing CSS animations does not complete the tour. Move the pointer off buttons. Take a warm-up snapshot after a transition.
 3. Inspect the live entrance normally. For **resting stills only**, if a throttled preview keeps capturing the entrance, run this expression with `preview_evaluate` and `awaitPromise: true`. It finishes finite animations and leaves continuous ambient motion running. Skip this step for animation, transient feedback or timing checks.
 
 ```js

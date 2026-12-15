@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { CombatVersion, ReefId } from '../src/expeditionTypes.ts'
+import { battleMap } from '../src/layout.ts'
+import { reefMap, stopBriefing } from '../src/menu/atlas.ts'
+import { openShop } from '../src/offers.ts'
+import { practiceRun } from '../src/practice.ts'
+
+function at(reef: ReefId, version: CombatVersion = 3) {
+  const options = new URLSearchParams({ roster: 'coral', combat: String(version) })
+  return practiceRun(reef, () => false, options)
+}
+
+function shopping(reef: ReefId, version: CombatVersion = 3) {
+  const run = at(reef, version)
+  run.colony.shells = 2
+  run.shop = openShop({ ...run.colony, index: run.index, seed: run.seed, wave: 1, combatVersion: version })
+  return run
+}
+
+test('each map reveals the route up to the current reef, including only the shops on that route', () => {
+  const stages = [null, shopping('kelp'), at('ember'), shopping('mirror'), shopping('crown')]
+  for (const [i, run] of stages.entries()) {
+    const html = reefMap(run, false)
+    assert.ok(html.includes(`${i} / 5 reclaimed`))
+    assert.equal(html.match(/Reef \d locked/g)?.length ?? 0, 4 - i)
+    assert.equal(html.match(/id="route-/g)?.length ?? 0, i)
+    assert.equal(html.match(/shop-stop/g)?.length ?? 0, [0, 1, 1, 2, 3][i])
+    assert.equal(html.includes('data-menu="shop"'), !!run?.shop)
+    assert.equal(html.includes('id="ink-cover"'), i < 4)
+  }
+})
+
+test('a new reef without a shop still offers entry before switching to resume', () => {
+  const run = at('ember')
+  const { map } = run.game
+  assert.match(stopBriefing(map, run), /Defend reef/)
+  assert.ok(run.game.plant({ x: -5, z: 0 }, 'coral'))
+  assert.match(stopBriefing(map, run), /Resume wave 1/)
+  assert.match(stopBriefing(battleMap('kelp'), run), /Current reef/)
+})
+
+test('course previews and departure warnings reflect the active expedition', () => {
+  const mirror = shopping('mirror')
+  const crown = shopping('crown')
+  const short = shopping('ember', 2)
+  const kelp = battleMap('kelp')
+
+  assert.match(stopBriefing(kelp, mirror), /kelp-fork\.webp/)
+  assert.match(stopBriefing(kelp, mirror), /1 gate · 2 routes · 5 waves/)
+  assert.match(stopBriefing(mirror.game.map, mirror), /2 gates · 2 routes · 5 waves/)
+  assert.match(stopBriefing(mirror.game.map, mirror), /2 shells carry over/)
+  assert.match(stopBriefing('shop', crown), /2 shells to spend/)
+  assert.match(stopBriefing(crown.game.map, crown), /3 gates · 3 routes · 5 waves/)
+  assert.match(stopBriefing(crown.game.map, crown), /Last shop · 2 unspent shells/)
+
+  const html = reefMap(short, false)
+  assert.match(html, /2 \/ 3 reclaimed/)
+  assert.equal(html.match(/shop-stop/g)?.length, 2)
+  assert.doesNotMatch(html, /ink-cover|Reef \d locked/)
+  assert.match(stopBriefing(kelp, short), /kelp\.webp/)
+  assert.match(stopBriefing(kelp, short), /1 gate · 1 route · 3 waves/)
+  assert.match(stopBriefing(short.game.map, short), /Last shop · 2 unspent shells/)
+})

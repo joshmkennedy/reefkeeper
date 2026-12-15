@@ -4,14 +4,16 @@ A beautiful 3D underwater tower defense game, playable in a web browser. The pro
 
 ## Play locally
 
-Protect each reef’s seed on an eight-wave expedition from **Sunken Temple** to **Kelp Chasm** and **Ember Atoll**. The first reef has two waves, the next two have three each. Use a WebGL 2 browser, Node.js 24 and npm.
+Protect five reefs through five waves each. The seeds share one health pool. Keep it alive through **Crown Trench** to win the expedition. Use a WebGL 2 browser, Node.js 24 and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Choose **New expedition** and then **Defend reef**. On your first expedition you start with 60 pearls, 10 seed health and Arc Coral. Drag a card onto the seabed, or select it and click to plant. Inspect a turret to upgrade, sell or change its target. Hover over **Upgrade** or focus it with the keyboard to preview its new reach. Start the wave when ready.
+Open the local URL printed by Vite. Choose **New expedition** to see the Reef Map, then **Defend reef** to enter Sunken Temple. You start with 60 pearls, 10 seed health and Arc Coral on your first expedition.
+
+The camera starts at half zoom, sweeps past the gates and seed, then settles over the center. Click, scroll or press a key to take control immediately. Reduced motion skips the tour. Drag a card onto the seabed, or select it and click to plant. Inspect a turret to upgrade, sell or change its target. Hover over **Upgrade** or focus it with the keyboard to preview its new reach. Start each wave when ready.
 
 ### Review a playtest
 
@@ -25,17 +27,28 @@ Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run a
 
 ### How an expedition works
 
-- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive an intermediate wave for 30 more. Reclaim Temple or Ember for 100 pearls, or Kelp for 135. Between reefs the connected seeds recover up to 2 shared health.
-- **Choose a blessing.** Temple and Kelp offer a choice between waves. On Ember, check both incoming schools and choose before planting, then choose again after wave two. You still earn the first wave’s 30 pearls. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed blessings last until this reef ends. Pearls and healing take effect immediately.
-- **Choose one free evolution.** After reclaiming Temple and Kelp, recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
+Each reef keeps its landmarks. From Kelp onward, the incoming schools vary by expedition. Check the portraits and counts for each route before starting a wave.
+
+| Reef | Swimmer routes | Bounty after wave 5 | Next stop |
+| --- | --- | --- | --- |
+| Sunken Temple | One gate and one winding route | 85 pearls, 3 shells | Shop before Kelp |
+| Kelp Chasm | The Basin and North cut rejoin for the final bends | 110 pearls, 1 shell | Straight to Ember |
+| Ember Atoll | One gate splits into two long rims | 130 pearls, 2 shells | Shop before Mirror |
+| Mirror Shoals | Two gates feed a shared channel | 155 pearls, 2 shells | Shop before Crown |
+| Crown Trench | Three gates converge at the seed | 100 pearls | Victory |
+
+- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive each of waves 1–4 for 30 more. Wave 5 pays the reef bounty above. Between reefs the connected seeds recover up to 2 shared health.
+- **Choose a blessing after waves 1–4.** Every reef begins without a blessing. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
+- **Choose one free evolution after each of the first four reefs.** Recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
-- **Spend shells in the reef shop.** Reclaim Temple for 3 shells and Kelp for 2. A recruit or mutation costs 2. Spend 1 on support for the upcoming reef, a seed repair or a refresh. Save any number for the next shop. Entering Ember closes the last shop.
+- **Spend shells in the reef shop.** The map selects the open shop first. A recruit or mutation costs 2 shells. Spend 1 on support for the upcoming reef, a seed repair or a refresh. You can reopen the shop until you enter the reef. Unspent shells carry forward. Entering Crown closes the last shop.
 - **Choose when to commit.** Recruiting early makes that species’ mutations eligible for later draws. You may never see a particular card. Passing up a recruit leaves a roster slot open and more shells for later, but the same recruit might never return.
 - **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. During the next preparation you can restore a destroyed turret for half its current replacement price, rounded up. Place it from reserve or sell it for the restoration cost.
-- **Compare upgrades.** Arc Coral costs 30 to plant, 30 to reach level 2 and 42 to reach level 3. Once two turrets of a species have reached a level, each additional one costs 18 extra pearls to reach that level. Levels 2 and 3 count separately. The upgrade button includes the extra cost.
-- **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef. The browser saves commands, wave transitions and periodic combat checkpoints locally. A resumed battle opens paused. Closing the browser abruptly can lose progress since the last checkpoint. When the seed falls or you cannot field a turret, the expedition ends. A new expedition always starts at Temple.
+- **Move a turret.** Sell and plant again. Before a wave, you get back 95% of the price paid, including upgrades, rounded to the nearest pearl with a minimum cost of 1 pearl. During a wave you get back 70%. Hover over **Sell** to check the exact return.
+- **Compare upgrades.** Arc Coral costs 30 to plant, 24 to reach level 2 and 42 to reach level 3. If two turrets of the same species already meet or exceed the target level, the next upgrade to that level costs 18 extra pearls. Levels 2 and 3 count separately. The upgrade button includes the extra cost.
+- **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef or shop. A resumed battle opens paused. The browser saves commands, wave transitions and periodic combat checkpoints locally. Closing the browser abruptly can lose progress since the last checkpoint. **New expedition** always opens the map at Temple. Back keeps your existing save until you choose **Defend reef**.
 
-The reefs keep their landmarks between expeditions. Kelp and Ember draw schools each run. During preparation, Ember shows the swimmers headed for each rim. A saved reef retains its layout, wave plan, prices, combat rules and blessing timing until the next reef. Expeditions started before shells keep their pearl shops through the end of that expedition.
+**Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Start a new expedition for the full 25 waves. See [expedition rules](docs/expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
 
 ### Advance your Lineage
 
@@ -53,7 +66,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - **Enemy abilities** — Puffers resist area damage until they dash, when area attacks deal 40% extra damage. The nearest manta within 4.5 units takes 25% of a sheltered swimmer’s damage, up to its remaining health.
 - **Mobile** — Play in landscape. On supported touch browsers the game requests fullscreen and landscape orientation when you enter the reef. If the browser keeps the screen upright, turn the device or choose **Continue in portrait**.
 - **Mouse or touch** — Drag to pan, right-drag to orbit, and scroll or pinch to zoom. Click or drag on the minimap to travel. On multi-entry maps, tap a numbered gate above the minimap to visit it. Click seed health to find the seed.
-- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to reset. Use the number keys for turret cards, Space to start or pause, and Esc to cancel a selection or pause when nothing is selected.
+- **Keyboard** — Use WASD or arrow keys to pan, + and − to zoom, M for the whole reef and R to recenter at half zoom. Use the number keys for turret cards, Space to start or pause, and Esc to cancel a selection or pause when nothing is selected.
 - **Shot previews** — Before a wave, select a planted turret and hover over a lit route dot. See Arc Coral’s first jump range, Spore Pod’s blast area, Venom Veil’s fan or Snapreed’s path. Mirror Fan adds a violet rear sweep. Giant Bloom adds a dashed outer ring for large targets. The preview leaves the target priority unchanged.
 - **Turret report** — Press T or select the bar chart to pause combat and compare species. Expand a row to see each turret and select its map pin to find it. Filter by reef or wave. The report follows the expedition through saves and stays available on the result screen. On localhost, **Save CSV** exports one row per turret per wave in the current filter.
 - **Reading the report** — An attack is one activation, even if it sends two shots. Effects count the swimmers affected or charges used. Mutation triggers count actual benefits such as a rear dose or a second mark use. Hover over a counter for its definition. Damage counts health removed, with the extra damage from marks credited to Sunwell Sponge. The finishing attack gets the kill.
@@ -80,7 +93,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)
 
-The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses authored encounters, fifteen mutations and four temporary supports. Mirror Shoals and Crown Trench remain available as simulation layouts. Additional species remain proposals.
+The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, nine turret species, fifteen mutations and four temporary supports. Additional species remain proposals.
 
 ## Confirmed direction
 

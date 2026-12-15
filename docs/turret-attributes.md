@@ -2,7 +2,7 @@
 
 [Enemy attributes](enemy-attributes.md) · [Growth stage paintings](art/turrets/rooted/growth-stages/index.html) · [Attack studies](art/turrets/rooted/studio/six-attacks.mp4) · [Build experiments](research/builds.md)
 
-**Playable reference · December 14, 2026.** The six recruits below are available through evolution, shops and practice. These values apply to fresh reefs under combat version 2. The paintings and attack reel document early designs. For current models and firing gestures, use the [combat model viewer](ui-review.md). The examples below are internal playtest notes.
+**Playable reference · December 14, 2026.** The six recruits below are available through evolution, shops and practice. These values apply to new five-reef expeditions under combat version 3. Earlier saves retain their own upgrade prices and blessing schedules. The paintings and attack reel document early designs. For current models and firing gestures, use the [combat model viewer](ui-review.md). The examples below are internal playtest notes.
 
 ## Six recruits at a glance
 
@@ -31,20 +31,35 @@ Arc Coral supplies the rapid single-target build. Three uninterrupted hits deal 
 
 ## Growth stages
 
-An **upgrade** changes one turret. A **mutation** changes every turret of its species for the expedition. See the [glossary](../CONTEXT.md#growth-stages).
+An **upgrade** changes one turret. A **mutation** changes every turret of its species for the expedition. Each new reef starts without planted turrets. The species and mutations travel with you. Pay pearls to plant each turret at stage 1 and upgrade it again. See the [glossary](../CONTEXT.md#growth-stages).
 
 | Attribute | Stage 1 | Stage 2 | Stage 3 |
 | --- | ---: | ---: | ---: |
 | Maximum health | 100 | 135 | 170 |
-| Arc Coral | 30 pearls | 30 pearls | 42 pearls |
-| Tide Anemone and Spore Pod | Plant price | 80% of plant price | 120% of plant price |
-| Six newer recruits | Plant price | 80% of the rounded stage 2 price above | 80% of the rounded stage 3 price above |
 | Damage multiplier | 1× | 1.85× | 3.2× |
 | Reach added to base | 0 | 0.65 | 1.30 |
 
-These are base prices. In new expeditions an upgrade costs 18 extra pearls when two turrets of that species already meet or exceed the target level. For example, two level 2 Corals make a third Coral’s level 2 upgrade cost 48. The first two level 3 upgrades still cost 42 each. Reserves count, destroyed turrets do not. Each reef starts fresh.
+Each upgrade adds 35 current health. Attack intervals stay fixed. A fan, pulse or line extends to the new reach. Line width, fan angle, food radius and target caps stay fixed. Each reef offers a blessing after waves 1–4. Combat bonuses last until that reef ends. The opening wave has no blessing.
 
-The price of each step rounds to the nearest pearl. Buying a 30-pearl Maw and both upgrades costs 30 + 19 + 29 = **78 pearls**. Each upgrade adds 35 current health. Attack intervals stay fixed. A fan, pulse or line extends to the new reach. Line width, fan angle, food radius and target caps stay fixed.
+### Pearl prices
+
+The middle columns show the cost of each step. The total includes the original planting and both upgrades at base prices.
+
+| Species | Plant | Upgrade to 2 | Upgrade to 3 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Arc Coral | 30 | 24 | 42 | 96 |
+| Tide Anemone | 20 | 16 | 24 | 60 |
+| Spore Pod | 35 | 28 | 42 | 105 |
+| Cradle Clam, Mirage Orchid | 25 | 16 | 24 | 65 |
+| Reef Maw, Venom Veil | 30 | 19 | 29 | 78 |
+| Snapreed | 35 | 22 | 34 | 91 |
+| Sunwell Sponge | 20 | 13 | 19 | 52 |
+
+An upgrade costs **18 extra pearls** when two turrets of that species already meet or exceed the target stage. Two stage 2 Corals make a third Coral’s stage 2 upgrade cost 42. The first two stage 3 upgrades still cost 42 each. A third costs 60. Count plants on the board and in reserve. Exclude destroyed plants until restored.
+
+Arc Coral’s ordinary primary hit rises from 8 to 14.8 to 25.6. A stage 3 Coral costs 3.2 times as much as a fresh planting and deals 3.2 times the base damage before charge and other bonuses. Upgrading extends one turret’s reach. A second planting can cover a different stretch and track a separate target.
+
+### Recruit effects by stage
 
 | Species | Stage 1 | Stage 2 | Stage 3 |
 | --- | --- | --- | --- |
@@ -147,7 +162,7 @@ These are expedition-wide changes to the corresponding attacks. The player must 
 
 ## Builds worth trying
 
-The [current expedition](expedition-rules.md#current-browser-build) starts with Arc Coral and offers two free evolution choices. A new species still costs pearls to plant once recruited. The following pairs fit those two choices if offered. Shop recruitment also makes these combinations possible.
+The [current expedition](expedition-rules.md#current-browser-build) starts with Arc Coral. Choose one free evolution after each of the first four reefs. The shops after Temple, Ember and Mirror can also offer recruits or mutations for shells. The roster holds four species including Coral, so each pair below uses two of the three recruit slots. A [second starting species](research/returning-to-temple.md#ideas-to-keep-open) remains a proposal for returning players.
 
 | Picks | What to try | If the second pick never comes |
 | --- | --- | --- |

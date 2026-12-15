@@ -1,10 +1,9 @@
-// A full draw uses the real opening wallet, waves, roster cap and two shops.
+// Archived short expedition with the original opening wallet and two shops.
 // Every policy sees the same seed. It can act only on cards already offered.
 import { readFileSync } from 'node:fs'
-import type { CombatVersion } from '../../../src/game.ts'
 import { species, type Species } from '../../../src/species.ts'
 import { Trial } from '../play.ts'
-import { kelpBanks, kelpPair, templeMoves } from './kelpStudy.ts'
+import { kelpBanks, kelpPair, shortVersions, templeMoves, type ShortVersion } from './kelpStudy.ts'
 import { preferred } from './reference.ts'
 import { defendEmber, type Plan } from './strategyStudy.ts'
 
@@ -77,7 +76,7 @@ function recruit(trial: Trial, team: Species[], refreshes: number) {
   }
 }
 
-export function expeditionAttempt(plan: Plan, seed: number, combatVersion: CombatVersion, approach: Approach, rolls = 1) {
+export function expeditionAttempt(plan: Plan, seed: number, combatVersion: ShortVersion, approach: Approach, rolls = 1) {
   const team = [...new Set(plan.plants.map(p => p[0]))]
   const trial = new Trial({ seed, combatVersion, catalysts: [] })
   const setup = trial.setup
@@ -198,7 +197,7 @@ if (import.meta.main && process.argv[2] === 'report') {
       if (only && name !== only) {
         continue
       }
-      for (const version of [1, 2] as const) {
+      for (const version of shortVersions) {
         console.log(JSON.stringify({ name, ...expeditionAttempt(plan, seed, version, approach, rolls) }))
       }
     }

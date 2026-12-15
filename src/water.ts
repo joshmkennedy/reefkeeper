@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
-import { bounds } from './layout.ts'
+import { bounds, sceneryBounds } from './layout.ts'
 import type { Turret } from './game.ts'
 import { noiseGLSL } from './textures.ts'
 import { turretLight } from './turretLight.ts'
@@ -8,6 +8,7 @@ import { turretLight } from './turretLight.ts'
 // Sample in linear space. Only the brightest pigments feed the bloom pyramid.
 // The game interface stays outside the color grade.
 export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
+  const shelf = sceneryBounds(bounds)
   const hdr = renderer.extensions.has('EXT_color_buffer_float')
   const type = hdr ? T.HalfFloatType : T.UnsignedByteType
   const gl = renderer.getContext() as WebGL2RenderingContext
@@ -59,7 +60,7 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
       clock: { value: 0 },
       projectionInverse: { value: camera.projectionMatrixInverse },
       cameraWorld: { value: camera.matrixWorld },
-      extent: { value: new T.Vector2(bounds.x, bounds.z) },
+      extent: { value: new T.Vector2(shelf.x, shelf.z) },
       ...Object.fromEntries(levels.map((l, i) => ['blur' + i, { value: l.texture }])),
     },
     vertexShader,

@@ -2,10 +2,12 @@ import { Codex, type ModelReasoningEffort } from '@openai/codex-sdk'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { currentCombatVersion, hasShop, preparationRefundPercent } from '../../src/expeditionTypes.ts'
+import { waveCountFor } from '../../src/encounters.ts'
 import { repeatUpgradeFee } from '../../src/species.ts'
 import { ratingPrompt, ratingSchema, type Rate } from './rating.ts'
 import { board } from './board.ts'
-import { check, type Trial } from './play.ts'
+import { check, type Trial, type TrialOptions } from './play.ts'
 
 export type Player = { model: string; effort: ModelReasoningEffort }
 export type Decision = { commands: string[]; intent: string; input?: number; output?: number }
@@ -22,12 +24,12 @@ const schema = {
 const rules = `Play Reefkeeper, an underwater tower defense game. Use ONLY the supplied game information.
 No tools, files, shell, browsing, coding or delegation. Submit game commands as plain strings, one command per array item.
 Protect seed health through all waves. Spend pearls on turrets and upgrades. Kills pay pearls. Leaks cost health.
-Coordinates are [x,z]. Paths run from entrance to seed. Routes are indexed from 0, north then south on Ember.
+Coordinates are [x,z]. Paths run from entrance to seed. Route indices start at 0 and match routeLabels, routes and paths in order.
 safeBanks are optional off-path coordinates, in swim order. Place anywhere legal, >=1.35 apart. Path crossings hurt turrets.
 Range is radial. Higher damage and shorter cooldown are better. Each card's upgradeCosts lists the price to L2, then to L3.
 L2/L3 damage scales to 1.85/3.2 times base. Each upgrade adds 0.65 range. Use turret IDs from the state.
 New plants receive IDs in order starting at nextId. E.g. ["plant coral X Z","upgrade ID","go"] with numbers in place of X Z ID.
-Sales refund the full price during preparation. You can sell and reposition. Surviving turrets heal after a wave.
+Sell to reposition. Surviving turrets heal after a wave.
 First targets the swimmer nearest the seed. The counter field gives a species with bonus damage or slow.
 If you lack that species, rosterResponse describes an ordinary ability on your roster. It gives no extra bonus.
 Choose a list of commands for this decision. In build, end with go to resolve the whole wave. A reward, shop or evolution needs a new decision.
@@ -91,12 +93,34 @@ export type TurnLog = Decision & {
   offers: string[]
 }
 
+export function decisionLimit(setup: TrialOptions, checkpoint?: number) {
+  if (setup.reef || (setup.combatVersion ?? currentCombatVersion) < 3) {
+    return checkpoint ? 36 : 24
+  }
+  // 25 battles, 20 blessings, 4 evolutions and 3 stops, plus room for
+  // corrections and for a second decision during each checkpointed wave.
+  return checkpoint ? 96 : 64
+}
+
+function objective(trial: Trial) {
+  if (trial.setup.reef) {
+    return 'Clear this single reef.'
+  }
+  const { route, game } = trial.run
+  const version = game.combatVersion
+  const reefs = route.map(id => id + ' (' + waveCountFor(id, version) + ' waves)')
+  const stops = route.filter((_, i) => hasShop(i, version))
+  return 'Clear ' + reefs.join(', ') + ' in order. Shops open before ' + stops.join(', ') + '.'
+}
+
 export async function playModel(trial: Trial, decide: Decide, limit: number, strategy: string, turns: TurnLog[],
   onTurn?: (turn: TurnLog) => void, checkpoint?: number) {
   check(checkpoint === undefined || (Number.isFinite(checkpoint) && checkpoint > 0 && checkpoint < 180),
     'Use a checkpoint between 0 and 180 seconds.')
   const instructions = checkpoint ? rules.replace('resolve the whole wave',
     'advance ' + checkpoint + ' seconds. If still in combat, you can spend earned pearls or adjust targets. End that decision with go to finish the wave') : rules
+  const refund = preparationRefundPercent(trial.run.game.combatVersion)
+  const saleRule = `Sales refund ${refund}% before a wave and 70% in combat, including upgrades. ${refund < 100 ? 'Moving costs at least 1 pearl. ' : ''}Check sell for the exact return.\n`
   const upgradeRule = trial.run.shopCurrency === 'shells'
     ? `Once two turrets of a species reach a level, further upgrades of that species to that level cost ${repeatUpgradeFee} extra pearls. Listed prices include this. L2 and L3 count separately, including reserves.\n`
     : ''
@@ -104,8 +128,7 @@ export async function playModel(trial: Trial, decide: Decide, limit: number, str
   while (trial.phase !== 'won' && trial.phase !== 'lost') {
     check(turns.length < limit, 'Decision limit reached.')
     const { game } = trial.run
-    const goal = trial.setup.reef ? 'Clear this single reef.' : 'Clear Temple, Kelp and Ember in order.'
-    const intro = turns.length ? '' : instructions + '\n' + upgradeRule + goal + '\nStrategy: ' + strategy + '\n'
+    const intro = turns.length ? '' : instructions + '\n' + saleRule + upgradeRule + objective(trial) + '\nStrategy: ' + strategy + '\n'
     const state = { ...board(trial), nextId: game.snapshot().nextId }
     const decision = await decide(intro + feedback + JSON.stringify(state))
     const { evolution, shop } = trial.run

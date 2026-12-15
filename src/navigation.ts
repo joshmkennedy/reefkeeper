@@ -1,13 +1,15 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { chartImage, currentReef, seed, type Point } from './layout.ts'
+import { chartImage, currentReef, sceneryBounds, seed, type Point } from './layout.ts'
 import {
   cameraBounds,
   chartFrame,
+  closestDistance,
   framedOverview,
   openingPose,
   overheadTilt,
   overviewPose,
+  reefIntro,
 } from './cameraBounds.ts'
 import type { Game } from './game.ts'
 
@@ -21,7 +23,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   controls.zoomToCursor = true
   controls.maxPolarAngle = 1.08
   controls.minPolarAngle = overheadTilt
-  controls.minDistance = 7
+  controls.minDistance = closestDistance
   controls.zoomSpeed = 1.35
   controls.rotateSpeed = 0.5
   const ray = new T.Raycaster()
@@ -38,6 +40,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   const focusRoute = overlay.querySelector<SVGPathElement>('.focus-route')!
   let lastGate: number | undefined
   const { drawChart, pointAt, halfX, halfZ, gateRadius } = chart(map)
+  const edge = sceneryBounds(currentReef.bounds)
 
   function unproject(x: number, y: number, point: Point = { x: 0, z: 0 }): Point | undefined {
     if (!innerWidth || !innerHeight) {
@@ -56,14 +59,58 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   }
 
   let overview: ReturnType<typeof framedOverview> | undefined
+  let intro: ReturnType<typeof reefIntro> | undefined
+  let elapsed = 0
+  let wheelOut = false
+  const wavePanel = document.querySelector<HTMLElement>('#hud .wave')!
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+
+  // Hand off at the current position, before a drag or card pick unprojects
+  // the pointer. Merely moving the cursor across the reef keeps the tour going.
+  function interrupt() {
+    wheelOut = false
+    if (intro) {
+      intro = undefined
+      wavePanel.classList.remove('touring')
+    }
+  }
+  window.addEventListener('pointerdown', interrupt, true)
+  window.addEventListener('click', interrupt, true)
+  window.addEventListener('keydown', interrupt, true)
+  window.addEventListener('wheel', interrupt, { capture: true, passive: true })
+  canvas.addEventListener('wheel', event => {
+    wheelOut = event.deltaY > 0
+  }, { passive: true })
+
+  // Read the current controls only when framing a wide view. The forecast
+  // may have one, two or three rows, and the inspector replaces the deck.
+  function insets(padding: number) {
+    const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+    const back = rect('#back')
+    const waveBottom = Math.max(rect('.wave').bottom, rect('[data-action="start"]').bottom)
+    const top = back.height ? 0 : Math.min(0.34, (waveBottom + padding) / innerHeight)
+    let floor = back.height ? back.top : rect('#deck').top
+    const hint = rect('.tutorial')
+    if (!back.height && hint.height) {
+      floor = Math.min(floor, hint.top)
+    }
+    if (!back.height && camera.aspect < 1 && rect('#chart').top > innerHeight * 0.4) {
+      floor = Math.min(floor, rect('.gates, #map').top, rect('[data-action="collection"]').top || innerHeight)
+    }
+    const bottom = Math.min(0.47, (innerHeight - floor + padding) / innerHeight)
+    return { top, bottom }
+  }
+
   // OrbitControls handles input immediately. With damping and auto-rotate
   // both off, idle frames need no extra orbit integration or bounds pass.
   const boundedPosition = new T.Vector3()
   const boundedTarget = new T.Vector3()
-  function center(p: Point) {
+  let atPullback = false
+  let hudSpace: ReturnType<typeof insets> | undefined
+  function center(p: Point, pullingBack = false) {
     const tilt = controls.getPolarAngle()
     const yaw = controls.getAzimuthalAngle()
-    const limits = cameraBounds(camera.aspect, camera.fov, tilt, yaw)
+    const limits = cameraBounds(camera.aspect, camera.fov, tilt, yaw, edge)
     const distance = controls.getDistance()
     // Only the explicit whole-reef view may letterbox.
     if (
@@ -75,8 +122,21 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       overview = undefined
     }
     controls.maxDistance = overview ? distance : Math.max(controls.minDistance, limits.maxDistance)
-    const d = Math.min(distance, controls.maxDistance)
+    let d = Math.min(distance, controls.maxDistance)
     const target = overview?.target ?? limits.constrain(p, d)
+    // Ease into the seed framing only on zoom-out. A deliberate pan at the
+    // same distance still lets the player inspect any gate or route.
+    if (pullingBack && !overview && Math.abs(yaw) < 1e-5) {
+      const { top, bottom } = hudSpace ??= insets(Math.min(54, innerHeight * 0.055))
+      const wide = limits.seedView(seed, top, bottom)
+      d = atPullback ? wide.distance : Math.min(d, wide.distance)
+      atPullback = d >= wide.distance - 1e-5
+      const weight = T.MathUtils.smoothstep(d, wide.distance * 0.65, wide.distance)
+      target.x = T.MathUtils.lerp(target.x, wide.target.x, weight)
+      target.z = T.MathUtils.lerp(target.z, wide.target.z, weight)
+    } else {
+      atPullback = false
+    }
     camera.position.sub(controls.target).setLength(d)
     controls.target.set(target.x, 0, target.z)
     camera.position.add(controls.target)
@@ -88,6 +148,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     if (!dx && !dz) {
       return
     }
+    interrupt()
     const a = controls.getAzimuthalAngle()
     center({
       x: controls.target.x + dx * Math.cos(a) + dz * Math.sin(a),
@@ -95,10 +156,11 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     })
   }
   function zoom(factor: number) {
+    interrupt()
     const d = T.MathUtils.clamp(controls.getDistance() * factor, controls.minDistance, controls.maxDistance)
     camera.position.sub(controls.target).setLength(d).add(controls.target)
     controls.update()
-    center(controls.target)
+    center(controls.target, factor > 1)
   }
   function frame(p: Point, distance: number, tilt: number, yaw = 0) {
     controls.maxDistance = Infinity
@@ -108,24 +170,12 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     center(controls.target)
   }
   function reset(all = false) {
+    interrupt()
     if (all) {
       if (!innerWidth || !innerHeight) {
         return
       }
-      // Measure only on fit and resize. On phones the chart sits above the deck.
-      const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect()
-      const back = rect('#back')
-      const waveBottom = Math.max(rect('.wave').bottom, rect('[data-action="start"]').bottom)
-      const top = back.height ? 0 : Math.min(0.3, (waveBottom + 6) / innerHeight)
-      let edge = back.height ? back.top : rect('#deck').top
-      const hint = rect('.tutorial')
-      if (!back.height && hint.height) {
-        edge = Math.min(edge, hint.top)
-      }
-      if (!back.height && camera.aspect < 1 && rect('#chart').top > innerHeight * 0.4) {
-        edge = Math.min(edge, rect('.gates, #map').top, rect('[data-action="collection"]').top || innerHeight)
-      }
-      const bottom = Math.min(0.47, (innerHeight - edge + 6) / innerHeight)
+      const { top, bottom } = insets(20)
       overview = framedOverview(camera.aspect, camera.fov, top, bottom)
       camera.far = overview.distance + 160
       camera.updateProjectionMatrix()
@@ -133,11 +183,25 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     } else {
       overview = undefined
       lastGate = undefined
-      const { target, distance, tilt } = openingPose(camera.aspect)
+      const { target, distance, tilt } = openingPose(camera.aspect, camera.fov)
       frame(target, distance, tilt)
     }
   }
+  function arrive() {
+    if (reducedMotion?.matches) {
+      reset()
+      return
+    }
+    overview = undefined
+    lastGate = undefined
+    elapsed = 0
+    intro = reefIntro(camera.aspect, camera.fov)
+    // The forecast would cover Crown's middle gate during the sweep.
+    wavePanel.classList.add('touring')
+    frame(intro.at(0), intro.distance, intro.tilt)
+  }
   function locate(p: Point) {
+    interrupt()
     overview = undefined
     // The gates and seed can sit near the rim, outside a wide oblique view.
     frame(p, Math.min(controls.getDistance(), 17, 22 / camera.aspect), 0.56)
@@ -157,13 +221,20 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     if (!innerWidth || !innerHeight) {
       return
     }
+    hudSpace = undefined
     camera.aspect = innerWidth / innerHeight
     camera.far = overviewPose(camera.aspect, camera.fov).distance + 160
     camera.updateProjectionMatrix()
     if (overview) {
       reset(true)
+    } else if (intro) {
+      // Entering fullscreen can resize the viewport just after launch.
+      const progress = elapsed / intro.duration
+      intro = reefIntro(camera.aspect, camera.fov)
+      elapsed = progress * intro.duration
+      frame(intro.at(elapsed), intro.distance, intro.tilt)
     } else {
-      center(controls.target)
+      center(controls.target, atPullback)
     }
   }
   function seek(e: PointerEvent) {
@@ -187,7 +258,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     }
     if (overview) {
       overview = undefined
-      const { distance, tilt } = openingPose(camera.aspect)
+      const { distance, tilt } = openingPose(camera.aspect, camera.fov)
       frame(p, distance, tilt)
     } else {
       center(p)
@@ -213,6 +284,18 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   resize()
   reset()
 
+  // The forecast and deck can change size between waves without a window resize.
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(() => {
+      hudSpace = undefined
+      if (atPullback || overview) {
+        resize()
+      }
+    })
+    observer.observe(wavePanel)
+    observer.observe(document.querySelector('#deck')!)
+  }
+
   const keys = new Set<string>()
   const panKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'])
   window.addEventListener('keydown', (e) => {
@@ -237,11 +320,29 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   let lastDraw = 0
   let chartWasVisible = false
   function update(dt: number, game: Game, pan = panning(), showChart = true) {
-    const changed = !camera.position.equals(boundedPosition) || !controls.target.equals(boundedTarget)
-    if (changed) {
-      controls.update()
-      center(controls.target)
+    // Ignore tiny rounding differences from OrbitControls at the zoom limit.
+    const changed = camera.position.distanceToSquared(boundedPosition) > 1e-12 ||
+      controls.target.distanceToSquared(boundedTarget) > 1e-12
+    if (intro && (changed || pan || game.phase !== 'build' || reducedMotion?.matches)) {
+      interrupt()
     }
+    if (intro) {
+      elapsed += dt
+      center(intro.at(elapsed))
+      if (elapsed >= intro.settle && elapsed - dt < intro.settle) {
+        wavePanel.classList.remove('touring')
+      }
+      if (elapsed >= intro.duration) {
+        interrupt()
+      }
+    }
+    // A wheel pull after a manual pan can reframe the seed even if the
+    // camera is already at its distance limit.
+    if (changed || (wheelOut && !atPullback && !overview)) {
+      controls.update()
+      center(controls.target, wheelOut || controls.getDistance() > boundedPosition.distanceTo(boundedTarget) + 1e-5)
+    }
+    wheelOut = false
     if (pan) {
       const step = controls.getDistance() * 0.63 * dt
       move(
@@ -308,7 +409,12 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     chartWasVisible = visible
     return controls.getDistance()
   }
-  return { update, reset, resize, zoom, locate, locateSeed, locateEntry, move, unproject, panning }
+  return {
+    update, reset, arrive, resize, zoom, locate, locateSeed, locateEntry, move, unproject, panning,
+    get touring() {
+      return !!intro
+    },
+  }
 }
 
 function chart(canvas: HTMLCanvasElement) {

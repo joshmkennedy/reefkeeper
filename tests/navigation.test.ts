@@ -4,12 +4,14 @@ import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
 import {
   cameraBounds,
   chartFrame,
+  closestDistance,
   framedOverview,
   openingPose,
   overheadTilt,
   overviewPose,
+  reefIntro,
 } from '../src/cameraBounds.ts'
-import { reefMaps } from '../src/layout.ts'
+import { reefMaps, sceneryBounds } from '../src/layout.ts'
 
 const fov = 35
 const aspects = [390 / 844, 1, 1204 / 763, 16 / 9, 21 / 9]
@@ -116,34 +118,103 @@ test('every gate and seed is visible at the camera focus distance on desktop and
   }
 })
 
-test('large maps open on the first gate with room to pan in both axes', () => {
-  for (const map of reefMaps.slice(1)) {
+test('reef intros and reset settle over the center at half zoom with room to pan', () => {
+  for (const map of reefMaps) {
     for (const aspect of aspects) {
-      const camera = new PerspectiveCamera(fov, aspect)
-      const { target, distance, tilt } = openingPose(aspect, map)
-      const limits = cameraBounds(aspect, fov, tilt, 0, map.bounds)
-      const start = limits.constrain(target, distance)
-      const aim = new Vector3(start.x, 0, start.z)
-      camera.position.setFromSphericalCoords(distance, tilt, 0).add(aim)
-      camera.lookAt(aim)
-      camera.updateMatrixWorld()
-      const gate = map.entries[0]
-      const projected = new Vector3(gate.x, 1.5, gate.z).project(camera)
-      assert.ok(Math.abs(projected.x) < 0.65)
-      assert.ok(Math.abs(projected.y) < 0.65)
+      const { target, distance, tilt } = openingPose(aspect, fov, map)
+      const limits = cameraBounds(aspect, fov, tilt, 0, sceneryBounds(map.bounds))
+      assert.deepEqual(target, { x: 0, z: 0 })
+      assert.equal(distance, (limits.maxDistance + closestDistance) / 2)
+      const tour = reefIntro(aspect, fov, map)
+      assert.equal(tour.distance, distance)
+      assert.equal(tour.tilt, tilt)
+      assert.deepEqual(tour.at(tour.duration), target)
+      assert.deepEqual(tour.at(tour.duration + 1), target)
 
       const low = limits.constrain({ x: -100, z: -100 }, distance)
       const high = limits.constrain({ x: 100, z: 100 }, distance)
-      assert.ok(high.x - low.x > map.bounds.x)
-      assert.ok(high.z - low.z > map.bounds.z)
+      assert.ok(high.x - low.x > 0.75 * map.bounds.x)
+      assert.ok(high.z - low.z > 0.75 * map.bounds.z)
     }
   }
 })
 
-test('the opening camera stops at the last sample of a short approach', () => {
-  const map = reefMaps[1]
-  const path = map.routes[0].slice(0, 8)
-  assert.equal(openingPose(1, { ...map, routes: [path] }).target, path.at(-1))
+test('the intro passes every gate and the seed in order without panning past the reef', () => {
+  for (const map of reefMaps) {
+    for (const aspect of aspects) {
+      const camera = new PerspectiveCamera(fov, aspect)
+      const { at, tilt, distance, duration } = reefIntro(aspect, fov, map)
+      const limits = cameraBounds(aspect, fov, tilt, 0, sceneryBounds(map.bounds))
+      const stops = [...map.entries, map.seed]
+      assert.deepEqual(at(0), limits.constrain(stops[0], distance))
+      assert.ok(duration > 0 && duration < 6)
+      let visible = 0
+      for (let time = 0; time <= duration; time += 1 / 60) {
+        const target = at(time)
+        const constrained = limits.constrain(target, distance)
+        assert.ok(Math.hypot(constrained.x - target.x, constrained.z - target.z) < 1e-6)
+
+        const p = stops[0]
+        if (!p) {
+          continue
+        }
+        const aim = new Vector3(target.x, 0, target.z)
+        camera.position.setFromSphericalCoords(distance, tilt, 0).add(aim)
+        camera.lookAt(aim)
+        camera.updateMatrixWorld()
+        const projected = new Vector3(p.x, 1.5, p.z).project(camera)
+        visible = Math.abs(projected.x) < 0.85 && Math.abs(projected.y) < 0.8 ? visible + 1 : 0
+        if (visible >= 8) {
+          stops.shift()
+          visible = 0
+        }
+      }
+      assert.equal(stops.length, 0, map.name + ' at aspect ' + aspect)
+    }
+  }
+})
+
+test('normal pullback frames the seed between the deck and forecast without revealing empty space', () => {
+  const ray = new Raycaster()
+  for (const map of reefMaps) {
+    const edge = sceneryBounds(map.bounds)
+    for (const [width, height, forecast, deck] of [
+      [1024, 768, 181, 147],
+      [1280, 800, 149, 147],
+      [1366, 768, 158, 153],
+      [1440, 900, 174, 168],
+      [1920, 1080, 190, 184],
+      [1600, 680, 152, 127],
+    ]) {
+      const aspect = width / height
+      const camera = new PerspectiveCamera(fov, aspect)
+      for (const tilt of [openingPose(aspect, fov, map).tilt, 0.56, overheadTilt]) {
+        const limits = cameraBounds(aspect, fov, tilt, 0, edge)
+        const margin = Math.min(54, height * 0.055)
+        const { target, distance } = limits.seedView(map.seed, (forecast + margin) / height, (deck + margin) / height)
+        assert.ok(distance > closestDistance && distance <= limits.maxDistance)
+        const aim = new Vector3(target.x, 0, target.z)
+        camera.position.setFromSphericalCoords(distance, tilt, 0).add(aim)
+        camera.lookAt(aim)
+        camera.updateMatrixWorld()
+        for (const y of [0, 3]) {
+          const p = new Vector3(map.seed.x, y, map.seed.z).project(camera)
+          const screenY = (1 - p.y) * height / 2
+          // The side rail is fixed in pixels even on an ultrawide display.
+          assert.ok((1 - Math.abs(p.x)) * width / 2 >= 96, map.name)
+          assert.ok(screenY > forecast + margin - 1 && screenY < height - deck - margin + 1, map.name)
+        }
+
+        for (const u of signs) {
+          for (const v of signs) {
+            ray.setFromCamera(new Vector2(u * 0.9, v * 0.92), camera)
+            const p = ray.ray.intersectPlane(floor, new Vector3())!
+            assert.ok(Math.abs(p.x) <= edge.x + 1e-6 && Math.abs(p.z) <= edge.z + 1e-6)
+          }
+        }
+      }
+    }
+  }
 })
 
 test('the overview clears the wave preview and deck while keeping every reef in frame', () => {
@@ -151,6 +222,8 @@ test('the overview clears the wave preview and deck while keeping every reef in 
     for (const [width, height, top, bottom] of [
       [960, 620, 76, 100],
       [1280, 800, 96, 132],
+      [1280, 800, 169, 167],
+      [1366, 768, 178, 173],
       [390, 844, 110, 296],
       [320, 568, 110, 266],
       [844, 390, 75, 107],

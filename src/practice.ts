@@ -1,6 +1,6 @@
 import { reefEncounters } from './encounters.ts'
 import { Expedition } from './expedition.ts'
-import { type ReefId, expeditionRoute } from './expeditionTypes.ts'
+import { combatVersions, routeFor, type ReefId, expeditionRoute } from './expeditionTypes.ts'
 import { currentCombatVersion, Game } from './game.ts'
 import { battleMap, type Point } from './layout.ts'
 import { mutationInfo } from './mutations.ts'
@@ -26,20 +26,20 @@ function practiceRoster(value: string | null) {
 // Internal replay links skip the campaign save and keep the same school on retry.
 export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, options = new URLSearchParams()) {
   const seed = numberOption(options.get('seed'), 80, 0, 0xffffffff)
-  const combatVersion = options.get('combat') === '1' ? 1 : currentCombatVersion
+  const combatVersion = combatVersions.find(v => String(v) === options.get('combat') && routeFor(v).includes(reef)) ?? currentCombatVersion
   const run = new Expedition({ seed, combatVersion })
   run.index = expeditionRoute.indexOf(reef)
   const colony = run.colony
   colony.roster = practiceRoster(options.get('roster'))
   const cheapest = Math.min(...colony.roster.map(k => species[k].cost))
-  colony.pearls = numberOption(options.get('pearls'), [120, 210, 330][run.index], cheapest, Number.MAX_SAFE_INTEGER)
+  colony.pearls = numberOption(options.get('pearls'), [120, 210, 330, 390, 450][run.index], cheapest, Number.MAX_SAFE_INTEGER)
   colony.health = numberOption(options.get('health'), colony.maxHealth, 1, colony.maxHealth)
   const mutations = options.get('mutations')?.split(',') ?? []
   if (mutations.every(id => mutationInfo(id)?.requires.every(kind => colony.roster.includes(kind)))) {
     colony.mutations = [...new Set(mutations)]
   }
-  run.game = new Game(battleMap(reef), onRock, {
-    colony, encounters: reefEncounters(reef, run.seed), combatVersion,
+  run.game = new Game(battleMap(reef, combatVersion >= 3 ? 3 : 2), onRock, {
+    colony, encounters: reefEncounters(reef, run.seed, combatVersion), combatVersion,
   })
   return run
 }

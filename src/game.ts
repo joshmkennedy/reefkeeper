@@ -1,7 +1,7 @@
 import { blessingOffers, emberFronds, gifts, waveBounty, type Reward } from './rewards.ts'
 import { allEncounters, encounter, schoolHealth, planWave, previewEncounter, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
-import type { Colony, TurretRecord } from './expeditionTypes.ts'
+import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
 import {
   advanceEffects, clamRegrowth, crestLimit, crestSpeed, crossingDuration, crossingSlow, directDamage, downstreamOffset, eligible, gatherPair,
   harvestRadius, hold, markBonus, nearestProgress, pierce, pullDistance, pulse, rootedAttacks, tickPoison, type Effects,
@@ -11,6 +11,7 @@ import type { MutationId, SupportId } from './mutations.ts'
 import type { CombatStats } from './combatStats.ts'
 
 export { species, type Species } from './species.ts'
+export { currentCombatVersion, type CombatVersion } from './expeditionTypes.ts'
 export type EnemyKind = 'dart' | 'crab' | 'jelly' | 'puffer' | 'eel' | 'manta'
 export type Variant = 'standard' | 'large'
 export const killPearls = { standard: 1, large: 2 } as const
@@ -76,10 +77,6 @@ export type { Reward } from './rewards.ts'
 type Phase = 'build' | 'wave' | 'reward' | 'won' | 'lost'
 type TideOrder = { towerId: number; point: Point }
 type BattleShot = Shot & { blast: number }
-// Version the active board separately from the map and save format. Tapes
-// and checkpoints without this field predate the recruit and blessing pass.
-export type CombatVersion = 1 | 2
-export const currentCombatVersion: CombatVersion = 2
 type ExpeditionBattle = { colony: Colony; encounters: readonly number[]; combatVersion?: CombatVersion }
 
 // Preserve the v1 keys towers, towerId and fromTower for saved battles.
@@ -275,17 +272,17 @@ export class Game {
     this.attacks = this.combatVersion === 1 ? originalAttacks : attacks
     if (saved) {
       this.restore(saved)
-    } else if (this.earlyBlessing) {
+    } else if (this.legacyOpening) {
       this.offerBlessing()
     }
   }
 
-  private get earlyBlessing() {
-    return this.combatVersion >= 2 && this.map.id === 'ember' && this.waveCount > 1
+  private get legacyOpening() {
+    return this.combatVersion === 2 && this.map.id === 'ember' && this.waveCount > 1
   }
 
   get openingBlessing() {
-    return this.earlyBlessing && this.wave === 1 && this.phase === 'reward'
+    return this.legacyOpening && this.wave === 1 && this.phase === 'reward'
   }
 
   get speciesNotes() {
@@ -494,9 +491,12 @@ export class Game {
   upgradeCost(turret: Pick<Turret, 'kind' | 'level'>) {
     const { kind, level } = turret
     const extra = this.upgradeSurcharge(turret)
-    // Keep the two-Coral opening. A full upgrade now spends the whole
-    // first-wave payout plus Pearl Cache, including the 12 swimmer drops.
+    // Three levels deliver 3.2 times the base damage for 3.2 times the
+    // planting price. A first upgrade is cheaper than a second plant.
     if (kind === 'coral' && this.colony?.shells !== undefined) {
+      if (this.combatVersion >= 3) {
+        return (level === 1 ? 24 : 42) + extra
+      }
       return (level === 1 ? 30 : 42) + extra
     }
 
@@ -519,7 +519,14 @@ export class Game {
 
   sellValue(turret: Turret) {
     const investment = turret.paid ?? this.costAtLevel(turret)
-    return Math.round(investment * (this.phase === 'build' ? 1 : 0.7))
+    if (this.phase !== 'build') {
+      return Math.round(investment * 0.7)
+    }
+
+    const percent = preparationRefundPercent(this.combatVersion)
+    const refund = Math.round(investment * percent / 100)
+    // A restored Anemone costs ten pearls, so rounding alone would refund all ten.
+    return percent === 100 ? refund : Math.min(refund, investment - 1)
   }
 
   siteError(point: Point) {
@@ -718,7 +725,7 @@ export class Game {
   }
 
   private blessing(id: Reward['id']) {
-    return this.earlyBlessing && id === 'reach' ? emberFronds : gifts[id]
+    return this.combatVersion >= 2 && this.map.id === 'ember' && id === 'reach' ? emberFronds : gifts[id]
   }
 
   private offerBlessing() {
@@ -900,7 +907,7 @@ export class Game {
       return
     }
     this.pearls += waveBounty
-    if (this.earlyBlessing && this.wave === 1) {
+    if (this.legacyOpening && this.wave === 1) {
       this.wave++
       this.phase = 'build'
       return

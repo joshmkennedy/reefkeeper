@@ -1,13 +1,12 @@
 // Internal replay test. Take the first recruit offered at each evolution
 // and at the first shop. At Ember try all four trios from that exact draft.
 import { readFileSync } from 'node:fs'
-import type { CombatVersion } from '../../../src/game.ts'
 import { seeded32 } from '../../../src/random.ts'
 import type { Species } from '../../../src/species.ts'
 import { replay } from '../experiments.ts'
 import { Trial } from '../play.ts'
 import { spreadKelp, studySeeds } from './expeditionStudy.ts'
-import { templeMoves } from './kelpStudy.ts'
+import { shortVersions, templeMoves, type ShortVersion } from './kelpStudy.ts'
 import { trios, type Team } from './rosterStudy.ts'
 import { defendEmber, type Plan } from './strategyStudy.ts'
 import { nearby } from './toleranceStudy.ts'
@@ -19,7 +18,7 @@ function key(kinds: Species[]) {
   return kinds.slice().sort().join('/')
 }
 
-export function readExamples(rows: Example[], version: CombatVersion) {
+export function readExamples(rows: Example[], version: ShortVersion) {
   const plans = new Map<string, Plan>()
   const rule = version === 1 ? 'classic' : 'current'
   for (const row of rows) {
@@ -49,7 +48,7 @@ function recruitFirst(t: Trial, shop: boolean) {
 
 // Stop at the second shop. Replays can compare either the next investment
 // or the cost of buying here without granting a free recruit or extra cash.
-export function draft(seed: number, combatVersion: CombatVersion, policy: Policy) {
+export function draft(seed: number, combatVersion: ShortVersion, policy: Policy) {
   const t = new Trial({ seed, combatVersion, catalysts: [] })
   for (const command of templeMoves) {
     t.act(command)
@@ -64,7 +63,7 @@ export function draft(seed: number, combatVersion: CombatVersion, policy: Policy
   return t
 }
 
-export function playRoster(seed: number, combatVersion: CombatVersion, policy: Policy, plans: Map<string, Plan>) {
+export function playRoster(seed: number, combatVersion: ShortVersion, policy: Policy, plans: Map<string, Plan>) {
   const t = draft(seed, combatVersion, policy)
   if (t.phase === 'lost') {
     return { setup: t.setup, policy, prefix: t.actions, arrival: undefined, options: [] }
@@ -123,11 +122,11 @@ if (import.meta.main && process.argv[2] === 'report') {
   }
 } else if (import.meta.main) {
   const [, , file, version, draws = '32', policy = 'trio'] = process.argv
-  if (!file || (version !== '1' && version !== '2') || (policy !== 'trio' && policy !== 'wide')) {
-    throw new Error('Pass a roster study JSONL, 1 or 2, a draw count or prior file and trio or wide.')
+  const combat = shortVersions.find(v => String(v) === version)
+  if (!file || !combat || (policy !== 'trio' && policy !== 'wide')) {
+    throw new Error('Pass a roster study JSONL, short expedition version 1 or 2, a draw count or prior file and trio or wide.')
   }
   const rows = readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
-  const combat = version === '1' ? 1 : 2
   const examples = readExamples(rows, combat)
   const seeds = studySeeds(draws)
   for (const [index, seed] of seeds.entries()) {

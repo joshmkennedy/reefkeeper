@@ -187,7 +187,6 @@
   & .copy b { font-size: clamp(11px, .85vw, 14px) }
   & .copy small { display: none }
   & .copy strong { margin: 0; font-size: 14px; gap: 4px }
-  & kbd { left: 3px; top: 3px; right: auto; bottom: auto; font-size: 11px; padding: 0 3px }
   & .tool { right: 0; bottom: 0; width: 29px; height: 30px }
   & .tool svg { width: 23px; height: 23px; padding: 3px }
   &:is([data-count="7"],[data-count="8"],[data-count="9"]) {

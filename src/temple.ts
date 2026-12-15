@@ -485,7 +485,14 @@ export function createTemple(scene: THREE.Scene) {
     const facing = Math.max(Math.abs(dz), 0.9 * Math.abs(dx))
     const turn = currentReef.id === 'temple' ? 0.94 : Math.atan2(dz < 0 ? -dx : dx, facing)
     const entrance = base(entry.x, entry.z, 2.24, turn)
-    arch(entrance, 1.29, 1.42, 15, true)
+    // On multi-gate maps the arches sit against the far edge. Tilt the
+    // arch and vortex together from the tops of the upright columns.
+    const tilt = currentReef.id === 'mirror' ? -0.62 : currentReef.id === 'crown' ? -0.34 : 0
+    const lintel = new THREE.Group()
+    lintel.position.y = 1.29
+    lintel.rotation.x = tilt
+    entrance.add(lintel)
+    arch(lintel, 0, 1.42, 15, true)
     for (const side of [-1, 1]) {
       const foot = new THREE.Group()
       foot.position.x = side * 1.68
@@ -514,7 +521,7 @@ export function createTemple(scene: THREE.Scene) {
     const portal = gate.clone()
     portal.position.copy(entrance.position)
     portal.position.y += 1.29
-    portal.rotation.y = turn
+    portal.rotation.set(tilt, turn, 0, 'YXZ')
     portal.translateZ(0.28)
     scene.add(portal)
   }

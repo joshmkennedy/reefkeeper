@@ -5,7 +5,8 @@ import './menu.css'
 import type { Expedition } from '../expedition.ts'
 import type { Lineage } from '../lineage.ts'
 import { howToPlay, icon as symbol, menuIcon as icon } from '../ui.ts'
-import { reefMap, route, selectStop } from './atlas.ts'
+import type { Reef } from '../layout.ts'
+import { reefMap, route, stopBriefing } from './atlas.ts'
 import { lineageView, navigateLineage, selectLineagePage } from './lineage.ts'
 import { enabled, remember } from './preferences.ts'
 import './atlas.css'
@@ -51,6 +52,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   const play = options.querySelector('button')!
   const newExpedition = options.querySelector<HTMLButtonElement>('[data-menu="new"]')!
   let opener = play
+  let mapExpedition: Expedition | null = null
   let purchasing = false
   let sound = true
   let drift = enabled('drift') && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -85,14 +87,24 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     opener.focus()
   }
 
+  function selectStop(stop: Reef | 'shop', expedition: Expedition | null) {
+    for (const button of panel.querySelectorAll<HTMLButtonElement>('.waypoint:enabled')) {
+      const selected = stop === 'shop' ? button.dataset.menu === 'shop' : button.dataset.reef === stop.id
+      button.setAttribute('aria-pressed', String(selected))
+    }
+    panel.querySelector<HTMLElement>('.briefing')!.innerHTML = stopBriefing(stop, expedition)
+  }
+
   function selectCurrent(expedition: Expedition | null, firstStop = false) {
     const shop = firstStop && expedition?.shop && expedition.index > 0
-    selectStop(panel, shop ? 'shop' : route[expedition?.index ?? 0], expedition)
+    selectStop(shop ? 'shop' : route[expedition?.index ?? 0], expedition)
     panel.querySelector<HTMLButtonElement>('.briefing .primary')!.focus({ preventScroll: true })
   }
 
-  function showMap(arrival = false) {
-    const expedition = actions.getExpedition()
+  // A fresh route is a preview until Defend reef. Back can still return
+  // to an existing save without replacing it or starting the camera tour.
+  function showMap(arrival = false, expedition = actions.getExpedition()) {
+    mapExpedition = expedition
     open(play, reefMap(expedition, arrival))
     selectCurrent(expedition, true)
   }
@@ -103,7 +115,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     }
     const stop = button.dataset.menu === 'shop' ? 'shop' : route.find(reef => reef.id === button.dataset.reef)
     if (stop) {
-      selectStop(panel, stop, actions.getExpedition())
+      selectStop(stop, mapExpedition)
     }
   }
 
@@ -155,8 +167,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     content.querySelector('h2')!.id = 'menu-heading'
     dialog.setAttribute('aria-labelledby', 'menu-heading')
     panel.hidden = false
-    const focus = panel.querySelector<HTMLElement>('.lineage-scroll') ?? panel.querySelector('button')!
-    focus.focus({ preventScroll: true })
+    // The map focuses its primary action after selecting the next stop.
+    // Focusing Temple first would briefly announce the wrong reef.
+    if (button !== play) {
+      const focus = panel.querySelector<HTMLElement>('.lineage-scroll') ?? panel.querySelector('button')!
+      focus.focus({ preventScroll: true })
+    }
     dialog.scrollTop = 0
   }
 
@@ -177,10 +193,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     } else if (id === 'reef' || id === 'shop') {
       selectWaypoint(button)
     } else if (id === 'current') {
-      selectCurrent(actions.getExpedition())
-    } else if (id === 'launch' || id === 'confirm') {
+      selectCurrent(mapExpedition)
+    } else if (id === 'confirm') {
+      showMap(false, null)
+    } else if (id === 'launch') {
       dialog.close()
-      actions.enter(id === 'confirm' || !actions.getExpedition() ? 'new-expedition' : 'continue-expedition')
+      actions.enter(mapExpedition ? 'continue-expedition' : 'new-expedition')
     } else if (id === 'back') {
       back()
     } else if (id === 'lineage') {
@@ -190,7 +208,10 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     } else if (button.dataset.catalyst) {
       void unlock(button, button.dataset.catalyst)
     } else if (id === 'guide') {
-      open(button, '<h2>How to play</h2>' + howToPlay(photos, { shopCurrency: actions.getExpedition()?.shopCurrency }))
+      const expedition = actions.getExpedition()
+      open(button, '<h2>How to play</h2>' + howToPlay(photos, {
+        version: expedition?.game.combatVersion, shopCurrency: expedition?.shopCurrency,
+      }))
     } else if (id === 'new') {
       open(
         button,
@@ -273,14 +294,14 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     if (!next) {
       return
     }
-    next.focus()
+    next.focus({ preventScroll: onMap() })
   })
 
   return {
     show,
     showMap,
     leaveShop() {
-      selectCurrent(actions.getExpedition())
+      selectCurrent(mapExpedition)
     },
     showLineage,
     get onMap() {

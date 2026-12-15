@@ -2,6 +2,8 @@
 
 Internal tuning notes. The [geography workbook](geography-workbook.md) records the design goals. These are deterministic simulation results for selected placements. They measure feasibility and sensitivity to a change. They cannot tell us how many players will discover a strategy or enjoy a particular difficulty.
 
+> This comparison used the short route. For the new 25-wave run, see the [five-reef balance notes](five-reef-balance.md).
+
 ## What changed
 
 | Reef | Choice to watch | Wave sizes |

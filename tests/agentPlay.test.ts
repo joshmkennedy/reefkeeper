@@ -2,30 +2,36 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Scene } from 'three'
 import { reefEncounters } from '../src/encounters.ts'
+import { combatVersions, expeditionRoute, routeFor } from '../src/expeditionTypes.ts'
 import { createGarden } from '../src/garden.ts'
 import { onRoute } from '../src/game.ts'
+import { battleMap } from '../src/layout.ts'
 import { practiceRun } from '../src/practice.ts'
 import { banks, board } from '../tools/agent/board.ts'
-import { playModel, type TurnLog } from '../tools/agent/codex.ts'
-import { ember, guard, replay, report, schoolSeeds, sweep, waveSnapshot } from '../tools/agent/experiments.ts'
+import { decisionLimit, playModel, type TurnLog } from '../tools/agent/codex.ts'
+import { ember, guard, replay, report, seedsForSchools, sweep, waveSnapshot } from '../tools/agent/experiments.ts'
 import { Trial } from '../tools/agent/play.ts'
 import { rooted, speciesIds } from '../src/species.ts'
-import { reviewSeed } from '../tools/ui-review.ts'
 
 const setup = { seed: 106, catalysts: [] }
-const review = { seed: reviewSeed, catalysts: [] }
+// The review recording predates the five-reef voyage.
+const review = { seed: 822477, catalysts: [], combatVersion: 2 as const }
 const temple = ['plant coral -4 -1', 'plant coral 8 0', 'go', 'bless power', 'go']
 
-test('browser practice can start the same isolated battle as the arena without touching a campaign', () => {
-  for (const combatVersion of [1, 2] as const) {
+test('the arena starts every reef on the same chart and schools as browser practice', () => {
+  for (const combatVersion of combatVersions) {
     const options = new URLSearchParams('seed=106&pearls=155&health=7&roster=coral,reed,clam,orchid&mutations=longArc')
     options.set('combat', String(combatVersion))
-    const practice = practiceRun('ember', () => false, options)
-    const trial = new Trial({ ...setup, combatVersion, reef: 'ember', pearls: 155, health: 7,
-      roster: ['coral', 'reed', 'clam', 'orchid'], mutations: ['longArc'] })
-    assert.deepEqual(practice.colony, trial.run.colony)
-    assert.deepEqual(practice.game.snapshot(), trial.run.game.snapshot())
-    assert.equal(practice.shop, null)
+    for (const reef of routeFor(combatVersion)) {
+      const practice = practiceRun(reef, () => false, options)
+      const trial = new Trial({ ...setup, combatVersion, reef, pearls: 155, health: 7,
+        roster: ['coral', 'reed', 'clam', 'orchid'], mutations: ['longArc'] })
+      assert.equal(practice.game.map, trial.run.game.map)
+      assert.deepEqual(practice.colony, trial.run.colony)
+      assert.deepEqual(practice.game.snapshot(), trial.run.game.snapshot())
+      assert.equal(practice.shop, null)
+      assert.equal(trial.phase, combatVersion === 2 && reef === 'ember' ? 'reward' : 'build')
+    }
   }
 })
 
@@ -44,13 +50,14 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
     const roster = kind === 'coral' ? [kind] : ['coral' as const, kind]
     const trial = new Trial({ ...start, roster })
     const game = trial.run.game
-    assert.ok(game.openingBlessing)
-    assert.throws(() => trial.act('plant coral -5 0'), /bless/)
-    trial.act('bless harvest')
+    assert.equal(game.openingBlessing, false)
+    assert.throws(() => trial.act('bless harvest'))
     const price = game.pearls
     const view = trial.view()
     assert.ok('cards' in view)
     const card = view.cards.find(c => c.kind === kind)!
+    assert.ok(card.upgradeCosts[0] < card.cost, kind)
+    assert.notEqual(card.upgradeCosts[1], card.cost, kind)
     assert.equal(card.effect, game.speciesNotes[kind])
     assert.equal(card.damage, game.stats(kind, 1).damage)
     assert.equal(card.range, game.range(kind, 1))
@@ -61,7 +68,7 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
       const rate = kind === 'maw' ? 1.5 : rooted(kind) ? 1.2 : 1
       const interval = kind === 'spore' ? 1.6 : stats.cooldown / rate
       assert.ok(Math.abs(game.stats(kind, level).cooldown - interval) < 1e-9)
-      const upgrade = kind === 'coral' ? [30, 42][level - 1]
+      const upgrade = kind === 'coral' ? [24, 42][level - 1]
         : Math.round(classic.upgradeCost({ kind, level }) * (rooted(kind) ? 0.8 : 1))
       assert.equal(card.upgradeCosts[level - 1], upgrade)
       const before = game.pearls
@@ -69,27 +76,33 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
       assert.equal(game.pearls, before - upgrade)
       assert.equal(game.restoreCost(game.turrets[0]), Math.ceil((price - game.pearls) / 2))
     }
+    const spent = price - game.pearls
+    const sale = trial.view()
+    assert.ok('turrets' in sale)
+    const refund = sale.turrets[0].sell
+    assert.equal(refund, Math.round(spent * 0.95))
     trial.act('sell 1')
-    assert.equal(game.pearls, price)
+    assert.equal(game.pearls, price - spent + refund)
   }
 })
 
-test('trial quotes reprice each upgrade tier independently and preserve pearl recordings', () => {
-  for (const shopCurrency of ['shells', 'pearls'] as const) {
-    const trial = new Trial({ ...setup, shopCurrency, reef: 'temple', pearls: 400 })
+test('trial quotes reprice each upgrade tier independently and preserve both earlier economies', () => {
+  for (const [shopCurrency, combatVersion, costs, refund] of [
+    ['shells', 3, [42, 42], 68], ['shells', 2, [48, 42], 78], ['pearls', 2, [24, 36], 54],
+  ] as const) {
+    const trial = new Trial({ ...setup, shopCurrency, combatVersion, reef: 'temple', pearls: 400 })
     for (const cmd of ['plant coral -4 -1', 'plant coral 8 0', 'plant coral -9 6', 'upgrade 1', 'upgrade 2']) {
       trial.act(cmd)
     }
     const view = trial.view()
     assert.ok('cards' in view && 'turrets' in view)
-    const costs = shopCurrency === 'shells' ? [48, 42] : [24, 36]
     assert.deepEqual(view.cards[0].upgradeCosts, costs)
     assert.deepEqual(view.turrets.map(t => t.upgrade), [costs[1], costs[1], costs[0]])
     const balance = trial.run.colony.pearls
     trial.act('upgrade 3')
     assert.equal(trial.run.colony.pearls, balance - costs[0])
     trial.act('sell 3')
-    assert.equal(trial.run.colony.pearls, balance + 30)
+    assert.equal(trial.run.colony.pearls, balance - costs[0] + refund)
   }
 })
 
@@ -100,9 +113,9 @@ test('the player sees an available response and the separate innate counter befo
   const eel = view.school.find(s => s.kind === 'eel')
   assert.equal(eel?.counter, 'anemone')
   assert.deepEqual(eel?.rosterResponse, { kind: 'clam', effect: 'Pins up to 2' })
-  const crab = view.school.find(s => s.kind === 'crab')
-  assert.equal(crab?.counter, 'coral')
-  assert.equal(crab?.rosterResponse, undefined)
+  const puffer = view.school.find(s => s.kind === 'puffer')
+  assert.equal(puffer?.counter, 'coral')
+  assert.equal(puffer?.rosterResponse, undefined)
 })
 
 test('each live attempt uses the game draw once, keeps it private and records it for replay', t => {
@@ -135,12 +148,37 @@ test('each live attempt uses the game draw once, keeps it private and records it
   assert.ok(!('seed' in options))
 })
 
-test('paired seeds cover all eight forecasts on each variable reef', () => {
-  for (const reef of ['kelp', 'ember'] as const) {
-    const plans = schoolSeeds.map(seed => reefEncounters(reef, seed).join(','))
-    assert.equal(schoolSeeds.length, 8)
-    assert.equal(new Set(plans).size, 8)
+test('paired seeds cover each schedule on each variable reef once, including the archived draws', () => {
+  for (const version of combatVersions) {
+    for (const reef of routeFor(version)) {
+      const seeds = seedsForSchools(version, reef)
+      const plans = seeds.map(seed => reefEncounters(reef, seed, version).join(','))
+      assert.equal(seeds.length, reef === 'temple' ? 1 : version === 3 ? 32 : 8)
+      assert.equal(new Set(plans).size, seeds.length)
+    }
   }
+})
+
+test('route forecasts, paths and legal banks align across the Kelp fork and multiple gates', () => {
+  for (const [index, reef] of expeditionRoute.entries()) {
+    const trial = new Trial({ ...setup, reef })
+    const state = board(trial)
+    assert.ok('paths' in state && 'routes' in state && state.routes && state.routeLabels)
+    assert.equal(state.waveCount, 5)
+    assert.equal(state.paths.length, [1, 2, 2, 2, 3][index])
+    assert.equal(state.paths.length, state.routeLabels.length)
+    assert.deepEqual(state.routes.map(route => Object.values(route).reduce((a, b) => a + b, 0)),
+      trial.run.game.routeCounts)
+    assert.ok(state.safeBanks.every(([x, z]) => !trial.run.game.placementError({ x, z }, 'coral')))
+  }
+  // Keep a previous Kelp map and its different collision mesh in the same process.
+  const old = new Trial({ ...review, reef: 'kelp' })
+  const fork = new Trial({ ...setup, reef: 'kelp' })
+  assert.equal(old.run.game.map, battleMap('kelp', 2))
+  assert.equal(old.run.game.map.routes.length, 1)
+  assert.equal(fork.run.game.map, battleMap('kelp', 3))
+  assert.equal(fork.run.game.map.routes.length, 2)
+  assert.throws(() => new Trial({ ...review, reef: 'crown' }), /reef/)
 })
 
 test('headless placement matches the live garden and hides the future wave queue', () => {
@@ -162,7 +200,7 @@ test('headless placement matches the live garden and hides the future wave queue
   assert.ok(!('encounters' in state) && !('queue' in state))
 })
 
-test('a complete expedition uses real offers, shop locks and fresh boards, then replays exactly', () => {
+test('a recorded version 2 expedition keeps its two shops, opening blessing and exact replay', () => {
   const trial = replay(review, temple)
   assert.equal(trial.phase, 'evolution')
   assert.throws(() => trial.act('evolve anemone'))
@@ -188,7 +226,7 @@ test('a complete expedition uses real offers, shop locks and fresh boards, then 
   assert.deepEqual(replay(review, trial.actions).summary(), trial.summary())
 })
 
-test('new games expose separate spending limits and browser replays preserve old pearl shops', () => {
+test('version 2 shell and pearl recordings both replay the original spending limits', () => {
   const actions = [...temple, 'evolve spore']
   const trial = replay(review, actions)
   const view = trial.view()
@@ -196,6 +234,7 @@ test('new games expose separate spending limits and browser replays preserve old
   assert.equal(view.shopCurrency, 'shells')
   assert.equal(view.shells, 3)
   assert.equal(view.shellRewardAfterClear, 2)
+  assert.deepEqual(view.nextShop, { before: 'ember', shellsToEarn: 2 })
   assert.equal(view.finalShop, false)
   assert.equal(view.offers.find(o => o.id === 'stowaway')?.price, 2)
 
@@ -212,12 +251,61 @@ test('new games expose separate spending limits and browser replays preserve old
   assert.equal(fresh.colony.pearls - legacy.colony.pearls, 30)
 })
 
+test('a model sees the full voyage and can play five Temple waves without seeing future schools', async () => {
+  const trial = new Trial(setup)
+  const turns: TurnLog[] = []
+  const decisions = 25 + 20 + 4 + 3
+  assert.ok(decisionLimit(setup) > decisions)
+  assert.ok(decisionLimit(setup, 26) > decisions + 25)
+  assert.equal(decisionLimit(review), 24)
+  assert.equal(decisionLimit({ ...setup, reef: 'crown' }, 26), 36)
+
+  const decide = async (prompt: string) => {
+    const { game } = trial.run
+    assert.doesNotMatch(prompt, /"queue"|"encounters"|"seed":/)
+    if (trial.phase === 'reward') {
+      const gift = game.wave === 3 ? 'haste' : 'power'
+      return { commands: ['bless ' + gift], intent: 'Strengthen this reef.' }
+    }
+    if (trial.phase === 'evolution') {
+      assert.doesNotMatch(prompt, /"school"|"routes"/)
+      assert.match(prompt, /"shopBeforeNextReef":true/)
+      const offer = trial.run.evolution!.offers[0]
+      return { commands: ['evolve ' + offer.id], intent: 'Choose a free evolution.' }
+    }
+    if (game.wave === 1) {
+      assert.match(prompt, /temple \(5 waves\).*crown \(5 waves\)/)
+      assert.match(prompt, /Shops open before kelp, mirror, crown/)
+      assert.match(prompt, /95% before a wave and 70% in combat/)
+      return { commands: ['plant coral -9 4', 'upgrade 1', 'go'], intent: 'Hold the first turn.' }
+    }
+    if (game.wave === 3) {
+      const id = game.snapshot().nextId
+      return { commands: ['plant coral 10 1', 'upgrade ' + id, 'go'], intent: 'Cover the second turn.' }
+    }
+    const commands = game.wave === 5 ? ['go'] : ['upgrade ' + game.turrets.at(-1)!.id, 'go']
+    return { commands, intent: 'Hold the line.' }
+  }
+
+  await assert.rejects(playModel(trial, decide, 10, '', turns), /limit/)
+  assert.equal(turns.flatMap(t => t.errors).length, 0)
+  assert.equal(trial.waves.length, 5)
+  const state = trial.view()
+  assert.ok('offers' in state)
+  assert.equal(state.reef, 'kelp')
+  assert.equal(state.shells, 3)
+  assert.equal(state.shellRewardAfterClear, 1)
+  assert.deepEqual(state.nextShop, { before: 'mirror', shellsToEarn: 3 })
+  assert.equal(state.finalShop, false)
+  assert.deepEqual(replay(trial.setup, trial.actions).view(), state)
+})
+
 test('isolated reefs enforce setup rules and stop at the selected reef', () => {
   assert.throws(() => new Trial({ ...setup, pearls: 400 }), /--reef/)
   assert.throws(() => new Trial({ ...setup, reef: 'ember', mutations: ['stowaway'] }), /incompatible/)
   assert.throws(() => new Trial({ ...setup, reef: 'kelp', roster: ['coral', 'coral'] }), /Duplicate/)
   assert.throws(() => new Trial({ ...setup, reef: 'kelp', pearls: 10 }), /afford/)
-  const trial = replay({ ...setup, reef: 'temple' }, temple)
+  const trial = replay({ ...review, reef: 'temple' }, temple)
   assert.equal(trial.phase, 'won')
   assert.throws(() => trial.act('evolve spore'))
 })
@@ -259,10 +347,28 @@ test('a model can recover from a rejected action. A decision limit is separate f
   assert.equal(waves[0].losses, 1)
 })
 
-test('moving the final guard changes the result on opposite Ember forecasts at equal cost', () => {
+test('the five-wave Ember comparison moves only the final guard at equal cost', () => {
   for (const seed of [963, 106]) {
     const north = new Trial({ ...ember, seed })
     const south = new Trial({ ...ember, seed })
+    guard(north, true)
+    guard(south, false)
+    assert.equal(north.waves.length, 5)
+    assert.deepEqual(north.waves.slice(0, 4), south.waves.slice(0, 4))
+    assert.equal(north.waves[4].pearlsBefore, south.waves[4].pearlsBefore)
+    assert.deepEqual(north.waves[4].board.slice(0, -1), south.waves[4].board.slice(0, -1))
+    assert.equal(north.waves[4].board.at(-1), 'coral L2 @-17,-12')
+    assert.equal(south.waves[4].board.at(-1), 'coral L2 @-23,16')
+    assert.notEqual(north.summary().status, 'unfinished')
+    assert.notEqual(south.summary().status, 'unfinished')
+  }
+})
+
+test('moving the final guard still reproduces the older three-wave Ember comparison', () => {
+  for (const seed of [963, 106]) {
+    const config = { ...ember, seed, combatVersion: 2 as const }
+    const north = new Trial(config)
+    const south = new Trial(config)
     guard(north, true)
     guard(south, false)
     assert.equal(north.waves[2].pearlsBefore, south.waves[2].pearlsBefore)

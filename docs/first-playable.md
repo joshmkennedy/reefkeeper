@@ -1,6 +1,8 @@
 # Reefkeeper playtest notes
 
-## Current free-placement build
+> This historical milestone describes the original free-placement prototype. For current play, see the [expedition guide](../README.md#how-an-expedition-works).
+
+## Free-placement build
 
 The [map](../src/layout.ts) spans 54 by 32 units. The route winds for approximately 98 units from the western gate to the eastern seed. Use [camera and minimap controls](../src/navigation.ts) to move between them. [Game design](game-design.md) describes the placement limits, priorities and tested strategies.
 

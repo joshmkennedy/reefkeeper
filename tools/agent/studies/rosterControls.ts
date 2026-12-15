@@ -75,7 +75,7 @@ if (import.meta.main) {
   const draws: Draw[] = read(file)
   const version = draws[0]?.setup.combatVersion
   if (version !== 1 && version !== 2) {
-    throw new Error('Use a replay with an explicit combat version.')
+    throw new Error('Use a short expedition replay with combat version 1 or 2.')
   }
   console.log(JSON.stringify(compareRosters(draws, readExamples(read(examples), version))))
 }

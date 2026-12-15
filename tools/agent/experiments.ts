@@ -1,10 +1,24 @@
 /// <reference lib="es2024.collection" />
+import { currentCombatVersion, type CombatVersion, type ReefId } from '../../src/expeditionTypes.ts'
+import { shellReward } from '../../src/rewards.ts'
 import { Trial, type Setup } from './play.ts'
 import type { Rating } from './rating.ts'
 import type { TurnLog } from './codex.ts'
 
-// Exactly one instance of each current schedule on BOTH Kelp and Ember.
+// The three-reef studies and older recordings use the original eight draws.
 export const schoolSeeds = [106, 963, 2654435761, 2027808452, 774553834, 147926525, 2563011894, 3633418778]
+
+// Flipping the high bit of a seeded32 draw swaps every binary school choice.
+// These pairs cover all 32 schedules once on each of the four variable reefs.
+const paired = [106, 963, 1, 3, 5, 9, 11, 13, 17, 24, 225, 266, 274, 1585, 2268, 57363]
+const fullSeeds = [...paired, ...paired.map(seed => seed + 0x80000000)]
+
+export function seedsForSchools(version: CombatVersion = currentCombatVersion, reef?: ReefId) {
+  if (reef === 'temple') {
+    return [106]
+  }
+  return version < 3 ? schoolSeeds : fullSeeds
+}
 
 export type RecordOfPlay = {
   build: string
@@ -32,27 +46,37 @@ export const ember: Omit<Setup, 'seed'> = {
   reef: 'ember', roster: ['coral', 'spore', 'anemone'], catalysts: [], pearls: 165,
 }
 
-// Keep both arms identical through wave two. Move only the final guard.
-// Resolve turret IDs from the board since swimmers and shots also consume IDs.
+// Replant both final guards in v3 so each side pays the same relocation fee.
+// The south guard returns to its original spot. Earlier trials sold for free.
 export function guard(trial: Trial, north: boolean) {
-  for (const command of ['plant spore 29 -1', 'upgrade 1', 'upgrade 1', 'plant anemone 31 -1',
-    'upgrade 2', 'go', 'plant coral -23 16', 'go']) {
-    if (trial.phase === 'reward') {
-      trial.act('bless power')
-    }
+  const { game } = trial.run
+  const coral = () => game.turrets.find(t => t.kind === 'coral')!.id
+  if (game.openingBlessing) {
+    trial.act('bless power')
+  }
+  for (const command of ['plant spore 29 -1', 'upgrade 1', 'upgrade 1', 'plant anemone 31 -1']) {
     trial.act(command)
-    if (trial.phase === 'lost') {
-      return
+  }
+  if (game.combatVersion < 3) {
+    trial.act('upgrade 2')
+  }
+  while (trial.phase === 'build') {
+    if (game.wave === 2) {
+      trial.act('plant coral -23 16')
+    }
+    const replant = game.wave === game.waveCount && (north || game.combatVersion >= 3)
+    if (replant) {
+      trial.act('sell ' + coral())
+      trial.act(north ? 'plant coral -17 -12' : 'plant coral -23 16')
+    }
+    if (game.wave === 3 || replant) {
+      trial.act('upgrade ' + coral())
+    }
+    trial.act('go')
+    if (game.phase === 'reward') {
+      trial.act(game.wave === 3 ? 'bless reach' : 'bless power')
     }
   }
-  trial.act('bless power')
-  const coral = () => trial.run.game.turrets.find(t => t.kind === 'coral')!.id
-  if (north) {
-    trial.act('sell ' + coral())
-    trial.act('plant coral -17 -12')
-  }
-  trial.act('upgrade ' + coral())
-  trial.act('go')
 }
 
 export function replay(setup: Setup, actions: string[]) {
@@ -128,7 +152,7 @@ export function sweep(record: RecordOfPlay, withoutMutations = false) {
     throw new Error('Original defense diverged on this build. Check replay first.')
   }
 
-  const seeds = setup.reef === 'temple' ? [setup.seed] : schoolSeeds
+  const seeds = setup.reef === 'temple' ? [setup.seed] : seedsForSchools(setup.combatVersion)
   return seeds.map(seed => {
     const trial = new Trial({ ...setup, seed, ...(withoutMutations && { mutations: [] }) })
     let error: string | undefined
@@ -164,7 +188,13 @@ export function waveSnapshot(record: RecordOfPlay, index: number) {
           game.encounterId !== expected.encounter || game.pearls !== expected.pearlsBefore || game.health !== expected.hpBefore) {
         throw new Error('The current build diverged from this recording before wave start.')
       }
-      return trial.run.snapshot()!
+      const saved = trial.run.snapshot()!
+      // Isolated trials skip earlier reefs. Browser review imports a campaign
+      // save, where Kelp's shell cannot be spent until after Ember.
+      if (trial.setup.reef === 'ember' && game.combatVersion === 3 && saved.colony.shells === 0) {
+        saved.colony.shells = shellReward('kelp', game.combatVersion)
+      }
+      return saved
     }
     trial.act(action)
   }

@@ -1,11 +1,11 @@
-import current from './current.webp'
 import { icon } from '../ui.ts'
-import { expeditionEncounters } from '../encounters.ts'
-import { chartImage, reefMaps, type Reef, type Point } from '../layout.ts'
+import { waveCountFor } from '../encounters.ts'
+import { battleMap, chartImage, type Reef, type Point } from '../layout.ts'
 import type { Expedition } from '../expedition.ts'
-import { expeditionRoute } from '../expeditionTypes.ts'
+import { currentCombatVersion, expeditionRoute, hasShop } from '../expeditionTypes.ts'
 
-export const route = expeditionRoute.map((id) => reefMaps.find((map) => map.id === id)!)
+export const route = expeditionRoute.map(id => battleMap(id))
+const inkTexture = new URL('./current.webp', import.meta.url).href
 
 function course(points: Point[]) {
   return points
@@ -49,11 +49,14 @@ export function chart(map: Reef) {
   </svg>`
 }
 
-// The first three reefs occupy the left 610 units of the 1000 × 500 painting.
+// Coordinates on the 1000 × 500 painting. Each bend is also a potential
+// shop location. The short expedition uses the bend before Ember.
 const sites = {
   temple: { x: 136, y: 296, stop: null },
   kelp: { x: 302, y: 147, stop: { x: 217, y: 222, inlet: 'C185 296 183 222', outlet: 'S246 147' } },
   ember: { x: 492, y: 310, stop: { x: 397, y: 219, inlet: 'C369 147 350 219', outlet: 'S429 310' } },
+  mirror: { x: 676, y: 147, stop: { x: 584, y: 225, inlet: 'C554 310 536 225', outlet: 'S616 147' } },
+  crown: { x: 863, y: 296, stop: { x: 769, y: 219, inlet: 'C743 147 724 219', outlet: 'S800 296' } },
 }
 
 const lock =
@@ -84,16 +87,23 @@ function passage(i: number, reveal: boolean) {
 const inkEdge = {
   temple: 'M167 -80 C201 20 92 70 149 136 C176 169 142 199 189 251 C242 310 230 428 257 580',
   kelp: 'M463 -80 C520 14 447 102 409 136 C363 178 339 188 329 251 C312 341 256 428 303 580',
-  ember: 'M730 -80 C750 30 710 100 723 136 C700 181 720 209 710 251 C740 321 700 409 730 580',
+  ember: 'M508 -80 C569 14 463 102 496 136 C535 192 573 181 605 251 C648 341 615 428 630 580',
+  mirror: 'M842 -80 C921 43 833 98 786 136 C755 173 690 181 683 251 C692 341 647 428 689 580',
+  crown: 'M1130 -80 C1150 30 1110 100 1123 136 C1100 181 1120 209 1110 251 C1140 321 1100 409 1130 580',
 }
 
-function ink(last: number, moving: boolean) {
-  const clearing = last === route.length - 1
+function ink(last: number, moving: boolean, length: number) {
+  const clearing = last === length - 1
   if (clearing && !moving) {
     return ''
   }
 
-  const edge = (index: number) => inkEdge[expeditionRoute[index]] + ' H1250 V-80 Z'
+  const edge = (index: number) => {
+    const path = index === length - 1 && length < route.length
+      ? 'M730 -80 C750 30 710 100 723 136 C700 181 720 209 710 251 C740 321 700 409 730 580'
+      : inkEdge[expeditionRoute[index]]
+    return path + ' H1250 V-80 Z'
+  }
   const from = edge(moving ? last - 1 : last)
   const animate = moving
     ? `<animate attributeName="d" from="${from}" to="${edge(last)}"
@@ -110,16 +120,16 @@ function ink(last: number, moving: boolean) {
       </mask>
     </defs>
     <g mask="url(#ink-cover)">
-      <image href="${current}" width="1000" height="500" preserveAspectRatio="none"/>
-      <image href="${current}" width="1000" height="500" preserveAspectRatio="none"/>
+      <image href="${inkTexture}" width="1000" height="500" preserveAspectRatio="none"/>
+      <image href="${inkTexture}" width="1000" height="500" preserveAspectRatio="none"/>
     </g>
   </svg>`
 }
 
-function marker(map: Reef, i: number, reclaimed: number, reveal: boolean) {
-  const { x, y } = sites[expeditionRoute[i]]
+function marker(map: Reef, i: number, current: number, reclaimed: number, reveal: boolean) {
+  const { x, y } = sites[map.id]
   const position = `left:${x / 10}%;top:${y / 5}%`
-  if (i > reclaimed) {
+  if (i > current) {
     return `<button class="waypoint" style="${position}" disabled aria-label="Reef ${i + 1} locked">
       ${lock}</button>`
   }
@@ -141,23 +151,26 @@ function shopMarker(x: number, y: number, open: boolean, reveal: boolean) {
 
 export function reefMap(expedition: Expedition | null, arrival: boolean) {
   const current = expedition?.index ?? 0
+  const version = expedition?.game.combatVersion ?? currentCombatVersion
+  const reefs = route.slice(0, expedition?.route.length ?? route.length)
   const reclaimed = current + (expedition?.evolution ? 1 : 0)
   const reveal = arrival && current > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches
-  return `<div class="campaign">
+  return `<div class="campaign${reefs.length < route.length ? ' short' : ''}">
     <div class="waters" role="group" aria-label="Reefs and shops">
-      ${ink(current, reveal)}
+      ${ink(current, reveal, reefs.length)}
       <svg class="passages" aria-hidden="true" viewBox="0 0 1000 500" preserveAspectRatio="none" fill="none" stroke-linecap="round">
-        ${route.slice(0, current + 1).map((_, i) => passage(i, reveal && i === current)).join('')}
+        ${reefs.slice(0, current + 1).map((_, i) => passage(i, reveal && i === current)).join('')}
       </svg>
-      ${route.map((map, i) => {
+      ${reefs.map((map, i) => {
         const moving = reveal && i === current
-        const { stop } = sites[expeditionRoute[i]]
-        const shop = stop && i <= current ? shopMarker(stop.x, stop.y, i === current && !!expedition?.shop, moving) : ''
-        return shop + marker(map, i, current, moving)
+        const { stop } = sites[map.id]
+        const shop = stop && i <= current && hasShop(i, version)
+          ? shopMarker(stop.x, stop.y, i === current && !!expedition?.shop, moving) : ''
+        return shop + marker(map, i, current, reclaimed, moving)
       }).join('')}
     </div>
     <h2>Reef Map</h2>
-    <div class="tally">${icon('flower')}${reclaimed} / ${route.length} reclaimed</div>
+    <div class="tally">${icon('flower')}${reclaimed} / ${reefs.length} reclaimed</div>
     <div class="briefing" aria-live="polite"></div>
   </div>`
 }
@@ -170,49 +183,45 @@ function shopDeparture(expedition: Expedition) {
   if (!shells) {
     return ''
   }
-  if (expedition.index === route.length - 1) {
+  if (expedition.index === expedition.route.length - 1) {
     // Don't send the player back for a leftover shell they can't spend.
     return expedition.shopHasOptions ? `Last shop · ${shells} unspent ${shells === 1 ? 'shell' : 'shells'}` : ''
   }
   return `${shells} ${shells === 1 ? 'shell carries' : 'shells carry'} over to the next shop.`
 }
 
-export function selectStop(panel: HTMLElement, stop: Reef | 'shop', expedition: Expedition | null) {
-  for (const button of panel.querySelectorAll<HTMLButtonElement>('.waypoint:enabled')) {
-    const selected = stop === 'shop' ? button.dataset.menu === 'shop' : button.dataset.reef === stop.id
-    button.setAttribute('aria-pressed', String(selected))
-  }
-
-  const briefing = panel.querySelector<HTMLElement>('.briefing')!
+export function stopBriefing(stop: Reef | 'shop', expedition: Expedition | null) {
   if (stop === 'shop') {
-    if (expedition?.shop) {
-      const next = route[expedition.index]
-      const { pearls, shells } = expedition.colony
-      const wallet = shells === undefined ? `${pearls} pearls · Recruits, mutations &amp; repairs`
-        : `${shells} ${shells === 1 ? 'shell' : 'shells'} to spend · ${pearls} pearls to plant`
-      briefing.innerHTML = `<div class="course shop-emblem">${icon('shop')}</div>
-        <div>
-          <small>Before ${next.name}</small>
-          <h3>Reef shop</h3>
-          <p>${wallet}</p>
-        </div>
-        <button class="primary" data-menu="visit-shop">Visit shop</button>`
+    if (!expedition?.shop) {
+      return ''
     }
-    return
+    const { pearls, shells } = expedition.colony
+    const wallet = shells === undefined ? `${pearls} pearls · Recruits, mutations &amp; repairs`
+      : `${shells} ${shells === 1 ? 'shell' : 'shells'} to spend · ${pearls} pearls to plant`
+    return `<div class="course shop-emblem">${icon('shop')}</div>
+      <div>
+        <small>Before ${expedition.game.map.name}</small>
+        <h3>Reef shop</h3>
+        <p>${wallet}</p>
+      </div>
+      <button class="primary" data-menu="visit-shop">Visit shop</button>`
   }
 
-  const map = stop
-  const index = route.indexOf(map)
+  const index = expeditionRoute.indexOf(stop.id)
   const active = expedition?.index ?? 0
+  const version = expedition?.game.combatVersion ?? currentCombatVersion
+  const chartVersion = expedition?.game.map.previous ? 1 : version < 3 ? 2 : 3
+  const map = index === active && expedition ? expedition.game.map : battleMap(stop.id, chartVersion)
   const status = index > active ? 'Up next' : index < active || expedition?.evolution ? 'Reclaimed' : 'Current'
   const shopping = !!expedition?.shop && active > 0
   const leaving = shopping && index === active ? shopDeparture(expedition) : ''
-  const launch = !expedition || shopping ? 'Defend reef' : expedition.evolution ? 'Evolve'
+  const fresh = expedition?.game.phase === 'build' && expedition.game.wave === 1 && !expedition.game.turrets.length
+  const launch = !expedition || shopping || fresh ? 'Defend reef' : expedition.evolution ? 'Evolve'
     : expedition.game.phase === 'reward' ? 'Choose blessing' : 'Resume wave ' + expedition.game.wave
-  const waves = expeditionEncounters[expeditionRoute[index]].length
+  const waves = waveCountFor(map.id, version)
   const gates = map.entries.length
   const routes = map.routes.length
-  briefing.innerHTML = `<div class="course" style="color:${map.accent}">${chart(index === active && expedition ? expedition.game.map : map)}</div>
+  return `<div class="course" style="color:${map.accent}">${chart(map)}</div>
     <div>
       <small>Reef ${String(index + 1).padStart(2, '0')} · ${status}</small>
       <h3>${map.name}</h3>

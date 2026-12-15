@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deepStrictEqual } from 'node:assert'
-import { playModel, withCodex, type Player, type TurnLog } from '../codex.ts'
+import { decisionLimit, playModel, withCodex, type Player, type TurnLog } from '../codex.ts'
 import { recordedSetup } from '../experiments.ts'
 import { Trial, type TrialOptions } from '../play.ts'
 import { observeCombat } from './strategySignals.ts'
@@ -91,7 +91,8 @@ async function play(directory: string, scenario: Scenario, deadline: number, pre
         return decide(prompt + '\nLatest wave so far. Damage by species, interaction counts and escaped HP: ' +
           JSON.stringify({ ...last, damage }))
       }
-      await playModel(trial, choose, trial.setup.reef ? 32 : 60, strategy, turns, () => {
+      const limit = Math.max(trial.setup.reef ? 32 : 60, decisionLimit(trial.setup, checkpoint))
+      await playModel(trial, choose, limit, strategy, turns, () => {
         thread = id()
         save()
       }, checkpoint)

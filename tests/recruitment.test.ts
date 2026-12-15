@@ -6,7 +6,7 @@ import { species } from '../src/species.ts'
 import { openSave } from '../src/save.ts'
 
 function reclaimTemple(shopCurrency: 'shells' | 'pearls' = 'shells') {
-  const run = new Expedition({ seed: 48, shopCurrency })
+  const run = new Expedition({ seed: 48, shopCurrency, combatVersion: 2 })
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
   assert.ok(run.start())

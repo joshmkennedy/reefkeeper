@@ -26,6 +26,15 @@ export function variantScale(variant: Variant) {
   return variant === 'large' ? 1.22 : 1
 }
 
+// At an MSAA silhouette the pixel center can fall outside a thin branch.
+// Sample inside its covered area so pigment and emission cannot extrapolate
+// far beyond the tip's color and feed a persistent flare into bloom.
+export function samplePigment(shader: { vertexShader: string; fragmentShader: string }) {
+  const pigment = 'centroid varying vec4 vColor;'
+  shader.vertexShader = shader.vertexShader.replace('#include <color_pars_vertex>', pigment)
+  shader.fragmentShader = shader.fragmentShader.replace('#include <color_pars_fragment>', pigment)
+}
+
 // Pigment is linear RGB. The fourth channel stores emission independently of shell opacity.
 export function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
   const material = new THREE.MeshPhongMaterial({
@@ -38,6 +47,7 @@ export function skin(opacity = 1, specular = 0x39383b, shininess = 44) {
   })
 
   material.onBeforeCompile = (shader) => {
+    samplePigment(shader)
     shader.vertexShader =
       'varying vec3 skinPosition;\n' +
       shader.vertexShader.replace(

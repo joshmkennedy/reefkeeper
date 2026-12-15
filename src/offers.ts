@@ -2,7 +2,7 @@ import { originalNotes, rooted, rosterLimit, species, speciesIds, speciesNotes, 
 import type { CombatVersion } from './game.ts'
 import { mutationInfo, mutations, supportInfo, supports } from './mutations.ts'
 import { seeded32 } from './random.ts'
-import { expeditionRoute, type Evolution, type Offer, type ShopCurrency, type Visit } from './expeditionTypes.ts'
+import { routeFor, type Evolution, type Offer, type ShopCurrency, type Visit } from './expeditionTypes.ts'
 
 export type { Offer, Visit }
 
@@ -222,7 +222,7 @@ function shopAbilities(ctx: Context, sold: string[]) {
     const mutation = mutationInfo(id)!
     return mutation.kind === 'coral' && mutation.requires.length === 1
   })
-  const draftsLeft = expeditionRoute.length - 1 - ctx.index
+  const draftsLeft = routeFor(ctx.combatVersion ?? 2).length - 1 - ctx.index
   for (const id of available) {
     if (!basic.includes(id) || basic.length > draftsLeft) {
       cards.push(id)
@@ -286,7 +286,7 @@ function stock(ctx: Context, roll: number, sold: string[], previous: Offer[], la
   // support and saving it. Preserve that option on a full final shelf or a
   // refresh with only one shell left.
   const support = pool.filter(id => supportInfo(id))
-  const fullShelf = slots === 3 && (roll === 0 || ctx.index === expeditionRoute.length - 1)
+  const fullShelf = slots === 3 && (roll === 0 || ctx.index === routeFor(ctx.combatVersion ?? 2).length - 1)
   const includeSupport = ctx.shells !== undefined && (fullShelf || ctx.shells === 1) && support.length > 0
   const remainingSlots = slots - Number(includeSupport)
   const effects = pool.filter(id => mutationInfo(id))
@@ -329,7 +329,7 @@ function stock(ctx: Context, roll: number, sold: string[], previous: Offer[], la
 
 export function openShop(ctx: Context): Visit {
   // Keep the quoted prices of an existing visit across reloads and refreshes.
-  const lastReefPrices = ctx.shells === undefined && ctx.index === expeditionRoute.length - 1 && ctx.combatVersion !== 1
+  const lastReefPrices = ctx.shells === undefined && ctx.index === routeFor(ctx.combatVersion ?? 2).length - 1 && ctx.combatVersion !== 1
   const offers = stock(ctx, 0, [], [], lastReefPrices)!
   const visit: Visit = { id: visitId(ctx), roll: 0, offers, sold: [], repaired: false }
   if (lastReefPrices) {

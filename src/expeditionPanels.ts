@@ -11,7 +11,7 @@ import {
 import { rosterLimit, speciesNotes } from './species.ts'
 import { mutationInfo } from './mutations.ts'
 import type { Expedition } from './expedition.ts'
-import { reefBounty, shellBounties } from './rewards.ts'
+import { reefReward, shellReward } from './rewards.ts'
 import type { Evolution, Offer, ExpeditionResult, Visit, ShopCurrency } from './expeditionTypes.ts'
 import { enemyNames, icon, menuIcon, offerArt } from './ui.ts'
 
@@ -124,8 +124,9 @@ function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage,
 
 function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Photos, lineage: Lineage) {
   const heal = evolution.healed ? ` · +${evolution.healed} seed health` : ''
+  const payout = shellReward(expedition.route[expedition.index], expedition.game.combatVersion)
   const shells = expedition.colony.shells === undefined ? ''
-    : ` · +${shellBounties[expedition.route[expedition.index]]} shells for the shop`
+    : ` · +${payout} ${payout === 1 ? 'shell' : 'shells'} for the shop`
   return `<div class="expedition-tag">${expedition.game.map.name} reclaimed</div>
     <h2 id="expedition-title">Choose a free evolution</h2>
     <div class="reward-choices" style="--choices:${evolution.offers.length}">
@@ -141,9 +142,11 @@ function shopNotice(expedition: Expedition, alerts: Set<string>, canRefresh: boo
     return alerts.size ? `<div class="expedition-alert" role="status">${[...alerts].join(' ')}</div>` : ''
   }
 
-  const payout = shellBounties[expedition.route[expedition.index]]
+  const payout = shellReward(expedition.route[expedition.index], expedition.game.combatVersion)
   let message = 'Last shop of this expedition'
-  if (payout) {
+  if (expedition.game.combatVersion >= 3 && expedition.game.map.id === 'kelp') {
+    message = `Next shop after Ember Atoll · ${shells} saved + 3 to earn`
+  } else if (payout) {
     const reef = expedition.game.map.name
     message = shells ? `After ${reef} · ${shells} saved + ${payout} earned = ${shells + payout} shells`
       : `Reclaim ${reef} for ${payout} shells`
@@ -196,17 +199,32 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos, lineage
     </div>`
 }
 
+function recapTeam(result: ExpeditionResult, photos: Photos) {
+  const roster = result.roster.map(kind => {
+    if (!photos[kind] || !Object.hasOwn(species, kind)) {
+      return ''
+    }
+    const name = species[kind].name
+    return `<img src="${photos[kind]}" alt="${name}" title="${name}">`
+  }).join('')
+
+  const mutations = result.mutations.map((id, index) => {
+    const mutation = mutationInfo(id)
+    if (!mutation) {
+      return ''
+    }
+    return `<span role="img" aria-label="${mutation.name}" title="${mutation.name}">${offerArt(id, 'recap-' + index)}</span>`
+  }).join('')
+
+  return `<div class="expedition-team">
+    ${roster ? `<span role="group" aria-label="Roster">${roster}</span>` : ''}
+    ${mutations ? `<span role="group" aria-label="Mutations">${mutations}</span>` : ''}
+  </div>`
+}
+
 function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos) {
   const won = result.outcome === 'won'
-  const reason = {
-    victory: `Final reef bounty +${reefBounty} pearls.`,
-    seed: '',
-    stranded: 'You have no turrets left and too few pearls to restore or plant one.',
-  }[result.reason]
-  const roster = result.roster.map(kind =>
-    `<img src="${photos[kind]}" alt="${species[kind].name}" title="${species[kind].name}">`,
-  ).join('')
-  const mutations = result.mutations.map(id => mutationInfo(id)?.name).filter(Boolean)
+  const bounty = won ? reefReward(expedition.route[result.index], expedition.game.combatVersion, expedition.shopCurrency) : 0
   const title = won ? 'The reef flourishes' : result.reason === 'seed' ? 'The seed has faded' : 'The reef is undefended'
   const progress = won ? 'Victory' : `Wave ${result.wave} of ${expedition.game.waveCount}`
   return `<img class="crown" src="${crest}" alt="">
@@ -215,13 +233,11 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
     <div class="expedition-summary">
       <span><b>${icon('flower')}${won ? expedition.route.length : result.index} / ${expedition.route.length}</b>Reefs reclaimed</span>
       <span><b>${icon('seed')}${result.health} / ${expedition.colony.maxHealth}</b>Seed health</span>
-      <span><b>${pearl}${result.pearls}</b>Pearls</span>
+      <span><b>${pearl}${result.pearls}</b>Pearls${bounty ? ` <small title="Final reef bounty included">(+${bounty})</small>` : ''}</span>
     </div>
-    ${reason ? `<p>${reason}</p>` : ''}
-    ${won ? `<div class="trophies">${trophies(expedition.game.blessings, 'final-')}</div>
-      <p>${result.roster.map(kind => species[kind].name).join(' · ')}</p>`
-      : `<div class="expedition-team" aria-label="Roster">${roster}</div>`}
-    ${mutations.length ? `<p>${mutations.join(' · ')}</p>` : ''}
+    ${result.reason === 'stranded' ? '<p>You have no turrets left and too few pearls to restore or plant one.</p>' : ''}
+    ${won ? `<div class="trophies">${trophies(expedition.game.blessings, 'final-')}</div>` : ''}
+    ${recapTeam(result, photos)}
     <p class="lineage-progress"></p>
     <button data-expedition="again" class="primary">${menuIcon('restart')} New expedition</button>
     <div class="ending-buttons">

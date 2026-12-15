@@ -112,7 +112,8 @@ test('recruitment gates cash planting, reserve retains its paid basis, and terra
   assert.throws(() => new Game(currentReef, () => true, { colony, encounters: game.encounters }, game.snapshot()))
   colony.pearls = 24
   assert.ok(game.upgrade(game.turrets[0].id))
-  assert.equal(game.sellValue(game.turrets[0]), 39)
+  assert.equal(game.turrets[0].paid, 39)
+  assert.equal(game.sellValue(game.turrets[0]), 37)
   game.start()
   assert.equal(game.deploy(route[30], 2), false)
   assert.ok(game.sell(game.turrets[0].id))

@@ -2,11 +2,11 @@
 
 [Turret attributes](turret-attributes.md) · [Growth stage vocabulary](../CONTEXT.md#growth-stages) · [Expedition rules](expedition-rules.md) · [Planned enemy abilities and waves](enemies-and-waves.md)
 
-**Current game reference · December 13, 2026.** A swimmer’s family determines its behavior. Its reef determines its name and appearance. Its variant and encounter determine its health. The tactical examples at the end are ideas for the six new turret species.
+**Current game reference · December 14, 2026.** A swimmer’s family determines its behavior. Its reef determines its name and appearance. Its variant and encounter determine its health. The tactical examples at the end are ideas for testing the six recruits.
 
 ## What reaches the seed
 
-Read each pair as **standard / large**. Speeds are reef units per second before effects. Multiply base health by the wave’s multiplier below and round to the nearest whole point, with halves rounded up.
+Read each pair as **standard / large**. Speeds are reef units per second before effects. Multiply base health by the encounter’s health multiplier and round to the nearest whole point, with halves rounded up. Open **Wave matchups → Enemy stats** to see the resulting health for the selected wave.
 
 | Family | Base HP | Speed | Seed damage | Turret damage per crossing | Behavior |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -21,7 +21,7 @@ Enemies have no repeating ranged attack or attack interval. A swimmer damages th
 
 ## Growth stages
 
-These are the 30 defined forms. Each column shows the form a family uses **if it appears** on that reef. For example, the game has a Reef Crab model even though the opening expedition schools contain no crabs. Mirror Shoals and Crown Trench are simulation layouts outside the current playable expedition.
+All five stages appear on the playable route. Each column shows the form a family uses **if it appears** on that reef. A family keeps its stage across all five waves there. For example, the first crabs enter in Temple’s third wave as Reef Crabs. Later crabs appear as Sunclaws on Kelp and Bell Thieves on Ember.
 
 | Family | 1 · Sunken Temple | 2 · Kelp Chasm | 3 · Ember Atoll | 4 · Mirror Shoals | 5 · Crown Trench |
 | --- | --- | --- | --- | --- | --- |
@@ -32,21 +32,17 @@ These are the 30 defined forms. Each column shows the form a family uses **if it
 | Eel | Reef Eel | Ribbon Eel | Emberjaw | Bone Eel | Stormcoil |
 | Manta | Reef Manta | Moonveil | Basilisk Ray | Omenwing | Night Choir |
 
-A standard Sunclaw and a large Sunclaw share stage 2. Both deal 2 seed damage. At Kelp’s second wave, the standard one has **251 HP** and moves at **2.8**. The large one has **319 HP** and moves at **2.2**. Changing the reef form alone grants no new ability.
+A standard Sunclaw and a large Sunclaw share stage 2. Both deal 2 seed damage. The standard one moves at **2.8** and the large one at **2.2**. The larger crab can lag behind its school and still have more health left when it reaches a defense. Changing the reef form alone grants no new ability.
 
 ## Wave health and variation
 
-These values cover new expeditions on the current charts. The game selects one authored school per wave. Kelp and Ember each have two possible schools per wave, chosen from the expedition seed. The alternatives share the same health multiplier and total headcount. Pack composition, order, spacing or route can change. Reloading preserves the selection. Older saves can retain a previous schedule.
+The [five-reef wave table](enemies-and-waves.md#current-browser-build) gives the headcounts for all 25 waves. Temple introduces all six families over five fixed waves. On Kelp, Ember, Mirror and Crown each wave has two authored alternatives. The expedition seed chooses one and a reload keeps it. An older three-reef save keeps its original schedule.
 
-| Reef | Wave 1 | Wave 2 | Wave 3 |
-| --- | --- | --- | --- |
-| Sunken Temple | 10 swimmers · 1.25× base HP | 17 swimmers · 2.05× base HP | — |
-| Kelp Chasm | 17 swimmers · 1.9× base HP | 17 swimmers · 2.85× base HP | 27 swimmers · 4.15× base HP |
-| Ember Atoll | 21 swimmers · 2.25× base HP | 31 swimmers · 3.15× base HP | 37 swimmers · 4.45× base HP |
+Equal numbers of standard and large swimmers across alternatives keep the potential pearl payout fixed. Total health can still differ. A crab starts with more health than a dart, even when the wave applies the same multiplier to both.
 
-**Temple opener.** Eight standard Darts have 23 HP each. Two large Darts have 30 HP each. A stage 1 Coral’s uninterrupted 8 + 8 + 12 sequence can drop a fresh standard Dart on hit three. The large one survives with 2 HP unless another attack has softened it.
+**Temple opener.** Eight standard Darts and two large Darts enter through one gate. Defeating all ten earns 12 pearls from kills. Surviving the wave pays another 30 and offers the first blessing.
 
-**Ember opener.** One school sends five Crabs north while two Mantas and eight Eels take the south rim, followed by six Jellies north. The other sends six Eels north, six Crabs south, five Puffers north and four Darts south. A defense that spends heavily against a single rim can put its strongest attacks on the wrong side.
+**Kelp shortcut.** Swimmers taking the North cut have about 58 fewer units to travel. Even a later group can reach the shared eastern hook first. See the [reef guide](geography.md#current-browser-build) for the two rims on Ember and the additional gates on Mirror and Crown.
 
 ## Damage and speed
 
@@ -76,12 +72,12 @@ These are hypotheses for [the six turret designs](turret-attributes.md). Use the
 | Threat | Placement to try | What could go wrong |
 | --- | --- | --- |
 | Dart | Sweep with Venom Veil early, then turn the leader back with Mirage Orchid. | A fresh dose needs 3 s after application. A late sweep leaves several ticks unused. |
-| Crab | Mark with Sunwell just beyond Coral’s reach. Catch it in Reef Maw. | A stage 1 marked bite deals 61.2. Even a standard Sunclaw at 273 HP needs earlier damage. |
+| Crab | Mark with Sunwell just beyond Coral’s reach. Catch it in Reef Maw. | A stage 1 marked bite deals 69.2 before other modifiers. A fresh Sunclaw can survive it. |
 | Jelly | Fire Snapreed upstream along a tight school. | The crest stops after five contacts. A second bend may need its own defense. |
 | Puffer | Trigger inflation with Coral. Aim to meet the sprint with Snapreed farther along. | A shot arriving during inflation gets the resistance. |
-| Eel | Keep Reef Maw more than 0.9 units off the lane but within its 2-unit reach. | A nearby second lane can still expose the jaws to disruption. |
+| Eel | Keep Reef Maw more than 0.9 units off the lane but within its 4.2-unit reach. | A nearby second lane can still expose the jaws to disruption. |
 | Manta | Feed Cradle Clam on the escort’s deaths and hold a surviving Manta under downstream Coral fire. | Holding the Manta can also keep its canopy over incoming escorts. |
 
 ### Sources
 
-The [combat rules](../src/game.ts) define movement, contact and damage. [Enemy progression](../src/enemies/progression.ts) names the forms. [Encounter definitions](../src/encounters.ts) and the [expedition controller](../src/expedition.ts) determine wave selection. The [project overview](../README.md) distinguishes the playable reefs from simulation layouts. Worked examples here are arithmetic from those values.
+The [combat rules](../src/game.ts) define movement, contact and damage. [Enemy progression](../src/enemies/progression.ts) names the forms. The [school definitions](../src/schools.ts) and [encounter planner](../src/encounters.ts) set health multipliers, release times, variants and routes. The [expedition controller](../src/expedition.ts) preserves those choices when a player resumes.

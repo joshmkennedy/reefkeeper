@@ -31,14 +31,14 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   font: 850 12px/1.4 var(--body);
   letter-spacing: .14em;
 }
-#expedition-panel :is(.expedition-forecast, .expedition-school, .expedition-team, .expedition-buttons) {
+#expedition-panel :is(.expedition-forecast, .expedition-school, .expedition-buttons) {
   display: flex;
   gap: var(--space);
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
 }
-#expedition-panel :is(.expedition-balance, .expedition-team, .expedition-school) span, #expedition-panel .expedition-cta {
+#expedition-panel :is(.expedition-balance, .expedition-school) span, #expedition-panel .expedition-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -168,7 +168,6 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
 #expedition-panel[data-view="lost"] { background: radial-gradient(ellipse at 50% -20%, #8a3b4e, transparent 72%), var(--enamel) }
 #expedition-panel[data-view="lost"] .expedition-tag { color: #ffbc92 }
 #expedition-panel p { margin: var(--space) auto }
-#expedition-panel .expedition-team { margin: var(--space) auto }
 
 @media (max-width: 800px), (max-height: 640px) {
   #expedition-panel {

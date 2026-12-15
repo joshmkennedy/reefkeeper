@@ -1,8 +1,39 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Game, speedBoosted, type Enemy, type EnemyKind, type Species } from '../src/game.ts'
-import { route } from '../src/layout.ts'
-import { rosterResponse } from '../src/waveGuide.ts'
+import { battleMap, reefMaps, route } from '../src/layout.ts'
+import { Expedition } from '../src/expedition.ts'
+import { wavePlans } from '../src/schools.ts'
+import { rosterResponse, routeLabel } from '../src/waveGuide.ts'
+
+test('route labels distinguish forks and match the numbered gate pins', () => {
+  const labels = reefMaps.map(map => map.routes.map((_, i) => routeLabel(map, i)))
+  assert.deepEqual(labels, [
+    ['Gate'],
+    ['Basin', 'North cut'],
+    ['North rim', 'South rim'],
+    ['1 · West', '2 · East'],
+    ['1 · West', '2 · Center', '3 · East'],
+  ])
+  assert.equal(routeLabel(battleMap('kelp', 2), 0), 'Gate')
+})
+
+test('each forecast lists its swimmers in first-release order and counts every arrival', () => {
+  const { colony } = new Expedition({ seed: 0 })
+  for (const map of reefMaps) {
+    for (const id of wavePlans[map.id].flat()) {
+      const game = new Game(map, undefined, { colony, encounters: [id] })
+      const forecast = game.routePreview
+      assert.ok(game.start())
+      const queue = game.snapshot().queue
+      for (const [index, row] of forecast.entries()) {
+        const arrivals = queue.filter(spawn => spawn.routeIndex === index).sort((a, b) => a.at - b.at)
+        const groups = Map.groupBy(arrivals, spawn => spawn.kind)
+        assert.deepEqual([...row], [...groups].map(([kind, pack]) => [kind, pack.length]))
+      }
+    }
+  }
+})
 
 test('the wave guide keeps real bonuses distinct from ordinary abilities on the roster', () => {
   assert.equal(rosterResponse('eel', ['coral', 'clam', 'anemone'], 2), undefined)

@@ -2,7 +2,7 @@
 
 Internal playtest notes, 14 December 2026. Keep the examples and placement plans out of player-facing copy. [Expedition rules](../expedition-rules.md) describe the playable version.
 
-**Recommendation for the next playtest.** Keep the three-shell opening, the two-shell Kelp reward and the current Catalyst prices. Watch what players do with the third shell. Saving can buy a second look at a mutation. Spending can protect a fragile defense. Neither guarantees the next draw.
+**Recommendation from the three-reef test.** Keep the three-shell opening, the two-shell Kelp reward and the current Catalyst prices. Watch what players do with the third shell. Saving can buy a second look at a mutation. Spending can protect a fragile defense. Neither guarantees the next draw.
 
 | Question | Evidence |
 | --- | --- |

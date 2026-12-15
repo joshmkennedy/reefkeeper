@@ -18,7 +18,7 @@ import {
   type Turret,
 } from './game.ts'
 import { markBonus } from './rooted.ts'
-import { rosterResponse } from './waveGuide.ts'
+import { rosterResponse, routeLabel } from './waveGuide.ts'
 import { blessing, medallion } from './blessings.ts'
 import { waveBounty } from './rewards.ts'
 import { inspectorControl, nextControl } from './focus.ts'
@@ -122,10 +122,11 @@ function turretMatchups(turret: Species, photos: Record<string, string>) {
 
 function routeForecast(game: Game, photos: Record<string, string>) {
   return game.routePreview.map((route, i) => {
-    const label = game.map.entries.length === 1 ? ['North rim', 'South rim'][i] : 'Gate ' + (i + 1)
-    const swimmers = [...route].map(([kind, count]) =>
-      `<span title="${enemyNames[kind]}"><img src="${photos[kind]}" alt="${enemyNames[kind]}">${count}</span>`,
-    ).join('')
+    const label = routeLabel(game.map, i)
+    const swimmers = [...route].map(([kind, count]) => {
+      const group = `${count} ${enemyNames[kind]}`
+      return `<span title="${group}" role="img" aria-label="${group}"><img src="${photos[kind]}" alt="">${count}</span>`
+    }).join('')
     return `<div class="traffic"><b>${label}</b>${swimmers}</div>`
   }).join('')
 }
@@ -471,14 +472,14 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
     if (upgrade.disabled !== unavailable) {
       upgrade.disabled = unavailable
     }
-    if (pricePhase !== game.phase) {
-      pricePhase = game.phase
-      sell.querySelector('span')!.textContent = '+' + game.sellValue(turret)
-    }
     const cannotSell = !expedition.canSell(turret.id)
-    if (sell.disabled !== cannotSell) {
+    if (pricePhase !== game.phase || sell.disabled !== cannotSell) {
+      pricePhase = game.phase
+      const refund = game.sellValue(turret)
+      sell.querySelector('span')!.textContent = '+' + refund
       sell.disabled = cannotSell
-      sell.title = sell.disabled ? 'Keep your last affordable turret' : ''
+      sell.title = cannotSell ? 'Keep your last affordable turret'
+        : turret.paid === undefined ? '' : `Returns ${refund} of ${turret.paid} pearls spent`
     }
   }
   return { turret, level, extra, update, upgrade }
@@ -540,13 +541,13 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   </header>
   <button class="tool" data-chart aria-label="Toggle reef map" aria-expanded="false">${icon("chart")}</button>
   <div id="chart">
-    ${map.entries.length > 1 ? `<div class="gates">Gates ${map.entries.map((_, i) => button('gate-' + i, 'Locate gate ' + (i + 1), String(i + 1))).join('')}</div>` : ''}
+    ${map.entries.length > 1 ? `<div class="gates">Gates ${map.entries.map((_, i) => button('gate-' + i, 'Locate gate ' + routeLabel(map, i), String(i + 1))).join('')}</div>` : ''}
     <canvas id="map" aria-label="Reef minimap. Click or drag to move the camera."></canvas>
     <div class="mapTools">
       ${button('in', 'Zoom in', icon('in'))}
       ${button('out', 'Zoom out', icon('out'))}
       ${button('fit', 'View entire reef', icon('fit'))}
-      ${button('reset', 'Reset camera to entrance (R)', icon('homeView'))}
+      ${button('reset', 'Center camera (R)', icon('homeView'))}
     </div>
   </div>
   <section id="deck">
@@ -559,12 +560,11 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
    </div>
    <div id="choices">${speciesIds
      .map(
-       (k, i) => `
+       (k) => `
     <div class="specimen ${k}">
      <button class="card" data-action="${k}" data-kind="${k}" aria-label="Plant ${species[k].name}, ${roles[k]}, ${species[k].cost} pearls">
        <span class="portrait"><img draggable="false" alt="" src="${photos[k]}"></span>
        <span class="copy"><b>${species[k].name}</b><small>${roles[k]}</small><strong>${pearl}${species[k].cost}</strong></span>
-       <kbd>${i + 1}</kbd>
      </button>
      ${button('info-' + k, 'About ' + species[k].name, icon('info'))}
     </div>`,
@@ -630,7 +630,6 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   const cards = speciesIds.map((kind) => ({
     kind,
     item: el(`.specimen.${kind}`),
-    key: el(`.specimen.${kind} kbd`),
     card: el(`[data-action="${kind}"]`) as HTMLButtonElement,
     about: el(`[data-action="info-${kind}"]`),
   }))
@@ -750,10 +749,14 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     if (rosterChanged) {
       lastRoster = colony.roster.slice()
       choices.dataset.count = String(colony.roster.length)
-      for (const { kind, item, key } of cards) {
+      for (const { kind, item, card } of cards) {
         const index = colony.roster.indexOf(kind)
         item.hidden = index < 0
-        key.textContent = String(index + 1)
+        if (item.hidden) {
+          card.removeAttribute('aria-keyshortcuts')
+        } else {
+          card.setAttribute('aria-keyshortcuts', String(index + 1))
+        }
       }
       for (const kind of colony.roster) {
         choices.append(cards.find((card) => card.kind === kind)!.item)
@@ -965,7 +968,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     } else if (view === 'scout') {
       body = waveDetails(game, photos, colony.roster)
     } else if (view === 'help') {
-      body = howToPlay(photos, { map: game.map, crossingDrag: game.crossingDrag, shopCurrency: expedition.shopCurrency })
+      body = howToPlay(photos, { map: game.map, version: game.combatVersion, crossingDrag: game.crossingDrag, shopCurrency: expedition.shopCurrency })
         + `<button class="return" data-action="resume">${menuIcon('back')}Back to reef</button>`
     } else if (view === 'pause') {
       body = `<aside class="pause-map" style="--reef:${game.map.accent}">

@@ -54,7 +54,8 @@ export function notice(title: string, message: string, choices: string[]) {
 export async function prepareScene() {
   if (practice) {
     lineage = emptyLineage()
-    selectScene(practice)
+    const combat = new URLSearchParams(location.search).get('combat')
+    selectScene(practice, combat === '1' || combat === '2' ? 2 : 3)
     arriving = true
     return
   }
@@ -75,7 +76,7 @@ export async function prepareScene() {
   lineage = saves.current.profile.lineage
   const active = savedExpedition()
   const reef = expeditionRoute[active?.index ?? 0]
-  selectScene(reef, !!active && active.chartVersion === undefined)
+  selectScene(reef, active ? active.chartVersion ?? 1 : 3)
   const url = new URL(location.href)
   url.searchParams.delete('level')
   url.hash = ''

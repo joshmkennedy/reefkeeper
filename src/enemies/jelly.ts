@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {
   Surface,
+  samplePigment,
   scales,
   seeded,
   tau,
@@ -34,6 +35,7 @@ const membrane = new T.MeshPhongMaterial({
   specular: 0x678fae,
 })
 membrane.onBeforeCompile = (shader) => {
+  samplePigment(shader)
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <color_fragment>',
     `

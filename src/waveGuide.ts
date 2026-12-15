@@ -1,4 +1,21 @@
 import { counters, type CombatVersion, type EnemyKind, type Species } from './game.ts'
+import type { Reef } from './layout.ts'
+
+// A fork shares a gate. Only number routes that have their own map pin.
+export function routeLabel(map: Reef, index: number) {
+  if (map.entries.length > 1) {
+    const { x } = map.entries[index]
+    const direction = x < 0 ? 'West' : x > 0 ? 'East' : 'Center'
+    return `${index + 1} · ${direction}`
+  }
+  if (map.routes.length === 1) {
+    return 'Gate'
+  }
+  if (map.id === 'kelp') {
+    return index === 0 ? 'Basin' : 'North cut'
+  }
+  return index === 0 ? 'North rim' : 'South rim'
+}
 
 // If the special counter is missing, show one ability the player can
 // actually use. These describe the ordinary attack and grant no bonus.

@@ -102,7 +102,7 @@
   overflow: hidden;
 }
 .manual .seal svg { width: 100%; height: 100% }
-.manual .bindings b, .specimen kbd {
+.manual .bindings b {
   display: inline-block;
   padding: 3px 7px;
   border: 1px solid #8acabf61;
@@ -240,7 +240,6 @@ dl { align-items: start }
 #hud .counter summary { list-style: none; font: 700 14px var(--display); color: var(--gold) }
 .counter summary::before { display: inline-block; margin-right: 8px }
 @media (max-width: 974px), (max-height: 500px) {
-  .specimen kbd { display: none }
   #hud [data-chart] { display: flex; position: absolute; left: var(--gap); top: 71px; width: 44px; height: 44px }
   [data-chart][aria-expanded="false"] + #chart { visibility: hidden; pointer-events: none }
   [data-chart][aria-expanded="true"] { color: var(--mint); filter: drop-shadow(0 0 8px #65f3cf) }
@@ -654,7 +653,6 @@ dl { align-items: start }
   #chart .mapTools .tool { width: 30px; min-height: 24px }
   #chart .mapTools .tool svg { width: 16px; height: 16px }
   #inspect .projection dl { gap: 10px }
-  .specimen kbd { left: auto; right: 44px; bottom: calc(50% - 36px); padding: 1px 5px }
   .specimen .tool { bottom: calc(50% - 47px); right: 5px }
   #hud #inspect .targets button { font-size: 12px }
 
@@ -766,7 +764,7 @@ dl { align-items: start }
 #title-menu .title-panel button[aria-pressed]:not(.waypoint) {
   border-block-color: #efd49252;
 }
-.manual .bindings b, .specimen kbd {
+.manual .bindings b {
   border-radius: 4px;
   background: linear-gradient(#3e6066, #152d38 50%, #07202b);
   box-shadow: inset 0 1px #fff7cb80, inset 0 -2px #051720, 0 2px #855c3b, 0 4px 4px #010919;
@@ -908,7 +906,6 @@ dl { align-items: start }
   #inspect .summary > b { font-size: 14px }
   #inspect .condition span::before { width: 53px }
   #hud .specimen .tool { right: 0; bottom: 0; width: 36px; height: 36px }
-  .specimen kbd { display: none }
 }
 @media (min-width: 1280px) and (max-width: 1439px) {
   #inspect { gap: 13px; padding-inline: 16px }
@@ -1142,12 +1139,6 @@ dl { align-items: start }
 #hud .identity [data-action="seed"] {
   border-radius: 4px;
 }
-#hud .specimen kbd {
-  background: #061a26;
-  border: 1px solid #70a9a771;
-  color: #c3e4df;
-  box-shadow: none;
-}
 
 #hud .utilities > .tool:is(:hover,:focus-visible),#hud #inspect .tool:hover,#hud #intel .tool:hover,#hud .specimen > .tool:hover svg { filter: brightness(1.5) }
 
@@ -1183,7 +1174,6 @@ dl { align-items: start }
   #inspect .summary > b { font-size: 19px }
   #inspect .selected-photo { margin-top: -18px }
   #hud #inspect .targets button { font-size: 13px }
-  .specimen kbd { box-shadow: inset 0 1px #ffedb94d; border-color: #b5d9d04d; color: #c1d5d7; background: #091c2dcc; right: 47px }
 }
 @media (min-width: 975px) {
   #hud #inspect .projection {
@@ -1229,7 +1219,7 @@ dl { align-items: start }
   padding-inline: 8px;
   box-shadow: inset 0 2px 4px #000b,inset 0 -2px #c59c61;
 }
-#hud .specimen kbd, .manual .bindings b {
+.manual .bindings b {
   border-radius: 0;
   clip-path: polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px);
 }
@@ -1310,7 +1300,6 @@ dl { align-items: start }
     box-shadow: inset 0 1px #f7927e7a,inset 0 -1px #f8927e59;
   }
   #hud #inspect .actions .primary .cost { box-shadow: inset 0 0 0 2px #8c592c, inset 0 4px 5px #000 }
-  #hud .specimen kbd { color: #ffebb7; font-size: 12px; padding-inline: 5px; border-color: #8acabf61 }
   .manual .bindings b { padding-inline: 10px }
   #title-menu .title-panel:has(.manual) h2::before {
     content: '';
@@ -1337,16 +1326,6 @@ dl { align-items: start }
 @media (min-width: 1180px) and (min-height: 570px) {
   #hud .specimen .portrait { width: 32%; margin-left: 3.5% }
   #hud .card .copy b { font-size: min(1vw,17px) }
-  #hud .specimen kbd {
-    left: auto;
-    top: 10px;
-    bottom: auto;
-    right: 10px;
-    background: #041927;
-    border-color: #8acabf61;
-    font-size: 13px;
-    padding: 2px 4px;
-  }
   #hud .roster .boost {
     border-left: 2px solid #58a6ca;
     background: linear-gradient(90deg,#082d40,#041d2980);
@@ -1371,6 +1350,9 @@ dl { align-items: start }
   }
   #hud #incoming.compact img { width: 36px }
   #hud #incoming.compact { font-size: 16px; gap: clamp(8px,calc(6vw - 69px),17px) }
+  /* Three gate rows share the same clear space above the reef. */
+  #hud #incoming.split:has(.traffic:nth-child(3)) { row-gap: 0 }
+  #hud #incoming.split:has(.traffic:nth-child(3)) img { height: 29px }
   .wave:has(#incoming.compact) #pips { display: none }
   .wave:has(#incoming.compact) { padding-inline: 20px; padding-bottom: 12px }
 }

@@ -1095,6 +1095,17 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
     }
   }
 
+  // Continue the low growth past the shrine toward the outer wall. Use
+  // the open side of the seed, leaving the last approach clear on forks.
+  const shrine = new Vector3(map.seed.x, 0, map.seed.z)
+  const seaward = Math.atan2(map.seed.z / bounds.z, map.seed.x / bounds.x)
+  for (const side of [-1, 1]) {
+    const angle = seaward + side * 0.63
+    const base = offset(shrine, angle, side > 0 ? 4.6 : 3.7)
+    drift(base, angle + PI / 2, 0.93)
+    drift(offset(base, angle, 1.8), angle + 0.6 * side, 0.68)
+  }
+
   return Array.from(tiles.values(), (batch) => batch.geometry())
 }
 

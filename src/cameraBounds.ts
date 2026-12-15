@@ -1,19 +1,53 @@
 import { MathUtils } from 'three'
-import { bounds, currentReef, type Point } from './layout.ts'
+import { bounds, currentReef, sceneryBounds, type Point } from './layout.ts'
 
 export const overheadTilt = 0.13
+export const closestDistance = 7
 
-export function openingPose(aspect: number, map = currentReef) {
-  if (map.id === 'temple') {
-    return { target: { x: -12.7, z: 0.35 }, distance: MathUtils.clamp(37 / aspect, 23.5, 36), tilt: 0.72 }
+// Keep the same scale from the first gate to the resting view. The available
+// zoom range changes with the reef and viewport, even at the same tilt.
+export function openingPose(aspect: number, fov: number, map = currentReef) {
+  const tilt = 0.44
+  const limits = cameraBounds(aspect, fov, tilt, 0, sceneryBounds(map.bounds))
+  const distance = Math.max(closestDistance, (closestDistance + limits.maxDistance) / 2)
+  const frame = (point: Point) => limits.constrain(point, distance)
+  return { distance, tilt, frame, target: frame({ x: 0, z: 0 }) }
+}
+
+export function reefIntro(aspect: number, fov: number, map = currentReef) {
+  const { frame, target, distance, tilt } = openingPose(aspect, fov, map)
+  // Constrain before interpolating. Otherwise a pan toward a gate near the
+  // map edge spends part of its easing time pinned against the boundary.
+  const first = frame(map.entries[0])
+  const last = frame(map.entries.at(-1)!)
+  const seed = frame(map.seed)
+  const gateHold = 0.45
+  const sweep = map.entries.length === 3 ? 1.95 : map.entries.length === 2 ? 1.55 : 0
+  const departure = gateHold + sweep + (sweep ? 0.15 : 0)
+  const travel = Math.hypot((seed.x - last.x) / aspect, seed.z - last.z) / distance
+  const arrival = departure + MathUtils.clamp(0.85 + travel, 1.4, 4.48 - departure)
+  const settle = arrival + 0.38
+  const duration = settle + 1.1
+
+  function pan(from: Point, to: Point, weight: number) {
+    return { x: MathUtils.lerp(from.x, to.x, weight), z: MathUtils.lerp(from.z, to.z, weight) }
   }
-  // Look just beyond the first gate. Limiting the horizontal span keeps gates
-  // near a side wall visible above the minimap, even on an ultrawide display.
-  const wide = map.id === 'kelp' || map.id === 'ember'
-  const distance = wide ? Math.min(31, 41 / aspect) : Math.min(24, 29 / aspect)
-  const path = map.routes[0]
-  const lead = Math.min(path.length - 1, Math.round(distance * Math.min(1, aspect)))
-  return { target: path[lead], distance, tilt: wide ? 0.48 : 0.56 }
+
+  function at(seconds: number) {
+    if (sweep && seconds < departure) {
+      const progress = MathUtils.smoothstep(seconds, gateHold, gateHold + sweep)
+      if (map.entries.length === 3) {
+        // Ease past the central gate instead of racing through it at peak speed.
+        return pan(first, last, progress + 0.085 * Math.sin(2 * Math.PI * progress))
+      }
+      return pan(first, last, progress)
+    }
+    if (seconds < arrival) {
+      return pan(last, seed, MathUtils.smoothstep(seconds, departure, arrival))
+    }
+    return pan(seed, target, MathUtils.smoothstep(seconds, settle, duration))
+  }
+  return { distance, tilt, at, duration, settle }
 }
 
 // Fit the near corners too, where the perspective view is narrowest.
@@ -101,7 +135,33 @@ export function cameraBounds(aspect: number, fov: number, tilt: number, yaw: num
     return { x: axis(p.x, extent.x, minX, maxX), z: axis(p.z, extent.z, minZ, maxZ) }
   }
 
-  return { maxDistance, constrain }
+  // In the normal north-up view, pull back far enough to plan while
+  // keeping the seed between the forecast and the deck. Mirror's northern
+  // shrine can run into the forecast before we reach the full map width.
+  function seedView(seed: Point, top: number, bottom: number) {
+    const c = Math.cos(tilt)
+    const s = Math.sin(tilt)
+    const high = (1 - 2 * top) * slope
+    const low = (1 - 2 * bottom) * slope
+    const above = high / (c - high * s)
+    const below = low / (c + low * s)
+    // The seed rises three units from the seabed. Its upper edge projects
+    // closer to the camera than the floor beneath the shrine.
+    const rise = 3 * (s + high * c) / (c - high * s)
+    const fall = Math.max(0, 3 * (low * c - s) / (c + low * s))
+    const distance = Math.max(closestDistance, Math.min(
+      maxDistance,
+      (extent.z + seed.z - rise) / Math.max(0, -minZ - above),
+      (extent.z - seed.z - fall) / Math.max(0, maxZ - below),
+    ))
+    const middle = constrain({ x: 0, z: seed.z / 2 }, distance)
+    const z = MathUtils.clamp(middle.z, seed.z - below * distance + fall, seed.z + above * distance - rise)
+    const halfWidth = 0.78 * aspect * slope * (distance + (z - seed.z) * s - 3 * c)
+    const x = MathUtils.clamp(0, seed.x - halfWidth, seed.x + halfWidth)
+    return { distance, target: constrain({ x, z }, distance) }
+  }
+
+  return { maxDistance, constrain, seedView }
 }
 
 // The chart always occupies the same HUD box. Give both axes one scale, including

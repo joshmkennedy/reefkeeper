@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { noiseGLSL, radialTexture } from './textures.ts'
-import { bounds, floorDrop, currentReef, seed, reefs } from './layout.ts'
+import { bounds, floorDrop, currentReef, seed, reefs, sceneryBounds } from './layout.ts'
 
 // Keep the channels easy to read against each reef's mineral deposits.
 const waters = {
@@ -11,6 +11,7 @@ const waters = {
   crown: { fog: 0x16265a, basin: [1.32, 0.7, 1.08], sand: [1.55, 0.81, 1.22] },
 }
 const water = waters[currentReef.id]
+const shelf = sceneryBounds(bounds)
 const sandSize = new T.Vector2(bounds.x + 6, bounds.z + 6).multiplyScalar(2)
 
 const clock = { value: 0 }
@@ -106,7 +107,7 @@ function seabed() {
     s.uniforms.elapsed = clock
     s.uniforms.channel = { value: map }
     s.uniforms.span = { value: sandSize }
-    s.uniforms.rim = { value: new T.Vector2(bounds.x - 2, bounds.z - 2) }
+    s.uniforms.rim = { value: new T.Vector2(shelf.x - 2, shelf.z - 2) }
     s.uniforms.basinTint = { value: new T.Vector3().fromArray(water.basin) }
     s.uniforms.sandTint = { value: new T.Vector3().fromArray(water.sand) }
     s.vertexShader =
@@ -366,7 +367,11 @@ export function createWorld(scene: T.Scene) {
   const seedLight = new T.PointLight(0xffbd52, 6, 4)
   seedLight.position.set(seed.x, 1.6, seed.z)
   scene.add(new T.HemisphereLight(0xa1eaff, 0x41489c, 1.43), sun, seedLight)
-  const sand = new T.PlaneGeometry(sandSize.x, sandSize.y, sandSize.x, sandSize.y).rotateX(-Math.PI / 2)
+  // Continue the floor through the entire noisy fade. The channel texture
+  // only has to cover the lanes, so its resolution and extent stay fixed.
+  const floorWidth = 2 * (shelf.x + 7)
+  const depth = 2 * (shelf.z + 7)
+  const sand = new T.PlaneGeometry(floorWidth, depth, floorWidth, depth).rotateX(-Math.PI / 2)
   const positions = sand.attributes.position
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i),

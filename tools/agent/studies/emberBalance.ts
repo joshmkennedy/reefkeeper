@@ -1,3 +1,4 @@
+// Archived short-expedition comparison. "current" refers to version 2.
 // The same legal banks, enemies, investment order and blessing IDs within
 // each block. Only the two intermediate comparisons use laboratory overrides.
 import { seeded32 } from '../../../src/random.ts'

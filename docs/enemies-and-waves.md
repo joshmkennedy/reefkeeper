@@ -14,7 +14,7 @@ Some effects last only while swimmers are together. Others persist for the rest 
 
 The reef determines the growth stage of each family present. Standard and large variants at the same stage share their abilities. Each family has a fixed identity across expeditions. It can gain **at most one specialized ability**, which persists at later stages. The dart stays simple throughout.
 
-The behaviors below are agreed. The first appearances are the proposed rollout for playtesting. The five growth stages already have [named forms](enemy-attributes.md#growth-stages), though the playable expedition currently reaches only stage 3.
+The five reefs now use all five [growth stages](enemy-attributes.md#growth-stages). The specialized abilities below are design decisions for future tests. The last column suggests where to try each one. A swimmer can already appear in its mature form without that ability.
 
 | Family | Innate behavior | Specialized ability | First appearance to test |
 | --- | --- | --- | --- |
@@ -44,9 +44,24 @@ All swimmers arrive through visible gates. Choose an evolution before seeing the
 - **Reef populations.** Choose each reef’s signature families, possible supporting families and population ranges. A difficulty budget for combinations is one option. Check pearl income alongside difficulty because large swimmers drop twice as many pearls as standard ones.
 - **Manta.** Test the 25% transfer and nearest-protector rule. Decide which swimmers join a school and how many can fit.
 - **Other families.** Try refreshing the Discharge timer on repeated pulses. Compare a 1.5-second inflation and 2.4-second dash with the [current puffer](enemy-attributes.md#damage-and-speed). Try molting at 30% health and limiting Chain Shock to three additional jumps. These are starting points for separate tests.
+- **Opening matchup.** An enemy particularly effective against Arc Coral is a [proposal for returning players](research/returning-to-temple.md#ideas-to-keep-open). The current expedition still gives every player Arc Coral as their only starting species.
 
 ## Current browser build
 
-The [encounter selection](../src/encounters.ts) uses fixed waves on Sunken Temple. Kelp Chasm and Ember Atoll each draw from two authored alternatives per wave. The alternatives preserve total headcount while allowing different families, counts per family, timing or routes. The expedition seed determines the selection. See the [layout and wave comparisons](research/reef-playtests.md) for simulated results.
+Fresh expeditions have **five reefs with five waves each**. The table counts every swimmer, including large ones. Clear waves 1–4 to choose a blessing after each. Every reef opens with an empty board and no blessing. Survive wave 5 to reclaim the reef.
+
+| Reef and stage | Wave 1 | Wave 2 | Wave 3 | Wave 4 | Wave 5 | How the schools arrive |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 · Sunken Temple | 10 | 17 | 18 | 20 | 23 | A single gate introduces darts, then mixed schools. Crabs appear in wave 3, eels in wave 4 and mantas in wave 5. |
+| 2 · Kelp Chasm | 16 | 19 | 22 | 25 | 28 | A small group skips the basin. A late departure can reach the eastern hook alongside the main school. |
+| 3 · Ember Atoll | 19 | 23 | 28 | 32 | 37 | The fork separates the two rims almost immediately. Which side carries the heavier group can change between waves. |
+| 4 · Mirror Shoals | 22 | 26 | 30 | 34 | 39 | The west and east gates release groups at different times. Later waves can open on both sides together. Survivors share the narrows. |
+| 5 · Crown Trench | 22 | 27 | 31 | 36 | 42 | Three gates feed separate trenches. Staggered releases give way to overlapping pushes. The routes meet at the seed. |
+
+Temple’s five schools are fixed. On each later reef the [expedition seed](../src/encounters.ts) selects one of two [authored schools](../src/schools.ts) per wave. Each pair has the same total headcount and number of large swimmers, so a perfect clear earns the same kill income. The families, routes, grouping and release times can differ. Reloading keeps the draw. Earlier three-reef saves keep their shorter schedule.
+
+The forecast lists portraits and counts for each route in order of first entry. During combat, swimmers can overtake each other. A difference in speed, a shortcut or a slow can change which group reaches a bend first. The [reef guide](geography.md#current-browser-build) describes the forks and shared stretches.
 
 In [combat](../src/game.ts), mantas protect nearby swimmers, crabs rely on health, and crossing an exposed turret costs speed. [Enemy forms](../src/enemies/progression.ts) change name and appearance with the reef. Protective Canopy is playable. Schooling Instinct and the other new advanced abilities remain planned.
+
+The [layout and wave comparisons](research/reef-playtests.md) record earlier simulations on the short route.

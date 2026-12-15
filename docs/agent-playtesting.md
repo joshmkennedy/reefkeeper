@@ -7,7 +7,7 @@ Use the arena to compare OpenAI players, isolate a tough reef, or retry an exact
 Run from the repo root with Node.js 24 and the normal npm dependencies. Only `codex` without `--dry-run` makes model calls. It uses the [OpenAI Codex TypeScript SDK](https://developers.openai.com/codex/sdk/) and your Codex authentication. Model access and usage limits apply. No server is needed.
 
 ```sh
-# Offline sanity check. The same Ember defense puts its final guard north or south.
+# Offline sanity check. Compare both guard placements on all 32 Ember schedules.
 npm run arena -- bench
 
 # One fresh expedition with Terra making all decisions without a browser.
@@ -23,35 +23,44 @@ npm run arena -- codex --models=gpt-6-luna --reef=temple --efforts=low,high --se
 npm run arena -- codex --reef=ember --seeds=106 --pearls=261 --health=10 \
   --roster=coral,spore,anemone --mutations=stowaway --efforts=low,high
 
+# Inspect Crown's three entrances without paying for a model turn.
+npm run arena -- board --reef=crown --pearls=220 --roster=coral,reed,sponge
+
 # Inspect the cost in trials and maximum SDK turns before a larger comparison.
 npm run arena -- codex --reef=kelp --seeds=schools --pearls=150 --roster=coral,spore \
   --models=gpt-6.3-astra,gpt-6.2-astra --efforts=low,high --repeat=2 --dry-run
 ```
 
-- **Full expedition** starts at Temple with Arc Coral. Use this to test whether a team can actually be recruited and funded. Use `--catalysts=resilience,tidalShift` to simulate existing unlocks. No Catalysts are assumed.
+- **Full expedition** starts at Temple with Arc Coral, then visits Kelp, Ember, Mirror and Crown. Each reef has five waves. Choose a blessing after each of its first four waves and a free evolution after each of the first four reefs. Shops open before Kelp, Mirror and Crown. Use this mode to test whether a team can be recruited and funded. Use `--catalysts=resilience,tidalShift` to simulate existing unlocks. No Catalysts are assumed.
 - **Upgrade prices** include the current 18-pearl increase when two turrets of the same species already meet or exceed the target level. Level 2 and level 3 count separately, including reserve turrets. Recheck the price after a sale or loss. Old pearl recordings keep their original prices.
-- **Shop currency** appears alongside the full expedition’s planting budget. Inspect `shopCurrency`, `shells`, `finalShop` and `shellRewardAfterClear` before deciding to save, refresh or buy. Prices on offers use the shop currency. A recruit’s `plantCost` and each turret’s `upgradeCosts` use pearls. Recordings without `setup.shopCurrency` replay under the earlier pearl economy.
-- **Single reef** starts on an empty board after shop closure. Specify `--reef=temple`, `kelp` or `ember`. By default it gets the ordinary starting wallet, health and Coral. Explicit `--pearls`, `--health`, `--roster` and `--mutations` are controlled starting conditions. Every planting and upgrade still costs pearls. A win here means clearing only that reef. Compare equal budgets, then change one variable.
+- **Repositioning** costs at least 1 pearl for a deployed turret on the five-reef route. Before a wave, `sell` quotes 95% of the amount paid including upgrades, rounded to the nearest pearl. Combat sales still return 70%. Versions 1 and 2 keep full preparation refunds. To compare two placements at equal spend, sell and replant in both trials.
+- **Shop currency** appears alongside the full expedition’s planting budget. Inspect `shopCurrency`, `shells`, `finalShop` and `shellRewardAfterClear` before deciding to save, refresh or buy. The first shop shows one shell from clearing Kelp and three total to earn by the stop before Mirror (`nextShop.shellsToEarn`). Prices on offers use the shop currency. A recruit’s `plantCost` and each turret’s `upgradeCosts` use pearls. The evolution screen reports `shopBeforeNextReef` and keeps the next forecast hidden. Recordings without `setup.shopCurrency` replay under the earlier pearl economy.
+- **Single reef** starts on an empty board after shop closure. Specify `--reef=temple`, `kelp`, `ember`, `mirror` or `crown`. By default it gets the ordinary starting wallet, health and Coral. Explicit `--pearls`, `--health`, `--roster` and `--mutations` are controlled starting conditions. Every planting and upgrade still costs pearls. A win here means clearing only that reef. Compare equal budgets, then change one variable.
 - **Random expeditions** are the default for `codex`. Omit `--seeds` or use `--seeds=random`. Each attempt, including each repeat and effort setting, lets the game draw a fresh seed just as it does in the browser. The player sees the current board and offers. The runner records the draw in `records[].setup.seed` for replay. The offline `board` command still defaults to 106.
-- **Matched trials** require an explicit seed or `--seeds=schools`. Each model × effort × strategy × seed × repeat uses a fresh SDK thread. Defaults are `gpt-6.3-astra`, `low`, self-directed play and one attempt. Models must be available OpenAI GPT models supporting the selected efforts. Runs are sequential. Expect one turn per decision plus retries, with a default `--limit=24` turns per attempt. A timeout, invalid response or turn limit is unfinished. A player can correct a rejected placement. The report includes errors and short stated intentions.
-- **School coverage** uses `--seeds=schools` for eight fixed seeds covering each Kelp schedule once and each Ember schedule once. This samples eight pairings of the two reefs. Temple has a fixed schedule. Use `--seeds=106,963` for targeted repeats. A fresh model decision can vary on the same seed.
+- **Matched trials** require an explicit seed or `--seeds=schools`. Each model × effort × strategy × seed × repeat uses a fresh SDK thread. Defaults are `gpt-6.3-astra`, `low`, self-directed play and one attempt. Runs are sequential. A full five-reef clear takes at least 52 decisions. The default limit is 64 turns per attempt, or 24 for a single reef or a legacy expedition. A timeout, invalid response or turn limit is unfinished. A player can correct a rejected placement. The report includes errors and short stated intentions.
+- **School coverage** uses `--seeds=schools` for 32 draws. These cover every five-wave schedule once on each of Kelp, Ember, Mirror and Crown. A full expedition samples 32 pairings across those reefs, a small subset of all combinations. Isolated Temple has one fixed schedule. Versions 1 and 2 retain the eight original variable draws. Use `--seeds=106,963` for targeted repeats. Check the projected cost with `--dry-run` first.
+- **Offline benchmark** runs the same controlled three-species Ember setup at 165 pearls for both guard positions. Each arm keeps its other purchases and blessings fixed, banking excess pearls. The paired comparison isolates a placement change before the final wave. Measure actual spending and success separately in full expeditions.
 - **Strategy tests** can repeat `--strategy="Concentrate around one shared bend"` and `--strategy="Cover both rims separately"` in one invocation. Inspect the actual placements for compliance. Leave strategy unspecified to test discovery. Keep these instructions and internal combinations out of player-facing copy.
 
 ### Measure tactical choices and replay value
 
-With `--checkpoint=26`, starting a wave advances 26 simulated seconds. If combat is still active, the player sees the moving school, health and earnings. It can plant, sell, upgrade, retarget or wait again. A short wave can finish before the checkpoint. Replays record ordinary `start` and `wait` actions. The default decision limit rises to 36 with a checkpoint. Use `--limit=60` for a full expedition if frequent short waits matter. The agent has unlimited thinking time on a paused simulation within each SDK request, a substantial advantage over real-time input.
+With `--checkpoint=26`, starting a wave advances 26 simulated seconds. If combat is still active, the player sees the moving school, health and earnings. It can plant, sell, upgrade, retarget or wait again. A short wave can finish before the checkpoint. Replays record ordinary `start` and `wait` actions. The default decision limit rises to 96 with a checkpoint, or 36 for a single reef or legacy expedition. Override with `--limit` if frequent short waits matter. Combat pauses while the model decides, a substantial advantage over real-time input.
 
 With `--rate`, the same thread gets one extra call after victory or defeat. It rates variety and replay value from 1 to 10, identifies a turning point, frustration and proposed change, and names a specific alternative it could try on the same draw. Check those claims against the action tape. Human playtests are needed to assess enjoyment, art and controls. A missing evaluation never counts as a zero. Reports separate checkpoint settings and include the number of rated games. Offline scripts and sweeps do not generate ratings.
 
 ### Compare combat rules
 
-Use `--combat=1` for the original uniform Spore blast, older recruit rules and first Ember blessing after wave one. Version 2 is the default. New expeditions pay 135 pearls on clearing Kelp. Older version 2 replays with pearl shops pay 125. On Ember it offers an opening blessing with both forecasts before any planting. A move list must start with `bless power`, `bless reach` or `bless harvest` after entry. Long Fronds grants 3 range on Ember and 1.3 on other reefs. The next blessing follows wave two. A recording stores the rules in `setup.combatVersion`. Recordings made before that field existed replay as version 1.
+Version 3 is the default. It uses five reefs, Kelp's fork and 25 waves. Begin every reef by planting. The first blessing follows wave one. Long Fronds grants 3 range on Ember and 1.3 on other reefs.
 
-For a paired browser check, open `/?practice=ember&seed=106&pearls=155&health=10&roster=coral,reed,maw,sponge` on a preview build. Add `&combat=1` to compare the same school under the earlier rules. Practice accepts a comma-separated list of mutation IDs in `mutations`. Keep Arc Coral first and use at most three other species for an expedition-sized roster. Omitting the roster opens the unrestricted practice tray. Reset repeats the school. Practice leaves campaign saves and Lineage alone.
+Versions 1 and 2 use eight waves on three reefs and the single-route Kelp map. Use `--combat=1` for the original uniform Spore blast and older recruit rules. With `--combat=2`, Ember starts with `bless power`, `bless reach` or `bless harvest` before planting. Its next blessing follows wave two. A recording stores the rules in `setup.combatVersion`. Recordings made before that field existed replay as version 1.
+
+For a paired browser check, open `/?practice=ember&seed=106&pearls=155&health=10&roster=coral,reed,maw,sponge` on a preview build. Use the same combat version on both sides, such as `&combat=2` for an archived eight-wave recording. Practice accepts a comma-separated list of mutation IDs in `mutations`. Keep Arc Coral first and use at most three other species for an expedition-sized roster. Omitting the roster opens the unrestricted practice tray. Reset repeats the school. Practice leaves campaign saves and Lineage alone.
 
 Use `--dry-run` to check the maximum number of calls including the rating. When comparing conditions, keep the model, effort, starting state and strategy constant. Check how often the agent changed its mind during combat and whether it had enough time to do so. See [the Ember strategy study](research/ember-strategy.md) for the internal experiments.
 
-### Test what a different investment could have saved
+### Reproduce the archived short-expedition studies
+
+The following investment and opening-blessing comparisons preserve versions 1 and 2. Their `classic` and `current` labels mean version 1 and version 2 respectively. Use the arena above for the five-reef campaign.
 
 The internal roster tests use the game simulation without a model or browser. Keep their example builds and placements out of player-facing text. These are long sweeps. Store the output outside the checkout.
 
@@ -79,7 +88,7 @@ node --experimental-strip-types "$study/rosterControls.ts" "$out/trios.jsonl" "$
 
 The control checks the recorded commands and outcome first. `allThreeNeeded` counts wins that turn to defeats when any one species is silenced, leaving its plants and cost in place. `noReplacement` counts wins for which no single recruited species wins by itself at those same sites and levels. Each substitute pays its own prices as income arrives. `both` counts plans that pass both checks. A different layout might still favor a single species.
 
-### Is there a reason to choose a different opening blessing?
+### Compare version 2 opening blessings
 
 Keep the `study`, `out` and `trios.jsonl` from the previous commands. The [256 archived draws](research/ember-draws.json) came from randomly drawn scripted expeditions with no player data. Use a count in place of the file to generate fresh draws. The replay tools also accept a previous replay file as a source of draws.
 
@@ -110,7 +119,7 @@ npm run arena -- sweep "$FILE" --without-mutations
 
 Set `FILE` and `OTHER_FILE` to the printed paths. Use `npm run -s arena -- … --json` for compact machine output. Progress goes to stderr.
 
-**Report** groups by game build, player, strategy and starting conditions. Check trial and distinct seed counts. Wins use finished attempts as the denominator. Wave starts count only players who got that far. A close clear leaves at most two health before between-reef healing. Mean damage is health lost per resolved wave. Mean unspent is the balance when the wave started. Leak keys identify route and species, with route 0 north and 1 south on Ember. Check the per-wave `triggers` in the file to tell which mutations fired.
+**Report** groups by game build, player, strategy and starting conditions. Check trial and distinct seed counts. Wins use finished attempts as the denominator. Wave starts count only players who got that far. A close clear leaves at most two health before between-reef healing. Mean damage is health lost per resolved wave. Mean unspent is the balance when the wave started. Leak keys identify route and species. Route numbers start at zero and match `routeLabels`, `routes` and `paths` in the board view. Kelp has basin and north cut, Ember has north and south rims, and Mirror and Crown number gates from west to east. Check the per-wave `triggers` in the file to tell which mutations fired.
 
 **Replay** reapplies accepted actions on the current build. Compare the original build, match flag and final health. Changed enemy timing can invalidate a later turret ID or purchase. Treat a divergence as a case to inspect. **Sweep** takes winning single-reef records, verifies their original outcomes, then tests the same placements and upgrades on all schedules. It rebinds combat IDs to planted identities. Use `--without-mutations` to keep the same starting wallet and remove mutation effects. Any now-illegal plan is unfinished. These are fixed replays, never extra independent model wins.
 
