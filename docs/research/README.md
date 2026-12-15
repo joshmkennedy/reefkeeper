@@ -4,6 +4,7 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
+- [Which waves change a decision?](reef-pacing.md) compares waiting, buying and choosing a site or blessing from the same board, with a repeatable test for future reefs.
 - [Ten waves and enemy speed](ten-wave-balance.md) compares recorded expeditions, matched five- and ten-wave attempts, late purchases and the effect of speed on placement.
 
 - [What would I try next?](replay-decisions.md) covers targeting, longer waves, health bars and the next playtest. [Reference games](replayability-references.md) compares arrival timing, shop choices and balancing methods.

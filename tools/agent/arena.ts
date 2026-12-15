@@ -2,14 +2,16 @@ import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { combatVersions } from '../../src/expeditionTypes.ts'
+import { combatVersions, expeditionRoute } from '../../src/expeditionTypes.ts'
 import { revision } from '../revision.ts'
+import { paceReport } from './pace.ts'
 import { board } from './board.ts'
 import { decisionLimit, playModel, withCodex, type Player, type TurnLog } from './codex.ts'
 import { ember, guard, recordedSetup, replay, report, seedsForSchools, sweep, type RecordOfPlay } from './experiments.ts'
 import { check, Trial, type Setup, type TrialOptions } from './play.ts'
 
 const help = `npm run arena -- COMMAND [options]
+  pace                  Compare waiting, compact and spread purchases on fixed reefs (offline)
   bench                 Offline Ember comparison on all 32 five-wave schedules
   codex                 Run live OpenAI players. Uses the signed-in Codex account.
   board                 Inspect a setup, optionally after --moves="plant coral -4 -1; go"
@@ -23,6 +25,7 @@ Defaults for codex: one full expedition, fresh random draw, gpt-6.3-astra, low e
   --limit=114            Full expedition decision limit, 171 with checkpoints. Shorter tests use 24 or 36.
   --rate                 Ask about variety, replay and a specific alternative after each game
   --checkpoint=26        Pause each wave at 26 seconds for another player decision
+For pace: --reef=ember --seeds=106,2147483754 --pearls=165 --roster=coral,maw,clam --json
 For board and codex: --catalysts=resilience,tidalShift --combat=${combatVersions.join('|')}
 Isolated reef: --reef=temple|kelp|ember|mirror|crown --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
 Results: --json for machine-readable output. See docs/agent-playtesting.md.`
@@ -39,9 +42,10 @@ async function main() {
     return
   }
   const live = command === 'codex'
+  const pace = command === 'pace'
   const inspect = command === 'board'
   const input = ['report', 'replay', 'sweep'].includes(command)
-  check(live || inspect || input || command === 'bench', help)
+  check(live || pace || inspect || input || command === 'bench', help)
 
   const setupOptions = { seeds: str, reef: str, pearls: str, health: str, roster: str, mutations: str, catalysts: str, combat: str }
   const modelOptions = { rate: bool, checkpoint: str, models: str, efforts: str,
@@ -51,6 +55,7 @@ async function main() {
   } })
   for (const key of Object.keys(values)) {
     const permitted = key === 'json' || (command === 'sweep' && key === 'without-mutations') || (inspect && key === 'moves') ||
+      (pace && ['reef', 'seeds', 'pearls', 'roster'].includes(key)) ||
       ((live || inspect) && key in setupOptions) || (live && key in modelOptions)
     check(permitted, 'Unexpected option for ' + command + ' --' + key)
   }
@@ -99,6 +104,23 @@ async function main() {
   const seeds = selection === 'schools' ? seedsForSchools(combatVersion, reef)
     : selection === 'random' ? [undefined] : list(selection).map(Number)
   check(new Set(seeds).size === seeds.length && !values.seeds?.split(',').some(s => !s.trim()), 'Use distinct seeds.')
+  if (pace) {
+    check(reef === undefined || expeditionRoute.includes(reef), 'Unknown reef.')
+    check(reef || (values.roster === undefined && values.pearls === undefined), 'Custom pace conditions need --reef.')
+    check(seeds.every(seed => seed !== undefined), 'Use numeric seeds for a repeatable comparison.')
+    const results = paceReport(seeds, reef, values.pearls === undefined ? undefined : Number(values.pearls),
+      values.roster === undefined ? undefined : list(values.roster) as Setup['roster'])
+    if (values.json) {
+      print({ build: revision(), results })
+    } else {
+      for (const result of results) {
+        console.log(result.name, result.wins + '/' + result.attempts.length, 'cleared')
+        console.table(result.summary)
+      }
+    }
+    return
+  }
+
   const setups = seeds.map(seed => {
     const setup: TrialOptions = command === 'bench' ? { ...ember, seed } : {
       seed, catalysts: (values.catalysts ? list(values.catalysts) : []) as Setup['catalysts'],

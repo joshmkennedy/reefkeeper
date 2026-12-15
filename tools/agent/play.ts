@@ -132,6 +132,16 @@ export class Trial {
       shopCurrency: this.run.shopCurrency }
   }
 
+  // Branch between waves, while no combat observer is attached.
+  forkDecision() {
+    check(this.phase === 'build' || this.phase === 'reward', 'Only fork a defense between waves.')
+    const branch = new Trial(this.setup)
+    branch.run = open(this.setup, this.run.snapshot()!)
+    branch.actions = this.actions.slice()
+    branch.waves = structuredClone(this.waves)
+    return branch
+  }
+
   get phase() {
     const { game, result, shop, evolution } = this.run
     if (result) {

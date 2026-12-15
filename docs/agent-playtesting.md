@@ -2,6 +2,44 @@
 
 Use the arena to compare OpenAI players, isolate a tough reef, or retry an exact defense after a balance change. It runs the same Expedition, fixed-step combat, offers, costs, routes and generated rock outlines as the browser. It uses structured observations and skips rendering. It measures decisions under those conditions. Use [human play history](playtesting.md) for player behavior and [desktop review](ui-review.md) for readability and input.
 
+## Test the pacing of an authored reef
+
+Run these from the project root with Node.js 24. The [pace comparison](../tools/agent/pace.ts) uses the offline arena. It needs no model calls, browser or player saves.
+
+```sh
+npm run arena -- pace --reef=temple
+npm run arena -- pace --reef=ember --seeds=106,2147483754
+npm run --silent arena -- pace --reef=crown --pearls=294 --roster=coral,maw,clam,sponge --json > /tmp/crown-pace.json
+```
+
+Omit the reef to check every chart. Default seed 106 and its opposite opening draw 2147483754 cover both alternatives for each early wave when used together. Use `--seeds=schools` on a single variable reef for all 32 combinations. Temple has one schedule.
+
+### Reading the table
+
+Each row counts histories reaching one wave. The first wave requires a planting. After that, test holding the existing board and compare two ways to spend the available pearls from the same checkpoint. Preserve earlier choices and any leaks. Only the new sites change between the two spending plans. The [first measurements](research/reef-pacing.md) include examples and limitations.
+
+| Column | What it measures |
+| --- | --- |
+| reached / canWait | Boards reaching this wave and those with an existing defense. Counts shrink after losses. |
+| cleanWait | Existing defenses that clear without taking damage after the preferred blessing. |
+| quiet | Of those, how many also clear cleanly under each alternative for the most recent blessing. Earlier blessings remain fixed. |
+| spendHelped | Boards where at least one purchase plan preserved more health than waiting. |
+| differentSites | Pairs where the two spending plans planted at different coordinates. Upgrade-only plans can be identical. |
+| layoutChangedHealth / layoutChangedSurvival | Same-cost defenses that end with different health or different clear/loss results. |
+| lost | Attempts ending here even after choosing the strongest immediate result tested. |
+| seconds | Mean combat time at normal speed on the selected branches. Excludes menus and planning. |
+
+The runner chooses Spring Tide, Deep Current, then Long Fronds in priority order. It carries forward the outcome preserving the most health before between-reef recovery. Equal health favors waiting, then a consistent layout preference. Each team runs with both preferences. These branches share history and use hindsight. Report how many reached a wave alongside any rates.
+
+A quiet wave can still reward saving, faster clears or an earlier investment. A run that loses all three comparisons may have a better fourth move. To investigate a row, use `--json`. Each attempt contains setup and accepted actions. The rows include encounter IDs, spending, commands, leaks by route and species, health before healing and the alternative blessing results. Reproduce the chosen path with the arena board command and the same starting conditions.
+
+### Checking a future reef
+
+1. Set its expected arrival budget in `opening` and describe the turns, merge or gate the player should notice. The runner samples legal banks directly from the authored paths. Check that the candidate sites include the intended opportunities.
+2. Test the same draws at the expected budget and at a second plausible budget. Use the same roster order for paired comparisons. Keep early failures in the report even if they leave too few late boards to judge.
+3. Look for long stretches of quiet time, a choice that changes the winner and a site that works for one team but fails for another. Inspect the gates that leaked. Avoid requiring every pairing to win.
+4. Check promising changes with unseen draws, then watch a human attempt. Ask where the forecast changed the plan and whether the player liked having time to save. Keep the old results for comparison.
+
 ## Pick the smallest test
 
 Run from the repo root with Node.js 24 and the normal npm dependencies. Only `codex` without `--dry-run` makes model calls. It uses the [OpenAI Codex TypeScript SDK](https://developers.openai.com/codex/sdk/) and your Codex authentication. Model access and usage limits apply. No server is needed.

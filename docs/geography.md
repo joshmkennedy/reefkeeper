@@ -8,7 +8,7 @@ A good test of replayability is to return to a familiar reef with a different ro
 
 ## Current browser build
 
-New expeditions visit five fixed reefs in order, with [five waves on each](enemies-and-waves.md#current-browser-build). Start each reef with an empty board and pay pearls for every planting and upgrade. Choose a blessing after each of the first four waves. After the fifth wave, choose a free evolution if another reef remains. The map offers a shop after Temple, Ember and Mirror.
+New expeditions visit five fixed reefs in order, with [ten waves on each](enemies-and-waves.md#current-browser-build). Start each reef with an empty board and pay pearls for every planting and upgrade. Choose a blessing after each of the first nine waves. After the tenth wave, choose a free evolution if another reef remains. The map offers a shop after Temple, Ember and Mirror.
 
 On first entry, the camera shows the gates, pans to the seed and settles over the center at half zoom. Moving the camera interrupts the tour. Reduced motion skips it. Use the minimap or numbered gates to revisit an entrance, select seed health to find the goal, or press **R** to center the camera.
 
@@ -20,7 +20,7 @@ On first entry, the camera shows the gates, pans to the seed and settles over th
 | Mirror Shoals | Gate 1 west · Gate 2 east | Two independent loops feed a shared final channel about 36 units long. Separate gates can release swimmers at the same time. |
 | Crown Trench | Gate 1 west · Gate 2 center · Gate 3 east | The three currents come close to one another, but only meet at the seed. The central trench is the shortest. |
 
-Distances follow the [playable paths](../src/layout.ts). Slows, holds and pulls can reverse the arrival order of two groups. On Kelp, the shortcut carries **2, 3, 5, 7–8 and 8 swimmers** across the five waves. The fourth wave varies with the draw. Ember gives the player much less shared water to recover.
+Distances follow the [playable paths](../src/layout.ts). Slows, holds and pulls can reverse the arrival order of two groups. On Kelp, the shortcut carries **2, 3, 5, 7–8 and 8 swimmers** in waves 1–5, then **7, 26, 16, 16 and 18** in waves 6–10. The fourth wave varies with the draw. Ember gives the player much less shared water to recover.
 
 ## Geography · 1–4
 
