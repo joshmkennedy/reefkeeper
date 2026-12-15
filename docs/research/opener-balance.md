@@ -31,6 +31,14 @@ A separate Temple practice run began with 500 pearls and Urchin, Tide and Pod. I
 
 **Next experiment.** Give each opener a short placement example showing what makes it useful. Test the actual card order and record the first two placements. Check whether the player used the advantage they expected. Keep the existing wave-nine pressure as a test of saving versus spending.
 
+### Watch Spore Pod placement and damage
+
+In that Temple practice run, the front Pod at (−8.71, −1.92) sat near a Tide Anemone. It dealt 46.8% of team damage in waves 1–5 and 27.1% in waves 6–10. The later waves supplied 79% of its damage. On wave ten it hit about four swimmers per blast. Both opening Urchins reached level three during the run, on waves eight and ten respectively.
+
+Replaying the first two Pods at each other's sites, with purchases at the original times, lost on wave seven. Giving both level-one Pods all ten waves yielded 20,032 damage at the front and 2,499 farther along the route. Yet skipping the second Pod at (16.09, 0.66) in the original run lost on wave nine. The rear position had fewer opportunities and still mattered.
+
+**Open balance question.** Does a level-one Pod routinely match upgraded damage dealers away from a well-covered entrance? Compare matched budgets and placements with and without Tide on several reefs. Track leaks, targets per blast and damage per pearl. This run alone supports keeping the current values.
+
 ## Change only the opening species
 
 Each cell counts ten-wave clears in 16 attempts. The script pairs four draws with four placement policies. Every isolated reef starts with ten health and the listed pearl budget, without Catalysts, mutations or shop supports. Rotations after Temple use the opener alone, the opener with Tide Anemone and Spore Pod, or the opener with Cradle Clam and Snapreed. Later reefs start fresh even when the same plan lost earlier.
