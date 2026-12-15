@@ -22,9 +22,9 @@ export type Setup = {
   shopCurrency?: ShopCurrency
 }
 
-// A new trial can leave the draw to Expedition. Saved records always have
-// the resolved seed so replay never needs a second draw.
-export type TrialOptions = Omit<Setup, 'seed'> & { seed?: number }
+// Fresh simulations start without Lineage unlocks. Records keep the exact
+// Catalyst list and draw so replay never needs to infer either one.
+export type TrialOptions = Omit<Setup, 'seed' | 'catalysts'> & { seed?: number; catalysts?: CatalystId[] }
 
 export function check(condition: unknown, message: string): asserts condition {
   if (!condition) {
@@ -53,7 +53,7 @@ function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
   })
 }
 
-function initial(setup: TrialOptions) {
+function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
   const { seed, reef, catalysts, pearls, health, roster, mutations } = setup
   check(setup.combatVersion === undefined || isCombatVersion(setup.combatVersion),
     'Choose a combat version from 1 to ' + currentCombatVersion + '.')
@@ -126,7 +126,8 @@ export class Trial {
   waves: Wave[] = []
   onEvent?: Game['observe']
 
-  constructor(setup: TrialOptions) {
+  constructor(options: TrialOptions = {}) {
+    const setup = { ...options, catalysts: options.catalysts?.slice() ?? [] }
     this.run = initial(setup)
     this.setup = { ...setup, seed: this.run.seed, combatVersion: setup.combatVersion ?? currentCombatVersion,
       shopCurrency: this.run.shopCurrency }

@@ -2,6 +2,19 @@
 
 Use the arena to compare OpenAI players, isolate a tough reef, or retry an exact defense after a balance change. It runs the same Expedition, fixed-step combat, offers, costs, routes and generated rock outlines as the browser. It uses structured observations and skips rendering. It measures decisions under those conditions. Use [human play history](playtesting.md) for player behavior and [desktop review](ui-review.md) for readability and input.
 
+## Balance baseline
+
+Start every new balance study **without Catalysts**. The arena and browser practice ignore the player's Lineage. A fresh expedition begins with 60 pearls and 10 seed health. Keep that baseline separate from any tests of unlocked profiles. Replays and sweeps keep the recorded Catalyst list.
+
+For a paired comparison, repeat the same draws, teams and decision rules with the unlocks enabled. `pace`, `board` and `codex` accept `--catalysts=none` (default), `--catalysts=all` or a list such as `--catalysts=resilience,tidalShift`.
+
+```sh
+npm run arena -- pace --reef=temple --seeds=106
+npm run arena -- pace --reef=temple --seeds=106 --catalysts=all
+```
+
+With all five unlocked, Temple opens with 70 pearls and 11 health. Later reefs in `pace` keep their assumed arrival budgets. An explicit `--pearls` sets the total directly. Use a full expedition to measure the effects of shop refreshes, evolution offers, recovery and carried savings.
+
 ## Test the pacing of an authored reef
 
 Run these from the project root with Node.js 24. The [pace comparison](../tools/agent/pace.ts) uses the offline arena. It needs no model calls, browser or player saves.

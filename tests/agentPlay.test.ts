@@ -6,6 +6,7 @@ import { combatVersions, expeditionRoute, routeFor } from '../src/expeditionType
 import { createGarden } from '../src/garden.ts'
 import { onRoute } from '../src/game.ts'
 import { battleMap } from '../src/layout.ts'
+import { catalystIds } from '../src/lineage.ts'
 import { practiceRun } from '../src/practice.ts'
 import { banks, board } from '../tools/agent/board.ts'
 import { decisionLimit, playModel, type TurnLog } from '../tools/agent/codex.ts'
@@ -17,6 +18,21 @@ const setup = { seed: 106, catalysts: [] }
 // The review recording predates the five-reef voyage.
 const review = { seed: 822477, catalysts: [], combatVersion: 2 as const }
 const temple = ['plant coral -4 -1', 'plant coral 8 0', 'go', 'bless power', 'go']
+
+test('Catalysts are opt-in for each fresh arena trial and persist on replay', () => {
+  const unlocked = new Trial({ seed: 106, catalysts: catalystIds })
+  assert.deepEqual(unlocked.setup.catalysts, catalystIds)
+  assert.equal(unlocked.run.game.pearls, 70)
+  assert.equal(unlocked.run.game.health, 11)
+  assert.deepEqual(replay(unlocked.setup, []).view(), unlocked.view())
+
+  for (const trial of [new Trial(), new Trial({ seed: 106, reef: 'ember' })]) {
+    assert.deepEqual(trial.setup.catalysts, [])
+    assert.equal(trial.run.game.pearls, 60)
+    assert.equal(trial.run.game.maxHealth, 10)
+    assert.deepEqual(trial.forkDecision().setup.catalysts, [])
+  }
+})
 
 test('the arena starts every reef on the same chart and schools as browser practice', () => {
   for (const combatVersion of combatVersions) {

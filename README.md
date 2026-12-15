@@ -23,6 +23,8 @@ Select a recorded game and choose **Turret report** beside the replay slider to 
 
 ### Test balance with agents
 
+Fresh simulations default to **no Catalysts**. For a separate comparison with every unlock, add `--catalysts=all` to `pace`, `board` or `codex` using the same seed.
+
 Use `npm run arena -- pace --reef=ember` to compare waiting, investing and covering more of the route [wave by wave](docs/agent-playtesting.md#test-the-pacing-of-an-authored-reef). Run `npm run arena -- bench` for the archived five-wave Ember comparison. Use `npm run arena -- codex --models=gpt-6.1-terra --efforts=high` for a fresh random expedition without a browser. See [agent playtesting](docs/agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
 
 ### How an expedition works

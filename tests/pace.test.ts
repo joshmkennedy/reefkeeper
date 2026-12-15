@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { catalystIds } from '../src/lineage.ts'
 import { replay } from '../tools/agent/experiments.ts'
 import { paceReport } from '../tools/agent/pace.ts'
 import { Trial } from '../tools/agent/play.ts'
@@ -32,6 +33,9 @@ test('the pace comparison changes sites at equal cost and replays each selected 
   assert.equal(first.quiet, 0)
 
   for (const attempt of result.attempts) {
+    assert.deepEqual(attempt.setup.catalysts, [])
+    assert.equal(attempt.rows[0].pearls, 60)
+    assert.equal(attempt.rows[0].compact.hpBefore, 10)
     const trial = replay(attempt.setup, attempt.actions)
     assert.equal(attempt.won, trial.phase === 'won')
     assert.equal(attempt.rows.length, trial.waves.length)
@@ -52,5 +56,14 @@ test('the pace comparison changes sites at equal cost and replays each selected 
         assert.equal(new Set([row.gift, ...row.otherGifts.map(g => g.id)]).size, 3)
       }
     }
+  }
+})
+
+test('pacing can opt into the unlocked Temple opening', () => {
+  const [temple] = paceReport([106], 'temple', { catalysts: catalystIds })
+  for (const attempt of temple.attempts) {
+    assert.deepEqual(attempt.setup.catalysts, catalystIds)
+    assert.equal(attempt.rows[0].pearls, 70)
+    assert.equal(attempt.rows[0].compact.hpBefore, 11)
   }
 })

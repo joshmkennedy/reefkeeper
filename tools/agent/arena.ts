@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { combatVersions, expeditionRoute } from '../../src/expeditionTypes.ts'
+import { catalystIds } from '../../src/lineage.ts'
 import { revision } from '../revision.ts'
 import { paceReport } from './pace.ts'
 import { board } from './board.ts'
@@ -26,7 +27,8 @@ Defaults for codex: one full expedition, fresh random draw, gpt-6.3-astra, low e
   --rate                 Ask about variety, replay and a specific alternative after each game
   --checkpoint=26        Pause each wave at 26 seconds for another player decision
 For pace: --reef=ember --seeds=106,2147483754 --pearls=165 --roster=coral,maw,clam --json
-For board and codex: --catalysts=resilience,tidalShift --combat=${combatVersions.join('|')}
+For pace, board and codex: --catalysts=none (default), --catalysts=all or --catalysts=resilience,tidalShift
+For board and codex: --combat=${combatVersions.join('|')}
 Isolated reef: --reef=temple|kelp|ember|mirror|crown --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
 Results: --json for machine-readable output. See docs/agent-playtesting.md.`
 
@@ -55,7 +57,7 @@ async function main() {
   } })
   for (const key of Object.keys(values)) {
     const permitted = key === 'json' || (command === 'sweep' && key === 'without-mutations') || (inspect && key === 'moves') ||
-      (pace && ['reef', 'seeds', 'pearls', 'roster'].includes(key)) ||
+      (pace && ['reef', 'seeds', 'pearls', 'roster', 'catalysts'].includes(key)) ||
       ((live || inspect) && key in setupOptions) || (live && key in modelOptions)
     check(permitted, 'Unexpected option for ' + command + ' --' + key)
   }
@@ -99,6 +101,8 @@ async function main() {
   }
 
   const selection = command === 'bench' ? 'schools' : values.seeds ?? (live ? 'random' : '106')
+  const catalysts = values.catalysts === 'all' ? catalystIds.slice()
+    : !values.catalysts || values.catalysts === 'none' ? [] : list(values.catalysts) as Setup['catalysts']
   const combatVersion = values.combat === undefined ? undefined : Number(values.combat) as Setup['combatVersion']
   const reef = values.reef as Setup['reef']
   const seeds = selection === 'schools' ? seedsForSchools(combatVersion, reef)
@@ -108,11 +112,15 @@ async function main() {
     check(reef === undefined || expeditionRoute.includes(reef), 'Unknown reef.')
     check(reef || (values.roster === undefined && values.pearls === undefined), 'Custom pace conditions need --reef.')
     check(seeds.every(seed => seed !== undefined), 'Use numeric seeds for a repeatable comparison.')
-    const results = paceReport(seeds, reef, values.pearls === undefined ? undefined : Number(values.pearls),
-      values.roster === undefined ? undefined : list(values.roster) as Setup['roster'])
+    const results = paceReport(seeds, reef, {
+      catalysts,
+      pearls: values.pearls === undefined ? undefined : Number(values.pearls),
+      roster: values.roster === undefined ? undefined : list(values.roster) as Setup['roster'],
+    })
     if (values.json) {
-      print({ build: revision(), results })
+      print({ build: revision(), catalysts, results })
     } else {
+      console.log('Catalysts · ' + (catalysts.join(', ') || 'none'))
       for (const result of results) {
         console.log(result.name, result.wins + '/' + result.attempts.length, 'cleared')
         console.table(result.summary)
@@ -122,9 +130,8 @@ async function main() {
   }
 
   const setups = seeds.map(seed => {
-    const setup: TrialOptions = command === 'bench' ? { ...ember, seed } : {
-      seed, catalysts: (values.catalysts ? list(values.catalysts) : []) as Setup['catalysts'],
-      reef, combatVersion,
+    const setup = command === 'bench' ? { ...ember, seed } : {
+      seed, catalysts, reef, combatVersion,
       ...(values.pearls !== undefined && { pearls: Number(values.pearls) }),
       ...(values.health !== undefined && { health: Number(values.health) }),
       ...(values.roster !== undefined && { roster: list(values.roster) as Setup['roster'] }),
@@ -138,7 +145,8 @@ async function main() {
     check(setups.length === 1, 'Use one seed for board.')
     const { seed } = setups[0]
     check(seed !== undefined, 'Use a numeric seed for repeatable board inspection.')
-    print(board(replay({ ...setups[0], seed }, (values.moves ?? '').split(';').map(s => s.trim()).filter(Boolean))))
+    const trial = replay({ ...setups[0], seed }, (values.moves ?? '').split(';').map(s => s.trim()).filter(Boolean))
+    print({ ...board(trial), catalysts: trial.setup.catalysts })
     return
   }
 

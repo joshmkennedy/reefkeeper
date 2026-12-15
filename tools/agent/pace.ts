@@ -3,12 +3,13 @@
 import { expeditionRoute, type ReefId } from '../../src/expeditionTypes.ts'
 import type { Game, Species } from '../../src/game.ts'
 import { battleMap, type Point } from '../../src/layout.ts'
+import { catalystEffects } from '../../src/lineage.ts'
 import { species } from '../../src/species.ts'
 import { banks } from './board.ts'
 import { check, Trial, type Setup } from './play.ts'
 
 type Layout = 'compact' | 'spread'
-const opening: Record<ReefId, number> = { temple: 60, kelp: 135, ember: 165, mirror: 196, crown: 223 }
+const opening = { kelp: 135, ember: 165, mirror: 196, crown: 223 }
 const teams: Species[][] = [
   ['coral'], ['coral', 'anemone', 'spore'], ['coral', 'maw', 'clam'],
   ['coral', 'sponge', 'reed'], ['coral', 'orchid', 'veil'],
@@ -158,15 +159,20 @@ export function summarizePace(attempts: Attempt[]) {
   })
 }
 
-export function paceReport(seeds: number[], reef?: ReefId, pearls?: number, roster?: Species[]) {
+type PaceOptions = Partial<Pick<Setup, 'pearls' | 'roster' | 'catalysts'>>
+
+export function paceReport(seeds: number[], reef?: ReefId, options: PaceOptions = {}) {
+  const { pearls, roster, catalysts = [] } = options
   const reefs = reef ? [reef] : expeditionRoute
   return reefs.map(id => {
     const attempts: Attempt[] = []
     const lineups = roster ? [roster] : id === 'temple' ? teams.slice(0, 1) : teams
+    // Only Temple starts an expedition. Later reefs use fixed arrival budgets.
+    const budget = pearls ?? (id === 'temple' ? catalystEffects(catalysts).startingPearls : opening[id])
     for (const seed of seeds) {
       for (const team of lineups) {
         for (const tie of ['compact', 'spread'] as const) {
-          attempts.push(measurePace({ reef: id, seed, pearls: pearls ?? opening[id], roster: team, catalysts: [] }, tie))
+          attempts.push(measurePace({ reef: id, seed, pearls: budget, roster: team, catalysts }, tie))
         }
       }
     }
