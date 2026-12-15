@@ -108,7 +108,7 @@
 .lineage-step { font-size: 12px; font-weight: 700; text-transform: capitalize; color: var(--mint) }
 .lineage-step i { width: 8px; height: 8px; rotate: 45deg; border: 1px solid #78aaa9 }
 .lineage-step i[data-reached="true"] { background: var(--mint); box-shadow: 0 0 7px #71efd188 }
-.lineage-step i[data-reached="true"]:last-child { background: var(--gold); border-color: var(--cream) }
+.lineage-entry[data-step="flourished"] .lineage-step i { background: var(--gold); border-color: var(--cream) }
 .lineage-locked, .lineage [role="status"] { color: var(--gold); font-weight: 750; margin-top: .5em }
 .lineage [role="status"]:empty { display: none }
 .lineage-catalyst {
