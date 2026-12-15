@@ -18,6 +18,7 @@ import {
   type Turret,
 } from './game.ts'
 import { markBonus } from './rooted.ts'
+import { stormcoilWarning } from './encounters.ts'
 import { rosterResponse, routeLabel } from './waveGuide.ts'
 import { blessing, medallion } from './blessings.ts'
 import { waveBounty } from './rewards.ts'
@@ -157,7 +158,7 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
         <span class="versus"><i>vs</i></span>
         <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${effect}</strong></div>
       </div>
-      <p>${traits[kind]}</p>
+      <p>${traits[kind]}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion) : ''}</p>
       <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}${bonus}
       <p>Speed is in units per second. Hit is damage per crossing. Standard swimmers drop ${killPearls.standard} pearl. Large swimmers have pale markings and drop ${killPearls.large} pearls.</p></details>
     </section>`

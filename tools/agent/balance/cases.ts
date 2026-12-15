@@ -1,6 +1,6 @@
 import type { ReefId } from '../../../src/expeditionTypes.ts'
 import type { Species, Target } from '../../../src/game.ts'
-import type { MutationId } from '../../../src/mutations.ts'
+import type { MutationId, SupportId } from '../../../src/mutations.ts'
 import type { Formation, Spending } from '../pace.ts'
 
 type Conditions = {
@@ -15,6 +15,7 @@ export type ReefCase = Conditions & {
   pearls?: number
   health?: number
   mutations?: MutationId[]
+  supports?: SupportId[]
   skipBuying?: number[]
   spending?: Spending
   upgradeFirst?: { wave: number; plantId: number }
@@ -119,6 +120,26 @@ for (const reef of ['kelp', 'ember', 'mirror', 'crown'] as const) {
       })
     }
   }
+}
+
+// Hold the opening purse, shop supports and draw fixed within each comparison.
+const crown = { reef: 'crown', seed: 2868241835, layout: 'compact' } as const
+for (const [id, plants] of Object.entries({ alone: ['coral'], mixed: ['coral', 'coral', 'anemone'] } satisfies Record<string, Species[]>)) {
+  add('crown-stormcoil-' + id, 'Can fully mutated Coral handle the electric eels with or without a partner?', {
+    ...crown, plants, pearls: 363, supports: ['power', 'reach', 'haste'],
+    mutations: ['patientHunter', 'longArc', 'forkedDischarge', 'stormRelay'],
+  })
+}
+
+for (const [id, plants, pair] of [
+  ['pierce', ['coral', 'clam', 'reed'], ['pearlFeast', 'risingCrest']],
+  ['blast', ['coral', 'anemone', 'spore'], ['pressureBloom', 'deepHold']],
+] as const) {
+  const team: ReefCase = { ...crown, plants: [...plants], pearls: 380, supports: ['reach', 'power'] }
+  const question = 'What changes when the same team invests in its recruits instead of Coral?'
+  add('crown-' + id + '-base', question, team)
+  add('crown-' + id + '-arc', question, { ...team, mutations: ['patientHunter', 'stormRelay'] })
+  add('crown-' + id + '-pair', question, { ...team, mutations: [...pair] })
 }
 
 for (const seed of [80, 313, 2147483754]) {

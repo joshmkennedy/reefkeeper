@@ -4,6 +4,10 @@
 
 Use the cheapest test that can answer the question. **A changed result is a reason to inspect the game.** We deliberately keep losing builds, marginal clears and comfortable wins. Protect the rules of play. Decide whether each shift in difficulty or strategy is welcome.
 
+## Crown and recruitment choices
+
+[Opening and Crown experiments](research/stormcoils.md) compare Temple starters, mixed and Coral-only finishes, and mutation choices on matched draws. The version 8 reference adds eight cases for the Stormcoil shield and two mutation comparisons. The first difference in each of the four affected older cases was on Crown wave 6. No older case changed its win or loss. The full expedition that cleared with 5 health now clears with 3.
+
 ## Wave eight on Ember and Mirror
 
 Version 7 changes release times on two waves. Ember brings the south sprint forward while the north crabs are still passing through the bends. Mirror starts both slow groups together and delays the faster swimmers so that more of them reach the shared channel together. The same swimmers take the same routes with the same health and potential pearl income. Version 6 saves and replays retain their schedules.

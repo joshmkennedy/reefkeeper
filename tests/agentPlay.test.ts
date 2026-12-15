@@ -51,6 +51,37 @@ test('the arena starts every reef on the same chart and schools as browser pract
   }
 })
 
+test('Crown practice and isolated trials can reproduce the same final shop supports', () => {
+  const options = new URLSearchParams('seed=106&pearls=380&roster=coral,clam,reed&supports=reach,power')
+  const practice = practiceRun('crown', () => false, options)
+  const trial = new Trial({ ...setup, reef: 'crown', pearls: 380, roster: ['coral', 'clam', 'reed'], supports: ['reach', 'power'] })
+  assert.deepEqual(trial.run.colony, practice.colony)
+  assert.deepEqual(trial.run.game.stats('reed', 1), practice.game.stats('reed', 1))
+  assert.match(trial.view().crownForecast!, /90%/)
+  assert.throws(() => new Trial({ ...setup, supports: ['power'] }), /Custom loadouts/)
+  assert.throws(() => new Trial({ ...setup, reef: 'crown', supports: ['borrowedTide'] }), /incompatible support/)
+})
+
+test('opening experiments cost real pearls and stay in Temple practice', () => {
+  for (const opening of ['coral', 'spore', 'reed', 'coral,reed', 'coral,maw', 'coral,spore']) {
+    const options = new URLSearchParams({ opening, seed: '106' })
+    const run = practiceRun('temple', () => false, options)
+    assert.deepEqual(run.colony.roster, opening.split(','))
+    assert.equal(run.game.pearls, 60)
+    assert.equal(run.game.turrets.length, 0)
+    assert.equal(run.game.waveCount, 10)
+    assert.deepEqual(run.colony.mutations, [])
+    assert.deepEqual(practiceRun('kelp', () => false, options).colony.roster, speciesIds)
+  }
+
+  const pair = practiceRun('temple', () => false, new URLSearchParams('opening=coral,reed&pearls=65'))
+  assert.ok(pair.game.plant({ x: -4, z: -1 }, 'reed'))
+  assert.equal(pair.game.pearls, 30)
+  assert.ok(pair.game.plant({ x: 8, z: 0 }, 'coral'))
+  assert.equal(pair.game.pearls, 0)
+  assert.deepEqual(new Trial(setup).run.colony.roster, ['coral'])
+})
+
 test('invalid practice links fall back to the sandbox defaults', () => {
   const options = new URLSearchParams('seed=-1&pearls=0&health=Infinity&roster=coral,clam,clam&mutations=madeUp')
   const practice = practiceRun('kelp', () => false, options)

@@ -58,6 +58,39 @@ function mutationBattle(id: string, ...swimmers: Enemy[]) {
   return { game, triggers }
 }
 
+test('Stormcoils resist primary and chained lightning until another species connects', () => {
+  const first: Enemy = { ...swim(1), kind: 'eel', arcShield: true }
+  const next: Enemy = { ...swim(-1), kind: 'eel', arcShield: true }
+  const game = field(8, first, next)
+  plant(game, 'coral', 0, 2)
+  game.update(dt)
+  close(first.hp, 99.2)
+  close(next.hp, 99.8)
+  assert.equal(first.arcShield, true)
+  assert.equal(next.arcShield, true)
+
+  plant(game, 'anemone', 5, 2)
+  game.update(dt)
+  assert.equal(first.arcShield, false)
+  assert.equal(next.arcShield, true)
+  game.update(0.56)
+  close(first.hp, 99.2 - 4 - 8)
+  close(next.hp, 99.6)
+})
+
+test('marks and doses break the shield on contact before any damage is dealt', () => {
+  for (const kind of ['sponge', 'veil'] as const) {
+    const eel: Enemy = { ...swim(1), kind: 'eel', arcShield: true }
+    const game = field(8, eel)
+    plant(game, kind, 0, 2)
+    game.update(0.1)
+    assert.equal(eel.arcShield, true)
+    game.update(0.15)
+    assert.equal(eel.arcShield, false)
+    assert.equal(eel.hp, 100)
+  }
+})
+
 test('Twin Suns spends a mark twice without resetting its lifetime, even across a checkpoint', () => {
   const prey = swim(1, 250)
   const { game, triggers } = mutationBattle('twinSuns', prey)

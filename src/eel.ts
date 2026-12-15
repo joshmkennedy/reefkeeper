@@ -1,5 +1,5 @@
 import { stormcoilArcs } from './enemies/stormcoil.ts'
-import type { Variant } from './game.ts'
+import type { Enemy, Variant } from './game.ts'
 import * as T from 'three'
 import { Surface, scales, largeScales, samplePigment, variantScale, seeded, tau, type Point, type Ring } from './marine.ts'
 import { list, tube, thorn } from './enemies/geometry.ts'
@@ -625,7 +625,8 @@ largeBoneMaterial.defines = { LARGE_PIGMENT: 1 }
 largeBoneMaterial.onBeforeCompile = boneMaterial.onBeforeCompile
 
 const cache = new Map<Stage, ReturnType<typeof build>>()
-export function createEel(k: Stage, variant: Variant, formScale: number, id = 0) {
+export function createEel(k: Stage, variant: Variant, formScale: number, enemy?: Enemy) {
+  const id = enemy?.id ?? 0
   if (!cache.has(k)) {
     cache.set(k, build(k))
   }
@@ -686,7 +687,12 @@ export function createEel(k: Stage, variant: Variant, formScale: number, id = 0)
       prev = angle
       prior = pitch
     }
-    charge?.animate(t)
+    if (charge) {
+      charge.mesh.visible = enemy?.arcShield !== false
+      if (charge.mesh.visible) {
+        charge.animate(t)
+      }
+    }
     const breath = 0.5 - 0.5 * cos(t * 3.89 + 0.31 * sin(2 * t))
     jaw.rotation.x = restAngle + gape * breath
     actor.position.set(

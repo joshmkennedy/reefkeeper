@@ -14,7 +14,8 @@ export type ShopCurrency = 'shells' | 'pearls'
 // Version 5 changes shop refreshes and the Temple and Kelp release schedules.
 // Version 6 offers blessings after odd waves only.
 // Version 7 changes when the two routes come under pressure on Ember and Mirror.
-export const combatVersions = [1, 2, 3, 4, 5, 6, 7] as const
+// Version 8 gives late Crown Stormcoils a breakable shield against Arc Coral.
+export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
 

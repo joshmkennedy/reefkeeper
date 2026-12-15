@@ -4,6 +4,7 @@ import crest from './menu/crest.svg'
 import { highlightValues, trophies } from './blessings.ts'
 import { recruitArt } from './relics.ts'
 import { recruitNotes, species, type Game } from './game.ts'
+import { stormcoilWarning } from './encounters.ts'
 import {
   availableEssence, canUnlock, catalystIds, earnedEssence, entryIds, integrationReward,
   milestoneCount, milestones, type Lineage,
@@ -123,12 +124,14 @@ function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage,
 }
 
 function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Photos, lineage: Lineage) {
+  const warning = stormcoilWarning(evolution.next, expedition.game.combatVersion)
   const heal = evolution.healed ? ` · +${evolution.healed} seed health` : ''
   const payout = shellReward(expedition.route[expedition.index], expedition.game.combatVersion)
   const shells = expedition.colony.shells === undefined ? ''
     : ` · +${payout} ${payout === 1 ? 'shell' : 'shells'} for the shop`
   return `<div class="expedition-tag">${expedition.game.map.name} reclaimed</div>
     <h2 id="expedition-title">Choose a free evolution</h2>
+    ${warning ? `<div class="shop-saving">Crown Trench · ${warning}</div>` : ''}
     <div class="reward-choices" style="--choices:${evolution.offers.length}">
       ${evolution.offers.map((offer, index) => offerCard(photos, offer, index, lineage, expedition.game)).join('')}
     </div>
@@ -143,7 +146,7 @@ function shopNotice(expedition: Expedition, alerts: Set<string>, canRefresh: boo
   }
 
   const payout = shellReward(expedition.route[expedition.index], expedition.game.combatVersion)
-  let message = 'Last shop of this expedition'
+  let message = stormcoilWarning(expedition.game.map.id, expedition.game.combatVersion) || 'Last shop of this expedition'
   if (expedition.game.combatVersion >= 3 && expedition.game.map.id === 'kelp') {
     message = `Next shop after Ember Atoll · ${shells} saved + 3 to earn`
   } else if (payout) {

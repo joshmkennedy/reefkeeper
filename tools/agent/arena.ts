@@ -29,7 +29,7 @@ Defaults for codex: one full expedition, fresh random draw, gpt-6.3-astra, low e
 For pace: --reef=ember --seeds=106,2147483754 --pearls=165 --roster=coral,maw,clam --json
 For pace, board and codex: --catalysts=none (default), --catalysts=all or --catalysts=resilience,tidalShift
 For board and codex: --combat=${combatVersions.join('|')}
-Isolated reef: --reef=temple|kelp|ember|mirror|crown --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom
+Isolated reef: --reef=temple|kelp|ember|mirror|crown --roster=coral,spore,anemone --pearls=165 --health=10 --mutations=pressureBloom --supports=reach,power
 Results: --json for machine-readable output. See docs/agent-playtesting.md.`
 
 const str = { type: 'string' } as const
@@ -49,7 +49,7 @@ async function main() {
   const input = ['report', 'replay', 'sweep'].includes(command)
   check(live || pace || inspect || input || command === 'bench', help)
 
-  const setupOptions = { seeds: str, reef: str, pearls: str, health: str, roster: str, mutations: str, catalysts: str, combat: str }
+  const setupOptions = { seeds: str, reef: str, pearls: str, health: str, roster: str, mutations: str, supports: str, catalysts: str, combat: str }
   const modelOptions = { rate: bool, checkpoint: str, models: str, efforts: str,
     strategy: { ...str, multiple: true }, repeat: str, limit: str, 'dry-run': bool } as const
   const { values, positionals } = parseArgs({ args, allowPositionals: input, options: {
@@ -136,6 +136,7 @@ async function main() {
       ...(values.health !== undefined && { health: Number(values.health) }),
       ...(values.roster !== undefined && { roster: list(values.roster) as Setup['roster'] }),
       ...(values.mutations !== undefined && { mutations: list(values.mutations) }),
+      ...(values.supports !== undefined && { supports: list(values.supports) }),
     }
     // Validate without consuming a random campaign draw, even for a dry run.
     new Trial({ ...setup, seed: setup.seed ?? 0 })

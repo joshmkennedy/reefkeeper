@@ -127,7 +127,36 @@ test('all five reefs restore mid-wave with their gates and first blessing still 
   }
 })
 
-for (const version of [4, 5, 6, 7] as const) {
+test('Stormcoil shields start on Crown wave six and persist independently across saves', async t => {
+  const saves = await temporary(t)
+  for (const version of [7, 8] as const) {
+    for (const wave of [5, 6]) {
+      const saved = arrival('crown', version).snapshot()!
+      saved.game.wave = wave
+      saved.game.blessings = Array.from({ length: Math.floor(wave / 2) }, (_, i) =>
+        blessingChoices(saved.seed, 'crown', version, i)[0].id)
+      const run = new Expedition({ saved })
+      assert.ok(run.game.plant(run.game.map.routes[0][40], 'coral'))
+      assert.ok(run.start())
+      run.update(17)
+      const active = run.snapshot()!
+      const eels = active.game.enemies.filter(e => e.kind === 'eel')
+      assert.ok(eels.length >= 2)
+      const shielded = version === 8 && wave === 6
+      assert.ok(eels.every(e => e.arcShield === (shielded ? true : undefined)))
+      if (shielded) {
+        eels[0].arcShield = false
+      }
+      await saves.write(active)
+      const resumed = new Expedition({ saved: (await openSave()).current.active })
+      assert.deepEqual(resumed.snapshot(), active)
+      eels[0].arcShield = shielded ? undefined : true
+      await assert.rejects(saves.write(active), /incomplete data/)
+    }
+  }
+})
+
+for (const version of [4, 5, 6, 7, 8] as const) {
   test('wave ten resumes with the correct blessings and the remaining arrivals on every reef in version ' + version, async t => {
     const saves = await temporary(t)
     for (const reef of expeditionRoute) {

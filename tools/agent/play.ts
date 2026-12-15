@@ -1,6 +1,6 @@
 import { Expedition } from '../../src/expedition.ts'
 import { expeditionRoute, hasShop, isCombatVersion, type ReefId, type ExpeditionSnapshot, type ShopCurrency } from '../../src/expeditionTypes.ts'
-import { reefEncounters } from '../../src/encounters.ts'
+import { reefEncounters, stormcoilWarning } from '../../src/encounters.ts'
 import { Game, counters, currentCombatVersion, type CombatVersion, type Target } from '../../src/game.ts'
 import { gardenCollision } from '../../src/garden.ts'
 import { battleMap, type Reef, type Point } from '../../src/layout.ts'
@@ -18,6 +18,7 @@ export type Setup = {
   health?: number
   roster?: Species[]
   mutations?: string[]
+  supports?: string[]
   combatVersion?: CombatVersion
   shopCurrency?: ShopCurrency
 }
@@ -54,7 +55,7 @@ function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
 }
 
 function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
-  const { seed, reef, catalysts, pearls, health, roster, mutations } = setup
+  const { seed, reef, catalysts, pearls, health, roster, mutations, supports } = setup
   check(setup.combatVersion === undefined || isCombatVersion(setup.combatVersion),
     'Choose a combat version from 1 to ' + currentCombatVersion + '.')
   check(setup.shopCurrency === undefined || setup.shopCurrency === 'pearls' || setup.shopCurrency === 'shells',
@@ -64,7 +65,7 @@ function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
     'Unknown or duplicate Catalyst.')
   const run = open(setup)
   if (reef === undefined) {
-    check([pearls, health, roster, mutations].every(v => v === undefined), 'Custom loadouts need --reef.')
+    check([pearls, health, roster, mutations, supports].every(v => v === undefined), 'Custom loadouts need --reef.')
     return run
   }
 
@@ -74,15 +75,19 @@ function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
   const colony = start.colony
   colony.roster = roster ?? ['coral']
   colony.mutations = mutations ?? []
+  colony.supports = supports ?? []
   colony.pearls = pearls ?? colony.pearls
   colony.health = health ?? colony.health
   check(colony.roster[0] === 'coral' && colony.roster.length <= rosterLimit && colony.roster.every(isSpecies),
     'Start with coral and up to three other species.')
-  for (const list of [colony.roster, colony.mutations]) {
+  for (const list of [colony.roster, colony.mutations, colony.supports]) {
     check(new Set<string>(list).size === list.length, 'Duplicate loadout entry.')
   }
   for (const id of colony.mutations) {
     check(mutationInfo(id)?.requires.every(kind => colony.roster.includes(kind)), 'Unknown or incompatible mutation ' + id)
+  }
+  for (const id of colony.supports) {
+    check(supportInfo(id)?.requires.every(kind => colony.roster.includes(kind)), 'Unknown or incompatible support ' + id)
   }
   check(Number.isSafeInteger(colony.pearls) && colony.roster.some(k => species[k].cost <= colony.pearls),
     'Set a whole pearl budget that can afford a turret.')
@@ -273,7 +278,9 @@ export class Trial {
   view() {
     const { phase, run } = this
     const { game, colony, shop, evolution } = run
+    const warning = stormcoilWarning(evolution?.next ?? game.map.id, game.combatVersion)
     const base = {
+      ...(warning && { crownForecast: warning }),
       phase, reef: game.map.id, wave: game.wave, waveCount: game.waveCount,
       health: game.health, maxHealth: game.maxHealth, pearls: game.pearls, roster: colony.roster,
       ...(!this.setup.reef && { shells: colony.shells, shopCurrency: run.shopCurrency }),

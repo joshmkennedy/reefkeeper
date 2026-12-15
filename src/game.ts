@@ -1,5 +1,5 @@
 import { blessingChoices, blessingsBefore, emberFronds, gifts, offersBlessingAfter, waveBounty, type Reward } from './rewards.ts'
-import { allEncounters, encounter, schoolHealth, planWave, previewEncounter, type Spawn } from './encounters.ts'
+import { allEncounters, arcResistance, encounter, schoolHealth, planWave, previewEncounter, shieldedStormcoils, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
 import {
@@ -35,6 +35,7 @@ export type Turret = Point & {
   exposed: boolean
 }
 export type Enemy = Point & Effects & {
+  arcShield?: boolean
   previousX?: number
   previousZ?: number
   id: number
@@ -184,6 +185,10 @@ export function sporeStrength(distance: number, radius: number) {
 // Resolve each impact separately. A speed burst replaces area resistance,
 // and an already vulnerable target only takes the bonus once.
 function damageFactor(enemy: Enemy, kind: Species) {
+  if (kind === 'coral' && enemy.arcShield) {
+    return 1 - arcResistance
+  }
+
   const area = kind === 'anemone' || kind === 'spore' || kind === 'veil' || kind === 'reed'
   if (area && speedBoosted(enemy)) {
     return 1 + areaModifier
@@ -822,6 +827,7 @@ export class Game {
       this.observe?.('spawn', { enemy: kind, variant, route: routeIndex, victim: this.nextId, hp, speed })
       this.enemies.push({
         ...this.map.routes[routeIndex][0],
+        ...(kind === 'eel' && shieldedStormcoils(this.map.id, this.combatVersion, this.wave) && { arcShield: true }),
         routeIndex,
         kind,
         variant,
@@ -1182,6 +1188,9 @@ export class Game {
   private readonly hit = (enemy: Enemy, kind: Species, baseDamage: number, direct = false, source?: number) => {
     if (enemy.hp <= 0) {
       return
+    }
+    if (enemy.arcShield && kind !== 'coral') {
+      enemy.arcShield = false
     }
     const marked = direct && !!enemy.mark
     const markedBy = direct ? enemy.mark?.fromId : undefined

@@ -49,7 +49,8 @@ export function matrix() {
       const last = waves.at(-1)!
       const leak = waves.find(w => Object.keys(w.leaks).length)?.at ?? '—'
       const notes = s.reef === 'expedition' ? ['shop ' + s.shop] : [
-        ...(s.mutations ?? []), s.target?.join(' '), s.skipBuying && 'save W' + s.skipBuying.join(','),
+        ...(s.mutations ?? []), s.supports && 'shop ' + s.supports.join('+'),
+        s.target?.join(' '), s.skipBuying && 'save W' + s.skipBuying.join(','),
       ]
       const plan = s.reef === 'expedition' ? 'compact → spread on Crown'
         : (s.opening ? 'fixed → ' : '') + s.layout + ' / ' + (s.spending ?? 'mixed')

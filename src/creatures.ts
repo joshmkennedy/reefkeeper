@@ -668,7 +668,7 @@ export function createEnemy(
   const { stage, size: formScale } = enemyForm(kind, map)
   const size = formScale * variantScale(variant)
   if (kind === 'eel') {
-    return createEel(stage, variant, formScale, enemy?.id)
+    return createEel(stage, variant, formScale, enemy)
   }
   if (kind === 'puffer') {
     return createPuffer(stage, variant, formScale, enemy)

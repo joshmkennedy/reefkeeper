@@ -12,6 +12,20 @@ export const expeditionEncounters: Record<ShortReefId, number[]> = {
 
 const currents = { temple: 0, kelp: 0x72656566, ember: 0x72696d73, mirror: 0x73686f61, crown: 0x64656570 }
 
+export const shieldWave = 6
+export const arcResistance = 0.9
+
+export function shieldedStormcoils(reef: ReefId, version: CombatVersion, wave: number) {
+  return version >= 8 && reef === 'crown' && wave >= shieldWave
+}
+
+export function stormcoilWarning(reef: ReefId, version: CombatVersion) {
+  if (!shieldedStormcoils(reef, version, shieldWave)) {
+    return ''
+  }
+  return `From wave ${shieldWave}, Stormcoil eels resist ${arcResistance * 100}% of Arc Coral damage until another species hits them.`
+}
+
 // A saved wave includes its remaining queue. Keep previous schedules for
 // the entire voyage, including reefs the player has yet to visit.
 const beforeVersion7: Record<number, number> = { 95: 72, 96: 77 }

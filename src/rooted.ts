@@ -186,6 +186,9 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
         marks++
         observe?.('mark', { victim: enemy.id, shot: shot.id })
         enemy.mark = { bonus: amount, left: 2.4, fromId: shot.fromId }
+        if (enemy.arcShield) {
+          enemy.arcShield = false
+        }
       }
       continue
     }
@@ -205,6 +208,9 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
     }
     observe?.('dose', { victim: enemy.id, shot: shot.id })
     enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5, fromId: shot.fromId }
+    if (enemy.arcShield) {
+      enemy.arcShield = false
+    }
     doses++
   }
   return { doses, rear, marks, redoses }

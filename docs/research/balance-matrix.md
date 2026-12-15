@@ -1,8 +1,8 @@
 # Reefkeeper balance matrix
 
-Internal reference for `d952fe5.51ea41eb13`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
+Internal reference for `2fca589.ac80b7064d`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
 
-No Catalysts. 945 short controls, 77 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
+No Catalysts. 945 short controls, 85 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
 
 | Scope | Cases | Waves played | Clears |
 | --- | ---: | ---: | ---: |
@@ -10,7 +10,7 @@ No Catalysts. 945 short controls, 77 scripted cases and 70 distinct reef encount
 | kelp | 10 | 92 | 7 |
 | ember | 23 | 190 | 16 |
 | mirror | 9 | 55 | 2 |
-| crown | 21 | 77 | 1 |
+| crown | 29 | 149 | 6 |
 | expedition | 9 | 374 | 1 |
 
 ## Short courses
@@ -159,7 +159,7 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `crown-gather` | 106 | 223 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | crown/1 | lost crown/2 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `crown-spread` | 106 | 223 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | crown/1 | lost crown/3 | 0 | Does covering more lanes beat concentrating the hold team? |
 | `crown-draw` | 2147483754 | 223 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | crown/2 | lost crown/3 | 0 | Which leaks change on the opposite opening draw? |
-| `crown-original-rush` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / rush | crown/3 | lost crown/7 | 0 | Should the original trio concentrate upgrades or invest evenly? |
+| `crown-original-rush` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / rush | crown/3 | lost crown/6 | 0 | Should the original trio concentrate upgrades or invest evenly? |
 | `crown-original-even` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / even | crown/2 | lost crown/3 | 0 | Should the original trio concentrate upgrades or invest evenly? |
 | `crown-original-wide` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / wide | crown/3 | lost crown/5 | 0 | Should the original trio concentrate upgrades or invest evenly? |
 | `crown-partners-compact` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | compact / mixed | crown/3 | lost crown/5 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
@@ -173,6 +173,14 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `crown-rich-spread` | 106 | 294 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | crown/1 | lost crown/3 | 0 | Does arriving with 294 pearls change which layout works? |
 | `crown-original-106` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/2 | lost crown/4 | 0 | Does the original trio still reach the deep waves on the same purse? |
 | `crown-original-2147483754` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/3 | lost crown/7 | 0 | Does the original trio still reach the deep waves on the same purse? |
+| `crown-stormcoil-alone` | 2868241835 | 363 | Arc Coral · patientHunter · longArc · forkedDischarge · stormRelay · shop power+reach+haste | compact / mixed | crown/6 | lost crown/7 | 0 | Can fully mutated Coral handle the electric eels with or without a partner? |
+| `crown-stormcoil-mixed` | 2868241835 | 363 | Arc Coral + Arc Coral + Tide Anemone · patientHunter · longArc · forkedDischarge · stormRelay · shop power+reach+haste | compact / mixed | — | won crown/10 | 10 | Can fully mutated Coral handle the electric eels with or without a partner? |
+| `crown-pierce-base` | 2868241835 | 380 | Arc Coral + Cradle Clam + Snapreed · shop reach+power | compact / mixed | crown/6 | lost crown/7 | 0 | What changes when the same team invests in its recruits instead of Coral? |
+| `crown-pierce-arc` | 2868241835 | 380 | Arc Coral + Cradle Clam + Snapreed · patientHunter · stormRelay · shop reach+power | compact / mixed | crown/6 | lost crown/9 | 0 | What changes when the same team invests in its recruits instead of Coral? |
+| `crown-pierce-pair` | 2868241835 | 380 | Arc Coral + Cradle Clam + Snapreed · pearlFeast · risingCrest · shop reach+power | compact / mixed | crown/6 | won crown/10 | 3 | What changes when the same team invests in its recruits instead of Coral? |
+| `crown-blast-base` | 2868241835 | 380 | Arc Coral + Tide Anemone + Spore Pod · shop reach+power | compact / mixed | — | won crown/10 | 10 | What changes when the same team invests in its recruits instead of Coral? |
+| `crown-blast-arc` | 2868241835 | 380 | Arc Coral + Tide Anemone + Spore Pod · patientHunter · stormRelay · shop reach+power | compact / mixed | — | won crown/10 | 10 | What changes when the same team invests in its recruits instead of Coral? |
+| `crown-blast-pair` | 2868241835 | 380 | Arc Coral + Tide Anemone + Spore Pod · pressureBloom · deepHold · shop reach+power | compact / mixed | — | won crown/10 | 10 | What changes when the same team invests in its recruits instead of Coral? |
 
 ### Expedition
 
@@ -184,6 +192,6 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `voyage-313-early` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | kelp/7 | lost ember/7 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-313-save` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/4 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-313-skip` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/4 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-2147483754-early` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | crown/2 | won crown/10 | 5 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-2147483754-early` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | crown/2 | won crown/10 | 3 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-2147483754-save` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost mirror/10 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-2147483754-skip` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/3 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
