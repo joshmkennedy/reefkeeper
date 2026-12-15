@@ -5,7 +5,7 @@ import {
 } from '../lineage.ts'
 import { mutationInfo } from '../mutations.ts'
 import { relicArt } from '../relics.ts'
-import { species, speciesNotes, type Species } from '../species.ts'
+import { recruitNotes, species, type Species } from '../game.ts'
 import { icon, offerArt } from '../ui.ts'
 import './lineage.css'
 
@@ -42,7 +42,7 @@ function entry(id: EntryId, step: Milestone | undefined, photos: Record<string, 
         <span class="lineage-step">${progress} ${step}</span>
       </div>
     </div>
-    <div>${mutation?.description ?? speciesNotes[kind]}</div>
+    <div>${mutation?.description ?? recruitNotes[kind]}</div>
   </div>`
 }
 

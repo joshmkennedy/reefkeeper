@@ -160,6 +160,13 @@ export const counters: Record<EnemyKind, Species> = {
   manta: 'spore',
 }
 
+// Recruit previews show unmodified level 1 damage. Saved offers retain their original text.
+export const recruitNotes = {
+  ...speciesNotes,
+  reed: `Pierces up to ${crestLimit} swimmers in a line for ${attacks.reed.damage} base damage each.`,
+  spore: `Bursts after ${attacks.spore.duration}s. Each swimmer takes ${attacks.spore.damage} base damage at the center, fading to ${sporeEdge * 100}% at the edge.`,
+}
+
 export function speedBoosted(enemy: Enemy) {
   return enemy.surge > 0 && enemy.surge <= surgeDuration
 }

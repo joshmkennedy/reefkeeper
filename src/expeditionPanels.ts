@@ -3,12 +3,12 @@ import './victory.css'
 import crest from './menu/crest.svg'
 import { highlightValues, trophies } from './blessings.ts'
 import { recruitArt } from './relics.ts'
-import { species, type Game } from './game.ts'
+import { recruitNotes, species, type Game } from './game.ts'
 import {
   availableEssence, canUnlock, catalystIds, earnedEssence, entryIds, integrationReward,
   milestoneCount, milestones, type Lineage,
 } from './lineage.ts'
-import { rosterLimit, speciesNotes } from './species.ts'
+import { originalNotes, rosterLimit } from './species.ts'
 import { mutationInfo } from './mutations.ts'
 import type { Expedition } from './expedition.ts'
 import { reefReward, shellReward } from './rewards.ts'
@@ -73,7 +73,7 @@ function offerPicture(photos: Photos, offer: Offer, slot: number) {
     : offerArt(offer.id, 'expedition-' + slot)
 }
 
-function effectText(offer: Offer, notes = speciesNotes) {
+function effectText(offer: Offer, notes: typeof recruitNotes) {
   if (offer.type === 'recruit' && offer.kind) {
     return highlightValues(notes[offer.kind])
   }
@@ -94,9 +94,9 @@ const recruitColors = {
   veil: '#94efa3', reed: '#7edfff', clam: '#92f5e9', orchid: '#e6a1ff',
 }
 
-type Purchase = { sold: boolean; error: string | null; notes: typeof speciesNotes; currency: ShopCurrency }
+type Purchase = { sold: boolean; error: string | null; currency: ShopCurrency }
 
-function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage, purchase?: Purchase) {
+function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage, game: Game, purchase?: Purchase) {
   const recruit = offer.type === 'recruit' && offer.kind
   const color = recruit ? recruitColors[recruit] : offer.type === 'pearls' ? '#87dfff'
     : offer.type === 'support' ? '#cab4ff' : '#ffb77d'
@@ -117,7 +117,7 @@ function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage,
     <i class="finial"></i>${offerPicture(photos, offer, slot)}
     <span class="lifetime">${offerLabel(offer)}${bonus}</span>
     <b>${offer.name}</b>
-    <small>${effectText(offer, purchase?.notes)}</small>
+    <small>${effectText(offer, game.combatVersion === 1 ? originalNotes : recruitNotes)}</small>
     ${price}
   </button>`
 }
@@ -130,7 +130,7 @@ function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Ph
   return `<div class="expedition-tag">${expedition.game.map.name} reclaimed</div>
     <h2 id="expedition-title">Choose a free evolution</h2>
     <div class="reward-choices" style="--choices:${evolution.offers.length}">
-      ${evolution.offers.map((offer, index) => offerCard(photos, offer, index, lineage)).join('')}
+      ${evolution.offers.map((offer, index) => offerCard(photos, offer, index, lineage, expedition.game)).join('')}
     </div>
     <p class="evolution-summary">+${evolution.bounty} pearls${shells}${heal} · ${rosterStatus(expedition)}</p>
     ${menuButton}${reportButton}${exploreButton}`
@@ -173,7 +173,7 @@ function shopPanel(expedition: Expedition, visit: Visit, photos: Photos, lineage
     if (error) {
       alerts.add(error)
     }
-    return offerCard(photos, offer, index, lineage, { sold, error, notes: expedition.game.speciesNotes, currency })
+    return offerCard(photos, offer, index, lineage, expedition.game, { sold, error, currency })
   })
   if (repair && !visit.repaired && expedition.repairHP) {
     alerts.add(repair)

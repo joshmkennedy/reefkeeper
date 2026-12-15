@@ -54,7 +54,8 @@ function metrics(kind: Species, row: Totals, total: number) {
     return `<span data-note="${mutationNotes[id as MutationId]}" title="${mutation.description}">${mutation.name} <b>${hits}</b></span>`
   })
 
-  return `<span class="dealt" data-note="${damage(share)}% of all damage in this view. Damage excludes overkill.">${damage(row.damage)}
+  return `<span class="dealt" data-note="${damage(share)}% of all damage in this view. Damage excludes overkill.">
+      <span>${damage(row.damage)} <small>${damage(share)}%</small></span>
       <i aria-hidden="true" style="--share:${share}%"></i></span>
     <span data-note="Kills go to the finishing attack, including lingering damage.">${row.kills}</span>
     <span data-note="Each activation counts once, even if it fires several shots or hits a whole school.">${row.attacks}</span>

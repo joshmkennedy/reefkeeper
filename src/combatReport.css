@@ -156,6 +156,14 @@
 }
 #combat-report small { display: block; color: #a8cdcf; font: 650 12px/1.4 var(--body); margin-top: 3px }
 #combat-report .dealt { color: var(--tint); font-weight: 850 }
+#combat-report .dealt > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 6px;
+}
+#combat-report .dealt small { margin-top: 0 }
 #combat-report .dealt i {
   height: 5px;
   margin-top: 6px;
