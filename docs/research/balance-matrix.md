@@ -1,6 +1,6 @@
 # Reefkeeper balance matrix
 
-Internal reference for `b52b203.51e2ed4ddd`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
+Internal reference for `7b55a3b.bf2bf3383c`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
 
 No Catalysts. 1071 short controls, 91 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
 
@@ -10,7 +10,7 @@ No Catalysts. 1071 short controls, 91 scripted cases and 70 distinct reef encoun
 | kelp | 10 | 92 | 7 |
 | ember | 23 | 190 | 16 |
 | mirror | 9 | 55 | 2 |
-| crown | 29 | 136 | 6 |
+| crown | 29 | 138 | 8 |
 | expedition | 13 | 564 | 1 |
 
 ## Short courses
@@ -183,8 +183,8 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `crown-original-2147483754` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/1 | lost crown/2 | 0 | Does the original trio still reach the deep waves on the same purse? |
 | `crown-stormcoil-alone` | 2868241835 | 363 | Arc Coral · patientHunter · longArc · forkedDischarge · stormRelay · shop power+reach+haste | compact / mixed | crown/3 | lost crown/6 | 0 | Can fully mutated Coral handle the electric eels with or without a partner? |
 | `crown-stormcoil-mixed` | 2868241835 | 363 | Arc Coral + Arc Coral + Tide Anemone · patientHunter · longArc · forkedDischarge · stormRelay · shop power+reach+haste | compact / mixed | — | won crown/10 | 10 | Can fully mutated Coral handle the electric eels with or without a partner? |
-| `crown-pierce-base` | 2868241835 | 380 | Arc Coral + Cradle Clam + Snapreed · shop reach+power | compact / mixed | crown/6 | lost crown/9 | 0 | What changes when the same team invests in its recruits instead of Coral? |
-| `crown-pierce-arc` | 2868241835 | 380 | Arc Coral + Cradle Clam + Snapreed · patientHunter · stormRelay · shop reach+power | compact / mixed | crown/6 | lost crown/9 | 0 | What changes when the same team invests in its recruits instead of Coral? |
+| `crown-pierce-base` | 2868241835 | 380 | Arc Coral + Cradle Clam + Snapreed · shop reach+power | compact / mixed | crown/6 | won crown/10 | 1 | What changes when the same team invests in its recruits instead of Coral? |
+| `crown-pierce-arc` | 2868241835 | 380 | Arc Coral + Cradle Clam + Snapreed · patientHunter · stormRelay · shop reach+power | compact / mixed | crown/6 | won crown/10 | 1 | What changes when the same team invests in its recruits instead of Coral? |
 | `crown-pierce-pair` | 2868241835 | 380 | Arc Coral + Cradle Clam + Snapreed · pearlFeast · risingCrest · shop reach+power | compact / mixed | crown/6 | won crown/10 | 3 | What changes when the same team invests in its recruits instead of Coral? |
 | `crown-blast-base` | 2868241835 | 380 | Arc Coral + Tide Anemone + Spore Pod · shop reach+power | compact / mixed | — | won crown/10 | 10 | What changes when the same team invests in its recruits instead of Coral? |
 | `crown-blast-arc` | 2868241835 | 380 | Arc Coral + Tide Anemone + Spore Pod · patientHunter · stormRelay · shop reach+power | compact / mixed | — | won crown/10 | 10 | What changes when the same team invests in its recruits instead of Coral? |

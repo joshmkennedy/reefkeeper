@@ -64,6 +64,29 @@ test('Kelp introduces the cut gradually before the main school uses it on wave f
   assert.deepEqual(cutCounts, [[2, 2], [3, 3], [5, 5], [7, 8], [14, 19]])
 })
 
+test('Crown wave seven reroutes three crabs without changing their size, strength or release time', () => {
+  const previous = reefEncounters('crown', 106, 14)
+  const current = reefEncounters('crown', 106, 15)
+  assert.equal(previous[6], 81)
+  assert.equal(current[6], 97)
+  assert.deepEqual(previous.filter(id => id !== 81), current.filter(id => id !== 97))
+  assert.equal(encounter(previous[6]).hpScale, encounter(current[6]).hpScale)
+
+  const old = planWave(previous[6], 3)
+  const next = planWave(current[6], 3)
+  assert.equal(next.length, old.length)
+  const moved = []
+  for (const [i, spawn] of next.entries()) {
+    if (spawn.routeIndex !== old[i].routeIndex) {
+      assert.equal(old[i].routeIndex, 2)
+      assert.equal(spawn.routeIndex, 1)
+      moved.push([spawn.kind, spawn.variant, spawn.at])
+    }
+    assert.deepEqual(spawn, { ...old[i], routeIndex: spawn.routeIndex })
+  }
+  assert.deepEqual(moved, [['crab', 'standard', 4], ['crab', 'standard', 5], ['crab', 'large', 9]])
+})
+
 test('revised waves keep the same budgets and leave older ten-wave expeditions intact', () => {
   for (const map of reefMaps) {
     for (const seed of [106, 2147483754]) {

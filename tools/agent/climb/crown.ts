@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { supportInfo } from '../../../src/mutations.ts'
-import { schools } from '../../../src/schools.ts'
+import { lateWaves, schools } from '../../../src/schools.ts'
 import { check } from '../play.ts'
 import { plans } from './plans.ts'
 import { play, type Run, type CrownEntry } from './play.ts'
@@ -45,8 +45,8 @@ if (import.meta.main) {
   const part = Number(v.part)
   check(Number.isSafeInteger(parts) && Number.isSafeInteger(part) && part >= 0 && part < parts, 'Invalid partition')
   const sample = rowsAtCrown.slice(0, v.limit ? Number(v.limit) : undefined).filter((_, i) => i % parts === part)
-  const pack = schools[81].packs[3]
-  check(pack[0] === 'puffer' && pack[5] === 6, 'Wrong school version')
+  const pack = schools[lateWaves.crown[1]].packs.find(([kind]) => kind === 'puffer')
+  check(pack && pack[5] === 6, 'Wrong school version')
   let gained = 0
   let lost = 0
   let wins = 0

@@ -204,3 +204,19 @@ A beneficial pivot defined solely by turning a defeat into a victory cannot exce
 The Crown-only speed probe was isolated and has been retired. No version of the playable game received it. The same applies to the combined speed and route experiment. Future reef comparisons keep swimmer speed fixed by species and variant, following the [movement rule](../enemy-attributes.md#base-swim-speed).
 
 A route-only replay on version 14 moved three wave-seven crabs from east to center, keeping the same swimmers and total pearl payout. This gained three Drum wins and lost none among the 67 Crown entrants in choicesA. It changed no Coral or Urchin winners in this sample. The next confirmation should use a different draw group.
+
+## Fixed-speed lane comparison
+
+The reefScout14 group used 128 experimental draws per starter with no Catalysts. In reef order, 378 of 384, 377 of 378, 335 of 377, 299 of 335 and 123 of 299 teams cleared their reef. All eight recruits fired in winning teams with at least two starters. Veil accounted for the smallest share of winning expeditions at 14.6%, Tide the largest at 47.2%. Presence alone cannot establish why a team won.
+
+All 299 Crown entrants reproduced their original outcomes, spending, leaks, health and planted species before testing a route change. Move the two standard crabs released at seconds four and five and the large crab released at second nine of wave seven. Both arms preserved release order, species, variant, speed, health, total headcount and rewards. The 85 earlier failures count in the expedition totals.
+
+| Destination | Coral wins | Drum wins | Urchin wins | Total | Gained / lost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original east gate | 49 | 35 | 39 | 123 / 384 | — |
+| Center gate | 55 | 38 | 41 | 134 / 384 | 11 / 0 |
+| West gate | 53 | 37 | 41 | 131 / 384 | 12 / 4 |
+
+Use the center gate in version 15. Existing expeditions keep their original wave. The selection sample yields 34.9% overall with a 13.3-point gap between starters. The route change preserved every earlier win but widened that gap. This group is retired. Test opener parity, the low Kelp loss rate and the Crown difficulty jump on independent draws.
+
+Nine of 91 fixed scenarios changed, each beginning at Crown wave seven. No short controls changed and no previous win was lost. The base and Arc variants of the piercing plan each prevented a crab and jelly leak in wave seven and ended with one health instead of losing wave nine. Its paired mutations still finished with three health, so this specific test no longer separates those cards by victory alone.

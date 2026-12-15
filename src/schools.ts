@@ -28,7 +28,7 @@ export const lateWaves = {
   kelp: [90, 91, 92, 93, 94],
   ember: [70, 71, 95, 73, 74],
   mirror: [75, 76, 96, 78, 79],
-  crown: [80, 81, 82, 83, 84],
+  crown: [80, 97, 82, 83, 84],
 } satisfies Record<ReefId, number[]>
 
 export const schools: Record<number, ReturnType<typeof school> & { largeEelStage?: Stage }> = {
@@ -468,6 +468,14 @@ export const schools: Record<number, ReturnType<typeof school> & { largeEelStage
     ['crab', 10, 1, 4, 2], ['manta', 5, 0.88, 2, 0, 3],
     ['jelly', 11, 0.41, 4, 0], ['puffer', 8, 0.62, 3, 1, 6],
     ['eel', 8, 0.46, 3, 2], ['dart', 8, 0.42, 3, 1],
+  ),
+  // Crown wave seven. Keep the release beats and size order of 81.
+  // Two standard crabs and the final large one now take the center gate.
+  97: school(10.2,
+    ['crab', 4, 1, 0, 2], ['crab', 2, 1, 0, 1, 4],
+    ['crab', 3, 1, 3, 2, 6], ['crab', 1, 1, 1, 1, 9],
+    ['manta', 5, 0.88, 2, 0, 3], ['jelly', 11, 0.41, 4, 0],
+    ['puffer', 8, 0.62, 3, 1, 6], ['eel', 8, 0.46, 3, 2], ['dart', 8, 0.42, 3, 1],
   ),
   82: school(13.4,
     ['crab', 10, 0.96, 4, 1], ['puffer', 10, 0.62, 4, 2, 0],

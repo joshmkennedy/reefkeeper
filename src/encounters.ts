@@ -75,7 +75,8 @@ export function stormcoilWarning(reef: ReefId, version: CombatVersion, schoolId?
 
 // A saved wave includes its remaining queue. Keep previous schedules for
 // the entire voyage, including reefs the player has yet to visit.
-const beforeVersion7: Record<number, number> = { 95: 72, 96: 77 }
+const beforeVersion15: Record<number, number> = { 97: 81 }
+const beforeVersion7: Record<number, number> = { ...beforeVersion15, 95: 72, 96: 77 }
 const beforeVersion5: Record<number, number> = {
   ...beforeVersion7,
   85: 61, 86: 62, 87: 63, 88: 28, 89: 29, 90: 65, 91: 66, 92: 67, 93: 68, 94: 69,
@@ -95,10 +96,10 @@ export function reefEncounters(reef: ReefId, seed: number, version = currentComb
   if (version >= 3 || reef === 'mirror' || reef === 'crown') {
     const opening = wavePlans[reef].map(options => options[Math.floor(random() * options.length)])
     const plan = version >= 4 ? opening.concat(lateWaves[reef]) : opening
-    if (version >= 7) {
+    if (version >= 15) {
       return plan
     }
-    const previous = version < 5 ? beforeVersion5 : beforeVersion7
+    const previous = version < 5 ? beforeVersion5 : version < 7 ? beforeVersion7 : beforeVersion15
     return plan.map(id => previous[id] ?? id)
   }
 
