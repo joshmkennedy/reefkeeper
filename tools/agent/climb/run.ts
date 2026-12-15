@@ -9,7 +9,7 @@ import { revision } from '../../revision.ts'
 import { check } from '../play.ts'
 import { plans } from './plans.ts'
 import { draft } from './draft.ts'
-import { play, styles, type Options, type Run } from './play.ts'
+import { controls, play, styles, type Options, type Run } from './play.ts'
 
 export function interval(success: number, total: number) {
   if (!total) {
@@ -68,7 +68,7 @@ async function main() {
     'route-sites': { type: 'boolean' }, 'support-first': { type: 'boolean' },
     split: { type: 'boolean' }, swap: { type: 'boolean' }, strength: { type: 'string' },
     coverage: { type: 'boolean' }, draft: { type: 'boolean' }, refresh: { type: 'boolean' }, style: { type: 'string', default: 'experiment' },
-    hp: { type: 'string' },
+    hp: { type: 'string' }, control: { type: 'string' },
   } })
   const count = Number(v.count)
   const workers = Number(v.jobs)
@@ -78,6 +78,12 @@ async function main() {
   const options: Options = { style, all: !!v.all, refresh: !!v.refresh, coverage: !!v.coverage }
   check(!(v.coverage && v.split), 'Use either --coverage or --split.')
   options.split = !!v.split
+  if (v.control !== undefined) {
+    const control = controls.find(c => c === v.control)
+    check(control && style === 'experiment' && !v.draft && !v['support-first'] && !v.hp && !v.strength,
+      'Use one experimental combat control: ' + controls.join(', '))
+    options.control = control
+  }
   if (v['support-first']) {
     check(style === 'experiment' && !v.draft, 'Use --support-first with the experimental combat pilot.')
     options.supportFirst = true

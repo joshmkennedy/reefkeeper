@@ -146,3 +146,7 @@ On the solo draws all five Drum victories used compact placements, all four Drum
 On altPairsB the planned cards won 39 of 108 Crown pairs and the alternatives won 35. Seven losses became wins and three wins became losses. Fourteen pairs diverged in spending. Each of six draws was reused across all 18 plans with 380 pearls. This is a small number of independent draws. The four-win net advantage came entirely from plan 11, Drum with Sponge and Clam, with offsetting changes elsewhere. Nine plans lost every time in both arms. The first two Coral, Tide and Spore plans won every time in both arms.
 
 These legal alternate choices can be good combinations in their own right. A 3.7 point gap on this control does not demonstrate the desired 15–25 point advantage over mismatched cards. Avoid making the other legal cards worse to force a gap. Test an opportunity the player could actually encounter and identify the cost of passing it up.
+
+## Crown crab placement
+
+An offline test moved the last three of ten crabs in Crown wave seven from the third lane to the second and split the four large swimmers three and one. The count, total pearl value and one-second intervals stayed fixed. Across the first 96 cross2 attempts this gained four Drum wins, one Coral win and no Urchin wins, with no wins lost. All five new winners previously died on wave nine. They already survived wave seven, then needed the health saved in that wave. Hold this change back while testing opener parity.

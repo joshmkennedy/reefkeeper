@@ -6,7 +6,7 @@ import { plans } from '../tools/agent/climb/plans.ts'
 import { draft } from '../tools/agent/climb/draft.ts'
 import { interval, jobs } from '../tools/agent/climb/run.ts'
 import { access } from '../tools/agent/climb/access.ts'
-import { buyerStudy, report, compare } from '../tools/agent/climb/report.ts'
+import { buyerStudy, report, compare, decisionStudy } from '../tools/agent/climb/report.ts'
 import { play } from '../tools/agent/climb/play.ts'
 
 test('six focused plans and twelve wider plans have eligible signature cards', () => {
@@ -66,6 +66,17 @@ test('a forced recruit never changes the focused planting policy', () => {
   assert.equal(result.planted[2]?.total, 1)
   assert.equal(result.targets.route.at(-1)?.measured?.total ?? 0, Number(r.reef === 'crown'))
   assert.equal(result.primarySampleReached, false)
+  const winner = { ...r, won: true, decisions: ['crown/buy haste'] }
+  const skipped = { ...r, won: false, control: 'skip-shops' as const }
+  const effect = decisionStudy([winner], [skipped])
+  assert.equal(effect.percentOfWinsSaved?.pct, 100)
+  assert.equal(effect.exposed.gained, 1)
+  assert.equal(effect.exposed.lost, 0)
+  assert.throws(() => decisionStudy([winner, winner], [skipped, skipped]), /repeated/)
+  assert.throws(() => decisionStudy([winner], [winner]), /ordinary/)
+  const alternate = { ...r, control: 'alternate-card' as const,
+    passed: { reef: 'mirror' as const, wanted: 'shellRhythm', taken: 'downbeat' }, mutations: ['downbeat', 'shellRhythm'] }
+  assert.equal(decisionStudy([winner], [alternate]).recovered, 1)
   const formation = { ...r, won: false }
   const hybrid = { ...r, routeSites: true, won: true }
   const coverage = { ...r, coverage: true, won: true }

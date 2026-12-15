@@ -11,7 +11,9 @@ import type { Plan } from './plans.ts'
 
 export const styles = ['learning', 'experiment', 'adaptive', 'specialist', 'exceptional', 'focused', 'solo'] as const
 export type Style = typeof styles[number]
+export const controls = ['skip-shops', 'bench-fallbacks', 'alternate-card'] as const
 export type Options = {
+  control?: typeof controls[number]
   style: Style
   combatVersion?: CombatVersion
   all?: boolean
@@ -114,6 +116,23 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
     }
   }
 
+  // Pass up the first planned mutation only when an equally priced,
+  // off-plan mutation is legal on this same shelf or in this same draft.
+  let passed: { reef: ReefId, wanted: string, taken: string } | undefined
+  function cardChoice(pick: string, cards: Offer[]) {
+    if (options.control !== 'alternate-card' || passed || !plan.cards.includes(pick)) {
+      return pick
+    }
+
+    const price = cards.find(c => c.id === pick)!.price
+    const other = cards.find(c => c.type === 'mutation' && !plan.cards.includes(c.id) && c.price === price)
+    if (!other) {
+      return pick
+    }
+    passed = { reef: trial.run.game.map.id, wanted: pick, taken: other.id }
+    return other.id
+  }
+
   function act(action: string) {
     decisions.push(trial.run.game.map.id + '/' + action)
     trial.act(action)
@@ -135,11 +154,11 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
       if (run.index === 0 && !plan.partners.some(kind => kind === choice)) {
         firstMiss = true
       }
-      act('evolve ' + choice)
+      act('evolve ' + cardChoice(choice, offers))
       continue
     }
     if (run.shop) {
-      while (true) {
+      while (options.control !== 'skip-shops') {
         const cards = run.shop.offers.filter(o => !run.buyError(o.id))
         const pair = locked && !branch && branchChoice(run, plan)
         let pick: string | undefined
@@ -166,7 +185,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
           break
         }
         mutationBuys += Number(!!mutationInfo(pick))
-        act('buy ' + pick)
+        act('buy ' + cardChoice(pick, cards))
       }
       act('enter')
       continue
@@ -204,7 +223,8 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
         }
       }
     }
-    const team = colony.roster.filter(k => !locked || allow.includes(k))
+    const stayOnPlan = locked || options.control === 'bench-fallbacks'
+    const team = colony.roster.filter(k => !stayOnPlan || allow.includes(k))
     const rotation = team.flatMap((kind, i) => i && kind !== 'reed' && kind !== 'spore' ? [kind, plan.opener] : [kind])
     if (expert) {
       // Spend the first few slots on distinct roles. Repeat damage plants
@@ -256,7 +276,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
   const last = trial.waves.at(-1)!
   return {
     seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage, routeSites,
-    branch, forced, offersSeen, firstMiss, emptyChoices, entryHealth, entrySupports,
+    control: options.control, passed, branch, forced, offersSeen, firstMiss, emptyChoices, entryHealth, entrySupports,
     leaks: trial.waves.filter(w => w.hpAfter < w.hpBefore).map(w => ({
       reef: w.reef, wave: w.wave, lost: w.hpBefore - w.hpAfter, causes: w.leaks,
     })),

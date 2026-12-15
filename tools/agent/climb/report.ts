@@ -44,6 +44,39 @@ export function compare(before: Run[], after: Run[], contrast: Contrast = 'match
   return { paired, gained, lost, healthDelta: paired ? healthDelta / paired : null }
 }
 
+// Present effects in the direction of using the ordinary policy. Keep the
+// denominator of all assigned attempts beside the subset facing a choice.
+export function decisionStudy(ordinary: Run[], controls: Run[]) {
+  const kind = controls[0]?.control
+  check(kind && controls.every(r => r.control === kind) && ordinary.every(r => !r.control), 'Use one control and an ordinary group')
+  const bySeed = new Map(controls.map(r => [r.seed, r]))
+  const delta = compare(controls, ordinary)
+  check(delta.paired === ordinary.length && delta.paired === controls.length &&
+    bySeed.size === controls.length && new Set(ordinary.map(r => r.seed)).size === ordinary.length, 'Missing or repeated decisions')
+
+  const exposed = ordinary.filter(r => {
+    if (kind === 'alternate-card') {
+      return !!bySeed.get(r.seed)!.passed
+    }
+    if (kind === 'skip-shops') {
+      return r.decisions.some(d => d.includes('/buy '))
+    }
+    const plan = plans[r.plan - 1]
+    return r.placed.some(k => k !== plan.opener && !plan.partners.some(p => p === k))
+  })
+  const observed = exposed.map(r => bySeed.get(r.seed)!)
+  const effect = compare(observed, exposed)
+  const wins = ordinary.filter(r => r.won).length
+  const recovered = controls.filter(r => r.passed && r.mutations.includes(r.passed.wanted)).length
+  return {
+    kind, attempts: ordinary.length, wins, controlWins: controls.filter(r => r.won).length,
+    percentOfAttemptsSaved: interval(delta.gained, ordinary.length),
+    percentOfWinsSaved: interval(delta.gained, wins),
+    exposed: { ...effect, wins: exposed.filter(r => r.won).length, controlWins: observed.filter(r => r.won).length },
+    recovered: kind === 'alternate-card' ? recovered : undefined,
+  }
+}
+
 export function buyerStudy(rows: Run[]) {
   const formation = rows.filter(r => !r.coverage && !r.routeSites)
   const hybrid = rows.filter(r => r.routeSites)
@@ -108,7 +141,7 @@ export function report(rows: Pair[]) {
     forcedByReef: Object.fromEntries(expeditionRoute.map(id => [id, rows.filter(r => r.forced.includes(id)).length])),
     focused: { opportunity: interval(focused.length, rows.length), takingThird: compare(focused, focused.map(r => r.alternative!)) },
     primarySampleReached: openers.every(k => rows.filter(r => r.opener === k &&
-      !r.all && r.style === 'experiment').length >= 1000),
+      !r.all && !r.control && r.style === 'experiment').length >= 1000),
   }
 }
 
@@ -129,5 +162,12 @@ if (import.meta.main && process.argv[2] === '--buyers') {
       before.manifest.options.refresh === manifest.options.refresh &&
       delta?.paired === rows.length && rows.length === before.rows.length, 'Incomplete or mismatched batches')
   }
-  console.log(JSON.stringify({ manifest, summary: report(rows), delta }, null, 2))
+  let decisions
+  if (before && manifest.options.control) {
+    const { control, ...policy } = manifest.options
+    check(manifest.build === before.manifest.build && JSON.stringify(policy) === JSON.stringify(before.manifest.options),
+      'Compare one control with the ordinary policy on the same build')
+    decisions = decisionStudy(before.rows, rows)
+  }
+  console.log(JSON.stringify({ manifest, summary: report(rows), delta, decisions }, null, 2))
 }

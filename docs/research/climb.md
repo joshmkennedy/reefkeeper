@@ -88,3 +88,23 @@ The same seed, opener and desired plan are assigned to each policy. A pilot can 
 - Solo allows a forced bench but plants only its opener. Distinguish a solo attempt from a team that never had the opportunity to use its recruits.
 
 Compare tactics on independent groups before attributing outcomes to the game. A script trained on a particular layout may be a poor estimate of a player discovering it. Conditional results for a rare draw belong in the draft study, separately from the exceptional decision policy.
+
+## What did a decision change?
+
+Run the ordinary experimental group and three controls on the same build with the same draws and buyers. Use a count divisible by eight. The controls are offline player decisions. No changes to the game or chances of drawing a specific card.
+
+```sh
+node tools/agent/climb/run.ts --group choicesA --count 32 --split --out "$out/ordinary.jsonl"
+for control in skip-shops bench-fallbacks alternate-card; do
+  node tools/agent/climb/run.ts --group choicesA --count 32 --split --control "$control" --out "$out/$control.jsonl"
+  node tools/agent/climb/report.ts "$out/$control.jsonl" "$out/ordinary.jsonl" > "$out/$control.json"
+done
+```
+
+Read the decisions section in the direction of returning to ordinary play. The general delta section goes in file order from the prior file to the new one. Keep losses beside gains.
+
+- Skip shops to measure the value of spending across the entire expedition. Count wins that became losses without spending. The comparison includes later changes to offers, lineup and tactics. It cannot attribute a win to an individual purchase.
+- Bench every off-plan recruit to measure the value of actually planting fallback choices. The control still accepts forced drafts. A team can benefit from changing its plan even when both arms win. The estimate counts only changes that decide the outcome.
+- Pass up the first planned mutation when a legal off-plan mutation costs the same on that screen. Report how often the intended card is recovered later. An alternative can be strong in its own right. Neither its absence from the written plan nor a loss alone establishes poor coordination.
+
+Every scheduled draw stays in the full denominator. The exposed subset counts just draws with an actual purchase, fallback planting or eligible alternate card, respectively. Do not reward a strategy for opportunities the player never had.
