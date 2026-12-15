@@ -3,7 +3,7 @@ import type { Species } from '../../../src/species.ts'
 import { seedsForSchools } from '../experiments.ts'
 import { check } from '../play.ts'
 import type { ReefCase } from './cases.ts'
-import { runCases } from './simulate.ts'
+import { reefOutcome } from './simulate.ts'
 
 // Crown's original mixed-spending opening at 294 pearls. Fix the sites and
 // levels when changing the position or species. Later waves can reinvest.
@@ -48,15 +48,7 @@ export const clusterIds = Object.keys(plans)
 export function clusterCase(id: string, seed: number) {
   check(Object.hasOwn(plans, id), 'Unknown Crown cluster case ' + id)
   const scenario = { ...plans[id], id, question: 'What makes the Crown cluster reliable?', seed }
-  const { waves, status } = runCases([scenario], '').results[id]
-  const last = waves.at(-1)!
-  const leak = waves.find(w => Object.keys(w.leaks).length)
-  return {
-    seed, won: status === 'won', health: last.health, waves: waves.length,
-    firstLeak: leak ? Number(leak.at.split('/')[1]) : null,
-    leaks: leak?.leaks ?? {}, opening: waves[0].purchases, spent: waves[0].spent,
-    healthByWave: waves.map(w => w.health),
-  }
+  return reefOutcome(scenario)
 }
 
 export function clusterStudy(ids = clusterIds) {

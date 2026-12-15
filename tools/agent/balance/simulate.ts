@@ -150,3 +150,17 @@ export function runCases(cases: readonly Scenario[], build: string): Snapshot {
   }
   return { build, schools, results }
 }
+
+export function reefOutcome(scenario: Scenario) {
+  const { seed, id } = scenario
+  check(scenario.reef !== 'expedition', 'Expected an isolated reef.')
+  const { waves, status } = runCases([scenario], '').results[id]
+  const last = waves.at(-1)!
+  const leak = waves.find(w => Object.keys(w.leaks).length)
+  return {
+    seed, won: status === 'won', health: last.health, waves: waves.length,
+    firstLeak: leak ? Number(leak.at.split('/')[1]) : null,
+    leaks: leak?.leaks ?? {}, opening: waves[0].purchases, spent: waves[0].spent,
+    healthByWave: waves.map(w => w.health),
+  }
+}

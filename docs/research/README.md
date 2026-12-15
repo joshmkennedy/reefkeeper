@@ -4,6 +4,7 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
+- [Does Tide Anemone make the Crown cluster too forgiving?](anemone-balance.md) compares slow strength and refresh rules across budgets, formations and specialist teams.
 - [Why is the Crown cluster so reliable?](crown-cluster.md) tests moving the formation, replacing one species at a time, changing the budget and deferring a purchase.
 - [Balance matrix](balance-matrix.md) lists each test course, reef case, expedition and recorded outcome. The [balance guide](../balance.md) includes the placement and upgrade results across draws.
 - [Which waves change a decision?](reef-pacing.md) compares waiting, buying and choosing a site or blessing from the same board, with a repeatable test for future reefs.

@@ -4,6 +4,8 @@ Internal balance study on gameplay at `557676e`. See the [full balance matrix](b
 
 **Keep the cluster available while testing the contribution of Tide Anemone.** The original trio has a strong solution close to the seed. Snapreed can take the Pod's place there. Placement, upgrade timing and the ability to slow swimmers all warrant separate tests before changing a turret's base damage.
 
+The [Anemone follow-up](anemone-balance.md) compares two reductions and a change to how repeated hits refresh the slow.
+
 ## Same board, different position or species
 
 Start with 294 pearls and ten health. Plant Coral L3 at (1, 16), Anemone L2 at (3, 20), Pod L2 at (−1, 17), Coral L2 at (−2, 13) and Anemone L2 at (3, 15). The seed is at (0, 23). Moving all five one unit preserves their relative spacing. Each substitution replaces every copy of one species and keeps the original coordinates and levels. Pay real prices and carry any change forward. From wave two onward, the buyer continues with that lineup and can choose new sites.
