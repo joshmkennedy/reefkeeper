@@ -1,7 +1,7 @@
 import type { Expedition } from './expedition.ts'
 import type { Game } from './game.ts'
 import type { Point } from './layout.ts'
-import { species, isSpecies } from './species.ts'
+import { species, isSpecies, type Opener } from './species.ts'
 
 const round = (n: number) => Math.round(n * 100) / 100
 type Fields = Record<string, unknown>
@@ -60,7 +60,7 @@ export function recorder(write: (batch: Batch) => void) {
     flush()
   }
 
-  function begin(expedition: Expedition, type: string, catalysts: readonly string[] = []) {
+  function begin(expedition: Expedition, type: string, catalysts: readonly string[] = [], openingChoices?: readonly Opener[]) {
     if (type === 'shop' && run === expedition && game === expedition.game) {
       action(type)
       return
@@ -79,7 +79,7 @@ export function recorder(write: (batch: Batch) => void) {
       elapsed = game.waveSeconds
       log(event, fields)
     }
-    action(type, { catalysts, phase: game.phase, encounters: game.encounters, combatVersion: game.combatVersion,
+    action(type, { catalysts, openingChoices, phase: game.phase, encounters: game.encounters, combatVersion: game.combatVersion,
       routes: game.map.routes.map(route => route.filter((_, i) => i % 5 === 0 || i === route.length - 1).map(p => [round(p.x), round(p.z)])) })
   }
 

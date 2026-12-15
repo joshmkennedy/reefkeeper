@@ -1,6 +1,7 @@
 import { rooted } from './species.ts'
 import { crossingDuration } from './rooted.ts'
 import { rootedEffects } from './rootedEffects.ts'
+import { openerEffects } from './openerEffects.ts'
 import * as T from 'three'
 import { burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
 import type { turretMotion } from './turretMotion.ts'
@@ -90,31 +91,31 @@ export function attackEffects(scene: T.Object3D) {
   halos.mesh.material.depthWrite = false
   halos.mesh.material.opacity = 0.15
   const wake = attackWake(scene)
-  const flashes: T.Sprite[] = []
-  let activeFlashes = 0
+  // A rapid volley can contain hundreds of sub-pixel drops. Reserve the
+  // smoother particle geometry for larger effects like the Spore seed.
+  const drops = batch(scene, new T.IcosahedronGeometry(1), 2048)
+  const flashes = batch(scene, new T.PlaneGeometry(), 512)
+  Object.assign(flashes.mesh.material, {
+    map: spark, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
+  })
+  // Apply the sprite's size and rotation in camera space. Only its center
+  // travels with the reef, so a single draw covers all camera-facing glints.
+  flashes.mesh.material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
+      vec4 mvPosition = modelViewMatrix * instanceMatrix[3];
+      mvPosition.xy += (mat3(instanceMatrix) * position).xy;
+      gl_Position = projectionMatrix * mvPosition;
+    `)
+  }
+
   function glint(p: T.Vector3, color: T.Color, size: number, opacity: number) {
     if (opacity <= 0 || size <= 0) {
       return
     }
-    let sprite = flashes[activeFlashes++]
-    if (!sprite) {
-      sprite = new T.Sprite(
-        new T.SpriteMaterial({
-          map: spark,
-          rotation: Math.random() * PI,
-          transparent: true,
-          blending: T.AdditiveBlending,
-          depthWrite: false,
-        }),
-      )
-      flashes.push(sprite)
-      scene.add(sprite)
-    }
-    sprite.position.copy(p)
-    sprite.scale.setScalar(size)
-    sprite.material.color.copy(color)
-    sprite.material.opacity = opacity
-    sprite.visible = true
+    part.position.copy(p)
+    part.scale.setScalar(size)
+    part.rotation.set(0, 0, flashes.mesh.count * 2.39996)
+    flashes.add(part, color, opacity)
   }
   const strikes: Strike[] = []
   const closingMarks: { start: number; x: number; y: number; z: number; use?: 1 | 2 }[] = []
@@ -264,6 +265,35 @@ export function attackEffects(scene: T.Object3D) {
   }
 
   const recruits = rootedEffects(wake, segment, mote)
+  const openers = openerEffects(wake, segment, (p, radius, color, gain) => {
+    part.position.copy(p)
+    part.scale.setScalar(radius)
+    drops.add(part, color, gain)
+  })
+
+  function projectile(strike: Strike, age: number, swimmers: Map<number, Swimmer>) {
+    const { shot, origin, target, motion, tips } = strike
+    const u = age / shot.duration
+    const drum = shot.kind === 'drum'
+    // Freeze the launch point after release, even if the next paddle has
+    // already turned toward another swimmer or the plume is in recoil.
+    if (motion && strike.releasedAt === undefined) {
+      motion.tip(tips[0], origin)
+      strike.releasedAt = age
+    }
+    follow(target, swimmers.get(shot.toId))
+    if (u <= 0 || u >= 1) {
+      return
+    }
+    if (drum) {
+      openers.spray(origin, target, u, !!shot.charged)
+    } else {
+      openers.needle(origin, target, u, !!shot.charged)
+      if (shot.charged && u > 0.595) {
+        glint(target, electric, 1.8, (1 - u) * 2)
+      }
+    }
+  }
 
   function organism(strike: Strike, age: number, swimmers: Map<number, Swimmer>, version: Game['combatVersion']) {
     const { shot, origin, target, motion } = strike
@@ -357,7 +387,7 @@ export function attackEffects(scene: T.Object3D) {
   function discharge(strike: Strike, age: number, swimmers: Map<number, Swimmer>, relay: Game['relay']) {
     const { shot, motion, origin, target, tips, hop } = strike
     const tide = shot.kind === 'anemone'
-    const onset = tide ? 0.108 : 0.052 + hop * 0.038
+    const onset = tide ? 0.108 : hop * 0.038
     const u = (age - onset) / shot.duration
     const power = smooth(u, 0, 0.28) * (1 - smooth(u, 0.44, 1))
     follow(target, swimmers.get(shot.toId))
@@ -366,14 +396,24 @@ export function attackEffects(scene: T.Object3D) {
     }
     if (power > 0) {
       const surge = shot.charged || shot.spark
-      const color = tide ? pink : surge ? electric : gold
-      const strength = power * (surge ? 3.2 : 1) / (1 + hop * 0.55)
+      const color = tide ? pink : shot.spark ? electric : gold
+      const strength = power * (surge ? 1.6 : 1) / (1 + hop * 0.55)
       glint(target, tide ? pink : surge ? electric : cream, (surge ? 2.6 : 1.65) - u * 0.95, power * 0.83)
       // Borrowed Tide radiates from its remote patch, never across the entire board.
       const emitter = shot.remote ? undefined : motion
-      for (let i = 0; i < (emitter ? tips.length : 1); i++) {
-        const start = emitter ? emitter.tip(tips[i], first) : origin
-        bolt(start, target, color, age, strength, i)
+      if (emitter && !tide && shot.charged) {
+        // Gather the current from three live buds into one discharge.
+        emitter.tip(tips[0], origin)
+        other.lerpVectors(origin, target, 0.36)
+        for (let i = 0; i < tips.length; i++) {
+          bolt(emitter.tip(tips[i], first), other, color, age, strength, i + 1)
+        }
+        bolt(other, target, color, age, strength, 0)
+      } else {
+        for (let i = 0; i < (emitter ? tips.length : 1); i++) {
+          const start = emitter ? emitter.tip(tips[i], first) : origin
+          bolt(start, target, color, age, strength, i)
+        }
       }
       // The receiver can spend its spark in the very same simulation step.
       if (shot.charged && shot.fromTower && relay && relay.sender.id === shot.fromId) {
@@ -402,15 +442,16 @@ export function attackEffects(scene: T.Object3D) {
       }
       const clam = turret.kind === 'clam' && game.combatVersion >= 2
       const wait = clam ? game.cuttingWait(turret) : 0
-      motion.update(time, wait)
+      motion.update(time, wait, game, turret)
       if (clam && wait <= 1e-9 && !game.disabled(turret)) {
         recruits.ready(motion.tip(0, point), feast && !!turret.food)
       }
       if (turret.charge) {
+        const color = turret.kind === 'urchin' ? electric : cream
         for (let i = 0; i < Math.min(turret.charge, motion.chargeTips.length); i++) {
           motion.tip(motion.chargeTips[i], point)
-          mote(point, 0.104, cream, 2)
-          glint(point, cream, 1.1, 0.78)
+          mote(point, 0.104, color, 2)
+          glint(point, color, 1.1, 0.78)
         }
       }
     }
@@ -484,7 +525,7 @@ export function attackEffects(scene: T.Object3D) {
       previousGame = game
       // Restored projectiles already have a simulation age, but no new launch event.
       for (const shot of game.shots) {
-        if ((shot.kind === 'spore' || rooted(shot.kind)) && !game.fired.includes(shot)) {
+        if (shot.kind !== 'coral' && shot.kind !== 'anemone' && !game.fired.includes(shot)) {
           launch(shot, time, turrets, 0)
         }
       }
@@ -496,8 +537,7 @@ export function attackEffects(scene: T.Object3D) {
     }
     game.fired.length = 0
 
-    const previousFlashes = activeFlashes
-    activeFlashes = 0
+    flashes.mesh.count = drops.mesh.count = 0
     arcs.mesh.count = particles.mesh.count = halos.mesh.count = 0
     const relay = game.relay
     cues(game, time, turrets, swimmers, relay)
@@ -538,6 +578,13 @@ export function attackEffects(scene: T.Object3D) {
     for (const strike of strikes) {
       const age = time - strike.start
       const { shot } = strike
+      if (shot.kind === 'drum' || shot.kind === 'urchin') {
+        if (!shot.cancelled && age < shot.duration) {
+          projectile(strike, age, swimmers)
+          strikes[active++] = strike
+        }
+        continue
+      }
       const linger = shot.kind === 'spore' ? 0.64 : shot.kind === 'veil' ? 0.43 : 0.35
       if (shot.cancelled || age > shot.duration + linger) {
         continue
@@ -558,9 +605,8 @@ export function attackEffects(scene: T.Object3D) {
       }
     }
     strikes.length = active
-    for (let i = activeFlashes; i < previousFlashes; i++) {
-      flashes[i].visible = false
-    }
+    flashes.flush()
+    drops.flush()
     halos.flush()
     arcs.flush()
     particles.flush()

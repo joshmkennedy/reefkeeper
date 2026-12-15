@@ -100,6 +100,18 @@ export const mutations = {
     kind: 'veil',
     requires: ['veil'],
   },
+  echoBeat: {
+    name: 'Echo Beat',
+    description: 'Drum Kelp keeps its rhythm for 1.6 seconds between hits, up from 0.8.',
+    kind: 'drum',
+    requires: ['drum'],
+  },
+  prismStrike: {
+    name: 'Prism Strike',
+    description: 'Every third long-range Glass Urchin hit deals 2.5× damage instead of double.',
+    kind: 'urchin',
+    requires: ['urchin'],
+  },
 } as const satisfies Record<string, Ability>
 
 export const supports = {

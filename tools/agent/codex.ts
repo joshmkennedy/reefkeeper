@@ -28,7 +28,7 @@ Coordinates are [x,z]. Paths run from entrance to seed. Route indices start at 0
 safeBanks are optional off-path coordinates, in swim order. Place anywhere legal, >=1.35 apart. Path crossings hurt turrets.
 Range is radial. Higher damage and shorter cooldown are better. Each card's upgradeCosts lists the price to L2, then to L3.
 L2/L3 damage scales to 1.85/3.2 times base. Each upgrade adds 0.65 range. Use turret IDs from the state.
-New plants receive IDs in order starting at nextId. E.g. ["plant coral X Z","upgrade ID","go"] with numbers in place of X Z ID.
+New plants receive IDs in order starting at nextId. E.g. ["plant KIND X Z","upgrade ID","go"] with a roster ID and numbers in place of KIND X Z ID.
 Sell to reposition. Surviving turrets heal after a wave.
 First targets the swimmer nearest the seed. The counter field gives a species with bonus damage or slow.
 If you lack that species, rosterResponse describes an ordinary ability on your roster. It gives no extra bonus.
@@ -36,7 +36,7 @@ Choose a list of commands for this decision. In build, end with go to resolve th
 A blessing lasts one reef or pays instantly. Pick one free evolution. Shop purchases are optional. End shopping with enter.
 Pay all shop prices in shopCurrency. Planting, upgrades and restoration always cost pearls.
 Unused shells carry to the next shop. Future stock is uncertain. The final shop closes when you enter the last reef.
-Replant from scratch on each reef. Pearls, health, mutations and roster carry over. Four species max including coral.
+Replant from scratch on each reef. Pearls, health, mutations and roster carry over. Four species max including your single opener.
 Win with as much seed health remaining as possible. Never assume future choices or a reset.`
 
 export async function withCodex<T>(player: Player, play: (decide: Decide, rate: Rate, id: () => string | null) => Promise<T>,

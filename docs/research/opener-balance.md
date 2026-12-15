@@ -1,0 +1,192 @@
+# Opening species on five reefs
+
+Internal playtest · December 15, 2026 · [Design study](core-starters.md) · [Regression matrix](balance-matrix.md)
+
+**Current rule.** New expeditions use the [4.8-unit Solitude rule](#solitude-placement-experiment) tested below. The opening comparisons and full expeditions in this report used combat version 9, before Solitude. In the experiment tables, “Current” refers to that earlier control and “Partial” to version 10.
+
+In the original Crown test, Glass Urchin cleared eight of eight attempts alone on a generous budget. All three openers lost alone on the leaner budget. Their strongest placements also differed.
+
+## Change only the opening species
+
+Each cell counts ten-wave clears in 16 attempts. The script pairs four draws with four placement policies. Every isolated reef starts with ten health and the listed pearl budget, without Catalysts, mutations or shop supports. Rotations after Temple use the opener alone, the opener with Tide Anemone and Spore Pod, or the opener with Cradle Clam and Snapreed. Later reefs start fresh even when the same plan lost earlier.
+
+| Reef | Pearls | Rotation | Coral | Drum | Urchin |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Temple | 60 | Solo | 15 | 16 | 15 |
+| Kelp | 135 | Solo | 9 | 12 | 8 |
+| Kelp | 135 | Tide and Pod | 16 | 16 | 16 |
+| Kelp | 135 | Clam and Reed | 13 | 13 | 10 |
+| Ember | 165 | Solo | 2 | 14 | 0 |
+| Ember | 165 | Tide and Pod | 15 | 16 | 14 |
+| Ember | 165 | Clam and Reed | 6 | 15 | 1 |
+| Mirror | 196 | Solo | 0 | 0 | 0 |
+| Mirror | 196 | Tide and Pod | 12 | 12 | 12 |
+| Mirror | 196 | Clam and Reed | 4 | 4 | 3 |
+| Crown | 294 | Solo | 0 | 0 | 0 |
+| Crown | 294 | Tide and Pod | 4 | 0 | 2 |
+| Crown | 294 | Clam and Reed | 0 | 0 | 0 |
+
+- On Temple, compact, spread and paired placements all held full health on every draw. Concentrating at the entrance produced both losses. The opening map still gives every species room to learn.
+- On Ember, compact Drum started at (30, −2) near the end of the route and won all four solo attempts. Compact Coral and Urchin both started at (−5, 1) and lost all four. The buyer maximizes route coverage within each species’ actual range. A change in range can move the entire defense.
+- On Crown with Tide and Pod, all four Coral wins used compact placement. Both Urchin wins used spread placement. A single compact benchmark would have missed that alternative.
+
+## Does saving make a single species sufficient?
+
+Each cell counts clears in eight isolated Crown attempts. Keep the same four draws and the compact and spread policies. Give every team Long Fronds and Deep Current at arrival. The two mixed teams have no mutations. The single-species mutation rows grant just Patient Hunter, Echo Beat or Prism Strike to the corresponding opener. The large budget is a stress test. No team had to earn the money or obtain the cards.
+
+| Pearls | Rotation | Coral | Drum | Urchin |
+| ---: | --- | ---: | ---: | ---: |
+| 380 | Solo | 0 | 3 | 8 |
+| 380 | Tide and Pod | 5 | 8 | 8 |
+| 380 | Clam and Reed | 1 | 7 | 3 |
+| 380 | Solo with one mutation | 0 | 3 | 8 |
+| 750 | Solo with one mutation | 0 | 7 | 8 |
+
+To isolate the shop interaction, I repeated the solo Urchin comparison at 380 pearls without mutations. It won **1/8** without support, **4/8** with Long Fronds alone, **5/8** with Deep Current alone and **8/8** with both. Long Fronds changes which sites the buyer prefers as well as how many targets can earn critical hits. A fixed-site replay could separate these two effects. The two-card combination and its availability in a real shop matter more to the next test than a blanket damage cut.
+
+## Glass Urchin follow-up
+
+**Offline experiments only.** The control used 27 damage, a 1.58-second base interval, a 7-unit critical threshold, 2× critical and 2.5× Prism Strike.
+
+For each of 20 draws, try compact and spread placements on Crown with 380 pearls, 10 health, no mutations and no Catalysts. Start with the four draws above, then use 16 successive 32-bit draws from `seeded32(35294861)`. Use the mixed spending rule from [pace](../../tools/agent/pace.ts) and prefer haste, power, then reach for blessings. The two-support defense chooses sites and upgrades using the lowest wallet among surviving alternatives. Replay its decisions in each alternative, checking the boards match at each wave. These sites favor the range-boosted plan.
+
+| Support granted | Compact Urchin alone | Spread Urchin alone |
+| --- | ---: | ---: |
+| Neither | 0/20 | 0/20 |
+| Long Fronds | 20/20 | 0/20 |
+| Deep Current | 20/20 | 16/20 |
+| Both | 20/20 | 20/20 |
+
+With both supports, a 20% penalty on hits inside 7 units left 17 spread wins. Lengthening the base interval to 1.68 or 1.74 seconds left 16 or 14 respectively. All three alternatives still won 20/20 clustered. On Temple, both layouts won all 20 draws at 60 pearls under every one of those rules.
+
+### Let the shop deal the cards
+
+Repeat the 16 additional draws at 380 pearls with Urchin, Tide Anemone, Spore Pod and Cradle Clam on the roster and Prism Strike owned. Spend the two shells from Mirror on available Deep Current, Long Fronds and Spring Tide in that order without refreshing. Only one draw supplied both damage and range. Plant Urchin alone or rotate Urchin, Tide and Pod. Let each defense spend independently. Each row changes one rule. The final row removes the mutation in combat only, preserving the offers.
+
+| Combat rule | Solo compact | Solo spread | Mixed compact | Mixed spread |
+| --- | ---: | ---: | ---: | ---: |
+| Current | 15/16 | 12/16 | 5/16 | 16/16 |
+| Base damage 27 → 26.5 | 15/16 | 10/16 | 5/16 | 16/16 |
+| Prism Strike 2.5× → 2.4× | 15/16 | 10/16 | 5/16 | 16/16 |
+| No Prism Strike | 11/16 | 4/16 | 6/16 | 16/16 |
+
+Both small cuts punished spread solo play while leaving clustered wins intact. The mutation mattered most for spread play. These are conditional Crown clears with a supplied wallet and roster. To measure how often this advantage occurs in play, fork actual Crown arrivals across different savings, health and drafts. Compare solo and mixed placements with the same offers, first with the player's purchases and then with alternative spending. Track leaks and remaining health alongside wins.
+
+## Solitude placement experiment
+
+**Implemented in combat version 10.** The partial rule is live for new expeditions. Replaying all 336 partial-rule defenses with the game implementation matched the experiment's outcome, final health, last wave and plant count in every case. The control uses version 9.
+
+Keep an isolated Glass Urchin at 27 damage every 1.58 seconds. While crowded, apply 24 damage every 1.75 seconds, about 20% less sustained damage. Keep the 7-unit charge threshold, every third distant critical, Prism Strike, level scaling and bonuses. A shot checks its neighbors at release. The radius stays fixed through upgrades and blessings.
+
+- **Partial** counts any other turret at most 4.8 units away.
+- **Strict** counts any other turret at most 9.6 units away.
+- **Species** counts only another Urchin at most 9.6 units away. With only Urchins planted this gives exactly the strict rule.
+
+### Crown Trench
+
+Use the same 16 draws and two-shell shop policy as the Prism Strike study above. Each defense starts with 380 pearls, 10 health, Prism Strike and no Catalysts. The control reproduced all 64 prior final health values across compact and spread placements. Mixed teams rotate Urchin, Tide Anemone and Spore Pod. The shop also sees Cradle Clam on the bench.
+
+Each cell gives wins out of 16. The second number, where present, is a separate attempt that first filters for sites preserving Solitude and then applies the same placement strategy. The buyer falls back to legal sites if it runs out of isolated banks. Compact favors the first plant's neighborhood. Spread favors uncovered routes. Pairs spaces out groups of two.
+
+| Defense | Current | Partial | Strict | Species |
+| --- | ---: | ---: | ---: | ---: |
+| Solo compact | 15 | 6 → 3 | 5 → 1 | 5 → 1 |
+| Solo spread | 12 | 11 → 12 | 10 → 12 | 10 → 12 |
+| Mixed compact | 5 | 4 → 0 | 4 → 0 | 4 → 0 |
+| Mixed spread | 16 | 16 → 16 | 16 → 16 | 16 → 16 |
+| Mixed pairs | 5 | 5 → 11 | 5 → 8 | 5 → 5 |
+
+The gain for mixed pairs came from the new positions. Those Urchins fired every shot at the same strength they would have in the current game. The rule makes this placement worth seeking out without adding damage above today's ceiling.
+
+**Why try 4.8 first?** It penalized 94% of shots in the solo cluster and only 5% in ordinary solo spread. Strict penalized 100% and 34% respectively. In mixed spread the affected shares were 6% for partial, 42% for strict and 14% for species. The difference between six and five clustered wins is small. The larger distinction is how often a player who already spread out would still see weakened shots.
+
+A compact group of solo Urchins at full strength fired 87% of its shots from critical distance. Ordinary spread reached 65%. Spacing the compact group just enough for partial Solitude pushed distant hits down to 68% and produced three wins. The spread plan that prioritized partial Solitude also had no crowded shots and won twelve times. Covering the routes matters even when every Urchin has the bonus.
+
+### Savings and shop checks
+
+- Grant Long Fronds and Deep Current at 380 pearls without Prism Strike on the four original draws. All four compact defenses still won with partial Solitude. Mean health fell from 9.75 to 4.25. Spread went from four wins to three and deliberate spacing recovered the fourth.
+- On eight additional draws at 460 pearls with Prism Strike and the normal two-shell policy, compact went from eight wins to five with partial Solitude. Spread kept eight. Strict kept six spread wins, recovering both losses with deliberate spacing. Savings can still support a dense defense. The extra draws differ from the 380-pearl sample, so compare rules within each budget.
+
+### Earlier reefs
+
+Eight draws per reef, each played with compact and spread placement. Each cell counts clears out of 16. The number after each arrow again uses the same policy with a preference for isolated sites. Temple starts with Urchin alone. The other reefs rotate Urchin, Tide and Pod. No shop supports or mutations.
+
+| Reef | Pearls | Current | Partial | Strict | Species |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Temple | 60 | 16 | 16 → 16 | 16 → 16 | 16 → 16 |
+| Kelp | 135 | 16 | 16 → 16 | 16 → 16 | 16 → 16 |
+| Ember | 165 | 15 | 15 → 15 | 15 → 7 | 15 → 15 |
+| Mirror | 196 | 16 | 16 → 16 | 16 → 15 | 16 → 16 |
+
+The 4.8-unit rule preserved every earlier win. Prioritizing the strict radius on Ember lost eight additional attempts. Even the shorter radius affected 70% of ordinary spread shots on Temple. Show the radius during placement so the player can tell when a nearby planting would weaken an existing Urchin.
+
+### Reproduce
+
+Run the [offline study](../../tools/agent/studies/solitude.ts) with Node 24. Each output line is a reef attempt. The 16 comparison draws come from `seeded32(35294861)`. The higher savings check uses the next eight. Keep first-shelf purchases and blessing priorities fixed across rules. The buyer spends its own earned pearls, so leaks can change subsequent purchases. The tests use chosen entry budgets and rosters on isolated reefs. They do not estimate human win rates or the probability of obtaining the build.
+
+```sh
+node tools/agent/studies/solitude.ts > /tmp/solitude.jsonl
+node tools/agent/studies/solitude.ts --pairs > /tmp/solitude-pairs.jsonl
+node tools/agent/studies/solitude.ts --stress > /tmp/solitude-stress.jsonl
+```
+
+## Follow real offers through the expedition
+
+The same four draws, two placement policies and two preferred recruit pairs give 16 voyages per opener per Catalyst setting. This time a loss ends the run. Actual recruitment, shop availability, kills and unspent pearls determine later choices. The buyer takes an available preferred recruit first, then a mutation, then the first other choice. It spends at every shop. Crown always uses spread placement. Every expedition pays for fresh plants on each reef.
+
+| Catalysts | Coral reached Crown | Drum reached Crown | Urchin reached Crown | Victories |
+| --- | ---: | ---: | ---: | ---: |
+| None | 11/16 | 13/16 | 12/16 | 0/48 |
+| All five | 10/16 | 12/16 | 8/16 | 0/48 |
+
+The spread buyer lost every campaign in this sample. Turning on all Catalysts changes the starting wallet, health and the free draft, so the resulting actions can diverge early. The player script uses every available recruit in order. It cannot decide to leave the fourth species on the bench or save for a difficult reef.
+
+### What changed the result?
+
+Take the 12 no-Catalyst attempts that favored Tide and Pod with compact placement through Mirror. Keep the draws and compare three decisions in sequence.
+
+| Plan | Arrival at Crown | Coral wins | Drum wins | Urchin wins |
+| --- | --- | ---: | ---: | ---: |
+| Spread at Crown | 244–256 pearls | 0/4 | 0/4 | 0/4 |
+| Stay compact at Crown | 244–256 pearls | 2/4 | 0/4 | 0/4 |
+| Stay compact and stop buying on Mirror waves 9–10 | 451–473 pearls | 3/4 | 0/4 | 1/4 |
+
+The savings comparison forks the same game before Mirror wave nine. Both branches earned their actual wallet. Every one of these branches reached Crown. The result suggests a reason to save and a reason to adjust the final placement policy.
+
+Finally, draw 106 supplied both preferred recruits to all three openers. I repeated the savings plan and used the [known Crown cluster](crown-cluster.md) instead of letting the buyer choose its first five sites. On Crown, plant one opener at (1, 16) and upgrade to level three. Next plant and upgrade Tide at (3, 20), Pod at (−1, 17), the opener at (−2, 13) and Tide at (3, 15), each to level two. Spend the rest with compact placement, rotating only the opener, Tide and Pod from that point. Keep the same shop decisions even when a fourth species goes unused.
+
+**All three openers completed all 50 waves with 10 health remaining.** Each arrived with 460 pearls. This deliberately chosen example tests whether a win exists. Changing the first sites, levels and planting rotation together means we cannot credit one of those decisions in isolation. A useful next test would hold the earned wallet and draft fixed while varying each part separately.
+
+## Reproduce the comparisons
+
+Use Node 24 at the project root. These commands use the latest combat rules and run without model calls. Urchin results can differ from the original version 9 comparisons.
+
+```sh
+npm run arena -- board --opener=drum --seeds=106
+npm run arena -- board --reef=crown --seeds=106 --roster=urchin,clam,reed --pearls=380 --supports=reach,power
+npm run balance -- --case=temple-urchin
+npm run balance -- --lanes --team=drum
+```
+
+Use `--opener=coral|drum|urchin` with `arena board` or `arena codex`. For isolated reefs, put the opener first in `--roster`. The two options must agree if supplied together. The [balance runner](../../tools/agent/balance/simulate.ts) uses [mixed spending](../../tools/agent/pace.ts) throughout, with First targeting and blessings in haste, power, reach order. The base study uses compact, spread, pairs and gate. Draws are 106, 2147483754, 963 and 2147484611 in every comparison. Temple has one school schedule, though blessings vary. Several policies can make identical purchases. These counts describe scripted decisions and cannot estimate player win rates.
+
+To rerun one row, pass the corresponding scenario to `runCases`. This example measures solo Crown with both supports. For an expedition replace `setup` with `{ reef: 'expedition', shop: 'early' }`, set the partners to `['anemone', 'spore']` or `['clam', 'reed']` and optionally set `catalysts` on the setup to `catalystIds` from `src/lineage.ts`.
+
+```sh
+node --experimental-strip-types --input-type=module <<'JS'
+import { runCases } from './tools/agent/balance/simulate.ts'
+import { openers } from './src/species.ts'
+
+const setup = { reef: 'crown', pearls: 380, supports: ['reach', 'power'] }
+const partners = []
+for (const opener of openers) {
+  const scenarios = [106, 2147483754, 963, 2147484611].flatMap(seed =>
+    ['compact', 'spread'].map(layout => ({
+      ...setup, opener, seed, layout, plants: [opener, ...partners],
+      id: seed + '-' + layout, question: 'How often does this plan clear?',
+    })))
+  const rows = Object.values(runCases(scenarios, 'local').results)
+  console.log(opener, rows.filter(r => r.status === 'won').length, '/', rows.length)
+}
+JS
+```

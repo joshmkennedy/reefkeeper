@@ -56,7 +56,10 @@ function chooseSite(game: Game, kind: Species, layout: Formation, candidates: Po
 
 export type Spending = 'mixed' | 'rush' | 'even' | 'wide'
 
-export function invest(trial: Trial, layout: Formation, rotation = trial.run.colony.roster, spending: Spending = 'mixed') {
+export function invest(
+  trial: Trial, layout: Formation, rotation = trial.run.colony.roster, spending: Spending = 'mixed',
+  prefer?: (point: Point, kind: Species) => boolean,
+) {
   const { game } = trial.run
   const sites = banks(game)
   // Mixed alternates planting and upgrades. The other strategies fill a
@@ -75,7 +78,8 @@ export function invest(trial: Trial, layout: Formation, rotation = trial.run.col
       break
     }
     if (planting) {
-      const point = chooseSite(game, kind, layout, sites)
+      const preferred = prefer && sites.filter(site => prefer(site, kind))
+      const point = chooseSite(game, kind, layout, preferred?.length ? preferred : sites)
       trial.act(`plant ${kind} ${point.x} ${point.z}`)
       sites.splice(sites.indexOf(point), 1)
     } else if (improve) {

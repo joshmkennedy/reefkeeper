@@ -60,7 +60,7 @@ test('the short courses finish every school and match the saved combat measureme
 })
 
 test('repeat representative builds on every reef plus a full expedition', () => {
-  const ids = new Set(['temple-rush', 'kelp-veil', 'ember-false-start-spread', 'ember-bite',
+  const ids = new Set(['temple-rush', 'temple-drum', 'temple-urchin', 'kelp-veil', 'ember-false-start-spread', 'ember-bite',
     'mirror-bend', 'crown-original-compact', 'crown-original-even', 'voyage-2147483754-early'])
   const selected = scenarios.filter(s => ids.has(s.id))
   assert.equal(selected.length, ids.size)

@@ -1,20 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { speciesIds } from '../src/species.ts'
 import { replay } from '../tools/agent/experiments.ts'
 import { expeditionAttempt, expeditionReport, studySeeds, type ExpeditionRecord } from '../tools/agent/studies/expeditionStudy.ts'
-import { shortVersions } from '../tools/agent/studies/kelpStudy.ts'
+import { originalSpecies, shortVersions } from '../tools/agent/studies/kelpStudy.ts'
 import { openingPlans, openingReport, playOpening } from '../tools/agent/studies/openingReplay.ts'
 import { preferred } from '../tools/agent/studies/reference.ts'
 import { layouts, summarizeTeams, trios } from '../tools/agent/studies/rosterStudy.ts'
 import { playRoster, readExamples, summarizeRosters } from '../tools/agent/studies/rosterReplay.ts'
 import { comparePlants, compareRosters } from '../tools/agent/studies/rosterControls.ts'
 
-test('the same bank, upgrade and planting permutations are available to every three-species team', () => {
+test('the historical study covers every three-species team from the original nine', () => {
   const teams = [...trios()]
   assert.equal(teams.length, 84)
   assert.equal(new Set(teams.map(t => t.slice().sort().join(','))).size, teams.length)
-  for (const species of speciesIds) {
+  for (const species of originalSpecies) {
     assert.equal(teams.filter(t => t.includes(species)).length, 28)
   }
   for (const team of teams) {

@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { seeded32 } from '../../../src/random.ts'
-import { rooted, speciesIds, type Species } from '../../../src/species.ts'
+import { rooted, type Species } from '../../../src/species.ts'
+import { originalSpecies } from './kelpStudy.ts'
 import { attempt, rules, type Comparison } from './emberBalance.ts'
 import { training, holdout } from './buildSearch.ts'
 import { nearby } from './toleranceStudy.ts'
@@ -14,10 +15,10 @@ export type Team = [Species, Species, Species]
 type Choices = { gift?: 'power' | 'reach' | 'harvest'; between?: boolean }
 
 export function* trios(): Generator<Team> {
-  for (let a = 0; a < speciesIds.length - 2; a++) {
-    for (let b = a + 1; b < speciesIds.length - 1; b++) {
-      for (let c = b + 1; c < speciesIds.length; c++) {
-        yield [speciesIds[a], speciesIds[b], speciesIds[c]]
+  for (let a = 0; a < originalSpecies.length - 2; a++) {
+    for (let b = a + 1; b < originalSpecies.length - 1; b++) {
+      for (let c = b + 1; c < originalSpecies.length; c++) {
+        yield [originalSpecies[a], originalSpecies[b], originalSpecies[c]]
       }
     }
   }
@@ -135,7 +136,7 @@ export function summarizeTeams(rows: ComparisonRow[]) {
     rules: rows[0].rules, pearls: rows[0].pearls, gift: rows[0].plan.blessings?.[0] ?? 'power',
     inCombat: !!rows[0].plan.inCombat, teams: rows.length, reliable: reliable.length,
     recruitsOnly: reliable.filter(r => r.team.every(rooted)).length, allThree: joint.length,
-    species: speciesIds.map(kind => ({
+    species: originalSpecies.map(kind => ({
       kind, tried: rows.filter(r => r.team.includes(kind)).length,
       reliable: reliable.filter(r => r.team.includes(kind)).length,
       contributed: reliable.filter(r => r.team.includes(kind) && mattered(r, kind)).length,

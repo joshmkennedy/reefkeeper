@@ -24,7 +24,7 @@ import { createScenery } from './scenery.ts'
 import { cast, portraits, project } from './actors.ts'
 import { species, type Target, type Species } from './game.ts'
 import { initHud } from './hud.ts'
-import { speciesIds } from './species.ts'
+import { openers, speciesIds, type Opener } from './species.ts'
 import './ornaments.css'
 import './landscape.css'
 
@@ -63,7 +63,7 @@ let backdrop = titleCamera(false, initialMap)
 let victory = titleCamera(true, initialMap)
 let sanctuary = titleGarden(initialMap)
 scene.add(sanctuary.root)
-const composite = water(renderer, scene, camera, initialMap.bounds)
+const composite = water(renderer, scene, camera, initialMap.bounds, 'compact')
 renderer.shadowMap.needsUpdate = true
 
 function loadExpedition(snapshot?: ExpeditionSnapshot) {
@@ -124,7 +124,7 @@ function chime(...notes: number[]) {
     osc.stop(start + 0.51)
   })
 }
-function attackNote(kind: Species) {
+function attackNote(kind: Species, charged = false) {
   if (!sound || audio?.state !== 'running') {
     return
   }
@@ -133,12 +133,16 @@ function attackNote(kind: Species) {
   const start = ctx.currentTime
   const tone = ctx.createOscillator()
   const gain = ctx.createGain()
-  const hz = { coral: 740, anemone: 392, spore: 262, sponge: 587, maw: 147, reed: 494, veil: 330, clam: 220, orchid: 659 }[kind]
+  const hz = {
+    coral: 740, drum: charged ? 330 : 247, urchin: charged ? 1319 : 988,
+    anemone: 392, spore: 262, sponge: 587, maw: 147, reed: 494, veil: 330, clam: 220, orchid: 659,
+  }[kind]
+  const drum = kind === 'drum'
   tone.frequency.setValueAtTime(hz, start)
-  tone.frequency.exponentialRampToValueAtTime(hz * 1.65, start + 0.075)
+  tone.frequency.exponentialRampToValueAtTime(hz * (drum ? 0.55 : 1.65), start + 0.075)
   gain.gain.setValueAtTime(0.0001, start)
-  gain.gain.exponentialRampToValueAtTime(0.014, start + 0.012)
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.17)
+  gain.gain.exponentialRampToValueAtTime(drum ? 0.011 : 0.014, start + 0.012)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + (drum ? 0.09 : 0.17))
   tone.connect(gain).connect(ctx.destination)
   tone.start()
   tone.stop(start + 0.18)
@@ -365,14 +369,17 @@ async function leavePractice() {
   returnToTitle()
 }
 
-function newExpedition() {
+function newExpedition(starter: Opener = 'coral') {
   openBoard()
-  historyLog.begin(expedition, 'new', practice ? [] : getLineage().catalysts)
+  if (!practice) {
+    expedition.chooseOpener(starter)
+  }
+  historyLog.begin(expedition, 'new', practice ? [] : getLineage().catalysts, practice ? undefined : openers)
   active = true
   speed = 1
   modal = ''
   nav.arrive()
-  checkpoint(expedition)
+  checkpoint(expedition, openers)
   redraw()
 }
 
@@ -459,7 +466,7 @@ async function practiceResult() {
   }
 }
 
-function action(id: string) {
+function action(id: string, starter?: Opener) {
   if (blocked || changingReef) {
     return
   }
@@ -495,13 +502,13 @@ function action(id: string) {
     redraw()
     menu.show(sound)
     if (id === 'expedition-again') {
-      menu.showMap(false, null)
+      menu.showPicker()
     } else if (id === 'expedition-lineage') {
       menu.showLineage()
     }
     return
   } else if (id === 'new-expedition') {
-    newExpedition()
+    newExpedition(starter)
     return
   } else if (id === 'continue-expedition' && active) {
     if (expedition.shop) {
@@ -977,8 +984,8 @@ renderer.setAnimationLoop((ms) => {
       }
     }
     const fired = game.fired.at(-1)
-    if (fired && time - lastNote > 0.15) {
-      attackNote(fired.kind)
+    if (fired && time - lastNote > (fired.kind === 'drum' ? 0.085 : 0.15)) {
+      attackNote(fired.kind, fired.charged)
       lastNote = time
     }
     if (game.health < health) {
@@ -1016,7 +1023,7 @@ renderer.setAnimationLoop((ms) => {
   const tideAim = aim && source ? { point: nearestRoute(aim), radius: game.range('anemone', source.level) } : undefined
   const probe = selected >= 0 && !modal && !aimingTide && !kind && game.phase === 'build' && cursor
     ? nav.unproject(cursor.x, cursor.y) : undefined
-  const { covers, exposed, error } = actors(
+  const { covers, exposed, error, breaksSolitude } = actors(
     game, time, combatTime, selected, menu.markers, kind, point, !modal && hud.previewUpgrade(), reserveId, tideAim, probe,
   )
   if (point && cursor && kind) {
@@ -1027,7 +1034,9 @@ renderer.setAnimationLoop((ms) => {
       : covers
         ? ''
         : 'Route out of range'
-    hud.placement(cursor.x, cursor.y, error ?? warning, !!error)
+    const solitude = breaksSolitude ? 'Breaks Solitude · Weaker shots' : kind === 'urchin' && game.solitude(point) === false
+      ? 'Crowded · Slower, weaker shots' : ''
+    hud.placement(cursor.x, cursor.y, error ?? (warning || solitude), !!error)
   } else {
     hud.hidePreview()
   }

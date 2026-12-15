@@ -81,15 +81,21 @@ export function staghorn(level: Stage) {
         const bearing = Math.atan2(end[2], end[0])
         const main = i < 3
         const tip: Point = [end[0], end[1] + 0.09 * (level - 1), end[2]]
-        const energy = pose === 2 ? 1 : pose === 1 ? 0.5 : 0
+        // Four cardinal strikes let the branch tips reach a moving swimmer
+        // without rotating the trunk or its roots. +X is the study pose.
+        const energy = pose >= 2 ? 1 : pose === 1 ? 0.5 : 0
+        const dx = pose === 2 ? 1 : pose === 4 ? -1 : 0
+        const dz = pose === 3 ? 1 : pose === 5 ? -1 : 0
         const bend = (p: Point): Point => {
           const t = Math.min(1, Math.hypot(p[0] - base[0], p[1] - base[1], p[2] - base[2]) / 0.94)
           const gather = pose === 1 ? 0.35 * t * t : 0
-          const snap = pose === 2 ? t * t : 0
+          const snap = pose >= 2 ? t * t : 0
+          const along = dx * p[0] + dz * p[2]
+          const reach = snap * (0.46 + 0.18 * along)
           return [
-            p[0] * (1 - gather) + snap * (0.46 - 0.14 * p[0]),
-            p[1] + 0.45 * gather - snap * 0.19 * p[0],
-            p[2] * (1 - gather - 0.32 * snap),
+            p[0] * (1 - gather - 0.32 * snap) + reach * dx,
+            p[1] + 0.45 * gather - snap * 0.19 * along,
+            p[2] * (1 - gather - 0.32 * snap) + reach * dz,
           ]
         }
 
@@ -195,12 +201,13 @@ export function staghorn(level: Stage) {
           }
         }
         return s
-      }, 2),
+      }, 5),
     ),
   ]
   for (const [i, first] of ends.entries()) {
     meshes[i + 1].material = amber
     meshes[i + 1].geometry.userData.bud = [first, first + 6 * 11]
+    meshes[i + 1].geometry.userData.axis = leaders[i]
   }
   return meshes
 }

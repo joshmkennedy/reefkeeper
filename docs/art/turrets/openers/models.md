@@ -6,7 +6,7 @@
 
 The viewer now shows the three openers and eight revised recruits at all three growth stages. The recruits use their existing attack motion without projectile effects. Choose **Original recruits** to swap the eight models in place. In a single recruit view, **Compare** puts the game model on the left and the study on the right under the same lighting.
 
-Each species has luminous tissue that follows the model as it moves. Spore Pod, Sunwell Sponge and Reef Maw also have a softer limit on peak brightness to preserve dark openings and gaps between teeth. Compare [compact bloom](http://127.0.0.1:4197/tools/openers.html?view=roster&pose=0) with [wide bloom](http://127.0.0.1:4197/tools/openers.html?view=roster&pose=0&bloom=wide) at the same pose. Both use the revised materials. The playable expedition still uses wide bloom and its existing models.
+Each species has luminous tissue that follows the model as it moves. Spore Pod, Sunwell Sponge and Reef Maw also have a softer limit on peak brightness to preserve dark openings and gaps between teeth. Compare [compact bloom](http://127.0.0.1:4197/tools/openers.html?view=roster&pose=0) with [wide bloom](http://127.0.0.1:4197/tools/openers.html?view=roster&pose=0&bloom=wide) at the same pose. Both use the revised materials. The playable expedition now uses compact bloom and all eleven models. The viewer keeps the original recruits for comparison. See [materials and art direction](../materials.md) for the next experiments.
 
 ## Earlier three-model review
 
@@ -16,7 +16,7 @@ The captures and judges' comments below predate the roster and lighting changes.
 
 ![Three studies firing along separate lanes](review/trio-volley.png)
 
-These are interactive WebGL studies built against the game's water and seabed. The viewer uses a close shadow camera, an extra warm light and scripted attacks at fixed targets. The current expedition still starts with Arc Coral. Roster rules, combat timings, damage, costs and saves are unchanged.
+These are interactive WebGL studies built against the game's water and seabed. The viewer uses a close shadow camera, an extra warm light and scripted attacks at fixed targets. At the time of this review the expedition still started with Arc Coral. The [current rules](../../../expedition-rules.md) include a choice of three openers.
 
 | Selected painting | Motion | Body triangles at levels 1 / 2 / 3 |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ These are interactive WebGL studies built against the game's water and seabed. T
 | [Drum Kelp B · Tide Drum](kelp-b.png) | Six paddles take turns striking a flexible sac. Its siphon opens into a stream of water and foam. | 22,444 / 23,452 / 24,460 |
 | [Glass Urchin C · Comet](urchin-c.png) | The sapphire plume draws away from the target for 590 ms, holds for 113 ms and sweeps forward in 47 ms. It releases one needle, opens into a fan and drifts back. | 35,132 / 37,042 / 38,814 |
 
-Counts include the substrate and exclude attacks, shadow passes and viewer lighting. Before combat integration, profile a crowded board, simplify distant geometry and decide how to schedule anticipation when a target dies or changes. The viewer knows the next release time in advance.
+Counts include the substrate and exclude attacks, shadow passes and viewer lighting. These counts describe the reviewed meshes before combat integration. The viewer knows the next release time in advance. The live rig anticipates approaching targets and checks for a surviving target again at release.
 
 ## Capture setup
 

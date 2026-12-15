@@ -4,11 +4,11 @@ import { combatVersions, routeFor, type ReefId, expeditionRoute } from './expedi
 import { currentCombatVersion, Game } from './game.ts'
 import { battleMap, type Point } from './layout.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
-import { isSpecies, rosterLimit, species, speciesIds, type Species } from './species.ts'
+import { isOpener, isSpecies, recruits, rosterLimit, species, type Species } from './species.ts'
 
 // Compare the opening purchase without changing expedition drafts or Lineage.
 const openings: Species[][] = [
-  ['coral'], ['spore'], ['reed'],
+  ['coral'], ['drum'], ['urchin'], ['spore'], ['reed'],
   ['coral', 'reed'], ['coral', 'spore'], ['coral', 'maw'],
 ]
 
@@ -28,11 +28,11 @@ function numberOption(value: string | null, fallback: number, min: number, max: 
 
 function practiceRoster(value: string | null) {
   const ids = value?.split(',')
-  if (ids && ids[0] === 'coral' && ids.length <= rosterLimit &&
-      new Set(ids).size === ids.length && ids.every(isSpecies)) {
+  if (ids && ids.length <= rosterLimit && new Set(ids).size === ids.length && ids.every(isSpecies)
+    && isOpener(ids[0]) && !ids.slice(1).some(isOpener)) {
     return ids
   }
-  return [...speciesIds]
+  return ['coral' as const, ...recruits]
 }
 
 // Internal replay links skip the campaign save and keep the same school on retry.

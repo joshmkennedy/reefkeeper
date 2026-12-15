@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createWorld, shadow } from '../src/world.ts'
 import { water } from '../src/water.ts'
 import { radialTexture } from '../src/textures.ts'
-import { createTurret } from '../src/creatures.ts'
+import { originalRecruit } from './original-recruits.ts'
 import { opener, type Strike } from '../src/openers/model.ts'
 import type { Stage, Tint } from '../src/openers/tissue.ts'
 import { colors, recruit, type Recruit } from '../src/openers/recruits.ts'
@@ -128,7 +128,7 @@ function build(i: number) {
 // Use the same camera, light and pose clock for the old and revised models.
 const lineup = new Map<string, ReturnType<typeof buildRecruit>>()
 function buildRecruit(kind: Recruit, current: boolean) {
-  const model = current ? createTurret(kind, stage) : recruit(kind, stage)
+  const model = current ? originalRecruit(kind, stage) : recruit(kind, stage)
   model.root.traverse((node) => {
     if (node instanceof T.Mesh) {
       node.castShadow = true

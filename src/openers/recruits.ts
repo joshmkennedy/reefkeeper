@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { instance, offset, radial, seeded, Surface, tau, wave, type Ring } from '../marine.ts'
 import { rootedModel } from '../rootedModels.ts'
-import { rooted, type Rooted, type Species } from '../species.ts'
+import { rooted, type Rooted, type Recruit } from '../species.ts'
 import { sporePod, tideAnemone } from './crowns.ts'
 import { bioluminescent } from './bioluminescence.ts'
 import { cos, sin, PI, tissue, type Stage } from './tissue.ts'
 
-export type Recruit = Exclude<Species, 'coral'>
+export type { Recruit } from '../species.ts'
 
 // Keep the recognizable species colors. Pigment, the brightest organs and
 // the reflected color on the sand have different jobs in the water pass.

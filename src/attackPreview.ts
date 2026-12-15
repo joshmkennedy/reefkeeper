@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { attackWake } from './attackWake.ts'
-import { sporeCore, sporeRadius, type Game, type Turret } from './game.ts'
+import { solitudeRadius, sporeCore, sporeRadius, urchinThreshold, type Game, type Turret } from './game.ts'
 import type { Point } from './layout.ts'
 import { crestHalfWidth, direction, fanHalfAngle } from './rooted.ts'
 
@@ -10,6 +10,7 @@ const foam = new T.Color(0x6edfff)
 const pollen = new T.Color(0xc9ff62)
 const spark = new T.Color(0xff9a55)
 const pearl = new T.Color(0xfff7d0)
+const sapphire = new T.Color(0x579dff)
 const { PI, sin, cos } = Math
 
 // Only dots already lit by this turret can be used as a hypothetical target.
@@ -22,6 +23,8 @@ export function attackPreview(scene: T.Object3D) {
   const aim = { x: 0, z: 0 }
   let last: Turret | undefined
   let lastReach = 0
+  let showingBand = false
+  let lastSolitude: boolean | undefined
 
   function arc(center: Point, inner: number, outer: number, color: T.Color,
                opacity: number, fade: number, bearing = 0, half = PI, dashed = false) {
@@ -96,7 +99,35 @@ export function attackPreview(scene: T.Object3D) {
   return (
     game: Game, turret: Turret | undefined, cursor: Point | undefined, count: number,
     dots: T.BufferAttribute | T.InterleavedBufferAttribute,
+    urchinGhost?: Point, level = 1,
   ) => {
+    // The outer band earns charge even when the player isn't probing a dot.
+    // Range upgrades extend its outer edge, leaving the seven-unit cutoff fixed.
+    const crown = turret?.kind === 'urchin' ? turret : urchinGhost
+    if (crown) {
+      const reach = game.range('urchin', turret?.level ?? level)
+      const isolated = game.solitude(crown)
+      if (!showingBand || crown.x !== aim.x || crown.z !== aim.z || reach !== lastReach || isolated !== lastSolitude) {
+        lastSolitude = isolated
+        last = undefined
+        showingBand = true
+        aim.x = crown.x
+        aim.z = crown.z
+        lastReach = reach
+        arc(aim, urchinThreshold, reach, sapphire, 0.13, 0.28)
+        arc(aim, urchinThreshold, urchinThreshold + 0.065, sapphire, 0.69, 0.98, 0, PI, true)
+        if (isolated !== undefined) {
+          arc(aim, solitudeRadius - 0.065, solitudeRadius, isolated ? foam : spark, 0.83, 0.25)
+        }
+        wake.flush()
+      }
+      return
+    }
+    if (showingBand) {
+      showingBand = false
+      wake.flush()
+    }
+
     const kind = turret?.kind
     if (turret && cursor && game.phase === 'build' &&
         (kind === 'veil' || kind === 'reed' || kind === 'spore' || kind === 'coral')) {

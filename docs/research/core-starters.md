@@ -4,7 +4,9 @@ Internal design exploration · December 15, 2026 · Game baseline `9a5e29d`
 
 **Roster rule requested by Josh** — An expedition can have exactly one opener species once chosen. Arc Coral is one of three candidates for that slot. The other two can never join that team. The four-species cap leaves three slots for ordinary recruits. Multiple plants of the chosen species are fine.
 
-**Recommendation to prototype** — Keep Arc Coral as it plays today. Add **Drum Kelp** and **Glass Urchin** to the opening choice. Each makes you read the same bend differently. Everything below is a proposal or an offline experiment. The game still starts with Coral.
+**Implementation update** — The game now offers all three openers before opening the map for a new expedition. See [current rules](../expedition-rules.md), [balance results](opener-balance.md) and [model direction](../art/turrets/materials.md). The proposals below describe the earlier exploration.
+
+**Original recommendation to prototype** — Keep Arc Coral as it plays today. Add **Drum Kelp** and **Glass Urchin** to the opening choice. Each makes you read the same bend differently. Everything below is a proposal or an offline experiment. The game still starts with Coral.
 
 ## The first decision
 

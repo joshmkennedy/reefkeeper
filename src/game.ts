@@ -6,7 +6,7 @@ import {
   advanceEffects, clamRegrowth, crestLimit, crestSpeed, crossingDuration, crossingSlow, directDamage, downstreamOffset, eligible, gatherPair,
   harvestRadius, hold, markBonus, nearestProgress, pierce, pullDistance, pulse, rootedAttacks, tickPoison, type Effects,
 } from './rooted.ts'
-import { originalNotes, repeatUpgradeFee, rooted, species, speciesNotes, type Species } from './species.ts'
+import { isOpener, originalNotes, repeatUpgradeFee, rooted, species, speciesNotes, type Species } from './species.ts'
 import type { MutationId, SupportId } from './mutations.ts'
 import type { CombatStats } from './combatStats.ts'
 
@@ -26,6 +26,8 @@ export type Turret = Point & {
   paid?: number
   primaryId?: number
   charge?: number
+  beats?: number
+  lastBeat?: number
   kind: Species
   level: number
   target: Target
@@ -111,6 +113,8 @@ export function turretRecord({ plantId, kind, level, target, paid }: Turret): Tu
 const originalAttacks = {
   ...rootedAttacks,
   coral: { reach: 6.8, damage: 8, cooldown: 0.56, duration: 0.19 },
+  drum: { reach: 5.3, damage: 5, cooldown: 0.245, duration: 0.14 },
+  urchin: { reach: 9.6, damage: 27, cooldown: 1.58, duration: 0.195 },
   anemone: { reach: 5.2, damage: 4, cooldown: 1.45, duration: 0.38 },
   spore: { reach: 8.1, damage: 23, cooldown: 1.4, duration: 0.35 },
 }
@@ -141,6 +145,10 @@ const swimmers = {
 
 export const slowFraction = 0.52
 export const arcReach = 5.2
+export const urchinThreshold = 7
+export const solitudeRadius = 4.8
+const crowdedUrchin = { damage: 24, cooldown: 1.75 }
+const rhythmGap = 0.8
 export const sporeRadius = 3.8
 export const sporeCore = 1.25
 export const sporeEdge = 0.4
@@ -164,9 +172,12 @@ export const counters: Record<EnemyKind, Species> = {
 // Recruit previews show unmodified level 1 damage. Saved offers retain their original text.
 export const recruitNotes = {
   ...speciesNotes,
+  urchin: `Keep other turrets more than ${solitudeRadius} units away for stronger, faster shots. Every third hit from ${urchinThreshold}+ units deals double damage.`,
   reed: `Pierces up to ${crestLimit} swimmers in a line for ${attacks.reed.damage} base damage each.`,
   spore: `Bursts after ${attacks.spore.duration}s. Each swimmer takes ${attacks.spore.damage} base damage at the center, fading to ${sporeEdge * 100}% at the edge.`,
 }
+
+const solitudeNotes = { ...speciesNotes, urchin: recruitNotes.urchin }
 
 export function speedBoosted(enemy: Enemy) {
   return enemy.surge > 0 && enemy.surge <= surgeDuration
@@ -306,7 +317,7 @@ export class Game {
   }
 
   get speciesNotes() {
-    return this.combatVersion === 1 ? originalNotes : speciesNotes
+    return this.combatVersion === 1 ? originalNotes : this.combatVersion < 10 ? speciesNotes : solitudeNotes
   }
 
   // Optional observer keeps the simulation independent of the playtest store.
@@ -467,6 +478,14 @@ export class Game {
     return arcReach + (this.hasMutation('longArc') ? 1 : 0)
   }
 
+  get drumGap() {
+    return this.hasMutation('echoBeat') ? 2 * rhythmGap : rhythmGap
+  }
+
+  cooldownLeft(turret: Turret) {
+    return Math.max(0, (this.fireAt.get(turret.id) ?? 0) - this.elapsed)
+  }
+
   get largeBlastRadius() {
     return sporeRadius + (this.hasMutation('giantBloom') ? 1 : 0)
   }
@@ -483,14 +502,34 @@ export class Game {
     return Math.max(0, Math.max(regrown, this.fireAt.get(turret.id) ?? 0) - this.elapsed)
   }
 
-  stats(kind: Species, level: number) {
+  // A placement ghost can test the same rule as a living Urchin. Check at
+  // release so a sale or destruction takes effect without resetting charge.
+  solitude(point: Point) {
+    if (this.combatVersion < 10) {
+      return undefined
+    }
+    for (const other of this.turrets) {
+      if (other !== point && distanceSquared(point, other) <= solitudeRadius ** 2) {
+        return false
+      }
+    }
+    return true
+  }
+
+  stats(kind: Species, level: number, beats = 0, position?: Point) {
     const power = this.power * (this.hasSupport('power') ? 1.15 : 1)
     const haste = this.haste * (this.hasSupport('haste') ? 1.15 : 1)
     const rate = this.combatVersion >= 2 && rooted(kind) ? 1.2 : 1
+    const attack = kind === 'urchin' && position && this.solitude(position) === false
+      ? crowdedUrchin : this.attacks[kind]
+    let cooldown = attack.cooldown
+    if (kind === 'drum' && beats >= 3) {
+      cooldown = beats >= 6 ? 0.145 : 0.195
+    }
     return {
-      damage: this.attacks[kind].damage * [0, 1, 1.85, 3.2][level] * power,
+      damage: attack.damage * [0, 1, 1.85, 3.2][level] * power,
       range: this.range(kind, level),
-      cooldown: this.attacks[kind].cooldown / haste / rate,
+      cooldown: cooldown / haste / rate,
     }
   }
 
@@ -520,7 +559,7 @@ export class Game {
     const extra = this.upgradeSurcharge(turret)
     // Three levels deliver 3.2 times the base damage for 3.2 times the
     // planting price. A first upgrade is cheaper than a second plant.
-    if (kind === 'coral' && this.colony?.shells !== undefined) {
+    if (isOpener(kind) && this.colony?.shells !== undefined) {
       if (this.combatVersion >= 3) {
         return (level === 1 ? 24 : 42) + extra
       }
@@ -863,6 +902,7 @@ export class Game {
       this.health = 0
       this.phase = 'lost'
       this.shots.length = 0
+      this.resetOpeners()
       return
     }
 
@@ -875,6 +915,10 @@ export class Game {
     this.updateShots()
 
     for (const turret of this.turrets) {
+      if (turret.lastBeat !== undefined && this.elapsed - turret.lastBeat > this.drumGap + 1e-9) {
+        delete turret.beats
+        delete turret.lastBeat
+      }
       if (!this.disabled(turret) && this.elapsed >= (this.fireAt.get(turret.id) ?? 0)) {
         this.fire(turret)
       }
@@ -902,7 +946,19 @@ export class Game {
     }
   }
 
+  private resetOpeners() {
+    for (const turret of this.turrets) {
+      if (turret.kind === 'drum') {
+        delete turret.beats
+        delete turret.lastBeat
+      } else if (turret.kind === 'urchin') {
+        turret.charge = 0
+      }
+    }
+  }
+
   private clearWave() {
+    this.resetOpeners()
     // A cutting still in flight lost its target when the last swimmer died.
     for (const shot of this.shots) {
       if (shot.kind === 'clam') {
@@ -1359,8 +1415,87 @@ export class Game {
     }
   }
 
+  // The model can anticipate the same target that combat would pick now.
+  // Re-evaluate on release in case a faster plant finished that swimmer.
+  openerTarget(turret: Turret) {
+    const rangeSquared = this.range(turret.kind, turret.level) ** 2
+    let target: Enemy | undefined
+    for (const enemy of this.enemies) {
+      if (enemy.hp <= 0 || distanceSquared(turret, enemy) > rangeSquared) {
+        continue
+      }
+      if (turret.target === 'first') {
+        return enemy
+      }
+      if (!target || turret.target === 'last' || enemy.hp > target.hp) {
+        target = enemy
+      }
+    }
+    return target
+  }
+
+  private fireOpener(turret: Turret) {
+    const target = this.openerTarget(turret)
+    if (!target) {
+      return
+    }
+    const { id, kind, level } = turret
+    const beats = turret.beats ?? 0
+    const nextBeat = Math.min(6, beats + 1)
+    const { damage, cooldown } = this.stats(kind, level, nextBeat, turret)
+    this.report?.increment(id, 'attacks')
+    this.fireAt.set(id, this.elapsed + cooldown)
+
+    if (kind === 'coral') {
+      this.fireCoral(turret, target, damage)
+      return
+    }
+
+    if (kind === 'drum') {
+      // The third and sixth hits speed up the next interval. A new target
+      // keeps the rhythm until the gap expires, even across a checkpoint.
+      if (turret.lastBeat !== undefined && this.elapsed - turret.lastBeat > rhythmGap + 1e-9) {
+        this.trigger('echoBeat', target.id, id)
+      }
+      turret.beats = nextBeat
+      turret.lastBeat = this.elapsed
+      if (beats >= 3) {
+        this.credit(id)
+      }
+      if (beats === 6) {
+        this.report?.increment(id, 'fullSpeed')
+      }
+      this.trace(kind, turret, target, { charged: beats === 6 })
+      this.hit(target, kind, damage, true, id)
+      return
+    }
+
+    // Only distant hits interact with the crown. Increased reach extends
+    // the outer band without pushing the inner edge away.
+    const far = distanceSquared(turret, target) >= urchinThreshold ** 2
+    const critical = far && turret.charge === 2
+    if (far) {
+      turret.charge = ((turret.charge ?? 0) + 1) % 3
+      this.credit(id)
+    }
+    const prism = critical && this.hasMutation('prismStrike')
+    if (critical) {
+      this.report?.increment(id, 'criticals')
+      if (prism) {
+        this.trigger('prismStrike', target.id, id)
+      }
+    }
+    this.trace(kind, turret, target, { charged: critical })
+    this.hit(target, kind, damage * (prism ? 2.5 : critical ? 2 : 1), true, id)
+  }
+
   private fire(turret: Turret) {
     const { kind, level } = turret
+    if (isOpener(kind)) {
+      this.fireOpener(turret)
+      return
+    }
+
     const rangeSquared = this.range(kind, level) ** 2
     const order = this.tideOrder
     const remote = order && order.towerId === turret.id &&
@@ -1421,9 +1556,7 @@ export class Game {
       target = inRange.reduce((best, enemy) => (enemy.hp > best.hp ? enemy : best))
     }
 
-    if (kind === 'coral') {
-      this.fireCoral(turret, target, damage)
-    } else if (kind === 'maw') {
+    if (kind === 'maw') {
       this.grip(turret, kind, target, damage)
       if (this.combatVersion >= 2 && target.hp <= 0) {
         this.report?.increment(turret.id, 'quickBites')

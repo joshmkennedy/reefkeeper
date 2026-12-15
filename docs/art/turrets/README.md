@@ -1,6 +1,8 @@
 # Reefkeeper · turret concept-art review
 
-[Opening species in 3D](openers/models.md) · Staghorn, Tide Drum and Comet have interactive three-stage studies. See the attack poses, review results and remaining work before integration.
+[Materials and art direction](materials.md) · Start here for future model, lighting and aesthetic improvements.
+
+[Opening species in 3D](openers/models.md) · Staghorn, Tide Drum and Comet have interactive three-stage studies. See their attack poses, full roster and earlier review results.
 
 **December 15 · Opening species** — [Compare the nine designs](openers/index.html) or [view the contact sheet](openers/overview.png). Each column shows three alternatives for a single species. The small poses describe motion during an attack. See the [design study](../../research/core-starters.md) and [image prompts](openers/prompts.json).
 

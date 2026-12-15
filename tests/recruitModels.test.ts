@@ -2,23 +2,23 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Mesh, Vector3 } from 'three'
 import { createTurret } from '../src/creatures.ts'
-import { recruit } from '../src/openers/recruits.ts'
-import { speciesIds, rooted } from '../src/species.ts'
+import { originalRecruit } from '../tools/original-recruits.ts'
+import { speciesIds, rooted, isOpener } from '../src/species.ts'
 import { turretMotion } from '../src/turretMotion.ts'
 
 test('all revised recruit stages keep their moving attack origins and independent pose weights', () => {
   for (const kind of speciesIds) {
-    if (kind === 'coral') {
+    if (isOpener(kind)) {
       continue
     }
     for (const stage of [1, 2, 3] as const) {
-      const live = createTurret(kind, stage)
+      const reference = originalRecruit(kind, stage)
       const moving = rooted(kind) ? 0 : 1
-      const original = live.root.children[0].children[moving] as Mesh
+      const original = reference.root.children[0].children[moving] as Mesh
       const material = original.material
-      const study = recruit(kind, stage)
+      const study = createTurret(kind, stage)
       const crown = study.root.children[0].children[moving] as Mesh
-      const twin = recruit(kind, stage).root.children[0].children[moving] as Mesh
+      const twin = createTurret(kind, stage).root.children[0].children[moving] as Mesh
 
       assert.equal(original.material, material)
       assert.notEqual(crown.material, material)

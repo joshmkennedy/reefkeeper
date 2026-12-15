@@ -1,12 +1,12 @@
 # Reefkeeper balance matrix
 
-Internal reference for `5151fb2.c66a115fa9`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
+Internal reference for `af91055.3d4dadde70`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
 
-No Catalysts. 945 short controls, 87 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
+No Catalysts. 1071 short controls, 89 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
 
 | Scope | Cases | Waves played | Clears |
 | --- | ---: | ---: | ---: |
-| temple | 5 | 49 | 4 |
+| temple | 7 | 69 | 6 |
 | kelp | 10 | 92 | 7 |
 | ember | 23 | 190 | 16 |
 | mirror | 9 | 55 | 2 |
@@ -30,6 +30,8 @@ Each cell counts swimmers stopped. The three numbers are levels **1 / 2 / 3**. A
 | Snapreed | 1 / 10 / 10 | 0 / 2 / 4 | 0 / 9 / 10 | 0 / 0 / 1 | 1 / 10 / 10 | 1 / 10 / 10 | 0 / 0 / 0 |
 | Cradle Clam | 0 / 8 / 9 | 0 / 9 / 10 | 1 / 10 / 10 | 0 / 5 / 6 | 0 / 8 / 9 | 0 / 8 / 9 | 0 / 5 / 6 |
 | Mirage Orchid | 0 / 4 / 6 | 0 / 4 / 7 | 0 / 5 / 8 | 0 / 4 / 5 | 0 / 4 / 5 | 0 / 4 / 5 | 0 / 4 / 5 |
+| Drum Kelp | 10 / 10 / 10 | 10 / 10 / 10 | 10 / 10 / 10 | 5 / 5 / 10 | 10 / 10 / 10 | 10 / 10 / 10 | 5 / 5 / 10 |
+| Glass Urchin | 7 / 9 / 9 | 8 / 10 / 10 | 10 / 10 / 10 | 7 / 9 / 9 | 7 / 9 / 9 | 7 / 9 / 9 | 7 / 9 / 9 |
 | Arc Coral + Sunwell Sponge | 10 / 10 / 10 | 10 / 10 / 10 | 10 / 10 / 10 | 9 / 10 / 10 | 10 / 10 / 10 | 10 / 10 / 10 | 9 / 10 / 10 |
 | Reef Maw + Sunwell Sponge | 10 / 10 / 10 | 10 / 10 / 10 | 10 / 10 / 10 | 5 / 5 / 5 | 10 / 10 / 10 | 10 / 10 / 10 | 5 / 5 / 5 |
 | Tide Anemone + Spore Pod | 10 / 10 / 10 | 10 / 10 / 10 | 10 / 10 / 10 | 6 / 10 / 10 | 10 / 10 / 10 | 10 / 10 / 10 | 6 / 10 / 10 |
@@ -50,6 +52,8 @@ Each cell counts swimmers stopped. The three numbers are levels **1 / 2 / 3**. A
 | Snapreed | 2 / 5 / 17 | 1 / 3 / 11 | 1 / 5 / 17 | 0 / 0 / 5 | 2 / 5 / 17 | 2 / 5 / 17 | 0 / 0 / 2 |
 | Cradle Clam | 0 / 0 / 2 | 0 / 0 / 2 | 0 / 0 / 0 | 0 / 0 / 2 | 0 / 0 / 2 | 0 / 0 / 2 | 0 / 0 / 1 |
 | Mirage Orchid | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 3 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 |
+| Drum Kelp | 2 / 11 / 17 | 2 / 11 / 17 | 2 / 12 / 17 | 5 / 8 / 17 | 2 / 11 / 17 | 2 / 11 / 17 | 5 / 8 / 17 |
+| Glass Urchin | 2 / 5 / 12 | 1 / 8 / 13 | 3 / 8 / 15 | 1 / 7 / 12 | 2 / 5 / 12 | 2 / 5 / 12 | 1 / 6 / 12 |
 | Arc Coral + Sunwell Sponge | 4 / 17 / 17 | 3 / 17 / 17 | 6 / 17 / 17 | 1 / 12 / 17 | 4 / 17 / 17 | 4 / 17 / 17 | 2 / 12 / 17 |
 | Reef Maw + Sunwell Sponge | 10 / 17 / 17 | 9 / 17 / 17 | 15 / 17 / 17 | 0 / 8 / 8 | 10 / 17 / 17 | 10 / 17 / 17 | 0 / 8 / 8 |
 | Tide Anemone + Spore Pod | 7 / 17 / 17 | 11 / 17 / 17 | 10 / 17 / 17 | 2 / 9 / 17 | 7 / 17 / 17 | 7 / 17 / 17 | 2 / 9 / 17 |
@@ -70,6 +74,8 @@ Each cell counts swimmers stopped. The three numbers are levels **1 / 2 / 3**. A
 | Snapreed | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | Cradle Clam | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | Mirage Orchid | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Drum Kelp | 0 / 0 / 3 | 0 / 0 / 4 | 0 / 0 / 5 | 0 / 0 / 0 | 0 / 0 / 3 | 0 / 0 / 3 | 0 / 0 / 2 |
+| Glass Urchin | 0 / 0 / 1 | 0 / 0 / 3 | 0 / 2 / 4 | 0 / 0 / 4 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 |
 | Arc Coral + Sunwell Sponge | 0 / 0 / 3 | 0 / 0 / 4 | 0 / 0 / 5 | 0 / 0 / 3 | 0 / 0 / 3 | 0 / 0 / 3 | 0 / 0 / 5 |
 | Reef Maw + Sunwell Sponge | 0 / 4 / 11 | 0 / 4 / 13 | 0 / 2 / 14 | 0 / 0 / 7 | 0 / 4 / 11 | 0 / 4 / 11 | 0 / 0 / 7 |
 | Tide Anemone + Spore Pod | 0 / 0 / 14 | 0 / 0 / 18 | 0 / 1 / 20 | 0 / 0 / 3 | 0 / 0 / 14 | 0 / 0 / 14 | 0 / 0 / 7 |
@@ -86,6 +92,8 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
 | `temple-coral` | 106 | 60 | Arc Coral | compact / mixed | — | won temple/10 | 10 | How much room does an ordinary Coral opening leave? |
+| `temple-drum` | 106 | 60 | Drum Kelp | compact / mixed | — | won temple/10 | 10 | How does switching the opener change the same Temple defense? |
+| `temple-urchin` | 106 | 60 | Glass Urchin | compact / mixed | — | won temple/10 | 10 | How does switching the opener change the same Temple defense? |
 | `temple-wait` | 106 | 60 | Arc Coral · save W7,8,9 | compact / mixed | temple/8 | lost temple/9 | 0 | Can the same board save through waves seven to nine? |
 | `temple-rush` | 106 | 60 | Arc Coral | compact / rush | — | won temple/10 | 10 | Should the first Coral reach level three before buying another? |
 | `temple-even` | 106 | 60 | Arc Coral | compact / even | — | won temple/10 | 10 | Should the first Coral reach level three before buying another? |

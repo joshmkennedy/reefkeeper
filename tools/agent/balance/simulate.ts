@@ -87,9 +87,10 @@ function prepare(trial: Trial, scenario: Scenario) {
 
 function simulate(scenario: Scenario, schools: Schools) {
   const { reef, seed, question, id, ...conditions } = scenario
-  const trial = new Trial(reef === 'expedition' ? { seed } : {
-    reef, seed, pearls: scenario.pearls, health: scenario.health, mutations: scenario.mutations, supports: scenario.supports,
-    roster: [...new Set<Species>(['coral', ...scenario.plants])],
+  const opener = scenario.opener
+  const trial = new Trial(reef === 'expedition' ? { seed, opener, catalysts: scenario.catalysts } : {
+    reef, seed, opener, pearls: scenario.pearls, health: scenario.health, mutations: scenario.mutations, supports: scenario.supports,
+    roster: [...new Set<Species>([opener ?? 'coral', ...scenario.plants])],
   })
   trial.run.trackCombat()
   const waves = []

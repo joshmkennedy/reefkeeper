@@ -2,7 +2,7 @@ import './expeditionPanels.css'
 import './victory.css'
 import crest from './menu/crest.svg'
 import { highlightValues, trophies } from './blessings.ts'
-import { recruitArt } from './relics.ts'
+import { recruitArt, recruitColors } from './relics.ts'
 import { recruitNotes, species, type Game } from './game.ts'
 import { stormcoilWarning } from './encounters.ts'
 import { battleMap } from './layout.ts'
@@ -91,11 +91,6 @@ const menuButton = `<button class="expedition-menu" data-expedition="menu">${men
 const exploreButton = `<button class="expedition-menu" data-expedition="explore">${icon('view')} View reef</button>`
 const reportButton = `<button class="expedition-menu" data-expedition="report" aria-haspopup="dialog" title="Turret report (T)">${icon('report')} Turret report</button>`
 
-const recruitColors = {
-  coral: '#ff986d', anemone: '#fa9bff', spore: '#abf479', sponge: '#ffd274', maw: '#ff937b',
-  veil: '#94efa3', reed: '#7edfff', clam: '#92f5e9', orchid: '#e6a1ff',
-}
-
 type Purchase = { sold: boolean; error: string | null; currency: ShopCurrency }
 
 function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage, game: Game, purchase?: Purchase) {
@@ -125,7 +120,7 @@ function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage,
 }
 
 function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Photos, lineage: Lineage) {
-  const warning = stormcoilWarning(evolution.next, expedition.game.combatVersion)
+  const warning = expedition.colony.roster.includes('coral') && stormcoilWarning(evolution.next, expedition.game.combatVersion)
   const heal = evolution.healed ? ` · +${evolution.healed} seed health` : ''
   const payout = shellReward(expedition.route[expedition.index], expedition.game.combatVersion)
   const shells = expedition.colony.shells === undefined ? ''
@@ -147,7 +142,8 @@ function shopNotice(expedition: Expedition, alerts: Set<string>, canRefresh: boo
   }
 
   const payout = shellReward(expedition.route[expedition.index], expedition.game.combatVersion)
-  let message = stormcoilWarning(expedition.game.map.id, expedition.game.combatVersion) || 'Last shop of this expedition'
+  const warning = expedition.colony.roster.includes('coral') && stormcoilWarning(expedition.game.map.id, expedition.game.combatVersion)
+  let message = warning || 'Last shop of this expedition'
   if (expedition.game.combatVersion >= 3 && expedition.game.map.id === 'kelp') {
     message = `Next shop after Ember Atoll · ${shells} saved + 3 to earn`
   } else if (payout) {

@@ -15,7 +15,7 @@ import { turretMotion } from '../src/turretMotion.ts'
 
 function planted(kind: Species, level = 1) {
   const model = createTurret(kind, level)
-  const mesh = model.root.children[0].children[kind === 'coral' ? 0 : 1] as Mesh
+  const mesh = model.root.children[0].children[1] as Mesh
   const motion = turretMotion(kind, model.root)
   model.root.position.set(-2, 0, 1)
   model.animate(0)
@@ -23,14 +23,14 @@ function planted(kind: Species, level = 1) {
 }
 
 test('attacking turrets share template geometry but never drive another turret or portrait', () => {
-  for (const kind of ['anemone', 'coral', 'spore'] as const) {
+  for (const kind of ['anemone', 'coral', 'spore', 'drum', 'urchin'] as const) {
     for (const level of [1, 2, 3]) {
       const a = planted(kind, level)
       const b = planted(kind, level)
       const rest = [...b.mesh.morphTargetInfluences!]
       assert.equal(a.mesh.geometry, b.mesh.geometry)
       a.motion.fire(0, { x: 3, z: 1 })
-      a.motion.update(kind === 'anemone' ? 0.24 : 0.14)
+      a.motion.update(kind === 'anemone' ? 0.24 : 0.08)
       assert.notDeepEqual(a.mesh.morphTargetInfluences, rest)
       assert.deepEqual(b.mesh.morphTargetInfluences, rest)
       a.animate(1)
@@ -42,21 +42,65 @@ test('attacking turrets share template geometry but never drive another turret o
 })
 
 test('coral flexes toward the target and leaves the base and opposite branches still', () => {
-  const { mesh, motion } = planted('coral')
+  const { root, motion } = planted('coral')
+  const [base, opposite, mesh] = root.children[0].children as Mesh[]
   const rest = mesh.geometry.attributes.position
   const tips = motion.fire(0, { x: -7, z: 1 })
-  motion.update(0.16)
+  motion.update(0.02)
+  assert.equal(root.children[0].rotation.y, 0)
+  assert.equal(base.morphTargetInfluences, undefined)
+  assert.ok(opposite.morphTargetInfluences!.slice(1).every(weight => weight === 0))
   const delta = new Vector3()
   let moving = 0
   for (let i = 0; i < rest.count; i++) {
     mesh.getVertexPosition(i, delta).sub(new Vector3().fromBufferAttribute(rest, i))
-    if (rest.getY(i) < 0.34 || rest.getX(i) > 0.65) {
-      assert.ok(delta.length() < 1e-6)
+    if (delta.length() > 0.1) {
+      moving++
     }
-    if (delta.length() > 0.1) moving++
   }
   assert.ok(moving > 100)
   assert.ok(motion.tip(tips[0], delta).x < -3)
+})
+
+test('opener attacks aim through every quadrant without turning the reef underneath', () => {
+  for (const kind of ['coral', 'drum', 'urchin'] as const) {
+    const { root, motion } = planted(kind, 3)
+    root.updateMatrixWorld()
+    const bed = root.children[1].matrixWorld.clone()
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8
+      const direction = new Vector3(Math.cos(angle), 0, Math.sin(angle))
+      const target = root.position.clone().addScaledVector(direction, 5)
+      const tips = motion.fire(i, target, true)
+      motion.update(i)
+      root.updateMatrixWorld()
+      assert.deepEqual(root.children[1].matrixWorld, bed)
+      const origin = motion.tip(tips[0], new Vector3())
+      assert.ok(origin.sub(root.position).dot(direction) > 0.3, kind + ' faces the swimmer')
+      if (kind !== 'drum') {
+        const [a, b] = motion.chargeTips.map(id => motion.tip(id, new Vector3()))
+        assert.ok(a.distanceTo(b) > 0.3)
+      }
+    }
+  }
+})
+
+test('the Urchin prepares on approach and cancels a lost target without a false release', () => {
+  const game = new Game()
+  const { root, motion, mesh } = planted('urchin')
+  assert.ok(game.plant(route[400], 'urchin'))
+  const turret = game.turrets[0]
+  root.position.set(turret.x, 0, turret.z)
+  game.start()
+  game.update(1 / 60)
+  const swimmer = game.enemies[0]
+  Object.assign(swimmer, { x: turret.x + 9.8, z: turret.z, speed: 2, heading: -Math.PI / 2 })
+  motion.update(0, 0, game, turret)
+  assert.ok(mesh.morphTargetInfluences![0] > 0.9)
+  game.enemies.length = 0
+  motion.update(0.15, 0, game, turret)
+  assert.ok(mesh.morphTargetInfluences![0] < 0.1)
+  assert.equal(mesh.morphTargetInfluences![1], 0)
 })
 
 test('recruit crowns breathe and cast from their moving anatomy above a stationary reef', () => {
@@ -67,7 +111,9 @@ test('recruit crowns breathe and cast from their moving anatomy above a stationa
       const { root, animate } = createTurret(kind, level)
       const [actor, foot] = root.children
       const mesh = actor.children[0] as Mesh
-      bases.add((foot as Mesh).geometry)
+      const bed = (foot.children[0] as Mesh).geometry
+      bases.add(bed)
+      assert.equal(bed, (createTurret(kind, level).root.children[1].children[0] as Mesh).geometry)
       root.position.set(2, 0, -3)
       root.updateMatrixWorld()
       const still = foot.matrixWorld.clone()
@@ -99,7 +145,7 @@ test('recruit crowns breathe and cast from their moving anatomy above a stationa
       }
     }
   }
-  assert.equal(bases.size, 1)
+  assert.equal(bases.size, 6 * 3)
 })
 
 test('a Clam eases open as cuttings grow, even when a kill shortens the timer', () => {

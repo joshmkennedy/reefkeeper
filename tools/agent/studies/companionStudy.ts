@@ -1,7 +1,8 @@
 // What if only one recruit is available? Keep the same two jobs, including
 // a Coral-only control. Freeze the training winner before counting clears.
 import { setTimeout as pause } from 'node:timers/promises'
-import { speciesIds, type Species } from '../../../src/species.ts'
+import type { Species } from '../../../src/species.ts'
+import { originalSpecies } from './kelpStudy.ts'
 import { holdout, training } from './buildSearch.ts'
 import { contenders } from './toleranceStudy.ts'
 import { simulate, type Plan } from './strategyStudy.ts'
@@ -37,7 +38,7 @@ const comparisons: Record<string, Treatment> = {
 if (import.meta.main) {
   const deadline = Date.parse(process.argv[2])
   for (const [group, rules] of Object.entries(comparisons)) {
-    for (const kind of speciesIds) {
+    for (const kind of originalSpecies) {
       const scores = []
       for (const plan of pairs(kind)) {
         if (!(Date.now() < deadline)) {

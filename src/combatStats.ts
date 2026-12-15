@@ -16,6 +16,8 @@ export const effectNames: Record<Species, string> = {
 // mark and a successful killing bite can all produce zero primary effects.
 export const outcomes = {
   coral: { key: 'charges', label: 'Charges' },
+  drum: { key: 'fullSpeed', label: 'Top speed' },
+  urchin: { key: 'criticals', label: 'Critical hits' },
   anemone: { key: 'renewals', label: 'Refreshes' },
   spore: { key: 'emptyBlasts', label: 'Misses' },
   sponge: { key: 'marks', label: 'Marks set' },

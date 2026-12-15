@@ -4,9 +4,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { attackEffects } from './attackEffects.ts'
 import { attackPreview } from './attackPreview.ts'
 import { turretMotion } from './turretMotion.ts'
+import { glowTime } from './openers/bioluminescence.ts'
+import { openerRigs } from './openers/model.ts'
 import { createEnemy, createTurret, type Living, type SwimmerModel } from './creatures.ts'
 import { lightSwimmer, variantScale } from './marine.ts'
-import { contactRadius, onRoute, segment, speedBoosted, type Game, type Species, type Enemy, type Turret } from './game.ts'
+import { contactRadius, onRoute, segment, solitudeRadius, speedBoosted, type Game, type Species, type Enemy, type Turret } from './game.ts'
 import { currentReef, type Point, type Reef } from './layout.ts'
 import { harvestRadius } from './rooted.ts'
 import { radialTexture } from './textures.ts'
@@ -61,11 +63,18 @@ const views = {
   ],
 }
 const portraitYaw = { dart: 1.03, crab: 0.62, jelly: 0.64, puffer: 0.88, eel: 0.84, manta: 0.53 }
-const standardPortrait = { x: 0, y: 0.91, zoom: 0.97 }
-const turretPortraits: Partial<Record<Species, typeof standardPortrait>> = {
-  maw: { x: 0.05, y: 0.72, zoom: 1.09 },
-  clam: { x: -0.12, y: 0.77, zoom: 1.06 },
-  coral: { x: 0.06, y: 0.86, zoom: 0.92 },
+const turretPortraits: Record<Species, { x: number; y: number; zoom: number }> = {
+  coral: { x: 0.06, y: 0.7, zoom: 1.04 },
+  drum: { x: -0.03, y: 0.35, zoom: 1.1 },
+  urchin: { x: -0.2, y: 0.69, zoom: 1.12 },
+  anemone: { x: -0.02, y: 0.81, zoom: 0.99 },
+  spore: { x: 0.01, y: 0.77, zoom: 0.99 },
+  sponge: { x: 0.09, y: 0.82, zoom: 0.94 },
+  maw: { x: 0.04, y: 0.63, zoom: 1.05 },
+  veil: { x: 0.14, y: 0.85, zoom: 0.95 },
+  reed: { x: 0.04, y: 0.86, zoom: 0.94 },
+  clam: { x: -0.08, y: 0.68, zoom: 1 },
+  orchid: { x: 0.03, y: 0.86, zoom: 0.88 },
 }
 
 export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: Record<string, string> = {}) {
@@ -105,7 +114,7 @@ export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: 
     if (isTurret && Object.hasOwn(photos, kind)) {
       continue
     }
-    const view = isTurret ? turretPortraits[kind] ?? standardPortrait : views[kind][formStage]
+    const view = isTurret ? turretPortraits[kind] : views[kind][formStage]
     for (const variant of ['standard', 'large'] as const) {
       if ((isTurret && variant === 'large') || (visiting && variant === 'standard')) {
         continue
@@ -312,6 +321,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     Living & {
       turret: Turret
       motion: ReturnType<typeof turretMotion>
+      crest: ReturnType<typeof rootCrest>
       level: number
       born: number
       bar: ReturnType<typeof healthBar>
@@ -421,6 +431,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     tideAim?: { point: Point; radius: number },
     probe?: Point,
   ) => {
+    glowTime.value = time
     if (current !== game) {
       if (current?.map !== game.map) {
         samples = laneMarkers(game.map)
@@ -522,10 +533,15 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         }
         ghost.root.position.set(location.x, 0.12, location.z)
         ghost.root.visible = true
+        if (kind === 'urchin') {
+          openerRigs.get(ghost.root)?.solitude?.(!invalid && game.solitude(location) === true)
+        }
         ghost.animate(time)
       }
     }
-    previewShot(game, turret, upgrading ? undefined : probe, count, covered)
+    const urchinGhost = !error && !turret && preview === 'urchin' ? location : undefined
+    previewShot(game, turret, upgrading ? undefined : probe, count, covered, urchinGhost, previewLevel)
+    let breaksSolitude = false
     present.clear()
     for (const t of game.turrets) {
       present.add(t.id)
@@ -539,14 +555,25 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
           ...model,
           turret: t,
           motion: turretMotion(t.kind, model.root),
+          crest: (t.exposed ? exposedBase : foundation).clone(),
           level: t.level,
           born: time,
           bar: healthBar('hp turret'),
         }
         actor.root.position.set(t.x, 0, t.z)
-        actor.root.add(baseShadow.clone(), (t.exposed ? exposedBase : foundation).clone())
+        actor.root.add(baseShadow.clone(), actor.crest)
         scene.add(actor.root)
         turrets.set(t.id, actor)
+      }
+      // Leave the living base visible. Only a selection or an exposed
+      // planting needs a marker on the seabed.
+      actor.crest.visible = !!t.exposed || selected === t.id
+      if (t.kind === 'urchin') {
+        const isolated = game.solitude(t) === true
+        const crowdedByGhost = !!(isolated && !error && kind && point && !turret &&
+          (point.x - t.x) ** 2 + (point.z - t.z) ** 2 <= solitudeRadius ** 2)
+        breaksSolitude ||= crowdedByGhost
+        openerRigs.get(actor.root)?.solitude?.(isolated && !crowdedByGhost)
       }
       const f = Math.min(1, (time - actor.born) * 2.8)
       actor.root.scale.setScalar(0.06 + 0.94 * (1 - (1 - f) ** 3) + Math.sin(f * Math.PI) * 0.13)
@@ -628,7 +655,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       }
     }
     attacks(game, combatTime, turrets, enemies)
-    return { covers: markers.visible, exposed: range.visible && exposed, error }
+    return { covers: markers.visible, exposed: range.visible && exposed, error, breaksSolitude }
   }
 }
 

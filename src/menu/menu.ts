@@ -9,10 +9,12 @@ import type { Reef } from '../layout.ts'
 import { reefMap, route, stopBriefing } from './atlas.ts'
 import { lineageView, navigateLineage, selectLineagePage } from './lineage.ts'
 import { enabled, remember } from './preferences.ts'
+import { openers, type Opener } from '../species.ts'
+import { openingChoice } from './opening.ts'
 import './atlas.css'
 
 type MenuActions = {
-  enter: (action: 'new-expedition' | 'continue-expedition' | 'visit-shop') => void
+  enter: (action: 'new-expedition' | 'continue-expedition' | 'visit-shop', starter?: Opener) => void
   getExpedition: () => Expedition | null
   getLineage: () => Lineage
   unlockCatalyst: (id: string) => Promise<boolean>
@@ -52,7 +54,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   const play = options.querySelector('button')!
   const newExpedition = options.querySelector<HTMLButtonElement>('[data-menu="new"]')!
   let opener = play
-  let mapExpedition: Expedition | null = null
+  let map: { expedition: Expedition | null, starter?: Opener } | undefined
   let purchasing = false
   let sound = true
   let drift = enabled('drift') && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -68,6 +70,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       : expedition.game.phase === 'reward' ? 'Blessing' : `Wave ${expedition.game.wave}`
     play.querySelector('span')!.innerHTML =
       `${expedition ? 'Continue' : 'New expedition'}<small>${selected.name} · ${status}</small>`
+    map = undefined
     content.replaceChildren()
 
     dialog.setAttribute('aria-labelledby', 'game-title')
@@ -80,6 +83,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   }
 
   function back() {
+    if (map?.starter) {
+      showPicker(map.starter)
+      return
+    }
+
+    map = undefined
     content.replaceChildren()
     panel.hidden = true
     options.hidden = false
@@ -101,11 +110,24 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     panel.querySelector<HTMLButtonElement>('.briefing .primary')!.focus({ preventScroll: true })
   }
 
+  function showPicker(previous?: Opener) {
+    open(actions.getExpedition() ? newExpedition : play, openingChoice(photos))
+    if (previous) {
+      panel.querySelector<HTMLButtonElement>(`[data-starter="${previous}"]`)?.focus()
+    }
+  }
+
   // A fresh route is a preview until Defend reef. Back can still return
   // to an existing save without replacing it or starting the camera tour.
-  function showMap(arrival = false, expedition = actions.getExpedition()) {
-    mapExpedition = expedition
+  function showMap(arrival = false, starter?: Opener) {
+    const expedition = starter ? null : actions.getExpedition()
+    if (!expedition && !starter) {
+      showPicker()
+      return
+    }
+
     open(play, reefMap(expedition, arrival))
+    map = { expedition, starter }
     selectCurrent(expedition, true)
   }
 
@@ -114,8 +136,8 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       return
     }
     const stop = button.dataset.menu === 'shop' ? 'shop' : route.find(reef => reef.id === button.dataset.reef)
-    if (stop) {
-      selectStop(stop, mapExpedition)
+    if (stop && map) {
+      selectStop(stop, map.expedition)
     }
   }
 
@@ -125,9 +147,8 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     }
   })
 
-  // Only the play button opens the map. Reuse panel state on the render loop.
   function onMap() {
-    return !panel.hidden && opener === play
+    return !!map
   }
 
   function showLineage() {
@@ -164,6 +185,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   }
 
   function open(button: HTMLButtonElement, html: string) {
+    map = undefined
     opener = button
     options.hidden = true
     content.innerHTML = html
@@ -172,7 +194,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     panel.hidden = false
     // The map focuses its primary action after selecting the next stop.
     // Focusing Temple first would briefly announce the wrong reef.
-    if (button !== play) {
+    if (!content.querySelector('.campaign')) {
       const focus = panel.querySelector<HTMLElement>('.lineage-scroll') ?? panel.querySelector('button')!
       focus.focus({ preventScroll: true })
     }
@@ -195,13 +217,18 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       actions.enter('visit-shop')
     } else if (id === 'reef' || id === 'shop') {
       selectWaypoint(button)
-    } else if (id === 'current') {
-      selectCurrent(mapExpedition)
+    } else if (id === 'current' && map) {
+      selectCurrent(map.expedition)
     } else if (id === 'confirm') {
-      showMap(false, null)
-    } else if (id === 'launch') {
+      showPicker()
+    } else if (id === 'choose') {
+      const starter = openers.find(kind => kind === button.dataset.starter)
+      if (starter) {
+        showMap(false, starter)
+      }
+    } else if (id === 'launch' && map) {
       dialog.close()
-      actions.enter(mapExpedition ? 'continue-expedition' : 'new-expedition')
+      actions.enter(map.expedition ? 'continue-expedition' : 'new-expedition', map.starter)
     } else if (id === 'back') {
       back()
     } else if (id === 'lineage') {
@@ -213,7 +240,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     } else if (id === 'guide') {
       const expedition = actions.getExpedition()
       open(button, '<h2>How to play</h2>' + howToPlay(photos, {
-        version: expedition?.game.combatVersion, shopCurrency: expedition?.shopCurrency,
+        version: expedition?.game.combatVersion, shopCurrency: expedition?.shopCurrency, roster: expedition?.colony.roster,
       }))
     } else if (id === 'new') {
       open(
@@ -276,7 +303,8 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       manual.scrollBy(0, event.key.endsWith('Down') ? step : -step)
       return
     }
-    const horizontal = onMap() && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+    const horizontal = (onMap() || content.querySelector('.openers')) &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
     if (!horizontal && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return
     }
@@ -284,12 +312,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     const group = panel.hidden ? options : panel
     const buttons = Array.from(
       group.querySelectorAll<HTMLElement>(
-        horizontal ? '.waypoint:enabled' : 'button:enabled:not([hidden]), .lineage-scroll',
+        horizontal ? '.waypoint:enabled, [data-starter]' : 'button:enabled:not([hidden]), .lineage-scroll',
       ),
     ).filter(button => button.offsetWidth)
     const active = document.activeElement
     const index =
-      horizontal && !(active instanceof HTMLElement && active.matches('.waypoint'))
+      horizontal && !(active instanceof HTMLElement && active.matches('.waypoint, [data-starter]'))
         ? buttons.findIndex(button => button.getAttribute('aria-pressed') === 'true')
         : buttons.findIndex(button => button === active)
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
@@ -303,6 +331,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   return {
     show,
     showMap,
+    showPicker,
     setBusy(busy: boolean) {
       dialog.inert = busy
       if (!busy && dialog.open && onMap()) {
@@ -310,7 +339,9 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       }
     },
     leaveShop() {
-      selectCurrent(mapExpedition)
+      if (map) {
+        selectCurrent(map.expedition)
+      }
     },
     showLineage,
     get onMap() {

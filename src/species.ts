@@ -8,11 +8,15 @@ export const species = {
   reed: { name: 'Snapreed', cost: 35 },
   clam: { name: 'Cradle Clam', cost: 25 },
   orchid: { name: 'Mirage Orchid', cost: 25 },
+  drum: { name: 'Drum Kelp', cost: 30 },
+  urchin: { name: 'Glass Urchin', cost: 30 },
 }
 
 // Recruit descriptions are part of saved shop and evolution offers.
 export const originalNotes: Record<Species, string> = {
   coral: 'Chains lightning. Repeated hits charge a stronger strike.',
+  drum: 'Fires faster after 3 and 6 hits. A gap over 0.8s breaks the rhythm.',
+  urchin: 'Every third hit from 7 units or farther deals double damage. Close hits keep the charge.',
   anemone: 'Pulses slow all swimmers in reach by 52% for one second.',
   spore: 'Spores burst after 0.35 seconds at the target’s original position.',
   sponge: 'Marks nearby swimmers for 2.4s. Their next direct hit gains 8 damage plus 40% of the hit.',
@@ -36,13 +40,24 @@ export const speciesNotes: Record<Species, string> = {
 // Each tally describes one plant since it was placed. Coral instead shows
 // its live charge and relay state.
 export const tallyNames = {
+  drum: 'Fast hits', urchin: 'Far hits',
   anemone: 'Slows', spore: 'Blast hits', sponge: 'Marks used', maw: 'Bites',
   veil: 'Doses', reed: 'Crest hits', clam: 'Pins', orchid: 'Pulls',
 }
 
 export type Species = keyof typeof species
 export const speciesIds = Object.keys(species) as Species[]
-// Distinct species per expedition, including the starting Arc Coral.
+export const openers = ['coral', 'drum', 'urchin'] as const
+export type Opener = typeof openers[number]
+export type Recruit = Exclude<Species, Opener>
+
+export function isOpener(kind: Species): kind is Opener {
+  return openers.includes(kind as Opener)
+}
+
+export const recruits: Species[] = speciesIds.filter(kind => !isOpener(kind))
+
+// Distinct species per expedition, including the chosen opener.
 export const rosterLimit = 4
 export const repeatUpgradeFee = 18
 
@@ -50,7 +65,7 @@ export function isSpecies(id: string): id is Species {
   return Object.hasOwn(species, id)
 }
 
-export type Rooted = Exclude<Species, 'coral' | 'anemone' | 'spore'>
+export type Rooted = Exclude<Species, Opener | 'anemone' | 'spore'>
 export function rooted(kind: Species): kind is Rooted {
-  return kind !== 'coral' && kind !== 'anemone' && kind !== 'spore'
+  return !isOpener(kind) && kind !== 'anemone' && kind !== 'spore'
 }

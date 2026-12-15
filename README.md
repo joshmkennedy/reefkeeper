@@ -11,13 +11,13 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Choose **New expedition** to see the Reef Map, then **Defend reef** to enter Sunken Temple. You start with 60 pearls, 10 seed health and Arc Coral on your first expedition.
+Open the local URL printed by Vite. Choose **New expedition**, then pick Arc Coral, Drum Kelp or Glass Urchin to open the Reef Map. **Defend reef** locks in that species for all five reefs and enters Sunken Temple. Your first expedition starts with 60 pearls, 10 seed health and an empty board.
 
 The camera starts at half zoom, sweeps past the gates and seed, then settles over the center. Click, scroll or press a key to take control immediately. Reduced motion skips the tour. Drag a card onto the seabed, or select it and click to plant. Inspect a turret to upgrade, sell or change its target. Hover over **Upgrade** or focus it with the keyboard to preview its new reach. Start each wave when ready.
 
 ### Review a playtest
 
-Local development and preview builds record your games on this computer. Press **F** on the reef to flag a moment. Open **Settings → Open local play history** to review placements, decisions, leaks, wave results and mutation activations. See [playtest history](docs/playtesting.md) for reports and storage. For a fixed practice reef with all nine species and a separate budget, open `/?practice=kelp`.
+Local development and preview builds record your games on this computer. Press **F** on the reef to flag a moment. Open **Settings → Open local play history** to review placements, decisions, leaks, wave results and mutation activations. See [playtest history](docs/playtesting.md) for reports and storage. For a fixed practice reef with Arc Coral and all eight recruits, open `/?practice=kelp`. Compare the starters at Temple with `/?practice=temple&opening=drum` or test a particular roster with `/?practice=crown&roster=urchin,clam,reed`. Practice has a separate budget.
 
 Select a recorded game and choose **Turret report** beside the replay slider to compare completed waves, including losses. Earlier recordings without turret counters still have their replay.
 
@@ -44,27 +44,29 @@ The game saves each evolution and opens the next map in the same browser page. E
 - **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive each of waves 1–9 for 30 more. Wave 10 pays the reef bounty above. Between reefs the connected seeds recover up to 2 shared health.
 - **Choose one of three random blessings after waves 1, 3, 5, 7 and 9.** The same blessing can return on later waves. Resuming preserves the choices. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution after each of the first four reefs.** Recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
-- **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
+- **Build a roster of up to four species.** Your opener takes the first slot. The other two openers stay out of shops and evolution offers. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
 - **Spend shells in the reef shop.** The map selects the open shop first. A recruit or mutation costs 2 shells. Spend 1 on support for the upcoming reef, a seed repair or a refresh. You can reopen the shop until you enter the reef. Unspent shells carry forward. Entering Crown closes the last shop.
 - **Choose when to commit.** Recruiting early makes that species’ mutations eligible for later draws. You may never see a particular card. Passing up a recruit leaves a roster slot open and more shells for later, but the same recruit might never return.
 - **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. During the next preparation you can restore a destroyed turret for half its current replacement price, rounded up. Place it from reserve or sell it for the restoration cost.
 - **Move a turret.** Sell and plant again. Before a wave, you get back 95% of the price paid, including upgrades, rounded to the nearest pearl with a minimum cost of 1 pearl. During a wave you get back 70%. Hover over **Sell** to check the exact return.
-- **Compare upgrades.** Arc Coral costs 30 to plant, 24 to reach level 2 and 42 to reach level 3. If two turrets of the same species already meet or exceed the target level, the next upgrade to that level costs 18 extra pearls. Levels 2 and 3 count separately. The upgrade button includes the extra cost.
+- **Compare upgrades.** Each opener costs 30 to plant, 24 to reach level 2 and 42 to reach level 3. If two turrets of the same species already meet or exceed the target level, the next upgrade to that level costs 18 extra pearls. Levels 2 and 3 count separately. The upgrade button includes the extra cost.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef or shop. A resumed battle opens paused. The browser saves commands, wave transitions and periodic combat checkpoints locally. Closing the browser abruptly can lose progress since the last checkpoint. **New expedition** always opens the map at Temple. Back keeps your existing save until you choose **Defend reef**.
 
 **Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Ongoing 25-wave expeditions keep five waves per reef. Earlier 50-wave saves keep their original nine blessing choices per reef and enemy health. Start a new expedition to play with the new draws. See [expedition rules](docs/expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
 
 ### Advance your Lineage
 
-Open **Lineage** from the main menu or the expedition recap. Each species and mutation earns Essence once at each milestone. See it offered to earn 1, recruit or acquire it for 2 more, then win with it for another 3. Starting your first expedition integrates Arc Coral and earns the first 3 Essence. Your Lineage and unspent Essence survive defeat.
+Open **Lineage** from the main menu or the expedition recap. Each species and mutation earns Essence once at each milestone. See it offered to earn 1, recruit or acquire it for 2 more, then win with it for another 3. Starting your first expedition discovers the three openers and integrates the one you chose, earning 5 Essence. Your Lineage and unspent Essence survive defeat.
 
-Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 24 entries earns 144 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
+Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 28 entries earns 168 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
 
 ### Controls and tactics
 
 - **Placement** — An amber base marks a turret on the route. Each swimmer damages it once and slows by 35% for 0.8 seconds. Another crossing during that time still costs the next turret health without extending the slow. Tide’s stronger slow takes precedence. Eels briefly stun turrets they cross. Surviving turrets recover between waves.
 - **Inspect a turret** — Select a plant to check its effect in combat. Downstream guides show where Cradle Clam and Mirage Orchid can catch passing swimmers. Spore Pod hits hardest near the center of its blast.
 - **Arc Coral** — Normal strikes chain for 100%, 25%, 15% and 10% damage. Every third consecutive strike on the same target delivers a visibly charged attack.
+- **Drum Kelp** — Attack speed increases after three and six hits. It can switch targets. A gap over 0.8 seconds resets the rhythm. Echo Beat extends that window to 1.6 seconds.
+- **Glass Urchin** — Keep other turrets more than 4.8 units away for Solitude. Cyan spines mean stronger, faster shots. The inner placement ring turns amber when crowded. Every third hit in the blue band, at least 7 units away, deals double damage. Prism Strike raises this to 2.5×. Close hits preserve the charge. Both rhythm and charge reset between waves.
 - **Counters** — Select the crab beside the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby turrets more time to fire.
 - **Game speed** — Select **1×** or **2×** beside the wave number to change the simulation speed.
 - **Enemy abilities** — Puffers resist area damage until they dash, when area attacks deal 40% extra damage. The nearest manta within 4.5 units takes 25% of a sheltered swimmer’s damage, up to its remaining health.
@@ -84,6 +86,8 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - [Shared vocabulary](CONTEXT.md) and [expedition rules and design decisions](docs/expedition-rules.md)
 - [Enemies and waves · design decisions](docs/enemies-and-waves.md) and [current enemy attributes](docs/enemy-attributes.md)
 - [Reef geography and replayability](docs/geography.md) and [design workbook](docs/research/geography-workbook.md)
+- [Materials and art direction](docs/art/turrets/materials.md)
+- [Opener balance study](docs/research/opener-balance.md)
 - [First playable, milestones and browser checks](docs/first-playable.md)
 - [Game design and balance](docs/game-design.md)
 - [Turret decisions and concept-art scope](docs/turret-decisions.md)
@@ -97,7 +101,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)
 
-The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, nine turret species, fifteen mutations and four temporary supports. Additional species remain proposals.
+The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, eleven turret species, seventeen mutations and four temporary supports. Additional species remain proposals.
 
 ## Confirmed direction
 

@@ -1,8 +1,8 @@
 // This module is used before loading a reef. Its runtime dependencies must be scene-independent.
 import type { Expedition } from './expedition.ts'
 import {
-  currentCombatVersion, expeditionRoute, hasShop, isCombatVersion, routeFor, shortRoute,
-  type ExpeditionResult, type ExpeditionSnapshot, type ReefId, type TurretRecord,
+  currentCombatVersion, expeditionRoute, hasOneOpener, hasShop, isCombatVersion, routeFor, shortRoute,
+  type ExpeditionResult, type ExpeditionSnapshot, type Offer, type ReefId, type TurretRecord,
 } from './expeditionTypes.ts'
 import { expeditionEncounters, planWave, reefEncounters, startsShielded, swimmerStage, waveCountFor } from './encounters.ts'
 import {
@@ -11,7 +11,7 @@ import {
 } from './lineage.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
 import { shellPrices, shopPrices, shopWave, validOffer, visitId } from './offers.ts'
-import { rooted, rosterLimit, species } from './species.ts'
+import { rooted, rosterLimit, type Species } from './species.ts'
 import { clamRegrowth, crossingDuration } from './rooted.ts'
 import { blessingChoices, blessingsBefore, offersBlessingAfter, shellReward } from './rewards.ts'
 
@@ -185,6 +185,9 @@ export async function openSave(temporary = false): Promise<ExpeditionSave> {
 
   function commit(checkpoint: Pick<Save, 'active' | 'lastResult'> & { lineage?: Lineage }) {
     return enqueue(stored => {
+      if (stored.active && stored.active.id === checkpoint.active?.id) {
+        usable(stored.active.colony.roster[0] === checkpoint.active.colony.roster[0])
+      }
       const previous = stored.profile.lineage
       const next = checkpoint.lineage ?? previous
       // Only unlock() can spend Essence. A late checkpoint cannot undo a purchase or a milestone.
@@ -249,9 +252,17 @@ function usable(condition: boolean): asserts condition {
 }
 
 function checkRoster({ roster, mutations: owned }: ExpeditionSnapshot['colony'] | ExpeditionResult) {
-  usable(unique(roster) && roster[0] === 'coral' && roster.every(kind => typeof kind === 'string' && Object.hasOwn(species, kind)))
+  usable(unique(roster) && hasOneOpener(roster))
   usable(unique(owned) && owned.every(id => typeof id === 'string' &&
     mutationInfo(id)?.requires.every(kind => roster.includes(kind))))
+}
+
+function matchesRoster(offer: Offer, roster: Species[]) {
+  if (offer.type !== 'mutation' && offer.type !== 'support') {
+    return true
+  }
+  const ability = offer.type === 'mutation' ? mutationInfo(offer.id) : supportInfo(offer.id)
+  return ability?.requires.every(kind => roster.includes(kind)) === true
 }
 
 function checkShells({ colony, index, growth, shop, freeRefreshShop, game }: ExpeditionSnapshot) {
@@ -338,7 +349,8 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
       integer(evolution.healed, 0, effects.recovery))
     usable(Array.isArray(evolution.offers) && integer(evolution.offers.length, 1, effects.evolutionChoices) &&
       unique(evolution.offers.map(offer => offer.id)) && evolution.offers.every(offer =>
-        validOffer(offer, 'evolution') && (offer.type !== 'recruit' || !colony.roster.includes(offer.kind!))))
+        validOffer(offer, 'evolution') && matchesRoster(offer, colony.roster) &&
+        (offer.type !== 'recruit' || !colony.roster.includes(offer.kind!))))
   } else {
     usable(game.phase === 'build' || game.phase === 'wave' || (game.phase === 'reward' && game.wave < waves.length))
   }
@@ -365,7 +377,7 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
           offer.description = supportInfo(offer.id)!.description
         }
       }
-      usable(validOffer(offer, 'shop', prices))
+      usable(validOffer(offer, 'shop', prices) && matchesRoster(offer, colony.roster))
       const sold = shop.sold.includes(offer.id)
       if (offer.type === 'recruit') {
         usable(index > 0 && colony.roster.includes(offer.kind!) === sold)
@@ -463,8 +475,16 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
       usable(version >= 2 && rooted(turret.kind) && integer(turret.mutationHits) &&
         colony.mutations.some(id => mutationInfo(id)?.kind === turret.kind))
     }
-    usable(turret.charge === undefined || integer(turret.charge, 0, 2))
-    usable(turret.primaryId === undefined || validId(turret.primaryId))
+    if (turret.charge !== undefined) {
+      usable(integer(turret.charge, 0, 2) && (turret.kind === 'coral' ||
+        (turret.kind === 'urchin' && (game.phase === 'wave' || turret.charge === 0))))
+    }
+    if (turret.beats !== undefined || turret.lastBeat !== undefined) {
+      usable(turret.kind === 'drum' && game.phase === 'wave' &&
+        turret.beats !== undefined && integer(turret.beats, 1, 6) &&
+        turret.lastBeat !== undefined && nonnegative(turret.lastBeat) && turret.lastBeat <= game.elapsed)
+    }
+    usable(turret.primaryId === undefined || (turret.kind === 'coral' && validId(turret.primaryId)))
   }
 
   for (const swimmer of [...game.queue, ...game.enemies]) {

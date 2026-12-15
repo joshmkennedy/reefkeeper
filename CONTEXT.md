@@ -63,6 +63,8 @@ See [enemies and waves](docs/enemies-and-waves.md) for the ability descriptions 
 
 **Turret** — An individual living defense, such as the Arc Coral near the seed.
 
+**Opener** — The species chosen at the start of a new expedition, before the Reef Map opens. One opener occupies the first roster slot for the whole expedition. Individual plants still cost pearls.
+
 **Species** — A type of turret, such as Arc Coral, Spore Pod or Tide Anemone. Three Arc Corals are three turrets of one species.
 
 **Roster** — The species available to plant during an expedition.

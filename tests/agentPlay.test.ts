@@ -12,7 +12,7 @@ import { banks, board } from '../tools/agent/board.ts'
 import { decisionLimit, playModel, type TurnLog } from '../tools/agent/codex.ts'
 import { ember, guard, replay, report, seedsForSchools, sweep, waveSnapshot } from '../tools/agent/experiments.ts'
 import { Trial } from '../tools/agent/play.ts'
-import { rooted, speciesIds } from '../src/species.ts'
+import { isOpener, openers, recruits, rooted, speciesIds } from '../src/species.ts'
 
 const setup = { seed: 106, catalysts: [] }
 // The review recording predates the five-reef voyage.
@@ -32,6 +32,21 @@ test('Catalysts are opt-in for each fresh arena trial and persist on replay', ()
     assert.equal(trial.run.game.maxHealth, 10)
     assert.deepEqual(trial.forkDecision().setup.catalysts, [])
   }
+})
+
+test('an opener survives forks and replay, and a second opener cannot enter a trial roster', () => {
+  for (const opener of openers) {
+    const trial = new Trial({ ...setup, opener })
+    trial.act('plant ' + opener + ' -4 -1')
+    assert.deepEqual(trial.forkDecision().run.colony.roster, [opener])
+    assert.deepEqual(replay(trial.setup, trial.actions).view(), trial.view())
+    const practice = practiceRun('kelp', () => false, new URLSearchParams({ roster: opener + ',clam', seed: '106', pearls: '60' }))
+    const controlled = new Trial({ ...setup, reef: 'kelp', roster: [opener, 'clam'] })
+    assert.deepEqual(controlled.run.colony, practice.colony)
+    assert.throws(() => new Trial({ ...setup, reef: 'kelp', opener, roster: [opener, opener === 'coral' ? 'drum' : 'coral'] }), /one opener/)
+  }
+  assert.throws(() => new Trial({ ...setup, reef: 'temple', opener: 'drum', roster: ['urchin'] }), /one opener/)
+  assert.throws(() => new Trial({ ...setup, reef: 'temple', roster: ['clam'] }), /one opener/)
 })
 
 test('the arena starts every reef on the same chart and schools as browser practice', () => {
@@ -63,7 +78,7 @@ test('Crown practice and isolated trials can reproduce the same final shop suppo
 })
 
 test('opening experiments cost real pearls and stay in Temple practice', () => {
-  for (const opening of ['coral', 'spore', 'reed', 'coral,reed', 'coral,maw', 'coral,spore']) {
+  for (const opening of [...openers, 'spore', 'reed', 'coral,reed', 'coral,maw', 'coral,spore']) {
     const options = new URLSearchParams({ opening, seed: '106' })
     const run = practiceRun('temple', () => false, options)
     assert.deepEqual(run.colony.roster, opening.split(','))
@@ -71,7 +86,7 @@ test('opening experiments cost real pearls and stay in Temple practice', () => {
     assert.equal(run.game.turrets.length, 0)
     assert.equal(run.game.waveCount, 10)
     assert.deepEqual(run.colony.mutations, [])
-    assert.deepEqual(practiceRun('kelp', () => false, options).colony.roster, speciesIds)
+    assert.deepEqual(practiceRun('kelp', () => false, options).colony.roster, ['coral', ...recruits])
   }
 
   const pair = practiceRun('temple', () => false, new URLSearchParams('opening=coral,reed&pearls=65'))
@@ -94,7 +109,7 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
   const start = { ...setup, reef: 'ember' as const, pearls: 155 }
   const classic = new Trial({ ...start, combatVersion: 1 }).run.game
   for (const kind of speciesIds) {
-    const roster = kind === 'coral' ? [kind] : ['coral' as const, kind]
+    const roster = isOpener(kind) ? [kind] : ['coral' as const, kind]
     const trial = new Trial({ ...start, roster })
     const game = trial.run.game
     assert.equal(game.openingBlessing, false)
@@ -115,7 +130,7 @@ test('Ember cards match combat, including recruit rates and prices for upgrades,
       const rate = kind === 'maw' ? 1.5 : rooted(kind) ? 1.2 : 1
       const interval = kind === 'spore' ? 1.6 : stats.cooldown / rate
       assert.ok(Math.abs(game.stats(kind, level).cooldown - interval) < 1e-9)
-      const upgrade = kind === 'coral' ? [24, 42][level - 1]
+      const upgrade = isOpener(kind) ? [24, 42][level - 1]
         : Math.round(classic.upgradeCost({ kind, level }) * (rooted(kind) ? 0.8 : 1))
       assert.equal(card.upgradeCosts[level - 1], upgrade)
       const before = game.pearls

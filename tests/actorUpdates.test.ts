@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Group, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Sprite } from 'three'
+import { Group, InstancedMesh, Matrix4, Mesh, PerspectiveCamera } from 'three'
 import { cast } from '../src/actors.ts'
 import { attackEffects } from '../src/attackEffects.ts'
 import { Game } from '../src/game.ts'
@@ -70,12 +70,17 @@ test('reused attack glints disappear between volleys and reappear without growin
   game.start()
   game.update(1 / 60)
   const enemy = game.enemies[0]
+  const glints = scene.children.find(o => o instanceof InstancedMesh && o.material.map)
+  assert.ok(glints instanceof InstancedMesh)
+  const matrix = glints.instanceMatrix
+  const batchCount = scene.children.length
   for (const count of [4, 1, 0, 0, 3]) {
     game.enemies = Array.from({ length: count }, (_, id) => ({ ...enemy, id, bud: 1 }))
     update(game, 0, new Map(), new Map())
-    const glints = scene.children.filter(o => o instanceof Sprite)
-    assert.equal(glints.length, 4)
-    assert.equal(glints.filter(o => o.visible).length, count)
+    assert.equal(scene.children.length, batchCount)
+    assert.equal(glints.instanceMatrix, matrix)
+    assert.equal(glints.count, count)
+    assert.equal(glints.visible, count > 0)
   }
 })
 

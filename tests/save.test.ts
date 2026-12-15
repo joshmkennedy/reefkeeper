@@ -10,6 +10,7 @@ import { advanceLineage, availableEssence, catalystIds, discover, emptyLineage }
 import { mutations } from '../src/mutations.ts'
 import { openShop } from '../src/offers.ts'
 import { openSave, StaleSaveError } from '../src/save.ts'
+import { openers, type Opener, type Species } from '../src/species.ts'
 
 const key = 'reefkeeper.temporary.v1'
 
@@ -34,18 +35,19 @@ function emberCheckpoint(combatVersion: 2 | 3 = 3, currency: ShopCurrency = 'she
   return run.snapshot()!
 }
 
-function firstBlessing(seed = 106) {
+function firstBlessing(seed = 106, kind: Opener = 'coral') {
   const run = new Expedition({ seed })
-  assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
-  assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
+  assert.ok(run.chooseOpener(kind))
+  assert.ok(run.game.plant({ x: -4, z: -1 }, kind))
+  assert.ok(run.game.plant({ x: 8, z: 0 }, kind))
   assert.ok(run.start())
   assert.ok(run.update(180))
   assert.equal(run.game.phase, 'reward')
   return run
 }
 
-function firstEvolution() {
-  const run = firstBlessing()
+function firstEvolution(kind: Opener = 'coral') {
+  const run = firstBlessing(106, kind)
   while (run.game.phase === 'reward' || run.game.phase === 'build') {
     if (run.game.phase === 'reward') {
       const choice = run.game.rewards.findIndex(r => r.id === 'power' || r.id === 'haste')
@@ -53,7 +55,7 @@ function firstEvolution() {
     }
     if (run.game.wave === 4 || run.game.wave === 7) {
       const x = run.game.wave === 4 ? -9 : 10
-      assert.ok(run.game.plant({ x, z: x < 0 ? 4 : 1 }, 'coral'))
+      assert.ok(run.game.plant({ x, z: x < 0 ? 4 : 1 }, kind))
     }
     for (const turret of run.game.turrets) {
       if (turret.level < 3 && run.colony.pearls >= run.game.upgradeCost(turret)) {
@@ -66,6 +68,84 @@ function firstEvolution() {
   assert.ok(run.evolution)
   return run.snapshot()!
 }
+
+test('a checkpoint commits one opener even before the first planting', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  for (const kind of openers) {
+    const fresh = new Expedition()
+    const other = kind === 'coral' ? 'urchin' : 'coral'
+    assert.ok(fresh.chooseOpener(kind))
+    await saves.write(fresh.snapshot())
+    const loaded = new Expedition({ saved: (await openSave()).current.active })
+    assert.deepEqual(loaded.colony.roster, [kind])
+    assert.equal(loaded.chooseOpener(other), false)
+    assert.equal(saves.current.profile.lineage.entries[kind], 'integrated')
+    const invalid: Species[][] = [[other], [kind, other], ['clam'], ['clam', kind]]
+    for (const roster of invalid) {
+      const edited = loaded.snapshot()!
+      edited.colony.roster = roster
+      await assert.rejects(saves.write(edited), /incomplete/i)
+    }
+    assert.deepEqual(saves.current.active?.colony.roster, [kind])
+  }
+})
+
+test('the next beat or critical after a live shot is unchanged on resume', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  for (const kind of ['drum', 'urchin'] as const) {
+    const run = new Expedition({ seed: 80 })
+    assert.ok(run.chooseOpener(kind))
+    assert.ok(run.game.plant({ x: -4, z: -1 }, kind))
+    assert.ok(run.start())
+    while (!run.game.shots.length && run.game.phase === 'wave') {
+      run.update(1 / 60)
+    }
+    assert.equal(run.game.shots[0]?.kind, kind)
+    await saves.write(run.snapshot())
+    const loaded = new Expedition({ saved: (await openSave()).current.active })
+    const invalid = run.snapshot()!
+    if (kind === 'drum') {
+      assert.equal(loaded.game.turrets[0].beats, 1)
+      invalid.game.towers[0].lastBeat = invalid.game.elapsed + 1
+    } else {
+      assert.equal(loaded.game.turrets[0].charge, 1)
+      invalid.game.towers[0].charge = 3
+    }
+    await assert.rejects(saves.write(invalid), /incomplete data/)
+    for (const dt of [0.15, 2, 4, 180]) {
+      loaded.update(dt)
+      run.update(dt)
+      assert.deepEqual(loaded.snapshot(), run.snapshot())
+    }
+  }
+})
+
+test('the opener, its mutation and the Kelp visit persist through Temple', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const coralCard = firstEvolution().growth!.offers.find(card => card.type === 'mutation')!
+  for (const [kind, mutation] of [['drum', 'echoBeat'], ['urchin', 'prismStrike']] as const) {
+    const cleared = firstEvolution(kind)
+    await saves.write(cleared)
+    const run = new Expedition({ saved: (await openSave()).current.active })
+    const edited = structuredClone(cleared)
+    edited.growth!.offers[2] = coralCard
+    await assert.rejects(saves.write(edited), /incomplete data/)
+    assert.ok(run.choose(mutation))
+    assert.equal(run.index, 1)
+    assert.ok(run.shop)
+    await saves.write(run.snapshot())
+    const loaded = new Expedition({ saved: (await openSave()).current.active })
+    assert.deepEqual(loaded.colony.roster, [kind])
+    assert.deepEqual(loaded.colony.mutations, [mutation])
+    assert.deepEqual(loaded.shop, run.shop)
+    assert.equal(loaded.chooseOpener('coral'), false)
+    assert.ok(loaded.buy(loaded.shop!.offers.find(card => card.type === 'recruit')!.id))
+    assert.equal(loaded.colony.roster[0], kind)
+  }
+})
 
 test('a crossing resumes with exactly the remaining drag and cannot damage the same plant twice', async t => {
   tab(t)

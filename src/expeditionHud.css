@@ -117,7 +117,7 @@
   #hud #inspect .live-report strong { font-weight: 810; font-size: 13px; color: var(--cream) }
   #hud #inspect .live-report > span + span { border-left: 1px solid #70caca77; padding-left: 7px }
 }
-#hud #inspect.coral .targets span { display: none }
+#hud #inspect:is(.coral,.drum,.urchin) .targets span { display: none }
 #hud #inspect .tide-control {
   display: flex;
   margin-top: 5px;
@@ -166,6 +166,8 @@
   #preparation :is(.deploy,.restore) { padding-inline: 3px 6px }
 }
 
+.drum { --glow: #26deaa55; --edge: #62f6d0 }
+.urchin { --glow: #3975f666; --edge: #8eafff }
 .sponge { --glow: #ffad3066; --edge: #ffd683 }
 .maw { --glow: #e94c2966; --edge: #ff9864 }
 .veil { --glow: #9ed94555; --edge: #d3ff85 }

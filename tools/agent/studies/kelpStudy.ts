@@ -1,12 +1,13 @@
 // Kelp spending determines the size of Ember's opening. Compare a switchback
 // Coral with a second plant at different banks. Record the pre-shop wallet.
 import { setTimeout as pause } from 'node:timers/promises'
-import { speciesIds, type Species } from '../../../src/species.ts'
+import type { Species } from '../../../src/species.ts'
 import { schoolSeeds } from '../experiments.ts'
 import { Trial } from '../play.ts'
 import { observeCombat } from './strategySignals.ts'
 
 // Historical comparisons use the two-wave Temple and single-lane Kelp.
+export const originalSpecies: Species[] = ['coral', 'anemone', 'spore', 'sponge', 'maw', 'veil', 'reed', 'clam', 'orchid']
 export const shortVersions = [1, 2] as const
 export type ShortVersion = typeof shortVersions[number]
 export const templeMoves = [
@@ -52,7 +53,7 @@ export function kelpPair(t: Trial, partner: Species, bank: keyof typeof kelpBank
 if (import.meta.main) {
   const deadline = Date.parse(process.argv[2])
   const pearls = arriveAtKelp(106).run.colony.pearls
-  for (const partner of speciesIds) {
+  for (const partner of originalSpecies) {
     for (const bank of Object.keys(kelpBanks) as (keyof typeof kelpBanks)[]) {
       if (!(Date.now() < deadline)) {
         throw new Error('Supply a future ISO deadline.')

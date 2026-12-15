@@ -1,18 +1,19 @@
 import { Expedition } from '../../src/expedition.ts'
-import { expeditionRoute, hasShop, isCombatVersion, type ReefId, type ExpeditionSnapshot, type ShopCurrency } from '../../src/expeditionTypes.ts'
+import { expeditionRoute, hasOneOpener, hasShop, isCombatVersion, type ReefId, type ExpeditionSnapshot, type ShopCurrency } from '../../src/expeditionTypes.ts'
 import { reefEncounters, stormcoilWarning } from '../../src/encounters.ts'
 import { Game, counters, currentCombatVersion, type CombatVersion, type Target } from '../../src/game.ts'
 import { gardenCollision } from '../../src/garden.ts'
 import { battleMap, type Reef, type Point } from '../../src/layout.ts'
 import { catalystIds, type CatalystId } from '../../src/lineage.ts'
 import { mutationInfo, supportInfo } from '../../src/mutations.ts'
-import { species, rosterLimit, isSpecies, tallyNames, type Species } from '../../src/species.ts'
+import { species, rosterLimit, isSpecies, isOpener, tallyNames, type Opener, type Species } from '../../src/species.ts'
 import { rosterResponse, routeLabel } from '../../src/waveGuide.ts'
 import { shellReward } from '../../src/rewards.ts'
 
 export type Setup = {
   seed: number
   catalysts: CatalystId[]
+  opener?: Opener
   reef?: ReefId
   pearls?: number
   health?: number
@@ -55,7 +56,7 @@ function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
 }
 
 function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
-  const { seed, reef, catalysts, pearls, health, roster, mutations, supports } = setup
+  const { seed, reef, catalysts, opener, pearls, health, roster, mutations, supports } = setup
   check(setup.combatVersion === undefined || isCombatVersion(setup.combatVersion),
     'Choose a combat version from 1 to ' + currentCombatVersion + '.')
   check(setup.shopCurrency === undefined || setup.shopCurrency === 'pearls' || setup.shopCurrency === 'shells',
@@ -64,6 +65,9 @@ function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
   check(catalysts.every(id => catalystIds.includes(id)) && new Set(catalysts).size === catalysts.length,
     'Unknown or duplicate Catalyst.')
   const run = open(setup)
+  if (opener !== undefined) {
+    check(isOpener(opener) && run.chooseOpener(opener), 'Choose an available opener: coral, drum or urchin.')
+  }
   if (reef === undefined) {
     check([pearls, health, roster, mutations, supports].every(v => v === undefined), 'Custom loadouts need --reef.')
     return run
@@ -73,16 +77,16 @@ function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
   check(run.route.includes(reef), 'Choose a reef from ' + run.route.join(', ') + '.')
   const start = run.snapshot()!
   const colony = start.colony
-  colony.roster = roster ?? ['coral']
+  colony.roster = roster ?? colony.roster
   colony.mutations = mutations ?? []
   colony.supports = supports ?? []
   colony.pearls = pearls ?? colony.pearls
   colony.health = health ?? colony.health
-  check(colony.roster[0] === 'coral' && colony.roster.length <= rosterLimit && colony.roster.every(isSpecies),
-    'Start with coral and up to three other species.')
   for (const list of [colony.roster, colony.mutations, colony.supports]) {
     check(new Set<string>(list).size === list.length, 'Duplicate loadout entry.')
   }
+  check(hasOneOpener(colony.roster) && colony.roster.length <= rosterLimit &&
+    (opener === undefined || opener === colony.roster[0]), 'Start with one opener and up to three recruits.')
   for (const id of colony.mutations) {
     check(mutationInfo(id)?.requires.every(kind => colony.roster.includes(kind)), 'Unknown or incompatible mutation ' + id)
   }
@@ -278,7 +282,7 @@ export class Trial {
   view() {
     const { phase, run } = this
     const { game, colony, shop, evolution } = run
-    const warning = stormcoilWarning(evolution?.next ?? game.map.id, game.combatVersion)
+    const warning = colony.roster.includes('coral') && stormcoilWarning(evolution?.next ?? game.map.id, game.combatVersion)
     const base = {
       ...(warning && { stormcoilForecast: warning }),
       phase, reef: game.map.id, wave: game.wave, waveCount: game.waveCount,
@@ -341,7 +345,10 @@ export class Trial {
       })),
       turrets: game.turrets.map(t => ({
         id: t.id, kind: t.kind, level: t.level, x: t.x, z: t.z, exposed: t.exposed,
-        hp: t.hp, target: t.target, ...game.stats(t.kind, t.level),
+        hp: t.hp, target: t.target, ...game.stats(t.kind, t.level, t.beats, t),
+        solitude: t.kind === 'urchin' ? game.solitude(t) : undefined,
+        ...(t.kind === 'drum' && { beats: t.beats ?? 0 }),
+        ...(t.kind === 'urchin' && { charge: t.charge ?? 0 }),
         ...(t.kind !== 'coral' && game.combatVersion >= 2 && { tally: [tallyNames[t.kind], t.effectCount ?? 0] }),
         ...(t.kind === 'clam' && game.combatVersion >= 2 && { regrowth: round(game.cuttingWait(t)) }),
         upgrade: t.level < 3 ? game.upgradeCost(t) : null, sell: game.sellValue(t),

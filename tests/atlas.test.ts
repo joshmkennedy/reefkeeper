@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { CombatVersion, ReefId } from '../src/expeditionTypes.ts'
 import { battleMap } from '../src/layout.ts'
 import { reefMap, stopBriefing } from '../src/menu/atlas.ts'
+import { openingChoice } from '../src/menu/opening.ts'
 import { openShop } from '../src/offers.ts'
 import { practiceRun } from '../src/practice.ts'
 
@@ -17,6 +18,27 @@ function shopping(reef: ReefId, version: CombatVersion = 3) {
   run.shop = openShop({ ...run.colony, index: run.index, seed: run.seed, wave: 1, combatVersion: version })
   return run
 }
+
+test('the starter choice is separate from both fresh and resumed reef maps', () => {
+  const html = openingChoice({ coral: 'a', drum: 'b', urchin: 'c' })
+  assert.deepEqual([...html.matchAll(/data-starter="(\w+)"/g)].map(match => match[1]), ['coral', 'drum', 'urchin'])
+  assert.doesNotMatch(html, /Defend reef|waypoint/)
+  for (const run of [null, at('temple')]) {
+    const briefing = stopBriefing(battleMap('temple'), run)
+    assert.match(briefing, /Defend reef/)
+    assert.doesNotMatch(reefMap(run, false) + briefing, /data-starter|openers/)
+  }
+})
+
+test('practice keeps opener choices exclusive when testing mixed teams', () => {
+  for (const opener of ['drum', 'urchin'] as const) {
+    const options = new URLSearchParams({ roster: opener + ',maw,clam' })
+    const roster = practiceRun('crown', () => false, options).colony.roster
+    assert.deepEqual(roster, [opener, 'maw', 'clam'])
+    options.set('roster', opener + ',coral')
+    assert.ok(!practiceRun('crown', () => false, options).colony.roster.includes(opener))
+  }
+})
 
 test('each map reveals the route up to the current reef, including only the shops on that route', () => {
   const stages = [null, shopping('kelp'), at('ember'), shopping('mirror'), shopping('crown')]

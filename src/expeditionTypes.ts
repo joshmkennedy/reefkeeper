@@ -1,5 +1,6 @@
 import type { GameSnapshot, Species, Target } from './game.ts'
 import type { WaveReport } from './combatStats.ts'
+import { isOpener, recruits } from './species.ts'
 
 export const shortRoute = ['temple', 'kelp', 'ember'] as const
 export type ShortReefId = typeof shortRoute[number]
@@ -16,7 +17,8 @@ export type ShopCurrency = 'shells' | 'pearls'
 // Version 7 changes when the two routes come under pressure on Ember and Mirror.
 // Version 8 gives late Crown Stormcoils a breakable shield against Arc Coral.
 // Version 9 attaches the shield to every Stormcoil, including visiting eels.
-export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
+// Version 10 gives Glass Urchins Solitude at a fixed planting distance.
+export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
 
@@ -30,6 +32,12 @@ export function routeFor(version: CombatVersion): readonly ReefId[] {
 
 export function preparationRefundPercent(version: CombatVersion) {
   return version >= 3 ? 95 : 100
+}
+
+// Older saves can have extra recruits. All versions keep exactly one
+// opening species in slot zero, even after selling the last plant.
+export function hasOneOpener(roster: readonly Species[]) {
+  return isOpener(roster[0]) && roster.every((kind, index) => index === 0 || recruits.includes(kind))
 }
 
 // Stops belong to the reef being approached. Kelp's shell travels to the

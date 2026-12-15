@@ -7,11 +7,12 @@ import {
   reconcileRosterOffers, refreshCost, refreshShop, shellPrices, shopWave, validOffer, type Context,
 } from './offers.ts'
 import {
-  hasShop, routeFor, type Colony, type Evolution, type ReefId, type ExpeditionResult,
+  hasOneOpener, hasShop, routeFor, type Colony, type Evolution, type ReefId, type ExpeditionResult,
   type ExpeditionSnapshot, type ShopCurrency, type Visit,
 } from './expeditionTypes.ts'
 import { reefReward, shellReward } from './rewards.ts'
 import { CombatStats, readableReport } from './combatStats.ts'
+import { isOpener, type Opener } from './species.ts'
 
 const repairLimit = 2
 const repairRate = 10
@@ -62,6 +63,7 @@ export class Expedition {
   result: ExpeditionResult | null = null
   private readonly effects
   private readonly combatVersion: CombatVersion
+  private openerLocked: boolean
   private freeRefreshShop?: string
 
   constructor({
@@ -78,6 +80,10 @@ export class Expedition {
     this.seed = state?.seed ?? (seed === undefined ? crypto.getRandomValues(new Uint32Array(1))[0] : seed >>> 0)
     this.index = state?.index ?? 0
     this.colony = state?.colony ?? newColony(this.effects, shopCurrency)
+    this.openerLocked = !!state
+    if (!hasOneOpener(this.colony.roster)) {
+      throw new Error('Invalid expedition opener')
+    }
     this.evolution = state?.growth ?? null
     this.shop = state?.shop ?? null
     this.game = board(this.route[this.index], this.colony, this.seed, this.combatVersion, onRock, state)
@@ -154,8 +160,22 @@ export class Expedition {
     }
   }
 
+  // The map confirms the choice before the first checkpoint. Existing
+  // expeditions already store it in the roster, including old Coral starts.
+  chooseOpener(kind: Opener) {
+    if (this.openerLocked || !isOpener(kind) || this.index !== 0 || !this.preparing ||
+        this.game.wave !== 1 || this.colony.nextPlantId !== 1 || this.colony.roster.length !== 1) {
+      return false
+    }
+
+    this.colony.roster[0] = kind
+    this.openerLocked = true
+    return true
+  }
+
   // Leaving the map commits to this reef, even before the first planting.
   enterReef() {
+    this.openerLocked = true
     this.shop = null
   }
 

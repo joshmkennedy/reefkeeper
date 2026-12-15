@@ -82,3 +82,15 @@ test('nearby turrets blend their colors, and selling or restarting clears their 
   light.update([], 5)
   assert.deepEqual(sample(light, -4, 3), [0, 0, 0])
 })
+
+test('Drum Kelp casts sea green light and Glass Urchin casts sapphire', () => {
+  const light = turretLight()
+  const drum: Turret = { ...coral, kind: 'drum' }
+  const crown: Turret = { ...coral, id: 2, x: 4, kind: 'urchin' }
+  light.update([drum, crown], 0)
+  light.update([drum, crown], 1)
+  const [r, g, b] = sample(light, drum.x, drum.z)
+  assert.ok(g > b && b > r)
+  const [red, green, blue] = sample(light, crown.x, crown.z)
+  assert.ok(blue > green && green > red)
+})

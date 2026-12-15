@@ -1,11 +1,11 @@
-import { rooted } from './species.ts'
+import { isOpener, rooted, type Opener } from './species.ts'
 import { rootedMotion } from './rootedModels.ts'
 import * as T from 'three'
-import type { Species } from './game.ts'
+import { openerRigs, type Strike } from './openers/model.ts'
+import type { Game, Species, Turret } from './game.ts'
 import type { Point as Location } from './layout.ts'
-import type { Point, Ring } from './marine.ts'
+import type { Ring } from './marine.ts'
 
-export type Branch = { first: number; last: number; start: Point; end: Point; tip: number }
 export type Arm = { first: number; path: Ring[]; sides: number; angle: number; row: number }
 
 const { sin, cos, PI } = Math
@@ -26,34 +26,6 @@ function addPose(mesh: T.Mesh) {
   const poses = (geometry.morphAttributes.position ??= [])
   poses.push(pose)
   return pose
-}
-
-export function rigCoral(mesh: T.Mesh, branches: Branch[]) {
-  const position = mesh.geometry.attributes.position
-  const groups: Fan[] = []
-  for (const { first, last, start, end, tip } of branches) {
-    const pose = addPose(mesh)
-    const base = new T.Vector3(...start)
-    const stem = new T.Vector3(...end).sub(base)
-    const angle = Math.atan2(stem.z, stem.x)
-    const x = cos(angle),
-      z = sin(angle)
-    const point = new T.Vector3()
-    // Rotate the distal part of this branch toward its own bearing. Its
-    // offshoots inherit the curve, including at their attachment points.
-    for (let i = first; i < last; i++) {
-      point.fromBufferAttribute(position, i).sub(base)
-      const u = smooth(point.dot(stem) / stem.lengthSq(), 0.18, 1.09)
-      const d = point.x * x + point.z * z
-      const bend = 0.27 * u
-      const reach = 0.32 * u + point.y * sin(bend) + d * (cos(bend) - 1)
-      pose.setXYZ(i, reach * x, point.y * (cos(bend) - 1) - d * sin(bend) - 0.04 * u, reach * z)
-    }
-    groups.push({ angle, tips: [tip] })
-  }
-  fans.set(mesh.geometry, groups)
-  mesh.updateMorphTargets()
-  return mesh
 }
 
 export function rigAnemone(mesh: T.Mesh, arms: Arm[]) {
@@ -158,19 +130,21 @@ export function rigPod(mesh: T.Mesh, tubes: number[], rim: number, sides: number
 }
 
 export function turretMotion(kind: Species, root: T.Group) {
+  if (isOpener(kind)) {
+    return openerMotion(kind, root)
+  }
   if (rooted(kind)) {
     return rootedMotion(kind, root)
   }
   const actor = root.children[0]
-  const mesh = actor.children[kind === 'coral' ? 0 : 1] as T.Mesh
+  const mesh = actor.children[1] as T.Mesh
   const weights = mesh.morphTargetInfluences!
   const groups = fans.get(mesh.geometry) ?? []
-  const idle = kind === 'coral' ? 0 : 2
   const strengths = new Float32Array(groups.length)
   let bearing = 0
   let started = -Infinity
 
-  function fire(time: number, to: Location, charged = false) {
+  function fire(time: number, to: Location) {
     if (started !== time) {
       strengths.fill(0)
       started = time
@@ -182,23 +156,10 @@ export function turretMotion(kind: Species, root: T.Group) {
     const ranked = groups
       .map(({ angle }, index) => ({ index, dot: cos(angle - bearing) }))
       .sort((a, b) => b.dot - a.dot)
-    if (kind === 'anemone') {
-      const { index } = ranked[0]
-      strengths[index] = 1
-      const tips = groups[index].tips
-      return [tips[0], tips[1], tips[tips.length - 1]]
-    }
-    if (charged) {
-      // A charged strike opens the whole crown, even on the side away from the target.
-      strengths.fill(0.85)
-    }
-    return ranked
-      .filter(({ dot }) => dot > 0)
-      .slice(0, 3)
-      .map(({ index, dot }, i) => {
-        strengths[index] = i === 0 ? 1 : Math.max(0.28, dot)
-        return groups[index].tips[0]
-      })
+    const { index } = ranked[0]
+    strengths[index] = 1
+    const tips = groups[index].tips
+    return [tips[0], tips[1], tips[tips.length - 1]]
   }
 
   function update(time: number) {
@@ -208,20 +169,12 @@ export function turretMotion(kind: Species, root: T.Group) {
     const t = time - started
     // The game fires immediately. Compress the preview anticipation into
     // the start of the shot, leaving time for recovery before the next one.
-    if (t >= (kind === 'coral' ? 0.44 : 0.85)) {
-      weights.fill(0, idle)
+    if (t >= 0.85) {
+      weights.fill(0, 2)
       started = -Infinity
       return
     }
-    if (kind === 'coral') {
-      for (let i = 0; i < groups.length; i++) {
-        const v = t - (i % 3) * 0.014
-        const load = pulse(v, 0, 0.042, 0.042, 0.091)
-        const strike = pulse(v, 0.04, 0.126, 0.165, 0.33)
-        const recover = pulse(v, 0.26, 0.33, 0.33, 0.41)
-        weights[i] = strengths[i] * (strike - 0.44 * load - 0.09 * recover)
-      }
-    } else if (kind === 'anemone') {
+    if (kind === 'anemone') {
       weights[2] = pulse(t, 0, 0.095, 0.095, 0.195)
       const reach = pulse(t, 0.084, 0.22, 0.34, 0.69)
       weights[0] *= 1 - 0.89 * reach
@@ -249,7 +202,89 @@ export function turretMotion(kind: Species, root: T.Group) {
     return mesh.getVertexPosition(index, out).applyMatrix4(mesh.matrixWorld)
   }
 
-  // Adjacent fan indices spiral around the stem, keeping the two charge cues apart.
-  const chargeTips = kind === 'coral' ? groups.slice(-2).map((group) => group.tips[0]) : []
+  const chargeTips: number[] = []
+  return { fire, update, tip, chargeTips }
+}
+
+// The first tap after a gap can fire on the same tick a swimmer enters range.
+// Estimate approach only for the pose. No predicted hit is ever emitted.
+function approaching(game: Game, turret: Turret, horizon: number, aim: { lead: number }) {
+  const range = game.range(turret.kind, turret.level)
+  let earliest = horizon
+  let target
+  for (const swimmer of game.enemies) {
+    const x = swimmer.x - turret.x, z = swimmer.z - turret.z
+    const distance = Math.hypot(x, z)
+    const gap = distance - range
+    if (gap <= 0 || gap >= earliest * swimmer.speed) {
+      continue
+    }
+    const closing = -swimmer.speed * (x * sin(swimmer.heading) + z * cos(swimmer.heading)) / distance
+    if (closing > 0 && gap < closing * earliest) {
+      earliest = gap / closing
+      target = swimmer
+    }
+  }
+  aim.lead = earliest
+  return target
+}
+
+function openerMotion(kind: Opener, root: T.Group) {
+  const rig = openerRigs.get(root)!
+  const preparation = kind === 'urchin' ? 0.75 : kind === 'drum' ? 0.139 : 0.25
+  const single = [0]
+  const crown = [0, 1, 2]
+  const chargeTips = kind === 'drum' ? [] : [1, 2]
+  const last: Strike = { at: -Infinity, beat: -1 }
+  const next: Strike = { at: 0, beat: 0 }
+  const aim = { lead: 0 }
+  let angle = 0
+  let previous = -Infinity
+
+  function bearing(to: Location) {
+    return Math.atan2(to.z - root.position.z, to.x - root.position.x)
+  }
+
+  function fire(time: number, to: Location, charged = false) {
+    angle = bearing(to)
+    if (last.at !== time) {
+      last.beat = (last.beat + 1) % 6
+    }
+    last.at = time
+    last.charged = charged
+    return charged && kind === 'coral' ? crown : single
+  }
+
+  function update(time: number, _wait = 0, game?: Game, turret?: Turret) {
+    rig.driven = true
+    let windup: Strike | undefined
+    if (game && turret && game.phase === 'wave' && !game.disabled(turret)) {
+      const remaining = game.cooldownLeft(turret)
+      if (remaining < preparation) {
+        const current = remaining > 0 ? game.openerTarget(turret) : undefined
+        const target = current ?? approaching(game, turret, preparation, aim)
+        if (target) {
+          next.beat = last.beat + 1
+          next.charged = turret.charge === 2 && turret.primaryId === target.id
+          // Hold short of the lash until there is a real target in reach.
+          const hold = kind === 'urchin' ? 0.047 : 0.055
+          next.at = time + (current ? remaining : Math.max(remaining, aim.lead, hold))
+          windup = next
+          if (time > last.at + (kind === 'drum' ? 0.04 : 0.19)) {
+            const delta = bearing(target) - angle
+            const turn = Math.atan2(sin(delta), cos(delta))
+            angle += turn * Math.min(1, Math.max(0, time - previous) * 19)
+          }
+        }
+      }
+    }
+    previous = time
+    rig.pose(time, last, windup, angle)
+  }
+
+  function tip(index: number, out: T.Vector3) {
+    return root.localToWorld(out.copy(rig.tips[index]))
+  }
+
   return { fire, update, tip, chargeTips }
 }

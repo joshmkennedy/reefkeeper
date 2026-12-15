@@ -2,7 +2,7 @@ import { summarizeCombat } from '../../../src/combatStats.ts'
 import { Expedition } from '../../../src/expedition.ts'
 import { Game, segment, type Species } from '../../../src/game.ts'
 import type { Point, Reef } from '../../../src/layout.ts'
-import { speciesIds } from '../../../src/species.ts'
+import { isOpener, speciesIds } from '../../../src/species.ts'
 import { check } from '../play.ts'
 
 // Borrow Temple's ordinary combat rules. This chart is never registered with
@@ -77,7 +77,9 @@ const lineups: Species[][] = [
 export function laneTrial(lane: Reef, kinds: Species[], level: number, school: number) {
   const run = new Expedition({ seed: 106 })
   const { colony } = run
-  colony.roster = [...new Set<Species>(['coral', ...kinds])]
+  const opener = kinds.find(isOpener) ?? 'coral'
+  check(kinds.every(kind => !isOpener(kind) || kind === opener), 'A lane can test only one opener at a time.')
+  colony.roster = [...new Set<Species>([opener, ...kinds])]
   // Finish the whole school even when a lone support cannot stop a swimmer.
   colony.health = colony.maxHealth = 1000
   colony.pearls = 1000

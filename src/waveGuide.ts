@@ -1,5 +1,6 @@
 import { counters, type CombatVersion, type EnemyKind, type Species } from './game.ts'
 import type { Reef } from './layout.ts'
+import { isOpener, type Opener } from './species.ts'
 
 // A fork shares a gate. Only number routes that have their own map pin.
 export function routeLabel(map: Reef, index: number) {
@@ -34,6 +35,12 @@ const groups: Partial<Record<Species, string>> = {
   orchid: 'Pulls up to 2',
 }
 
+const openingEffects: Record<Opener, string> = {
+  coral: 'Hits up to 4',
+  drum: 'Accelerating fire',
+  urchin: 'Long-range critical hits',
+}
+
 export function rosterResponse(enemy: EnemyKind, roster: readonly Species[], version: CombatVersion) {
   const counter = counters[enemy]
   if (version === 1 || roster.includes(counter)) {
@@ -42,14 +49,19 @@ export function rosterResponse(enemy: EnemyKind, roster: readonly Species[], ver
 
   // Prefer a way to stop fast swimmers or reach a cluster. Break ties
   // in the player's recruitment order, just like the cards in the deck.
-  const effects = counter === 'anemone' ? control : groups
-  for (const kind of roster) {
-    const effect = effects[kind]
-    if (effect) {
-      return { kind, effect }
+  const opener = roster.find(isOpener)
+  if (!opener || counter !== 'coral') {
+    const effects = counter === 'anemone' ? control : groups
+    for (const kind of roster) {
+      const effect = effects[kind]
+      if (effect) {
+        return { kind, effect }
+      }
     }
   }
-  if (roster.includes('coral')) {
-    return { kind: 'coral' as const, effect: 'Hits up to 4' }
+
+  // Keep the chosen opener's direct attack against crabs and puffers.
+  if (opener) {
+    return { kind: opener, effect: openingEffects[opener] }
   }
 }

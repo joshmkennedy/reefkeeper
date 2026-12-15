@@ -58,8 +58,8 @@ export function water(
       }`,
   })
   let lights = turretLight(initialBounds)
-  // The specimen viewer favors the tightest two blur levels so neighboring
-  // teeth and vents keep a dark gap. The live reef keeps its original mix.
+  // Favor tight blur levels to keep gaps between teeth and vents readable.
+  // The wide mix remains available for comparison in the specimen viewer.
   const [near, small, medium, large, far] = bloom === 'compact'
     ? [0.27, 0.28, 0.19, 0.12, 0.08]
     : [0.14, 0.23, 0.34, 0.47, 0.62]

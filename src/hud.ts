@@ -5,6 +5,7 @@ import {
   canopyShare,
   killPearls,
   mantaRadius,
+  solitudeRadius,
   slowFraction,
   species,
   sporeCore,
@@ -12,6 +13,7 @@ import {
   sporeRadius,
   stunTime,
   surgeDuration,
+  urchinThreshold,
   type EnemyKind,
   type Game,
   type Species,
@@ -23,7 +25,7 @@ import { rosterResponse, routeLabel } from './waveGuide.ts'
 import { blessing, medallion } from './blessings.ts'
 import { waveBounty } from './rewards.ts'
 import { inspectorControl, nextControl } from './focus.ts'
-import { rooted, speciesIds, tallyNames, type Rooted } from './species.ts'
+import { isOpener, rooted, speciesIds, tallyNames, type Rooted } from './species.ts'
 import { enemyForm } from './enemies/progression.ts'
 import type { Reef } from './layout.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
@@ -54,7 +56,9 @@ const slowPercent = Math.round(slowFraction * 100) + '%'
 const roles = {
   sponge: 'Mark targets', maw: 'Bite & hold', veil: 'Poison fan',
   reed: 'Piercing wave', clam: 'Pin downstream', orchid: 'Pull back',
-  coral: 'Chain damage', anemone: `${slowPercent} slow`, spore: 'Area damage' }
+  coral: 'Chain damage', anemone: `${slowPercent} slow`, spore: 'Area damage',
+  drum: 'Rapid fire', urchin: 'Long-range crits',
+}
 const details: Partial<Record<Species, string>> = {
   coral:
     'The first bolt hits directly. Lightning jumps to 3 more swimmers for 25%, 15% and 10% damage. Every third consecutive hit on the same primary target charges the chain.',
@@ -64,6 +68,15 @@ const details: Partial<Record<Species, string>> = {
 
 function turretDescription(game: Game, kind: Species) {
   const mutations = game.colony?.mutations
+  if (kind === 'drum') {
+    return `Fires faster after 3 and 6 hits, even when switching targets. A gap over ${game.drumGap}s or a new wave resets the rhythm.`
+  }
+  if (kind === 'urchin') {
+    const critical = mutations?.includes('prismStrike') ? 2.5 : 2
+    const solitude = game.combatVersion >= 10
+      ? ` Solitude makes shots stronger and faster. Keep other turrets more than ${solitudeRadius} units away.` : ''
+    return `Every third hit in the blue band (${urchinThreshold}+ units) deals ${critical}× damage. Close hits keep the charge until the wave ends.${solitude}`
+  }
   if (kind === 'veil' && mutations?.includes('mirrorFan')) {
     return 'Sweeps a 100° fan in both directions. Each dose ticks every 0.5s for 3s. Another dose refreshes it.'
   }
@@ -139,7 +152,7 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
     const response = rosterResponse(kind, roster, game.combatVersion)
     const turret = response?.kind ?? counter
     const effect = response?.effect ?? (roster.includes(counter) ? counterEffect(counter) : 'Not recruited')
-    const bonus = response ? `<p>${species[counter].name} · ${counterEffect(counter)} (not recruited)</p>` : ''
+    const bonus = response && !isOpener(counter) ? `<p>${species[counter].name} · ${counterEffect(counter)} (not recruited)</p>` : ''
     const variants = (['standard', 'large'] as const).map((variant) => {
       const number = variant === 'large' ? large : count - large
       if (!number) {
@@ -160,7 +173,7 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
         <span class="versus"><i>vs</i></span>
         <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${effect}</strong></div>
       </div>
-      <p>${traits[kind]}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId) : ''}</p>
+      <p>${traits[kind]}${kind === 'eel' && roster.includes('coral') ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId) : ''}</p>
       <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}${bonus}
       <p>Speed is in units per second. Hit is damage per crossing. Standard swimmers drop ${killPearls.standard} pearl. Large swimmers have pale markings and drop ${killPearls.large} pearls.</p></details>
     </section>`
@@ -312,14 +325,15 @@ function damageLabel(game: Game, kind: Species) {
   return kind === 'anemone' ? 'Pulse' : 'Direct hit'
 }
 
-function metrics(game: Game, k: Species, level: number, compare = false) {
-  const stats = game.stats(k, level)
-  const next = compare && level < 3 ? game.stats(k, level + 1) : undefined
+function metrics(game: Game, k: Species, level: number, turret?: Turret) {
+  const stats = game.stats(k, level, 0, turret)
+  const next = turret && level < 3 ? game.stats(k, level + 1, 0, turret) : undefined
+  const precision = k === 'drum' ? 3 : 2
   const values = [
     k === 'sponge' ? ['Mark', '+' + markBonus(level, game.combatVersion), next && '+' + markBonus(level + 1, game.combatVersion)]
       : [damageLabel(game, k), +stats.damage.toFixed(1), next && +next.damage.toFixed(1)],
-    [k === 'clam' && game.combatVersion >= 2 ? 'Min interval' : 'Interval',
-      +stats.cooldown.toFixed(2) + 's', next && +next.cooldown.toFixed(2) + 's'],
+    [k === 'drum' ? 'Base delay' : k === 'clam' && game.combatVersion >= 2 ? 'Min interval' : 'Interval',
+      +stats.cooldown.toFixed(precision) + 's', next && +next.cooldown.toFixed(precision) + 's'],
     ['Range', +stats.range.toFixed(2), next && +next.range.toFixed(2)],
   ]
   return (
@@ -354,6 +368,7 @@ const shotHints: Partial<Record<Species, string>> = {
 function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turret, photo: string, aimingTide: boolean) {
   const { game } = expedition
   const { kind, level } = turret
+  const isolated = kind === 'urchin' ? game.solitude(turret) : undefined
   const cost = game.upgradeCost(turret)
   const extra = game.upgradeSurcharge(turret)
   const price = `Upgrade <span class="cost">${pearl}${cost}</span>`
@@ -379,7 +394,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   panel.innerHTML = `<div class="selected-photo"><img alt="" src="${photo}"><small>Lv ${level}</small></div><div class="summary"><b>${species[kind].name} <small class="compact-level">Lv ${level}</small></b>
     <div class="condition"><span></span><em></em></div>${showTally ? '<div class="charge"></div>' : ''}${targets}</div>
     <div class="projection"><b><span>Stats</span><span>Lv ${level}</span>${level < 3 ? '<span>Lv ' + (level + 1) + '</span>' : ''}</b>
-      ${metrics(game, kind, level, true)}
+      ${metrics(game, kind, level, turret)}
     </div>
     <div class="actions">${readout}
     <button class="primary" data-action="upgrade">${upgradeLabel}</button>
@@ -394,6 +409,8 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   if (charge && tally) {
     const ability = mutationInfo(recruitMutation[tally])!
     charge.title = `${ability.name} · ${ability.description}`
+  } else if (charge && (kind === 'drum' || kind === 'urchin')) {
+    charge.title = turretDescription(game, kind)
   }
   const upgrade = panel.querySelector<HTMLButtonElement>('[data-action="upgrade"]')!
   if (extra) {
@@ -428,6 +445,22 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
       if (pricePhase !== game.phase) {
         charge.textContent = hint
         lastCharge = undefined
+      }
+    } else if (charge && kind === 'drum') {
+      const beats = turret.beats ?? 0
+      if (beats !== lastCharge) {
+        lastCharge = beats
+        const interval = +game.stats(kind, level, beats).cooldown.toFixed(3)
+        charge.textContent = beats === 6 ? `Top speed · ${interval}s` : `Rhythm ${beats}/6 · ${interval}s`
+      }
+    } else if (charge && kind === 'urchin') {
+      const count = turret.charge ?? 0
+      if (count !== lastCharge) {
+        lastCharge = count
+        const state = isolated ? 'Solitude' : 'Crowded'
+        charge.textContent = isolated === undefined
+          ? count === 2 ? 'Next far hit is critical' : `Far hits ${count}/3 · ${urchinThreshold}+ units`
+          : `${state} · ${count === 2 ? 'Crit ready' : 'Far hits ' + count + '/3'}`
       }
     } else if (charge && kind !== 'coral' && game.combatVersion >= 2) {
       const count = turret.effectCount ?? 0
@@ -486,7 +519,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
         : turret.paid === undefined ? '' : `Returns ${refund} of ${turret.paid} pearls spent`
     }
   }
-  return { turret, level, extra, update, upgrade }
+  return { turret, level, extra, isolated, update, upgrade }
 }
 
 function tideControl(game: Game, turret: Turret, aiming: boolean) {
@@ -913,6 +946,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       const tideChanged = lastTide !== tide || lastAiming !== aimingTide
       let action: string | undefined
       if (inspector?.turret !== turret || inspector.level !== turret.level || inspector.extra !== game.upgradeSurcharge(turret) ||
+          (turret.kind === 'urchin' && inspector.isolated !== game.solitude(turret)) ||
           waveChanged || effectsChanged || phaseChanged || tideChanged) {
         lastTide = tide
         lastAiming = aimingTide
@@ -974,7 +1008,10 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     } else if (view === 'scout') {
       body = waveDetails(game, photos, colony.roster)
     } else if (view === 'help') {
-      body = howToPlay(photos, { map: game.map, version: game.combatVersion, crossingDrag: game.crossingDrag, shopCurrency: expedition.shopCurrency })
+      body = howToPlay(photos, {
+        map: game.map, version: game.combatVersion, crossingDrag: game.crossingDrag,
+        shopCurrency: expedition.shopCurrency, roster: colony.roster,
+      })
         + `<button class="return" data-action="resume">${menuIcon('back')}Back to reef</button>`
     } else if (view === 'pause') {
       body = `<aside class="pause-map" style="--reef:${game.map.accent}">

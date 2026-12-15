@@ -8,12 +8,15 @@ import { formatDamage, icon, menuIcon } from './ui.ts'
 import './combatReport.css'
 
 const colors: Record<Species, string> = {
+  drum: '#62f6d0', urchin: '#8eafff',
   coral: '#ff955d', anemone: '#fb90eb', spore: '#c0ee5b',
   sponge: '#ffd366', maw: '#ff766e', veil: '#ce92ff',
   reed: '#79e0ff', clam: '#61efc6', orchid: '#ff93b8',
 }
 
 const explanations: Record<Species, string> = {
+  drum: 'Fast hits count shots after the third hit in a streak. Top speed counts shots after the sixth.',
+  urchin: 'Far hits land in the blue band. Every third far hit is critical. Close hits preserve the charge.',
   coral: 'Jumps hit additional swimmers. Every third strike on the same primary target is charged.',
   anemone: 'Slows count swimmers hit. Refreshes count those already slowed when the pulse landed.',
   spore: 'Blast hits count swimmers caught. A miss is a blast that landed on empty water.',
@@ -27,6 +30,8 @@ const explanations: Record<Species, string> = {
 
 // Count what the mutation changed, including cases that do not deal damage.
 const mutationNotes: Record<MutationId, string> = {
+  echoBeat: 'Hits that kept the rhythm after a gap that would normally break it.',
+  prismStrike: 'Critical hits that dealt 2.5× damage instead of 2×.',
   mirrorFan: 'Doses delivered by the rear fan. The forward fan can hit even when this count is zero.',
   giantBite: 'Bites that dealt bonus damage to a large swimmer.',
   twinSuns: 'Second hits that used the remaining charge on a Sunwell mark.',

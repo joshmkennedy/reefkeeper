@@ -1,5 +1,5 @@
 import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type ShopCurrency } from './expeditionTypes.ts'
-import { repeatUpgradeFee, rosterLimit } from './species.ts'
+import { repeatUpgradeFee, rosterLimit, species, type Species } from './species.ts'
 import { crossingDuration, crossingSlow } from './rooted.ts'
 import { relicArt } from './relics.ts'
 import { waveCountFor } from './encounters.ts'
@@ -68,6 +68,7 @@ export function menuIcon(name: keyof typeof menuIcons) {
 }
 
 const art: Record<string, Parameters<typeof relicArt>[0]> = {
+  echoBeat: 'echoBeat', prismStrike: 'prismStrike',
   patientHunter: 'patientHunter', forkedDischarge: 'fork', longArc: 'reach', stormRelay: 'relay',
   deepHold: 'haste', conductiveTide: 'haste', giantBloom: 'bloom', pressureBloom: 'restore',
   stowaway: 'harvest', power: 'power', reach: 'reach', haste: 'haste', borrowedTide: 'restore',
@@ -79,9 +80,18 @@ export function offerArt(id: string, prefix: string) {
   return relicArt(art[id] ?? 'harvest', prefix, true)
 }
 
-type GuideOptions = { version?: CombatVersion; map?: Reef; crossingDrag?: boolean; shopCurrency?: ShopCurrency }
+type GuideOptions = {
+  version?: CombatVersion
+  map?: Reef
+  crossingDrag?: boolean
+  shopCurrency?: ShopCurrency
+  roster?: readonly Species[]
+}
 
-export function howToPlay(photos: Record<string, string>, { map, version = currentCombatVersion, crossingDrag = true, shopCurrency = 'shells' }: GuideOptions = {}) {
+export function howToPlay(photos: Record<string, string>, options: GuideOptions = {}) {
+  const { map, roster, version = currentCombatVersion, crossingDrag = true, shopCurrency = 'shells' } = options
+  const opener = roster?.[0]
+  const plantKeys = roster?.length === 1 ? '1' : '1–' + (roster?.length || rosterLimit)
   const route = map?.description ?? 'Swimmers enter through the blue gates.'
   const voyage = version >= 3 ? '5 reefs with ' + waveCountFor('temple', version) + ' waves each' : '3 reefs in 8 waves'
   const touch = matchMedia('(pointer: coarse)').matches
@@ -101,14 +111,14 @@ export function howToPlay(photos: Record<string, string>, { map, version = curre
       text: `${route} Reclaim ${voyage}. Escapes drain shared seed health. At zero, the expedition ends.`,
     },
     {
-      picture: routeArt(`<ellipse cx="63" cy="45" rx="45" ry="27" fill="#36c4aa33" stroke="#ffdc83"/><path d="M21 52Q49 33 89 22" fill="none" stroke="#ff9139" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="4"/><image href="${photos.coral}" x="37" y="9" width="53" height="53"/>`),
+      picture: routeArt(`<ellipse cx="63" cy="45" rx="45" ry="27" fill="#36c4aa33" stroke="#ffdc83"/><path d="M21 52Q49 33 89 22" fill="none" stroke="#ff9139" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="4"/><image href="${photos[opener ?? 'coral']}" x="37" y="9" width="53" height="53"/>`),
       title: 'Plant a turret',
-      text: `Drag Arc Coral onto the seabed or select it and ${select} to plant. Dots show reach. ${crossing}`,
+      text: `Drag ${opener ? species[opener].name : 'a turret'} onto the seabed or select it and ${select} to plant. Dots show reach. ${crossing}`,
     },
     {
       picture: routeArt(`<image href="${photos.jelly}" x="3" y="20" width="50" height="50"/><image href="${photos.spore}" x="67" width="52" height="52"/><path d="M77 25Q53-5 35 32" fill="none" stroke="#c5f279" stroke-width="3" stroke-dasharray="3 4"/>`),
       title: 'Choose an evolution',
-      text: `Between reefs, take one free recruit or mutation. Your roster holds ${rosterLimit} species including Arc Coral. Planting still costs pearls.`,
+      text: `Choose one opener for the expedition. Between reefs, take a free recruit or mutation. Your roster holds ${rosterLimit} species. Planting costs pearls.`,
     },
     {
       picture: `<svg viewBox="0 0 120 76" aria-hidden="true">
@@ -141,6 +151,6 @@ export function howToPlay(photos: Record<string, string>, { map, version = curre
       <div class="seal">${picture}</div><div><h3>${title}</h3><p>${text}</p></div>
     </section>`).join('')}
     ${fieldNotes}
-    <div class="bindings">${[['1–9', 'Plant'], ['Space', 'Start / pause'], ['WASD', 'Pan'], ['M', 'Overview'], ['R', 'Reset'], ['T', 'Turret report'], ['Esc', 'Cancel'], ['Right-drag', 'Orbit']].map(([key, action]) => `<span><b>${key}</b> ${action}</span>`).join('')}</div>
+    <div class="bindings">${[[plantKeys, 'Plant'], ['Space', 'Start / pause'], ['WASD', 'Pan'], ['M', 'Overview'], ['R', 'Reset'], ['T', 'Turret report'], ['Esc', 'Cancel'], ['Right-drag', 'Orbit']].map(([key, action]) => `<span><b>${key}</b> ${action}</span>`).join('')}</div>
   </div>`
 }

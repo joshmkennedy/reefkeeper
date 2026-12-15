@@ -1,4 +1,4 @@
-import { originalNotes, rooted, rosterLimit, species, speciesIds, speciesNotes, type Species } from './species.ts'
+import { originalNotes, recruits, rooted, rosterLimit, species, speciesNotes, type Species } from './species.ts'
 import type { CombatVersion } from './game.ts'
 import { mutationInfo, mutations, supportInfo, supports } from './mutations.ts'
 import { keyedRandom } from './random.ts'
@@ -22,7 +22,6 @@ type Prices = { currency: ShopCurrency; recruit: number; mutation: number; suppo
 export const shellPrices = { currency: 'shells', recruit: 2, mutation: 2, support: 1, repair: 1, refresh: 1 } as const
 const regularPrices: Prices = { currency: 'pearls', recruit: 15, mutation: 30, support: 15 }
 const closingPrices: Prices = { currency: 'pearls', recruit: 15, mutation: 10, support: 5 }
-const recruits = speciesIds.filter(kind => kind !== 'coral')
 
 export function shopPrices({ shells }: Pick<Context, 'shells'>, lastReefPrices = false) {
   if (shells !== undefined) {
@@ -216,10 +215,10 @@ function shopAbilities(ctx: Context, sold: string[]) {
   }
 
   const available = availableMutations(ctx).filter((id) => id !== 'stormRelay' && !sold.includes(id))
-  // Protect a stand-alone Coral choice for each remaining free draft.
+  // Protect a stand-alone opener choice for each remaining free draft.
   const basic = available.filter((id) => {
     const mutation = mutationInfo(id)!
-    return mutation.kind === 'coral' && mutation.requires.length === 1
+    return mutation.kind === ctx.roster[0] && mutation.requires.length === 1
   })
   const draftsLeft = routeFor(ctx.combatVersion ?? 2).length - 1 - ctx.index
   for (const id of available) {

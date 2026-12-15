@@ -27,6 +27,7 @@ const colours = {
 export function comet(level: Stage, tint: Tint) {
   const [shell, base, blue, rim, ice] = colours[tint]
   const body = new Surface()
+  const chargeSpines: number[] = []
   const random = seeded(211)
   body.oval([0, 0.384, 0], [0.536, 0.353, 0.444], shell, 0.39, 36, (p, c, a) => {
     c.multiplyScalar(0.79 + 0.19 * sin(10 * a) + 0.29 * random())
@@ -50,6 +51,10 @@ export function comet(level: Stage, tint: Tint) {
       point[1] -= 0.041 * sin(PI * u)
       const pigment = j === 0 ? shell : j < 3 ? base : j < 6 ? blue : i % 3 ? rim : ice
       barb.push([point, 0.03 * (1 - u) ** 1.6 + 0.0007, pigment, 0.23 + u * u * 0.77])
+    }
+    // Opposite sides of the shell, clear of the lashing plume.
+    if (i === 108 || i === 125) {
+      chargeSpines.push(body.vertexCount + (barb.length - 1) * 6)
     }
     body.sweep(barb, 6, (_, c, theta) => c.multiplyScalar(0.94 + 0.54 * cos(3 * theta)))
   }
@@ -142,5 +147,7 @@ export function comet(level: Stage, tint: Tint) {
     return s
   }, 4)
   tail.material = glass
-  return [body.mesh(tissue), tail]
+  const shellMesh = body.mesh(tissue)
+  shellMesh.geometry.userData.chargeSpines = chargeSpines
+  return [shellMesh, tail]
 }

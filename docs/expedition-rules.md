@@ -4,7 +4,7 @@ Use the [glossary](../CONTEXT.md) for terminology and [Play locally](../README.m
 
 ## Agreed expedition flow
 
-1. **New expedition** opens the Reef Map at Sunken Temple, including when chosen after a win, defeat or restart. Choosing **Defend reef** starts a new expedition with Arc Coral. Going back before that choice preserves any active expedition. **Continue** opens the saved route.
+1. **New expedition** opens the species picker, including after a win, defeat or restart. Choose Arc Coral, Drum Kelp or Glass Urchin to see Sunken Temple on the Reef Map. Back on this first map returns to the picker. **Defend reef** locks the chosen opener for all five reefs. The other two cannot join this expedition. Previous saves keep their original opener. Leaving before **Defend reef** preserves any active expedition. **Continue** opens the saved route.
 2. Protect the local seed through ten waves. Each reef has its own seed, and they share one life force. The seeds recover some health between reefs. Any remaining damage carries forward. Zero seed health ends the expedition in defeat.
 3. Reclaim the reef when its seed has survived every wave. Earn a reef bounty in addition to pearls from defeated enemies. Reclaiming the final reef wins the expedition.
 4. After each of the first four reefs, choose one free evolution from a random selection. Recruit a species or mutate one already on the roster. The next wave’s forecast stays hidden during this choice.
@@ -22,7 +22,7 @@ Players learning the mechanics or experimenting with strategies may take conside
 
 **Difficulty direction to test.** Winning on the first attempt should be exceptional. The final reef should challenge players to use what they learned on previous expeditions and reward the [Catalysts](#catalysts) they bought with Essence. Try balancing for a first victory with one or two Catalysts while leaving an exceptional defense capable of winning without them. No purchase requirement has been decided.
 
-With 24 entries, discovering and integrating every entry can earn at most **72 Essence before the first victory**. This equals the total Catalyst cost. The remaining 72 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
+With 28 entries, discovering and integrating every entry can earn at most **84 Essence before the first victory**. The five Catalysts cost 72 in total. The remaining 84 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
 
 ## Agreed reef planning
 
@@ -34,8 +34,8 @@ Each new reef starts with an empty board. Check the route portraits and counts, 
 
 ## What the player keeps between reefs
 
-- **Roster.** An expedition can have four species, including the starting Arc Coral. Each recruitment uses one of the three remaining slots, whether free or purchased. Planting each new turret costs pearls. Selling or losing every turret of a species leaves that species on the roster.
-- **Full roster.** Free evolutions offer eligible mutations until those run out, then the existing 20-pearl cache. Shops and refreshes offer mutations and temporary support. Older saves retain all recruited species and purchases. Unclaimed recruit offers on full rosters are replaced without a refresh fee. Practice keeps all nine species.
+- **Roster.** An expedition can have four species, including the chosen opener. Each recruitment uses one of the three remaining slots, whether free or purchased. Planting each new turret costs pearls. Selling or losing every turret of a species leaves that species on the roster.
+- **Full roster.** Free evolutions offer eligible mutations until those run out, then the existing 20-pearl cache. Shops and refreshes offer mutations and temporary support. Older saves retain all recruited species and purchases. Unclaimed recruit offers on full rosters are replaced without a refresh fee. Default practice includes Arc Coral and all eight recruits. A custom practice roster can substitute a different opener.
 - **Turrets and upgrades.** Leave them behind when the reef is reclaimed. On the next reef, buy level 1 turrets and upgrade each one individually.
 - **Mutations.** A mutation applies to every current and future turret of the affected species for the rest of the expedition.
 - **Pearls.** Plant, upgrade and restore individual turrets. Unspent pearls carry forward. Spending less on one reef can fund a stronger opening on the next.
@@ -49,7 +49,9 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 9. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 10. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+
+**Glass Urchin · Solitude.** An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 
 | Reef | Routes | Swimmers per wave | Reef bounty | Shop after reclaiming |
 | --- | --- | --- | --- | --- |
@@ -73,13 +75,13 @@ On entry the camera sweeps from the gate or gates to the seed, then centers at h
 
 | Feature | Playable behavior |
 | --- | --- |
-| Opening | Arc Coral, 60 pearls, zero shells and 10 shared seed health. |
+| Opening | One of Arc Coral, Drum Kelp and Glass Urchin, 60 pearls, zero shells and 10 shared seed health. |
 | Income | Standard swimmers drop 1 pearl. Large swimmers drop 2. Each of waves 1–9 pays another 30 on survival. Wave 10 pays the reef bounty above instead. |
 | Blessing | Choose one of three distinct random cards after waves 1, 3, 5, 7 and 9 on each reef. Cards can return on later draws. Damage or attack speed increases by 20%. Repeated bonuses multiply. Long Fronds adds 3 range on Ember and 1.3 elsewhere. These bonuses last for the rest of the reef. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
 | Sale | Preparation refunds 95% of the investment, with at least 1 pearl lost. Combat refunds 70%. Both round to the nearest pearl. Short expeditions retain full preparation refunds. |
 | Repeat upgrades | If two turrets of that species are already at or above the target level on this reef, reaching it costs 18 extra pearls. Count planted turrets and restored reserves. Selling or losing one removes it from the count. The price never increases further. Planting always costs the base price. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
-| Evolution | Choose after Temple, Kelp, Ember and Mirror. The roster and owned mutations influence the offers. Nine species, fifteen mutations and four temporary supports are playable. |
+| Evolution | Choose after Temple, Kelp, Ember and Mirror. The roster and owned mutations influence the offers. Eleven species, seventeen mutations and four temporary supports are playable. |
 | Shop timing | The map selects an open shop first. Select the reef to skip the shop, or return to the same stock until entering the reef. Kelp leads straight to Ember. |
 | Shop budget | Saving every shell brings 3 to the first stop, 6 to the second and 8 to the last. The shop cannot use or convert planting pearls. |
 | Shop inventory | Recruits and mutations cost 2 shells each. Support costs 1 and lasts for the upcoming reef. Borrowed Tide grants a single use during that reef. The initial three cards include a mutation, a recruit and a support when all are eligible. Full rosters keep the four-species limit. |
@@ -91,7 +93,7 @@ All prices are in pearls. Upgrade columns show the price of that step before any
 
 | Species | Plant at level 1 | Upgrade to level 2 | Upgrade to level 3 |
 | --- | ---: | ---: | ---: |
-| Arc Coral | 30 | 24 | 42 |
+| Arc Coral, Drum Kelp and Glass Urchin | 30 | 24 | 42 |
 | Tide Anemone | 20 | 16 | 24 |
 | Spore Pod | 35 | 28 | 42 |
 | Sunwell Sponge | 20 | 13 | 19 |
@@ -114,6 +116,8 @@ Reopening a shop or reloading the page preserves offers, purchases, health repai
 When a free evolution or shop reserves a mutation slot, it draws an eligible species with equal probability, then draws one of that species’ eligible mutations. This keeps a species with one mutation in contention alongside species with several. Other open slots draw from individual cards. A shop refresh still favors unseen offers. Older combat rules retain the previous draw and the cards already on screen survive reloads.
 
 ### Older expeditions
+
+Combat versions through 9 keep the original Glass Urchin damage and interval at every spacing. Existing saves and replays keep their version.
 
 Version 8 keeps Bone Eels throughout Mirror and introduces shields on Crown wave 6. Versions 6 and 7 keep unshielded Stormcoils. Version 6 also keeps the original wave eight timing on Ember and Mirror.
 
@@ -139,11 +143,11 @@ Each turret species and mutation has a permanent Lineage Entry. Enemies are excl
 | Integrated | Recruit the species or acquire the mutation through a free evolution or purchase. The effect need never trigger. | 2 |
 | Flourished | Win an expedition with the species on the roster or the mutation acquired. | 3 |
 
-Arc Coral earns Discovered and Integrated when the first expedition starts. Opening the main menu alone earns nothing. Shop stock counts only once the player opens the shop. Temporary support and pearl offers have no Lineage entries.
+Starting an expedition discovers all three openers and integrates the one selected. Backing out of the map earns nothing. Opening the main menu alone earns nothing. Shop stock counts only once the player opens the shop. Temporary support and pearl offers have no Lineage entries.
 
 For example, seeing Stowaway in the shop and passing it up earns 1 Essence. Seeing it again earns nothing. Buying it later earns 2 more. Winning with it earns the final 3, even if it never triggered.
 
-All three milestones complete an entry. Completing every entry completes the Lineage. With nine species and fifteen mutations, the collection has 24 entries and 72 milestones. Each entry awards 6 Essence, for a finite total of **144 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
+All three milestones complete an entry. Completing every entry completes the Lineage. With eleven species and seventeen mutations, the collection has 28 entries and 84 milestones. Each entry awards 6 Essence, for a finite total of **168 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
 
 Older saves carry forward the current expedition, recorded discoveries, owned species and mutations, and the most recent saved result. The game can only credit milestones supported by those records. Previously passed offers that were never stored cannot be recovered.
 
@@ -153,11 +157,11 @@ A player starts with a fresh Lineage, skips the shop before Kelp and reaches Emb
 
 | Event | Essence gained | Total |
 | --- | ---: | ---: |
-| Start with Arc Coral, both Discovered and Integrated | 1 + 2 | 3 |
-| Reclaim Temple, see three new offers and take one | 3 + 2 | 8 |
-| Reclaim Kelp, see one to three new offers and take one | 1–3 + 2 | 11–13 |
+| Discover three openers and integrate one | 3 + 2 | 5 |
+| Reclaim Temple, see three new offers and take one | 3 + 2 | 10 |
+| Reclaim Kelp, see one to three new offers and take one | 1–3 + 2 | 13–15 |
 
-Kelp can repeat up to two offers the player passed over at Temple. Seeing a repeat earns no additional Essence for Discovered, but choosing it still earns 2 Essence for Integrated. If all three offers are new, the player reaches Ember with 13 Essence.
+Kelp can repeat up to two offers the player passed over at Temple. Seeing a repeat earns no additional Essence for Discovered, but choosing it still earns 2 Essence for Integrated. If all three offers are new, the player reaches Ember with 15 Essence.
 
 Even a defeat on Ember leaves enough for Tidal Shift (10 Essence). Future expeditions award only new milestones, so reaching the same reef again can earn zero additional Essence.
 

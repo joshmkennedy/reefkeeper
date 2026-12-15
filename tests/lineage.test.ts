@@ -50,24 +50,28 @@ test('passing an offer, taking it later and winning pay once at each milestone',
 test('every species has a mutation and old Lineages keep all previous earnings', () => {
   assert.deepEqual(new Set(Object.values(mutations).map(m => m.kind)), new Set(speciesIds))
   const recruits = ['twinSuns', 'giantBite', 'risingCrest', 'pearlFeast', 'soloBloom', 'mirrorFan']
-  const old = Object.keys(mutations).filter(id => !recruits.includes(id))
-  const previous = advanceLineage(emptyLineage(), { roster: speciesIds, mutations: old }, true)
+  const legacy = {
+    roster: speciesIds.filter(id => id !== 'drum' && id !== 'urchin'),
+    mutations: Object.keys(mutations).filter(id => id !== 'echoBeat' && id !== 'prismStrike'),
+  }
+  const old = legacy.mutations.filter(id => !recruits.includes(id))
+  const previous = advanceLineage(emptyLineage(), { roster: legacy.roster, mutations: old }, true)
   assert.equal(milestoneCount(previous), 54)
   assert.equal(availableEssence(previous), 108)
   assert.ok(validLineage(previous))
 
   const owned = { roster: speciesIds, mutations: Object.keys(mutations) }
   const beforeVeil = advanceLineage(previous,
-    { ...owned, mutations: owned.mutations.filter(id => id !== 'mirrorFan') }, true)
+    { ...legacy, mutations: legacy.mutations.filter(id => id !== 'mirrorFan') }, true)
   assert.equal(milestoneCount(beforeVeil), 69)
   assert.equal(availableEssence(beforeVeil), 138)
   assert.ok(validLineage(beforeVeil))
 
   const almost = advanceLineage(advanceLineage(emptyLineage(), owned),
     { ...owned, mutations: owned.mutations.slice(1) }, true)
-  assert.equal(milestoneCount(almost), 71)
-  assert.equal(availableEssence(almost), 141)
-  assert.equal(entryIds.length, 24)
+  assert.equal(milestoneCount(almost), 83)
+  assert.equal(availableEssence(almost), 165)
+  assert.equal(entryIds.length, 28)
   assert.equal(catalystIds.length, 5)
   assert.equal(catalystIds.reduce((cost, id) => cost + catalysts[id].cost, 0), 72)
 
@@ -80,11 +84,11 @@ test('every species has a mutation and old Lineages keep all previous earnings',
     }
     assert.ok(canUnlock(lineage, last))
     const complete = advanceLineage(lineage, owned, true)
-    assert.equal(milestoneCount(complete), 72)
-    assert.equal(availableEssence(complete), catalysts[last].cost + 72)
+    assert.equal(milestoneCount(complete), 84)
+    assert.equal(availableEssence(complete), catalysts[last].cost + 96)
     const purchased = unlockCatalyst(complete, last)
-    assert.equal(earnedEssence(purchased), 144)
-    assert.equal(availableEssence(purchased), 72)
+    assert.equal(earnedEssence(purchased), 168)
+    assert.equal(availableEssence(purchased), 96)
     assert.ok(validLineage(purchased))
   }
 })

@@ -1,10 +1,13 @@
 import type { ReefId } from '../../../src/expeditionTypes.ts'
 import type { Species, Target } from '../../../src/game.ts'
+import type { CatalystId } from '../../../src/lineage.ts'
 import type { MutationId, SupportId } from '../../../src/mutations.ts'
+import type { Opener } from '../../../src/species.ts'
 import type { Formation, Spending } from '../pace.ts'
 
 type Conditions = {
   seed: number
+  opener?: Opener
   layout: Formation
   // In an expedition these are preferences. Isolated reefs guarantee the rotation.
   plants: Species[]
@@ -25,6 +28,7 @@ export type ReefCase = Conditions & {
 
 type ExpeditionCase = Conditions & {
   reef: 'expedition'
+  catalysts?: CatalystId[]
   shop: 'save' | 'early' | 'skip'
   crownLayout?: Formation
 }
@@ -39,6 +43,11 @@ function add(id: string, question: string, setup: ReefCase | ExpeditionCase) {
 
 const temple: ReefCase = { reef: 'temple', seed: 106, layout: 'compact', plants: ['coral'] }
 add('temple-coral', 'How much room does an ordinary Coral opening leave?', temple)
+for (const opener of ['drum', 'urchin'] as const) {
+  add('temple-' + opener, 'How does switching the opener change the same Temple defense?', {
+    ...temple, opener, plants: [opener],
+  })
+}
 add('temple-wait', 'Can the same board save through waves seven to nine?', { ...temple, skipBuying: [7, 8, 9] })
 for (const spending of ['rush', 'even', 'wide'] as const) {
   add('temple-' + spending, 'Should the first Coral reach level three before buying another?', { ...temple, spending })

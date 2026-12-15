@@ -60,6 +60,7 @@ Add the relevant states to the same set for both judges. A new screen needs a fi
 
 | Area | Additional checks |
 | --- | --- |
+| New expedition | Choose New expedition. Capture `openers.png` with all three portraits and descriptions visible at 1280 × 800. Choose Drum Kelp and confirm the map shows Defend reef without the picker. Back returns to Drum Kelp, then to the title with any previous save intact. In the isolated review profile, launch, plant, upgrade and resume mid-wave. The map on Continue must skip the opening choice. |
 | First shop and Kelp fork | **evolution** → Spore Pod → Visit shop. Recruit Snapreed for 2 shells. Check 1 shell left, 185 unchanged pearls and 3 shells to earn across Kelp and Ember. Back to map should select Kelp. Check the fork on the thumbnail, then Defend reef and compare the Basin and North cut counts. |
 | Ember opening | **kelp** opens the second free evolution. Choose Tide Anemone, or load **ember** directly. The map selects Ember Atoll with no intervening shop. Defend reef and capture `opening.png` after the tour. Check an empty board, 263 pearls, both rims and no opening blessing. Also check the forecast at 1150 × 560. |
 | Mirror shop and roster cap | **map** → Visit shop. Recruit Snapreed for 2 shells. Check Recruited, 4/4 and 340 unchanged pearls. Refresh once. The sold card remains and 1 shell is left. Check the fourth card after entering Mirror. |

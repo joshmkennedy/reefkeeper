@@ -1,7 +1,7 @@
 import { readableReport, type WaveReport } from './combatStats.ts'
 import type { CombatVersion } from './expeditionTypes.ts'
 import { mutations } from './mutations.ts'
-import { species, speciesIds, type Species } from './species.ts'
+import { isOpener, species, speciesIds, type Species } from './species.ts'
 
 export type Evidence = {
   type: string
@@ -17,6 +17,7 @@ export type Evidence = {
   combatVersion?: CombatVersion
   board?: { kind: Species; id: number; x: number; z: number; hp: number; level: number; target: string }[]
   roster?: Species[]
+  openingChoices?: Species[]
   reserve?: Species[]
   health?: number
   pearls?: number
@@ -115,14 +116,16 @@ export function summarize(events: Evidence[]) {
     activations: events.filter(e => e.type === 'trigger' && e.ability === id).length,
   }))
 
-  const combinations = speciesIds.flatMap((a, index) => speciesIds.slice(index + 1).map(b => ({
-    pair: species[a].name + ' + ' + species[b].name,
-    wavesBothFired: coverage.get([a, b].sort().join('/')) ?? 0,
-  })))
+  const combinations = speciesIds.flatMap((a, index) => speciesIds.slice(index + 1)
+    .filter(b => !isOpener(a) || !isOpener(b))
+    .map(b => ({
+      pair: species[a].name + ' + ' + species[b].name,
+      wavesBothFired: coverage.get([a, b].sort().join('/')) ?? 0,
+    })))
 
   const arsenal = speciesIds.map(id => ({
     species: species[id].name,
-    offered: attempts.filter(run => run.some(e => e.cards?.some(c => c.id === id))).length,
+    offered: attempts.filter(run => run.some(e => e.openingChoices?.includes(id) || e.cards?.some(c => c.id === id))).length,
     recruited: attempts.filter(run => run.some(e => e.roster?.includes(id))).length,
     planted: attempts.filter(run => run.some(e => e.board?.some(t => t.kind === id))).length,
     fired: attempts.filter(run => run.some(e => e.type === 'fire' && e.kind === id)).length,

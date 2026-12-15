@@ -1,11 +1,11 @@
 import * as T from 'three'
 import type { Form } from './tissue.ts'
-import type { Species } from '../species.ts'
+import type { Recruit } from '../species.ts'
 
 // Sample in the undeformed animal's coordinates. The pigment's fourth
 // channel tags light-bearing anatomy independently of surface opacity.
 // Keep the brightest points large enough to survive the water bloom filter.
-type Organism = Form | Exclude<Species, 'coral'>
+type Organism = Form | Recruit
 const patterns: Record<Organism, string> = {
   anemone: `
     // A magenta band just below each pink stinging tip.
@@ -68,12 +68,24 @@ const patterns: Record<Organism, string> = {
     float cool = smoothstep(.24,.82,pigment.b);
     float spine = smoothstep(.22,.87,lamp)*(1.-smoothstep(1.2,2.1,lamp));
     glow = (pigment*vec3(.65,.79,1.)+vec3(.009,.054,.29))*cool*(.21+.88*spine);
+    // Ice-blue light follows the pigmented spines through the windup.
+    // Keep the shell dark and the brightest strands of the lash distinct.
+    float filament = cool * smoothstep(.29,.77,lamp) * (1.-smoothstep(1.35,2.45,lamp));
+    glow += solitude * filament * vec3(.22,2.24,2.7);
   `,
 }
 
 export const glowTime = { value: 0 }
 
 const materials = new WeakMap<T.MeshPhongMaterial, Map<Organism, T.MeshPhongMaterial>>()
+const solitary = new WeakMap<T.Material, T.MeshPhongMaterial>()
+
+// The two sets share one shader program and all geometry. Swapping a mesh's
+// material leaves the other Urchins and the portrait template untouched.
+export function solitaryGlass(material: T.Material) {
+  return solitary.get(material)!
+}
+
 export function bioluminescent(kind: Organism, base: T.MeshPhongMaterial) {
   const cache = materials.get(base) ?? new Map<Organism, T.MeshPhongMaterial>()
   const existing = cache.get(kind)
@@ -86,6 +98,10 @@ export function bioluminescent(kind: Organism, base: T.MeshPhongMaterial) {
   material.customProgramCacheKey = () => 'glow:' + kind + ':' + base.customProgramCacheKey()
   material.onBeforeCompile = (shader, renderer) => {
     base.onBeforeCompile(shader, renderer)
+    if (kind === 'comet') {
+      shader.uniforms.solitude = { value: 0 }
+      shader.fragmentShader = 'uniform float solitude;\n' + shader.fragmentShader
+    }
     shader.uniforms.glowTime = glowTime
     shader.fragmentShader =
       'uniform float glowTime;\n' +
@@ -111,6 +127,15 @@ export function bioluminescent(kind: Organism, base: T.MeshPhongMaterial) {
       #include <opaque_fragment>
     `,
       )
+  }
+  if (kind === 'comet') {
+    const bright = material.clone()
+    bright.customProgramCacheKey = material.customProgramCacheKey
+    bright.onBeforeCompile = (shader, renderer) => {
+      material.onBeforeCompile(shader, renderer)
+      shader.uniforms.solitude.value = 1
+    }
+    solitary.set(material, bright)
   }
   cache.set(kind, material)
   materials.set(base, cache)

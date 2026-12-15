@@ -1,5 +1,17 @@
 // Large ceremonial illustrations sit behind the smaller collectible seals.
 const drawings = {
+  echoBeat: `<g stroke-linejoin="round" fill="url(#tide)">
+    <path d="M95 100C80 75 67 54 81 27L99 4L117 27C131 54 118 75 103 100Z"/>
+    <path d="M95 87Q58 64 66 26Q38 52 66 81ZM105 87Q142 64 134 26Q162 52 134 81Z"/>
+    <path fill="none" stroke="#86ffe5" stroke-width="3" stroke-linecap="round" d="M48 28Q24 54 47 81M152 28Q176 54 153 81"/>
+    <path fill="#073444" d="M79 57L91 54L98 28L104 66L110 51L121 55L112 58L102 82L97 46L93 60Z"/>
+  </g>`,
+  prismStrike: `<g stroke-linejoin="round" fill="url(#tide)">
+    <path d="M62 95L112 22L150 6L134 44L61 98Z"/>
+    <path fill="#e8fdff" d="M64 95L150 6L126 40Z"/>
+    <path d="M54 84L71 25L92 13L88 37ZM73 102L131 68L155 64L143 85Z"/>
+    <path fill="#fffacd" d="M65 45L71 78L101 87L71 91L63 109L60 91L36 84L60 78Z"/>
+  </g>`,
   patientHunter: `<g stroke-linejoin="round">
     <ellipse cx="100" cy="54" rx="43" ry="34" fill="#123846" stroke="#cba96e" stroke-width="3"/>
     <ellipse cx="100" cy="54" rx="35" ry="27" fill="#062231" stroke="#74b9b3"/>
@@ -106,6 +118,12 @@ const drawings = {
 }
 
 // The same fine ring and glints frame rendered recruits and illustrated relics.
+export const recruitColors = {
+  drum: '#62f6d0', urchin: '#8eafff',
+  coral: '#ff986d', anemone: '#fa9bff', spore: '#abf479', sponge: '#ffd274', maw: '#ff937b',
+  veil: '#94efa3', reed: '#7edfff', clam: '#92f5e9', orchid: '#e6a1ff',
+}
+
 export function recruitArt(photo: string) {
   return illustration(`<image href="${photo}" x="40" y="-4" width="120" height="120"/>`)
 }

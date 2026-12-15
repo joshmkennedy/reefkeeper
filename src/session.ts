@@ -138,9 +138,12 @@ async function flush() {
   }
 }
 
-export function checkpoint(expedition: Expedition) {
+export function checkpoint(expedition: Expedition, seen?: readonly string[]) {
   if (practice || changingReef || blocked) {
     return
+  }
+  if (seen) {
+    lineage = discover(lineage, seen)
   }
   // Apply progress before coalescing writes. A quick restart can replace a
   // winning snapshot, but it must never replace the milestones it earned.

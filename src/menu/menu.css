@@ -240,3 +240,30 @@ body:has(#title-menu[open]) #hud { display: none }
   color: var(--cream);
   font: 700 15px var(--display);
 }
+
+#title-menu .title-content:has(.openers) {
+  width: 100%;
+  background: radial-gradient(ellipse at center, #031525ba, #010b19a6);
+}
+#title-menu .title-panel:has(.openers) {
+  width: min(90vw, 940px);
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+}
+#title-menu .openers h2 { margin-bottom: 8px }
+.openers p {
+  margin: 0 0 clamp(20px, 4vh, 42px);
+  font: 600 clamp(15px, 1.25vw, 19px) var(--body);
+  color: #cbefed;
+}
+.openers .reward-choices button {
+  font: 600 16px var(--body);
+  letter-spacing: normal;
+  padding-block: clamp(24px, 4vh, 40px);
+}
+#title-menu .title-panel:has(.openers) button.return {
+  margin: clamp(24px, 5vh, 54px) auto 0;
+}

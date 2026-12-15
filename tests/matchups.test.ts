@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Game, speedBoosted, type Enemy, type EnemyKind, type Species } from '../src/game.ts'
+import { currentCombatVersion, Game, speedBoosted, type Enemy, type EnemyKind, type Species } from '../src/game.ts'
 import { battleMap, reefMaps, route } from '../src/layout.ts'
 import { Expedition } from '../src/expedition.ts'
 import { lateWaves, wavePlans } from '../src/schools.ts'
 import { rosterResponse, routeLabel } from '../src/waveGuide.ts'
+import { howToPlay } from '../src/ui.ts'
+import { openers, species } from '../src/species.ts'
 
 test('route labels distinguish forks and match the numbered gate pins', () => {
   const labels = reefMaps.map(map => map.routes.map((_, i) => routeLabel(map, i)))
@@ -48,6 +50,35 @@ test('the wave guide keeps real bonuses distinct from ordinary abilities on the 
   assert.equal(rosterResponse('jelly', ['coral', 'veil'], 2)?.kind, 'veil')
   assert.equal(rosterResponse('manta', ['coral', 'sponge'], 2)?.kind, 'sponge')
   assert.equal(rosterResponse('dart', ['coral'], 2)?.kind, 'coral')
+})
+
+test('the guide keeps the chosen opener for direct hits and shows recruits for groups and control', () => {
+  for (const opener of ['drum', 'urchin'] as const) {
+    const roster = [opener, 'veil', 'maw'] as const
+    assert.equal(rosterResponse('puffer', roster, currentCombatVersion)?.kind, opener)
+    assert.equal(rosterResponse('crab', roster, currentCombatVersion)?.kind, opener)
+    assert.equal(rosterResponse('eel', roster, currentCombatVersion)?.kind, 'maw')
+    assert.equal(rosterResponse('jelly', roster, currentCombatVersion)?.kind, 'veil')
+    assert.equal(rosterResponse('jelly', [opener], currentCombatVersion)?.kind, opener)
+    assert.equal(rosterResponse('jelly', [opener, 'spore'], currentCombatVersion), undefined)
+  }
+})
+
+test('the manual illustrates the active opener and matches shortcuts to the roster', t => {
+  Object.assign(globalThis, { matchMedia: () => ({ matches: false }) })
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'matchMedia')
+  })
+  const photos = Object.fromEntries(openers.map(kind => [kind, kind + '.png']))
+  for (const opener of openers) {
+    const manual = howToPlay(photos, { roster: [opener, 'clam'] })
+    assert.ok(manual.includes(`href="${photos[opener]}"`))
+    assert.ok(manual.includes(species[opener].name))
+    assert.ok(manual.includes('1–2'))
+    if (opener !== 'coral') {
+      assert.doesNotMatch(manual, /Arc Coral|coral\.png/)
+    }
+  }
 })
 
 // Hold a mixed group together at the gate so each attack hits the same targets.

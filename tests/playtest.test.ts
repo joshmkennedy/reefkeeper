@@ -207,6 +207,19 @@ test('two losses on the same seed, a resume and a restart are three attempts, no
   assert.deepEqual(report.waves, [{ wave: 'fifth 3', starts: 3, cleared: 0, lost: 2, unfinished: 1, leaks: 1, flags: 1 }])
 })
 
+test('the journal distinguishes opening options from the one selected without inferring legacy offers', () => {
+  const report = summarize([
+    event('new', { openingChoices: ['coral', 'drum', 'urchin'], roster: ['drum'] }),
+    event('resume', { roster: ['drum'] }),
+    event('new', { run: 'legacy', roster: ['coral'] }),
+  ])
+  const row = (name: string) => report.arsenal.find(item => item.species === name)!
+  assert.equal(row('Arc Coral').offered, 1)
+  assert.equal(row('Glass Urchin').offered, 1)
+  assert.equal(row('Glass Urchin').recruited, 0)
+  assert.equal(row('Drum Kelp').recruited, 1)
+})
+
 test('offer access, planting budget, same-wave fire and actual contacts are distinct', () => {
   const cards = [{ id: 'maw', cost: 15, plant: 30 }]
   const report = summarize([
@@ -223,6 +236,8 @@ test('offer access, planting budget, same-wave fire and actual contacts are dist
   })
   assert.equal(report.combinations.find(row => row.pair === 'Sunwell Sponge + Reef Maw')?.wavesBothFired, 1)
   assert.equal(report.combinations.filter(row => row.wavesBothFired).length, 1)
+  assert.ok(!report.combinations.some(row => row.pair === 'Drum Kelp + Glass Urchin'))
+  assert.equal(report.combinations.length, 52)
 })
 
 test('a pair offered after victory needs a fresh planting budget for both partners', () => {
