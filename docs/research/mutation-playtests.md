@@ -1,10 +1,10 @@
-# Twelve ways to build a reef
+# Mutation builds and draft experiments
 
 Internal workbook · December 15, 2026 · [Mutation catalog](mutation-catalog.md) · [Live rules](../expedition-rules.md)
 
 **Play the same roster twice.** Try the first plan, then try its alternative on the same terrain. The interesting result is a change in which bank, upgrade or target matters. These are design hypotheses. The simulations below measure card availability and existing shot opportunities. No new mutation damage or victory rate has been simulated.
 
-Each group uses one opener and two recruits, leaving one slot free. The first named mutation is the main pick. The second is a bonus if the draft cooperates. Neither should be necessary to start playing the idea.
+Plans 1–12 use one opener and two recruits, leaving one slot free. The first named mutation is the main pick. The second is a bonus if the draft cooperates. Neither should be necessary to start playing the idea.
 
 ## Same three species, different decisions
 
@@ -37,7 +37,24 @@ Keep Mirage Orchid and Venom Veil on a returning Kelp bend. Change the opener an
 11. **Feed across the gap · Drum Kelp, Sunwell Sponge, Cradle Clam · Amber Pearl + Twin Suns.** Keep Drum near the feeding site and Sponge around the distant pin. If the second mark use goes to Drum, check whether the cutting still helps. Without Sponge, use nearby kills to feed Clam. Excess feeding can make the timer refund worthless.
 12. **Catch the crossing · Glass Urchin, Snapreed, Mirage Orchid · Wide Wake + Splinter.** On Mirror, shoot across a gathered pair. Keep Urchin behind the 4.8-unit boundary. Move Reed if it keeps targeting the wrong swimmer. If Orchid misses, use an ordinary line down the channel. On separate routes there may be no legal pair.
 
-## How often could a player assemble those plans?
+## Can two species go further by buying mutations?
+
+Plans 13–18 are proposed tests awaiting approval. Each keeps one opener and one recruit. The named cards are priorities when offered. Use other eligible mutations when they miss. The comparison column identifies a third species that can cover a weakness of the pair.
+
+| Plan | Pair | Mutation priorities | What to watch | Third species |
+| --- | --- | --- | --- | --- |
+| 13 · Charged shallows | Arc Coral + Tide Anemone | Conductive Tide, Deep Hold, Patient Hunter | Can sustained fire on a slowed leader handle a dense school without blasts? | Spore Pod |
+| 14 · Drifting fuse | Arc Coral + Spore Pod | Stowaway, Drifting Seed, Long Arc | Can Pod land the blast and Coral trigger the bud before fast swimmers escape? | Tide Anemone |
+| 15 · Lock the beat | Drum Kelp + Cradle Clam | Shell Rhythm, Overdrive, Echo Beat | Do extra hits on a pinned leader let the tail of the school slip through? | Snapreed |
+| 16 · Toxic rhythm | Drum Kelp + Venom Veil | Afterbeat, Deep Saturation, Counterpoint | Can repeated passes on a bend sustain poison without a pull? | Mirage Orchid |
+| 17 · Split light | Glass Urchin + Sunwell Sponge | Refraction, Prism Strike, Splinter | Can distant criticals finish marked swimmers without a close defender? | Reef Maw |
+| 18 · Two sightlines | Glass Urchin + Snapreed | Patient Aim, Rising Crest, Undertow | Can a piercing line and an isolated backstop handle two routes without gathering the school? | Mirage Orchid |
+
+**Compare the next two shells.** Start both branches from the same save with the pair on the roster, two spendable shells and a real choice between a mutation and the third recruit. Spend two shells on the mutation in one branch and the recruit in the other. Keep both roster sizes fixed thereafter. Use actual prices, free evolutions and subsequent legal draws. Allow planting and upgrades to adapt to the team. Track the pearls used to put the extra species into play. Report how often that shop choice actually exists.
+
+**Also play from Temple.** Pursue each pair on natural draws, prioritize mutations after the first recruit and bank shells when the shelf misses. Apply the same refresh rule to both strategies. Report runs where the pair never formed or a free draft forced another recruit separately, and keep those attempts in the overall strategy result. Record actual mutation purchases, useful triggers, unspent shells, wave of defeat and clear rate. Compare with the three-species plan on the same seeds. Separate the value of spending differently from the effect of having fewer eligible mutations.
+
+## How often could a player assemble plans 1–12?
 
 Each row uses **1,024 seeds**, no Catalysts, all 48 catalog entries and assumed clears. Counts include purchases at the Crown shop. “Ready” means the two recruits and main mutation are owned. “Both” adds the bonus mutation. The last two columns allow one paid refresh at each shop with at least three shells left. They use the same draws as the first two.
 
