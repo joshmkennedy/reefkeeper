@@ -2,6 +2,7 @@ import type { Species } from './game.ts'
 import type { ShopCurrency } from './expeditionTypes.ts'
 
 export type Ability = {
+  since?: number
   name: string
   description: string
   kind?: Species
@@ -111,6 +112,14 @@ export const mutations = {
     description: 'Every third long-range Glass Urchin hit deals 2.5× damage instead of double.',
     kind: 'urchin',
     requires: ['urchin'],
+  },
+  overdrive: {
+    since: 11, name: 'Overdrive', kind: 'drum', requires: ['drum'],
+    description: 'At top speed, the sixth hit on the same swimmer and each hit after it deal 15% more damage.',
+  },
+  splinter: {
+    since: 11, name: 'Splinter', kind: 'urchin', requires: ['urchin'],
+    description: 'Critical hits send a shard into the nearest other swimmer within 2.5 units for 40% of a normal needle.',
   },
 } as const satisfies Record<string, Ability>
 

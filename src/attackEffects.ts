@@ -287,6 +287,9 @@ export function attackEffects(scene: T.Object3D) {
     }
     if (drum) {
       openers.spray(origin, target, u, !!shot.charged)
+      if (shot.spark) {
+        glint(target, cream, 0.85, Math.sin(Math.PI * u))
+      }
     } else {
       openers.needle(origin, target, u, !!shot.charged)
       if (shot.charged && u > 0.595) {

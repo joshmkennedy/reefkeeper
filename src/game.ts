@@ -26,6 +26,7 @@ export type Turret = Point & {
   paid?: number
   primaryId?: number
   charge?: number
+  streak?: { target: number, count: number }
   beats?: number
   lastBeat?: number
   kind: Species
@@ -918,6 +919,7 @@ export class Game {
       if (turret.lastBeat !== undefined && this.elapsed - turret.lastBeat > this.drumGap + 1e-9) {
         delete turret.beats
         delete turret.lastBeat
+        delete turret.streak
       }
       if (!this.disabled(turret) && this.elapsed >= (this.fireAt.get(turret.id) ?? 0)) {
         this.fire(turret)
@@ -951,6 +953,7 @@ export class Game {
       if (turret.kind === 'drum') {
         delete turret.beats
         delete turret.lastBeat
+        delete turret.streak
       } else if (turret.kind === 'urchin') {
         turret.charge = 0
       }
@@ -1465,8 +1468,17 @@ export class Game {
       if (beats === 6) {
         this.report?.increment(id, 'fullSpeed')
       }
-      this.trace(kind, turret, target, { charged: beats === 6 })
-      this.hit(target, kind, damage, true, id)
+      let overdrive = false
+      if (beats === 6 && this.hasMutation('overdrive')) {
+        const previous = turret.streak?.target === target.id ? turret.streak.count : 0
+        turret.streak = { target: target.id, count: Math.min(previous + 1, 6) }
+        overdrive = turret.streak.count === 6
+        if (overdrive) {
+          this.trigger('overdrive', target.id, id)
+        }
+      }
+      this.trace(kind, turret, target, { charged: beats === 6, ...(overdrive && { spark: true }) })
+      this.hit(target, kind, damage * (overdrive ? 1.15 : 1), true, id)
       return
     }
 
@@ -1487,6 +1499,25 @@ export class Game {
     }
     this.trace(kind, turret, target, { charged: critical })
     this.hit(target, kind, damage * (prism ? 2.5 : critical ? 2 : 1), true, id)
+    if (critical && this.hasMutation('splinter')) {
+      let shard: Enemy | undefined
+      let best = 2.5 ** 2
+      for (const other of this.enemies) {
+        if (other === target || other.hp <= 0) {
+          continue
+        }
+        const d = distanceSquared(target, other)
+        if (d < best || (!shard && d === best)) {
+          shard = other
+          best = d
+        }
+      }
+      if (shard) {
+        this.trigger('splinter', shard.id, id)
+        this.trace(kind, target, shard)
+        this.hit(shard, kind, damage * 0.4, false, id)
+      }
+    }
   }
 
   private fire(turret: Turret) {

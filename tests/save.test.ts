@@ -126,8 +126,11 @@ test('the opener, its mutation and the Kelp visit persist through Temple', async
   tab(t)
   const saves = await openSave(true)
   const coralCard = firstEvolution().growth!.offers.find(card => card.type === 'mutation')!
-  for (const [kind, mutation] of [['drum', 'echoBeat'], ['urchin', 'prismStrike']] as const) {
+  for (const kind of ['drum', 'urchin'] as const) {
     const cleared = firstEvolution(kind)
+    const card = cleared.growth!.offers.find(o => o.type === 'mutation')!
+    assert.equal(card.kind, kind)
+    const mutation = card.id
     await saves.write(cleared)
     const run = new Expedition({ saved: (await openSave()).current.active })
     const edited = structuredClone(cleared)

@@ -1,5 +1,13 @@
 // Large ceremonial illustrations sit behind the smaller collectible seals.
 const drawings = {
+  overdrive: `<g fill="url(#tide)">
+    <path d="M29 58 44 41V77L29 65ZM51 36 65 23V87L51 81ZM72 19 87 8V97L72 91Z"/>
+    <path fill="#ffe6a0" d="M92 18 131 54 92 95 106 55ZM128 12 173 54 128 101 143 55Z"/>
+  </g>`,
+  splinter: `<g fill="url(#tide)">
+    <path d="M34 97 66 50 95 40 87 67Z M103 31 126 5 123 27Z M119 45 154 19 141 44Z M124 60 171 54 145 73Z"/>
+    <path fill="#fff1a0" d="M101 30 106 46 125 49 108 56 104 75 97 58 80 53 97 46Z"/>
+  </g>`,
   echoBeat: `<g stroke-linejoin="round" fill="url(#tide)">
     <path d="M95 100C80 75 67 54 81 27L99 4L117 27C131 54 118 75 103 100Z"/>
     <path d="M95 87Q58 64 66 26Q38 52 66 81ZM105 87Q142 64 134 26Q162 52 134 81Z"/>

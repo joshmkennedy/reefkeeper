@@ -171,3 +171,42 @@ test('a mid-wave checkpoint preserves both opener clocks and each wave ends with
     assert.ok(plant.effectCount)
   }
 })
+
+test('Overdrive counts only full-speed hits on one target, surviving a checkpoint', () => {
+  const { game, row, plant, enemy } = battle('drum', 4, 'overdrive')
+  while (row.attacks < 11) {
+    game.update(dt)
+  }
+  assert.equal(row.triggers.overdrive, 0)
+  assert.equal(plant.streak?.count, 5)
+  const saved = game.snapshot()
+  const resumed = new Game(reef, undefined, { colony: game.colony!, encounters: [1, 2] }, saved)
+  game.update(9 * dt)
+  resumed.update(9 * dt)
+  assert.deepEqual(resumed.snapshot(), game.snapshot())
+  assert.equal(row.triggers.overdrive, 1)
+  assert.equal(enemy.hp, 500 - 55 - 5.75)
+  game.enemies.push(swimmer(1, 101))
+  game.update(9 * dt)
+  assert.equal(plant.streak?.count, 1)
+  assert.equal(plant.beats, 6)
+  game.enemies.length = 0
+  game.update(dt)
+  assert.equal(plant.streak, undefined)
+})
+
+test('Splinter hits one other swimmer at the boundary without consuming a mark or multiplying Prism Strike', () => {
+  const { game, row, plant } = battle('urchin', 7, 'splinter', 'prismStrike')
+  const near = swimmer(-2.5, 101)
+  near.mark = { bonus: 16, left: 2 }
+  const far = swimmer(-2.6, 102)
+  game.enemies.push(near, far)
+  plant.charge = 2
+  game.update(dt)
+  assert.equal(row.triggers.splinter, 1)
+  assert.equal(row.attacks, 1)
+  assert.equal(near.hp, 500 - 0.4 * 27)
+  assert.ok(near.mark)
+  assert.equal(far.hp, 500)
+  assert.equal(plant.charge, 0)
+})

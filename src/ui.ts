@@ -68,6 +68,7 @@ export function menuIcon(name: keyof typeof menuIcons) {
 }
 
 const art: Record<string, Parameters<typeof relicArt>[0]> = {
+  overdrive: 'overdrive', splinter: 'splinter',
   echoBeat: 'echoBeat', prismStrike: 'prismStrike',
   patientHunter: 'patientHunter', forkedDischarge: 'fork', longArc: 'reach', stormRelay: 'relay',
   deepHold: 'haste', conductiveTide: 'haste', giantBloom: 'bloom', pressureBloom: 'restore',

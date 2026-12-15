@@ -2,7 +2,7 @@ import { originalNotes, recruits, rooted, rosterLimit, species, speciesNotes, ty
 import type { CombatVersion } from './game.ts'
 import { mutationInfo, mutations, supportInfo, supports } from './mutations.ts'
 import { keyedRandom } from './random.ts'
-import { routeFor, type Evolution, type Offer, type ShopCurrency, type Visit } from './expeditionTypes.ts'
+import { currentCombatVersion, routeFor, type Evolution, type Offer, type ShopCurrency, type Visit } from './expeditionTypes.ts'
 
 export type { Offer, Visit }
 
@@ -118,6 +118,9 @@ function availableRecruits(ctx: Context) {
 function availableMutations(ctx: Context) {
   return mutationIds.filter(id => {
     const mutation = mutationInfo(id)!
+    if ((mutation.since ?? 1) > (ctx.combatVersion ?? currentCombatVersion)) {
+      return false
+    }
     if (ctx.combatVersion === 1 && mutation.kind && rooted(mutation.kind)) {
       return false
     }

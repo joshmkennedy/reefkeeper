@@ -30,6 +30,8 @@ const explanations: Record<Species, string> = {
 
 // Count what the mutation changed, including cases that do not deal damage.
 const mutationNotes: Record<MutationId, string> = {
+  overdrive: 'Consecutive top-speed shots that earned bonus damage.',
+  splinter: 'Critical shards that struck a second swimmer.',
   echoBeat: 'Hits that kept the rhythm after a gap that would normally break it.',
   prismStrike: 'Critical hits that dealt 2.5× damage instead of 2×.',
   mirrorFan: 'Doses delivered by the rear fan. The forward fan can hit even when this count is zero.',

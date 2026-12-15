@@ -340,6 +340,10 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   }
   usable(integer(colony.pearls) && colony.maxHealth === effects.maxHealth && integer(colony.health, 1, colony.maxHealth))
   checkRoster(colony)
+  usable(colony.mutations.every(id => (mutationInfo(id)?.since ?? 1) <= version))
+  for (const offer of [...(evolution?.offers ?? []), ...(shop?.offers ?? [])]) {
+    usable((mutationInfo(offer.id)?.since ?? 1) <= version)
+  }
   usable(unique(colony.supports) && colony.supports.every(id => typeof id === 'string' &&
     supportInfo(id)?.requires.every(kind => colony.roster.includes(kind))))
 
@@ -483,6 +487,10 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
       usable(turret.kind === 'drum' && game.phase === 'wave' &&
         turret.beats !== undefined && integer(turret.beats, 1, 6) &&
         turret.lastBeat !== undefined && nonnegative(turret.lastBeat) && turret.lastBeat <= game.elapsed)
+    }
+    if (turret.streak !== undefined) {
+      usable(turret.kind === 'drum' && turret.beats === 6 && colony.mutations.includes('overdrive') &&
+        validId(turret.streak.target) && integer(turret.streak.count, 1, 6))
     }
     usable(turret.primaryId === undefined || (turret.kind === 'coral' && validId(turret.primaryId)))
   }
