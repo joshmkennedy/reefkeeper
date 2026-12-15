@@ -10,7 +10,8 @@ export type ShopCurrency = 'shells' | 'pearls'
 // A saved reef and a recorded playthrough keep the rules they started with.
 // Version 2 introduced recruit tuning and the Ember opening blessing.
 // Version 3 restores the five-reef voyage with blessings only between waves.
-export const combatVersions = [1, 2, 3] as const
+// Version 4 adds five later schools on each of the same charts.
+export const combatVersions = [1, 2, 3, 4] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
 

@@ -153,7 +153,7 @@ test('paired seeds cover each schedule on each variable reef once, including the
     for (const reef of routeFor(version)) {
       const seeds = seedsForSchools(version, reef)
       const plans = seeds.map(seed => reefEncounters(reef, seed, version).join(','))
-      assert.equal(seeds.length, reef === 'temple' ? 1 : version === 3 ? 32 : 8)
+      assert.equal(seeds.length, reef === 'temple' ? 1 : version >= 3 ? 32 : 8)
       assert.equal(new Set(plans).size, seeds.length)
     }
   }
@@ -164,7 +164,7 @@ test('route forecasts, paths and legal banks align across the Kelp fork and mult
     const trial = new Trial({ ...setup, reef })
     const state = board(trial)
     assert.ok('paths' in state && 'routes' in state && state.routes && state.routeLabels)
-    assert.equal(state.waveCount, 5)
+    assert.equal(state.waveCount, 10)
     assert.equal(state.paths.length, [1, 2, 2, 2, 3][index])
     assert.equal(state.paths.length, state.routeLabels.length)
     assert.deepEqual(state.routes.map(route => Object.values(route).reduce((a, b) => a + b, 0)),
@@ -251,12 +251,12 @@ test('version 2 shell and pearl recordings both replay the original spending lim
   assert.equal(fresh.colony.pearls - legacy.colony.pearls, 30)
 })
 
-test('a model sees the full voyage and can play five Temple waves without seeing future schools', async () => {
+test('a model sees the full voyage and can play ten Temple waves without seeing future schools', async () => {
   const trial = new Trial(setup)
   const turns: TurnLog[] = []
-  const decisions = 25 + 20 + 4 + 3
+  const decisions = 50 + 45 + 4 + 3
   assert.ok(decisionLimit(setup) > decisions)
-  assert.ok(decisionLimit(setup, 26) > decisions + 25)
+  assert.ok(decisionLimit(setup, 26) > decisions + 50)
   assert.equal(decisionLimit(review), 24)
   assert.equal(decisionLimit({ ...setup, reef: 'crown' }, 26), 36)
 
@@ -264,7 +264,7 @@ test('a model sees the full voyage and can play five Temple waves without seeing
     const { game } = trial.run
     assert.doesNotMatch(prompt, /"queue"|"encounters"|"seed":/)
     if (trial.phase === 'reward') {
-      const gift = game.wave === 3 ? 'haste' : 'power'
+      const gift = game.rewards.some(r => r.id === 'power') ? 'power' : 'haste'
       return { commands: ['bless ' + gift], intent: 'Strengthen this reef.' }
     }
     if (trial.phase === 'evolution') {
@@ -274,7 +274,7 @@ test('a model sees the full voyage and can play five Temple waves without seeing
       return { commands: ['evolve ' + offer.id], intent: 'Choose a free evolution.' }
     }
     if (game.wave === 1) {
-      assert.match(prompt, /temple \(5 waves\).*crown \(5 waves\)/)
+      assert.match(prompt, /temple \(10 waves\).*crown \(10 waves\)/)
       assert.match(prompt, /Shops open before kelp, mirror, crown/)
       assert.match(prompt, /95% before a wave and 70% in combat/)
       return { commands: ['plant coral -9 4', 'upgrade 1', 'go'], intent: 'Hold the first turn.' }
@@ -283,13 +283,17 @@ test('a model sees the full voyage and can play five Temple waves without seeing
       const id = game.snapshot().nextId
       return { commands: ['plant coral 10 1', 'upgrade ' + id, 'go'], intent: 'Cover the second turn.' }
     }
-    const commands = game.wave === 5 ? ['go'] : ['upgrade ' + game.turrets.at(-1)!.id, 'go']
+    if (game.wave === 5 || game.wave === 8) {
+      const spot = game.wave === 5 ? '-4 -1' : '8 0'
+      return { commands: ['plant coral ' + spot, 'go'], intent: 'Extend the defense.' }
+    }
+    const commands = game.turrets.at(-1)!.level === 3 ? ['go'] : ['upgrade ' + game.turrets.at(-1)!.id, 'go']
     return { commands, intent: 'Hold the line.' }
   }
 
-  await assert.rejects(playModel(trial, decide, 10, '', turns), /limit/)
+  await assert.rejects(playModel(trial, decide, 20, '', turns), /limit/)
   assert.equal(turns.flatMap(t => t.errors).length, 0)
-  assert.equal(trial.waves.length, 5)
+  assert.equal(trial.waves.length, 10)
   const state = trial.view()
   assert.ok('offers' in state)
   assert.equal(state.reef, 'kelp')

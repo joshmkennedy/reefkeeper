@@ -4,7 +4,7 @@ A beautiful 3D underwater tower defense game, playable in a web browser. The pro
 
 ## Play locally
 
-Protect five reefs through five waves each. The seeds share one health pool. Keep it alive through **Crown Trench** to win the expedition. Use a WebGL 2 browser, Node.js 24 and npm.
+Protect five reefs through ten waves each. The seeds share one health pool. Keep it alive through **Crown Trench** to win the expedition. Use a WebGL 2 browser, Node.js 24 and npm.
 
 ```sh
 npm ci
@@ -23,13 +23,13 @@ Select a recorded game and choose **Turret report** beside the replay slider to 
 
 ### Test balance with agents
 
-Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run arena -- codex --models=gpt-6.1-terra --efforts=high` for a fresh random expedition without a browser. See [agent playtesting](docs/agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
+Run `npm run arena -- bench` for the archived five-wave Ember comparison. Use `npm run arena -- codex --models=gpt-6.1-terra --efforts=high` for a fresh random expedition without a browser. See [agent playtesting](docs/agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
 
 ### How an expedition works
 
 The game saves each evolution and opens the next map in the same browser page. Each reef keeps its landmarks. From Kelp onward, the incoming schools vary by expedition. Check the portraits and counts for each route before starting a wave.
 
-| Reef | Swimmer routes | Bounty after wave 5 | Next stop |
+| Reef | Swimmer routes | Bounty after wave 10 | Next stop |
 | --- | --- | --- | --- |
 | Sunken Temple | One gate and one winding route | 85 pearls, 3 shells | Shop before Kelp |
 | Kelp Chasm | The Basin and North cut rejoin for the final bends | 110 pearls, 1 shell | Straight to Ember |
@@ -37,8 +37,8 @@ The game saves each evolution and opens the next map in the same browser page. E
 | Mirror Shoals | Two gates feed a shared channel | 155 pearls, 2 shells | Shop before Crown |
 | Crown Trench | Three gates converge at the seed | 100 pearls | Victory |
 
-- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive each of waves 1–4 for 30 more. Wave 5 pays the reef bounty above. Between reefs the connected seeds recover up to 2 shared health.
-- **Choose a blessing after waves 1–4.** Every reef begins without a blessing. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
+- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive each of waves 1–9 for 30 more. Wave 10 pays the reef bounty above. Between reefs the connected seeds recover up to 2 shared health.
+- **Choose a blessing after waves 1–9.** Every reef begins without a blessing. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution after each of the first four reefs.** Recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
 - **Spend shells in the reef shop.** The map selects the open shop first. A recruit or mutation costs 2 shells. Spend 1 on support for the upcoming reef, a seed repair or a refresh. You can reopen the shop until you enter the reef. Unspent shells carry forward. Entering Crown closes the last shop.
@@ -48,7 +48,7 @@ The game saves each evolution and opens the next map in the same browser page. E
 - **Compare upgrades.** Arc Coral costs 30 to plant, 24 to reach level 2 and 42 to reach level 3. If two turrets of the same species already meet or exceed the target level, the next upgrade to that level costs 18 extra pearls. Levels 2 and 3 count separately. The upgrade button includes the extra cost.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef or shop. A resumed battle opens paused. The browser saves commands, wave transitions and periodic combat checkpoints locally. Closing the browser abruptly can lose progress since the last checkpoint. **New expedition** always opens the map at Temple. Back keeps your existing save until you choose **Defend reef**.
 
-**Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Start a new expedition for the full 25 waves. See [expedition rules](docs/expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
+**Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Ongoing 25-wave expeditions keep five waves per reef. Start a new expedition for the full 50 waves. See [expedition rules](docs/expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
 
 ### Advance your Lineage
 

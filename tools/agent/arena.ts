@@ -20,7 +20,7 @@ const help = `npm run arena -- COMMAND [options]
 Defaults for codex: one full expedition, fresh random draw, gpt-6.3-astra, low effort.
   --models=gpt-6.3-astra  --efforts=low,high  --strategy="..." (repeatable)
   --seeds=random, --seeds=106,963 or --seeds=schools  --repeat=1  --dry-run
-  --limit=64             Five-reef decision limit, 96 with checkpoints. Shorter tests use 24 or 36.
+  --limit=114            Full expedition decision limit, 171 with checkpoints. Shorter tests use 24 or 36.
   --rate                 Ask about variety, replay and a specific alternative after each game
   --checkpoint=26        Pause each wave at 26 seconds for another player decision
 For board and codex: --catalysts=resilience,tidalShift --combat=${combatVersions.join('|')}

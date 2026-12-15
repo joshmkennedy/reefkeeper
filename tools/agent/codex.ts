@@ -2,7 +2,7 @@ import { Codex, type ModelReasoningEffort } from '@openai/codex-sdk'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { currentCombatVersion, hasShop, preparationRefundPercent } from '../../src/expeditionTypes.ts'
+import { currentCombatVersion, hasShop, preparationRefundPercent, routeFor } from '../../src/expeditionTypes.ts'
 import { waveCountFor } from '../../src/encounters.ts'
 import { repeatUpgradeFee } from '../../src/species.ts'
 import { ratingPrompt, ratingSchema, type Rate } from './rating.ts'
@@ -97,9 +97,11 @@ export function decisionLimit(setup: TrialOptions, checkpoint?: number) {
   if (setup.reef || (setup.combatVersion ?? currentCombatVersion) < 3) {
     return checkpoint ? 36 : 24
   }
-  // 25 battles, 20 blessings, 4 evolutions and 3 stops, plus room for
-  // corrections and for a second decision during each checkpointed wave.
-  return checkpoint ? 96 : 64
+  // Budget one turn each for combat, blessings, evolutions and shop stops,
+  // with additional decisions for checkpoints and corrections.
+  const version = setup.combatVersion ?? currentCombatVersion
+  const waves = routeFor(version).reduce((sum, reef) => sum + waveCountFor(reef, version), 0)
+  return waves * (checkpoint ? 3 : 2) + (checkpoint ? 21 : 14)
 }
 
 function objective(trial: Trial) {

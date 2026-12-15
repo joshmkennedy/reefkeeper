@@ -127,6 +127,30 @@ test('all five reefs restore mid-wave with their gates and first blessing still 
   }
 })
 
+test('wave ten resumes with all nine blessings and the remaining arrivals on every reef', async t => {
+  const saves = await temporary(t)
+  for (const reef of expeditionRoute) {
+    const saved = arrival(reef, 4).snapshot()!
+    saved.game.wave = 10
+    saved.game.blessings = ['power', 'haste', 'reach', 'power', 'reach', 'haste', 'reach', 'power', 'haste']
+    const run = new Expedition({ saved })
+    assert.ok(run.game.plant(run.game.map.routes[0][40], 'coral'))
+    assert.ok(run.start())
+    run.update(2.5)
+    const active = run.snapshot()!
+    await saves.write(active)
+    const resumed = new Expedition({ saved: (await openSave()).current.active })
+    assert.equal(resumed.game.waveCount, 10)
+    assert.deepEqual(resumed.game.stats('coral', 1), run.game.stats('coral', 1))
+    run.update(6)
+    resumed.update(6)
+    assert.deepEqual(resumed.snapshot(), run.snapshot())
+
+    active.game.blessings!.pop()
+    await assert.rejects(saves.write(active), /incomplete data/)
+  }
+})
+
 test('wave five preserves four blessing picks and rejects missing, late or redirected swimmers', async t => {
   const saves = await temporary(t)
   const saved = arrival('crown').snapshot()!
@@ -241,7 +265,7 @@ test('isolated Ember recordings can enter browser review under each version of t
     const reviewed = new Expedition({ saved: (await openSave()).current.active })
     assert.deepEqual(reviewed.game.snapshot(), before)
     assert.equal(reviewed.colony.pearls, trial.waves[0].pearlsBefore)
-    assert.equal(reviewed.colony.shells, combatVersion === 3 ? 1 : trial.run.colony.shells)
+    assert.equal(reviewed.colony.shells, combatVersion >= 3 ? 1 : trial.run.colony.shells)
   }
 })
 

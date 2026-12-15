@@ -213,7 +213,7 @@ export class Trial {
       case 'evolve':
         ok = run.choose(a)
         if (ok && !run.result) {
-          // The browser reloads each new reef with its own rock outlines.
+          // Match the browser by loading the new reef’s rock outlines.
           this.run = open(this.setup, run.snapshot()!)
         }
         break

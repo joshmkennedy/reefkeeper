@@ -43,7 +43,7 @@ export function recordedSetup(setup: Setup): Setup {
 }
 
 export const ember: Omit<Setup, 'seed'> = {
-  reef: 'ember', roster: ['coral', 'spore', 'anemone'], catalysts: [], pearls: 165,
+  reef: 'ember', combatVersion: 3, roster: ['coral', 'spore', 'anemone'], catalysts: [], pearls: 165,
 }
 
 // Replant both final guards in v3 so each side pays the same relocation fee.
@@ -191,7 +191,7 @@ export function waveSnapshot(record: RecordOfPlay, index: number) {
       const saved = trial.run.snapshot()!
       // Isolated trials skip earlier reefs. Browser review imports a campaign
       // save, where Kelp's shell cannot be spent until after Ember.
-      if (trial.setup.reef === 'ember' && game.combatVersion === 3 && saved.colony.shells === 0) {
+      if (trial.setup.reef === 'ember' && game.combatVersion >= 3 && saved.colony.shells === 0) {
         saved.colony.shells = shellReward('kelp', game.combatVersion)
       }
       return saved

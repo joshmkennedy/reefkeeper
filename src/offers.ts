@@ -96,10 +96,12 @@ export function validOffer(value: unknown, stage: 'evolution' | 'shop', prices =
 }
 
 // FNV-1a on the ASCII key. Every roll gets its own stream, independent of UI or scenery.
-function randomFor({ seed, index, wave }: Context, purpose: 'evolution' | 'shop', roll: number) {
+function randomFor({ seed, index, wave, combatVersion }: Context, purpose: 'evolution' | 'shop', roll: number) {
   // Keep the original stream name so existing expeditions draw the same offers.
   const stream = purpose === 'evolution' ? 'growth' : purpose
-  const key = `1|${seed}|${index}|${wave}|${stream}|${roll}`
+  // Keep the original reef-clear draw when comparing five and ten waves.
+  const drawWave = purpose === 'evolution' && combatVersion === 4 ? 5 : wave
+  const key = `1|${seed}|${index}|${drawWave}|${stream}|${roll}`
   let hash = 2166136261
   for (const char of key) {
     hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)

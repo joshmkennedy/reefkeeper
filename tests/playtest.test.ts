@@ -163,7 +163,7 @@ test('recorded paths, route labels and turret positions retain the chart played 
       const waves = recordedWaves(records)
       assert.deepEqual(waves, run.game.report!.waves)
       const [plant] = summarizeCombat(waves).species[0].plants
-      assert.equal(!!plant.forked, reef === 'kelp' && version === 3)
+      assert.equal(!!plant.forked, reef === 'kelp' && version >= 3)
       assert.equal(plant.reef, reef)
       assert.equal(plant.x, 0)
       assert.equal(plant.z, 0)

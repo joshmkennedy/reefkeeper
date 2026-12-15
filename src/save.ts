@@ -297,7 +297,7 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   const version = game.combatVersion === undefined ? 1 : game.combatVersion
   usable(isCombatVersion(version))
   usable((expedition.chartVersion === undefined && version === 1) ||
-    (expedition.chartVersion === 2 && version < 3) || (expedition.chartVersion === 3 && version === 3))
+    (expedition.chartVersion === 2 && version < 3) || (expedition.chartVersion === 3 && version >= 3))
   const route = routeFor(version)
   usable(integer(index, 0, route.length - 1))
   const reef = route[index]
@@ -584,9 +584,9 @@ function validateSave(input: Save | LegacySave): Save {
       usable((result.outcome === 'won' && result.reason === 'victory') ||
         (result.outcome === 'lost' && ['seed', 'stranded'].includes(result.reason)))
       if (result.outcome === 'won') {
-        // Completed runs predate chart versions. Recognize either finish.
+        // Completed runs predate chart versions. Recognize every historical finish.
         usable((result.index === shortRoute.length - 1 && result.wave === expeditionEncounters.ember.length) ||
-          (result.index === expeditionRoute.length - 1 && result.wave === waves))
+          (result.index === expeditionRoute.length - 1 && (result.wave === waveCountFor('crown', 3) || result.wave === waves)))
       }
       checkRoster(result)
     }

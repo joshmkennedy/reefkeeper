@@ -4,7 +4,7 @@ import { encounter, planWave, reefEncounters } from '../src/encounters.ts'
 import { Expedition } from '../src/expedition.ts'
 import { Game, killPearls } from '../src/game.ts'
 import { battleMap, reefMaps } from '../src/layout.ts'
-import { wavePlans } from '../src/schools.ts'
+import { lateWaves, wavePlans } from '../src/schools.ts'
 
 test('five-wave alternatives preserve the crowd and earnings while varying who arrives when', () => {
   for (const map of reefMaps) {
@@ -28,6 +28,27 @@ test('five-wave alternatives preserve the crowd and earnings while varying who a
         assert.equal(schedules.length, 2)
         assert.notDeepEqual(schedules[0], schedules[1])
       }
+    }
+  }
+})
+
+test('ten-wave reefs preserve the opening draws and extend the fixed route', () => {
+  const run = new Expedition()
+  assert.deepEqual(run.route, ['temple', 'kelp', 'ember', 'mirror', 'crown'])
+  assert.equal(run.game.waveCount, 10)
+
+  for (const map of reefMaps) {
+    const plan = reefEncounters(map.id, run.seed)
+    assert.deepEqual(plan.slice(0, 5), reefEncounters(map.id, run.seed, 3))
+    assert.deepEqual(plan.slice(5), lateWaves[map.id])
+    assert.equal(new Set(plan).size, 10)
+    for (const [index, id] of plan.slice(5).entries()) {
+      const spawns = planWave(id, map.routes.length)
+      const previous = encounter(plan[index + 4])
+      assert.ok(spawns.length > previous.size)
+      assert.ok(encounter(id).hpScale > previous.hpScale)
+      assert.equal(spawns[0].at, 0)
+      assert.equal(new Set(spawns.map(s => s.routeIndex)).size, map.routes.length)
     }
   }
 })

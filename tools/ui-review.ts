@@ -26,7 +26,7 @@ function snapshot(run: Expedition) {
 
 // Resume just before the result so the game renders its own recap.
 function ending(run: Expedition, outcome: 'won' | 'lost') {
-  // Time the last wave once instead of cloning 25 waves of report data
+  // Time the last wave once instead of cloning the full expedition report
   // at every step while searching for the last resumable frame.
   const preview = new Expedition({ saved: snapshot(run) })
   preview.update(180)
@@ -99,12 +99,12 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
         if (stop === 'blessing') {
           return
         }
-        trial.act(wave === 3 ? 'bless reach' : 'bless power')
+        trial.act(wave === 3 ? 'bless reach' : game.rewards.some(r => r.id === 'power') ? 'bless power' : 'bless haste')
       }
     }
   }
 
-  defend([['coral', -9, 4], ['coral', 10, 1]], scene === 'blessing' ? scene : undefined)
+  defend([['coral', -9, 4], ['coral', 10, 1], ['coral', -4, -1], ['coral', 8, 0], ['coral', 2.56, -1.48]], scene === 'blessing' ? scene : undefined)
   if (scene === 'blessing' || scene === 'evolution') {
     return snapshot(trial.run)
   }
@@ -117,7 +117,7 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
   if (scene === 'spent') {
     trial.act('buy haste')
   }
-  defend([['coral', 10, 4], ['spore', 21, 8], ['coral', -9, -5.5]])
+  defend([['coral', 10, 4], ['spore', 21, 8], ['coral', -9, -5.5], ['coral', -14.93, -12.14], ['spore', -19.31, -8.7]])
   if (scene === 'kelp') {
     return snapshot(trial.run)
   }
@@ -126,7 +126,7 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
   if (scene === 'ember') {
     return snapshot(trial.run)
   }
-  defend([['spore', 29, -1], ['anemone', 31, -1], ['coral', -6.7, 0.3], ['coral', -2, 0.8]])
+  defend([['spore', 29, -1], ['anemone', 31, -1], ['coral', -6.7, 0.3], ['coral', -2, 0.8], ['spore', -9.03, 0.7], ['anemone', -11.04, -1.48]])
   if (!comparison) {
     trial.act('evolve longArc')
   } else {
@@ -138,12 +138,12 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
     return snapshot(trial.run)
   }
 
-  defend([['coral', -4, 3], ['spore', 4, 3], ['anemone', 1, 14], ['coral', -3, 8], ['spore', 4, 10]])
+  defend([['coral', -4, 3], ['spore', 4, 3], ['anemone', 1, 14], ['coral', -3, 8], ['spore', 4, 10], ['coral', -2.69, 2.26], ['anemone', 3.38, -4.25]])
   trial.act(comparison ? 'evolve forkedDischarge' : 'evolve sponge')
   if (scene !== 'won') {
     return snapshot(trial.run)
   }
 
-  defend([['spore', -0.33, 19.63], ['anemone', 3, 20], ['coral', -3, 16], ['coral', 6, 21], ['spore', -2, 7]], 'won')
+  defend([['spore', -0.33, 19.63], ['anemone', 3, 20], ['coral', -3, 16], ['coral', 6, 21], ['spore', -2, 7], ['sponge', -0.3, 12.56], ['coral', 4.43, 6.63]], 'won')
   return ending(trial.run, scene)
 }

@@ -2,6 +2,7 @@ import { currentCombatVersion, preparationRefundPercent, type CombatVersion, typ
 import { repeatUpgradeFee, rosterLimit } from './species.ts'
 import { crossingDuration, crossingSlow } from './rooted.ts'
 import { relicArt } from './relics.ts'
+import { waveCountFor } from './encounters.ts'
 import type { Reef } from './layout.ts'
 
 const damageFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
@@ -82,7 +83,7 @@ type GuideOptions = { version?: CombatVersion; map?: Reef; crossingDrag?: boolea
 
 export function howToPlay(photos: Record<string, string>, { map, version = currentCombatVersion, crossingDrag = true, shopCurrency = 'shells' }: GuideOptions = {}) {
   const route = map?.description ?? 'Swimmers enter through the blue gates.'
-  const voyage = version >= 3 ? '5 reefs with 5 waves each' : '3 reefs in 8 waves'
+  const voyage = version >= 3 ? '5 reefs with ' + waveCountFor('temple', version) + ' waves each' : '3 reefs in 8 waves'
   const touch = matchMedia('(pointer: coarse)').matches
   const select = touch ? 'tap' : 'click'
   const crossing = crossingDrag

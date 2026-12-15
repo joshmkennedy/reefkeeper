@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Game, speedBoosted, type Enemy, type EnemyKind, type Species } from '../src/game.ts'
 import { battleMap, reefMaps, route } from '../src/layout.ts'
 import { Expedition } from '../src/expedition.ts'
-import { wavePlans } from '../src/schools.ts'
+import { lateWaves, wavePlans } from '../src/schools.ts'
 import { rosterResponse, routeLabel } from '../src/waveGuide.ts'
 
 test('route labels distinguish forks and match the numbered gate pins', () => {
@@ -21,7 +21,7 @@ test('route labels distinguish forks and match the numbered gate pins', () => {
 test('each forecast lists its swimmers in first-release order and counts every arrival', () => {
   const { colony } = new Expedition({ seed: 0 })
   for (const map of reefMaps) {
-    for (const id of wavePlans[map.id].flat()) {
+    for (const id of [...wavePlans[map.id].flat(), ...lateWaves[map.id]]) {
       const game = new Game(map, undefined, { colony, encounters: [id] })
       const forecast = game.routePreview
       assert.ok(game.start())

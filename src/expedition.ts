@@ -66,7 +66,7 @@ export class Expedition {
 
   constructor({
     saved, seed, onRock, catalysts = [],
-    combatVersion = saved && saved.chartVersion !== 3 ? 2 : currentCombatVersion,
+    combatVersion = saved ? (saved.chartVersion === 3 ? saved.game.combatVersion ?? 3 : 2) : currentCombatVersion,
     shopCurrency = combatVersion === 1 ? 'pearls' : 'shells',
   }: ExpeditionOptions = {}) {
     const state = saved ? structuredClone(saved) : undefined

@@ -1,6 +1,6 @@
 import type { EnemyKind, Variant } from './game.ts'
 import { currentCombatVersion, type CombatVersion, type ReefId, type ShortReefId } from './expeditionTypes.ts'
-import { school, schools, wavePlans } from './schools.ts'
+import { school, schools, wavePlans, lateWaves } from './schools.ts'
 import { seeded32 } from './random.ts'
 
 // Preserve the original IDs for existing saves and stand-alone simulations.
@@ -16,7 +16,7 @@ export function waveCountFor(reef: ReefId, version: CombatVersion) {
   if (version < 3 && reef !== 'mirror' && reef !== 'crown') {
     return expeditionEncounters[reef].length
   }
-  return wavePlans[reef].length
+  return wavePlans[reef].length + (version >= 4 ? lateWaves[reef].length : 0)
 }
 
 // Draw once per wave from a dedicated stream. Purchases and reloads cannot
@@ -24,7 +24,8 @@ export function waveCountFor(reef: ReefId, version: CombatVersion) {
 export function reefEncounters(reef: ReefId, seed: number, version = currentCombatVersion) {
   const random = seeded32(seed ^ currents[reef])
   if (version >= 3 || reef === 'mirror' || reef === 'crown') {
-    return wavePlans[reef].map(options => options[Math.floor(random() * options.length)])
+    const opening = wavePlans[reef].map(options => options[Math.floor(random() * options.length)])
+    return version >= 4 ? opening.concat(lateWaves[reef]) : opening
   }
 
   if (reef === 'temple') {

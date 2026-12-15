@@ -5,7 +5,7 @@ Use the [glossary](../CONTEXT.md) for terminology and [Play locally](../README.m
 ## Agreed expedition flow
 
 1. **New expedition** opens the Reef Map at Sunken Temple, including when chosen after a win, defeat or restart. Choosing **Defend reef** starts a new expedition with Arc Coral. Going back before that choice preserves any active expedition. **Continue** opens the saved route.
-2. Protect the local seed through five waves. Each reef has its own seed, and they share one life force. The seeds recover some health between reefs. Any remaining damage carries forward. Zero seed health ends the expedition in defeat.
+2. Protect the local seed through ten waves. Each reef has its own seed, and they share one life force. The seeds recover some health between reefs. Any remaining damage carries forward. Zero seed health ends the expedition in defeat.
 3. Reclaim the reef when its seed has survived every wave. Earn a reef bounty in addition to pearls from defeated enemies. Reclaiming the final reef wins the expedition.
 4. After each of the first four reefs, choose one free evolution from a random selection. Recruit a species or mutate one already on the roster. The next wave’s forecast stays hidden during this choice.
 5. The ink retreats on the map, revealing the route to the next reef. Visit the shop if the map shows a stop, then defend the reef.
@@ -49,25 +49,25 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 3. A full victory spans 25 waves, 20 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 4. A full victory spans 50 waves, 45 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 | Reef | Routes | Swimmers per wave | Reef bounty | Shop after reclaiming |
 | --- | --- | --- | --- | --- |
-| Sunken Temple | One winding channel | 10, 17, 18, 20, 23 | 85 pearls, 3 shells | Before Kelp |
-| Kelp Chasm | One gate, Basin and North cut, shared final bends | 16, 19, 22, 25, 28 | 110 pearls, 1 shell | No |
-| Ember Atoll | One gate, North rim and South rim, late merge | 19, 23, 28, 32, 37 | 130 pearls, 2 shells | Before Mirror |
-| Mirror Shoals | West and East gates feed a shared channel | 22, 26, 30, 34, 39 | 155 pearls, 2 shells | Before Crown |
-| Crown Trench | West, Center and East gates converge at the seed | 22, 27, 31, 36, 42 | 100 pearls | Victory |
+| Sunken Temple | One winding channel | 10, 17, 18, 20, 23, 27, 30, 34, 37, 41 | 85 pearls, 3 shells | Before Kelp |
+| Kelp Chasm | One gate, Basin and North cut, shared final bends | 16, 19, 22, 25, 28, 32, 35, 39, 43, 48 | 110 pearls, 1 shell | No |
+| Ember Atoll | One gate, North rim and South rim, late merge | 19, 23, 28, 32, 37, 41, 45, 49, 53, 57 | 130 pearls, 2 shells | Before Mirror |
+| Mirror Shoals | West and East gates feed a shared channel | 22, 26, 30, 34, 39, 43, 47, 51, 55, 59 | 155 pearls, 2 shells | Before Crown |
+| Crown Trench | West, Center and East gates converge at the seed | 22, 27, 31, 36, 42, 46, 50, 54, 58, 62 | 100 pearls | Victory |
 
-Temple has a fixed sequence. Each later reef draws one of two authored schools per wave from the expedition seed. Alternatives have the same headcount and number of large swimmers, keeping the available pearl income equal. Swimmer types, timing and routes can change. Kelp introduces the shorter North cut with a small group. The routes reunite sooner than on Ember. Mirror and Crown can release groups from several gates at once. See [school definitions](../src/schools.ts) and [wave scheduling](../src/encounters.ts).
+Temple has a fixed sequence. Each later reef draws one of two authored schools per wave for waves 1–5 from the expedition seed. Waves 6–10 use a fixed sequence on each reef. Alternatives have the same headcount and number of large swimmers, keeping the available pearl income equal. Swimmer types, timing and routes can change. Kelp introduces the shorter North cut with a small group. The routes reunite sooner than on Ember. Mirror and Crown can release groups from several gates at once. See [school definitions](../src/schools.ts) and [wave scheduling](../src/encounters.ts).
 
 On entry the camera sweeps from the gate or gates to the seed, then centers at half zoom. A click, keypress or scroll interrupts it. Reduced motion skips the tour. A resumed battle opens paused. During preparation **M** fits the whole reef, **R** restores the centered view and the numbered gate buttons on Mirror and Crown match the route forecast.
 
 | Feature | Playable behavior |
 | --- | --- |
 | Opening | Arc Coral, 60 pearls, zero shells and 10 shared seed health. |
-| Income | Standard swimmers drop 1 pearl. Large swimmers drop 2. Each of waves 1–4 pays another 30 on survival. Wave 5 pays the reef bounty above instead. |
-| Blessing | The first choice follows wave 1 on every reef. Choose again after waves 2, 3 and 4. Damage or attack speed increases by 20%. Repeated bonuses multiply. Long Fronds adds 3 range on Ember and 1.3 elsewhere. These bonuses last for the rest of the reef. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
+| Income | Standard swimmers drop 1 pearl. Large swimmers drop 2. Each of waves 1–9 pays another 30 on survival. Wave 10 pays the reef bounty above instead. |
+| Blessing | The first choice follows wave 1 on every reef. Choose again after every clear through wave 9. Damage or attack speed increases by 20%. Repeated bonuses multiply. Long Fronds adds 3 range on Ember and 1.3 elsewhere. These bonuses last for the rest of the reef. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
 | Sale | Preparation refunds 95% of the investment, with at least 1 pearl lost. Combat refunds 70%. Both round to the nearest pearl. Short expeditions retain full preparation refunds. |
 | Repeat upgrades | If two turrets of that species are already at or above the target level on this reef, reaching it costs 18 extra pearls. Count planted turrets and restored reserves. Selling or losing one removes it from the count. The price never increases further. Planting always costs the base price. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
@@ -106,6 +106,8 @@ Reopening a shop or reloading the page preserves offers, purchases, health repai
 When a free evolution or shop reserves a mutation slot, it draws an eligible species with equal probability, then draws one of that species’ eligible mutations. This keeps a species with one mutation in contention alongside species with several. Other open slots draw from individual cards. A shop refresh still favors unseen offers. Older combat rules retain the previous draw and the cards already on screen survive reloads.
 
 ### Older expeditions
+
+Combat version 3 saves and recordings retain the same five reefs with five waves each, four blessings per reef and the reef bounty after wave 5.
 
 Saved short expeditions and version 1 or 2 recordings keep the three-reef route. Temple has two waves, Kelp has three on its single route and Ember has three. The short map ends at Ember. A new expedition starts the five-reef route.
 

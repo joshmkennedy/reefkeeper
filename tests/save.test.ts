@@ -47,7 +47,12 @@ function firstBlessing() {
 function firstEvolution() {
   const run = firstBlessing()
   while (run.game.phase === 'reward') {
-    assert.ok(run.chooseBlessing(0))
+    const choice = run.game.rewards.findIndex(r => r.id === 'power' || r.id === 'haste')
+    assert.ok(run.chooseBlessing(choice))
+    if (run.game.wave === 4 || run.game.wave === 7) {
+      const x = run.game.wave === 4 ? -9 : 10
+      assert.ok(run.game.plant({ x, z: x < 0 ? 4 : 1 }, 'coral'))
+    }
     for (const turret of run.game.turrets) {
       if (turret.level < 3 && run.colony.pearls >= run.game.upgradeCost(turret)) {
         assert.ok(run.game.upgrade(turret.id))
@@ -686,15 +691,15 @@ test('migration credits only a recorded victory and leaves an unreadable legacy 
   assert.equal(await resumed.unlock('tidalShift'), false)
 })
 
-test('only the short and full expedition finishes can award a recorded victory', async t => {
+test('only the three recorded expedition finishes can award a recorded victory', async t => {
   tab(t)
   const saves = await openSave(true)
   const crown = { ...victory, index: 4, wave: 5 }
-  for (const result of [victory, crown]) {
+  for (const result of [victory, { ...crown, wave: 10 }, crown]) {
     await saves.write(null, result)
     assert.deepEqual((await openSave()).current.lastResult, result)
   }
-  for (const [index, wave] of [[2, 5], [3, 5], [4, 4], [4, 6], [5, 5]]) {
+  for (const [index, wave] of [[2, 5], [3, 5], [4, 4], [4, 6], [4, 9], [4, 11], [5, 5]]) {
     await assert.rejects(saves.write(null, { ...victory, index, wave }), /incomplete data/)
   }
   assert.deepEqual((await openSave()).current.lastResult, crown)

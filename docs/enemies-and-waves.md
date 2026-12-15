@@ -48,17 +48,17 @@ All swimmers arrive through visible gates. Choose an evolution before seeing the
 
 ## Current browser build
 
-Fresh expeditions have **five reefs with five waves each**. The table counts every swimmer, including large ones. Clear waves 1–4 to choose a blessing after each. Every reef opens with an empty board and no blessing. Survive wave 5 to reclaim the reef.
+Fresh expeditions have **five reefs with ten waves each**. The table counts every swimmer, including large ones. Clear waves 1–9 to choose a blessing after each. Every reef opens with an empty board and no blessing. Survive wave 10 to reclaim the reef.
 
-| Reef and stage | Wave 1 | Wave 2 | Wave 3 | Wave 4 | Wave 5 | How the schools arrive |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 · Sunken Temple | 10 | 17 | 18 | 20 | 23 | A single gate introduces darts, then mixed schools. Crabs appear in wave 3, eels in wave 4 and mantas in wave 5. |
-| 2 · Kelp Chasm | 16 | 19 | 22 | 25 | 28 | A small group skips the basin. A late departure can reach the eastern hook alongside the main school. |
-| 3 · Ember Atoll | 19 | 23 | 28 | 32 | 37 | The fork separates the two rims almost immediately. Which side carries the heavier group can change between waves. |
-| 4 · Mirror Shoals | 22 | 26 | 30 | 34 | 39 | The west and east gates release groups at different times. Later waves can open on both sides together. Survivors share the narrows. |
-| 5 · Crown Trench | 22 | 27 | 31 | 36 | 42 | Three gates feed separate trenches. Staggered releases give way to overlapping pushes. The routes meet at the seed. |
+| Reef and stage | Waves 1–5 | Waves 6–10 | How the schools arrive |
+| --- | --- | --- | --- |
+| 1 · Sunken Temple | 10, 17, 18, 20, 23 | 27, 30, 34, 37, 41 | A single gate introduces darts, then mixed schools. Crabs appear in wave 3, eels in wave 4 and mantas in wave 5. |
+| 2 · Kelp Chasm | 16, 19, 22, 25, 28 | 32, 35, 39, 43, 48 | A small group skips the basin. A late departure can reach the eastern hook alongside the main school. |
+| 3 · Ember Atoll | 19, 23, 28, 32, 37 | 41, 45, 49, 53, 57 | The fork separates the two rims almost immediately. Which side carries the heavier group can change between waves. |
+| 4 · Mirror Shoals | 22, 26, 30, 34, 39 | 43, 47, 51, 55, 59 | The west and east gates release groups at different times. Later waves can open on both sides together. Survivors share the narrows. |
+| 5 · Crown Trench | 22, 27, 31, 36, 42 | 46, 50, 54, 58, 62 | Three gates feed separate trenches. Staggered releases give way to overlapping pushes. The routes meet at the seed. |
 
-Temple’s five schools are fixed. On each later reef the [expedition seed](../src/encounters.ts) selects one of two [authored schools](../src/schools.ts) per wave. Each pair has the same total headcount and number of large swimmers, so a perfect clear earns the same kill income. The families, routes, grouping and release times can differ. Reloading keeps the draw. Earlier three-reef saves keep their shorter schedule.
+Temple’s ten schools are fixed. On each later reef the [expedition seed](../src/encounters.ts) selects one of two [authored schools](../src/schools.ts) for each of waves 1–5. Waves 6–10 follow a fixed sequence with different arrival timings and lane assignments on each reef. Each pair has the same total headcount and number of large swimmers, so a perfect clear earns the same kill income. The families, routes, grouping and release times can differ. Reloading keeps the draw. Earlier three-reef saves keep their shorter schedule.
 
 The forecast lists portraits and counts for each route in order of first entry. During combat, swimmers can overtake each other. A difference in speed, a shortcut or a slow can change which group reaches a bend first. The [reef guide](geography.md#current-browser-build) describes the forks and shared stretches.
 

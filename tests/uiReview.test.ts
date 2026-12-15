@@ -61,7 +61,11 @@ test('review scenes resume at the intended decisions and endings', () => {
     const run = new Expedition({ saved: reviewSnapshot(outcome) })
     assert.equal(run.game.phase, 'wave')
     assert.equal(run.game.map.id, outcome === 'won' ? 'crown' : 'temple')
-    assert.equal(run.game.wave, outcome === 'won' ? 5 : 1)
+    assert.equal(run.game.wave, outcome === 'won' ? 10 : 1)
+    if (outcome === 'won') {
+      assert.equal(run.game.report?.waves.length, 50)
+      assert.equal(run.game.blessings.length, 9)
+    }
     run.update(0.35)
     assert.equal(run.result?.outcome, outcome)
   }

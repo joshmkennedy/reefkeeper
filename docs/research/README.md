@@ -4,6 +4,8 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
+- [Ten waves and enemy speed](ten-wave-balance.md) compares recorded expeditions, matched five- and ten-wave attempts, late purchases and the effect of speed on placement.
+
 - [What would I try next?](replay-decisions.md) covers targeting, longer waves, health bars and the next playtest. [Reference games](replayability-references.md) compares arrival timing, shop choices and balancing methods.
 - [Five-reef balance check](five-reef-balance.md) covers the 25-wave expedition, 384 scripted attempts and a paired comparison of Ember placements.
 - [Returning to Sunken Temple](returning-to-temple.md) records the first-play and replay tradeoff, the single-Coral opening, and open questions about counters and a second starting species.

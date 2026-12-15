@@ -38,6 +38,11 @@ export const blessingOffers = [
   [gifts.haste, gifts.power, gifts.restore],
   [gifts.reach, gifts.harvest, gifts.haste],
   [gifts.power, gifts.haste, gifts.restore],
+  [gifts.reach, gifts.power, gifts.harvest],
+  [gifts.power, gifts.haste, gifts.restore],
+  [gifts.reach, gifts.haste, gifts.harvest],
+  [gifts.power, gifts.reach, gifts.restore],
+  [gifts.haste, gifts.power, gifts.harvest],
 ]
 
 export type Reward = (typeof gifts)[keyof typeof gifts]
