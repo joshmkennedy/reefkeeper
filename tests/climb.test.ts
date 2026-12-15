@@ -6,7 +6,7 @@ import { plans } from '../tools/agent/climb/plans.ts'
 import { draft } from '../tools/agent/climb/draft.ts'
 import { interval, jobs } from '../tools/agent/climb/run.ts'
 import { access } from '../tools/agent/climb/access.ts'
-import { report, compare } from '../tools/agent/climb/report.ts'
+import { buyerStudy, report, compare } from '../tools/agent/climb/report.ts'
 import { play } from '../tools/agent/climb/play.ts'
 
 test('six focused plans and twelve wider plans have eligible signature cards', () => {
@@ -60,10 +60,21 @@ test('a forced recruit never changes the focused planting policy', () => {
   assert.deepEqual(r.placed, ['drum', 'clam'])
   const result = report([r])
   assert.equal(result.benched[2]?.total, 1)
+  assert.equal(Object.values(r.investment).reduce((n, p) => n + p, 0),
+    Object.values(r.spend).reduce((n, p) => n + p, 0))
+  assert.equal(r.investment.anemone, undefined)
   assert.equal(result.planted[2]?.total, 1)
   assert.equal(result.targets.route.at(-1)?.measured?.total ?? 0, Number(r.reef === 'crown'))
   assert.equal(result.primarySampleReached, false)
-  assert.throws(() => compare([r], [{ ...r, coverage: true }]), /Incompatible/)
+  const formation = { ...r, won: false }
+  const hybrid = { ...r, routeSites: true, won: true }
+  const coverage = { ...r, coverage: true, won: true }
+  assert.throws(() => compare([formation], [coverage]), /Incompatible/)
+  assert.throws(() => buyerStudy([formation, hybrid]), /Missing buyer/)
+  const study = buyerStudy([formation, coverage, hybrid])
+  assert.equal(study.both.gained, 1)
+  assert.equal(study.sites?.gained, 1)
+  assert.equal(study.upgrades?.gained, 0)
   assert.ok(r.placed.every(k => k === 'drum' || k === 'clam'))
   assert.ok(r.active.every(k => r.placed.includes(k)))
   assert.ok(Object.values(r.planted).every(team => team.length <= 2))
@@ -72,6 +83,9 @@ test('a forced recruit never changes the focused planting policy', () => {
 
 test('both placement pilots run every build and a draw stays matched across offline probes', () => {
   const control = jobs(16, 'paired', { style: 'experiment', split: true })
+  const swapped = jobs(16, 'paired', { style: 'experiment', split: true, swap: true })
+  assert.deepEqual(swapped.map(r => [r.seed, r.plan, !r.options.coverage]),
+    control.map(r => [r.seed, r.plan, r.options.coverage]))
   const altered = jobs(16, 'paired', { style: 'experiment', split: true, tune: { reef: 'crown', hp: 0.98 } })
   assert.deepEqual(control.map(r => [r.plan, r.seed, r.options.coverage]), altered.map(r => [r.plan, r.seed, r.options.coverage]))
   for (const p of plans.slice(0, 12)) {

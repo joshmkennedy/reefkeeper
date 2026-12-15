@@ -17,7 +17,8 @@ function read(path: string) {
   return { manifest, rows }
 }
 
-export function compare(before: Run[], after: Run[]) {
+type Contrast = 'matched' | 'buyers' | 'sites' | 'upgrades'
+export function compare(before: Run[], after: Run[], contrast: Contrast = 'matched') {
   const old = new Map(before.map(r => [r.seed, r]))
   let gained = 0
   let lost = 0
@@ -28,13 +29,40 @@ export function compare(before: Run[], after: Run[]) {
     if (!match) {
       continue
     }
-    check(match.plan === row.plan && match.all === row.all && match.style === row.style && !!match.coverage === !!row.coverage, 'Incompatible comparison')
+    check(match.plan === row.plan && match.all === row.all && match.style === row.style, 'Incompatible comparison')
+    const arm = (r: Run) => r.coverage ? 'coverage' : r.routeSites ? 'hybrid' : 'formation'
+    const compatible = contrast === 'matched' ? arm(row) === arm(match)
+      : contrast === 'buyers' ? arm(match) === 'formation' && arm(row) === 'coverage'
+      : contrast === 'sites' ? arm(match) === 'formation' && arm(row) === 'hybrid'
+      : arm(match) === 'hybrid' && arm(row) === 'coverage'
+    check(compatible, 'Incompatible placement comparison')
     gained += Number(row.won && !match.won)
     lost += Number(!row.won && match.won)
     healthDelta += row.health - match.health
     paired++
   }
   return { paired, gained, lost, healthDelta: paired ? healthDelta / paired : null }
+}
+
+export function buyerStudy(rows: Run[]) {
+  const formation = rows.filter(r => !r.coverage && !r.routeSites)
+  const hybrid = rows.filter(r => r.routeSites)
+  const coverage = rows.filter(r => r.coverage)
+  for (const sample of [formation, coverage, hybrid]) {
+    check(new Set(sample.map(r => r.seed)).size === sample.length, 'Repeated buyer')
+  }
+  const contrast = (first: Run[], second: Run[], mode: Contrast) => {
+    const delta = compare(first, second, mode)
+    check(delta.paired === first.length && delta.paired === second.length && delta.paired > 0, 'Missing buyer')
+    return delta
+  }
+  const outcome = (sample: Run[]) => interval(sample.filter(r => r.won).length, sample.length)
+  return {
+    formation: outcome(formation), hybrid: outcome(hybrid), coverage: outcome(coverage),
+    both: contrast(formation, coverage, 'buyers'),
+    sites: hybrid.length ? contrast(formation, hybrid, 'sites') : null,
+    upgrades: hybrid.length ? contrast(hybrid, coverage, 'upgrades') : null,
+  }
 }
 
 export function report(rows: Pair[]) {
@@ -84,7 +112,15 @@ export function report(rows: Pair[]) {
   }
 }
 
-if (import.meta.main) {
+if (import.meta.main && process.argv[2] === '--buyers') {
+  const files = process.argv.slice(3).map(read)
+  check(files.length >= 2 && files.every(({ manifest: m }) =>
+    m.group === files[0].manifest.group && m.pilot === files[0].manifest.pilot &&
+    m.build === files[0].manifest.build && m.options.refresh === files[0].manifest.options.refresh &&
+    m.options.supportFirst === files[0].manifest.options.supportFirst && !m.options.tune && !m.options.strength),
+  'Use matching surveys of the same game and pilot.')
+  console.log(JSON.stringify(buyerStudy(files.flatMap(f => f.rows)), null, 2))
+} else if (import.meta.main) {
   const { manifest, rows } = read(process.argv[2])
   const before = process.argv[3] ? read(process.argv[3]) : null
   const delta = before ? compare(before.rows, rows) : undefined

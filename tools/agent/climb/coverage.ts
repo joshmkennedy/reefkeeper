@@ -54,13 +54,18 @@ function score(game: Game, kind: Species, options: Point[]) {
   return site
 }
 
-export function cover(trial: Trial, rotation: Species[], reserve: number) {
-  const { game } = trial.run
+export function routePlacement(game: Game) {
   // Only cache the empty map for this pilot. Recheck every actual purchase.
   if (!sites.has(game.map) && game.turrets.length === 0) {
     sites.set(game.map, banks(game))
   }
   const options = (sites.get(game.map) ?? banks(game)).filter(p => !game.turrets.some(t => d2(p, t) < 1.35 ** 2))
+  return { sites: options, choose: score }
+}
+
+export function cover(trial: Trial, rotation: Species[], reserve: number) {
+  const { game } = trial.run
+  const options = routePlacement(game).sites
   while (game.pearls > reserve) {
     const count = game.turrets.length
     const upgrade = game.turrets.find(t => t.kind !== 'anemone' && t.level < 3)

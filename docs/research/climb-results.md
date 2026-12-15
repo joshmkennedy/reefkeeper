@@ -70,3 +70,25 @@ The same 192 seed and plan assignments from cross2 played with rotation and part
 Coral won 21 of 64, Drum 22 of 64 and Urchin 12 of 64. Urchin won one of 32 formation attempts and eleven of 32 route coverage attempts. Compare the same seeds with both buyers before attributing the gap to the species. Keep the 4.8-unit Solitude rule intact.
 
 Only 15 of the 140 Crown entrants owned the exact plan, and nine of those won. Among actual entrants, 63.6% had a recognizable combination and 35% had a strong one. Experimental buying often spends shells on alternatives. Draft-only availability describes a player saving for specific offers. The two studies answer different questions. This candidate meets the draft-only bands but still misses the experimental win and opener targets.
+
+## Focused teams
+
+The first 32 cross2 draws per opener played as plans 13–18, half with each buyer. No Catalysts or extra refreshes. Two-species attempts include only runs where both were planted. The first column retains every defeat before recruitment. No off-plan recruit was forced in these 96 runs. Earlier versions and the explicit forced-draft test cover that case.
+
+| Plan | All wins / attempts | Wins / attempts planting both |
+| --- | ---: | ---: |
+| Coral and Tide | 1 / 16 | 1 / 7 |
+| Coral and Spore | 12 / 16 | 12 / 12 |
+| Drum and Clam | 1 / 16 | 1 / 13 |
+| Drum and Veil | 0 / 16 | 0 / 10 |
+| Urchin and Sponge | 2 / 16 | 2 / 8 |
+| Urchin and Reed | 10 / 16 | 9 / 12 |
+| Total | 26 / 96 | 25 / 62 |
+
+One Urchin expedition won before its Reed plan came together. Keep it in the one-species group. The observed 40.3% among pairs has a 29.0–52.7% Wilson interval. A build that survives long enough to recruit has already passed some tests. This is selection, and the rate cannot establish that a second species caused a win.
+
+The shelf offered a two-shell choice between the designated third species and a mutation on 22 attempts. Taking the third gained five wins and lost three on those draws. The pilot may spend different amounts later. A two-win edge is too small to recommend recruiting over a mutation in general.
+
+## Rejected probes
+
+Reducing the Urchin critical distance to 6.5 from 7 changed no winners among the 64 cross2 draws. Keep the existing threshold and Solitude. Retesting the later puffer arrival on the 152 Crown entrants from the partner-weighting group added two wins and lost one. All 152 unmodified Crown replays reproduced the original outcome, spending, species, health and leaks first. A delay alone does little to resolve the difficulty spike.

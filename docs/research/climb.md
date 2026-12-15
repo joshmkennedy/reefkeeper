@@ -26,7 +26,7 @@ npm run --silent climb -- --style focused --count 12 --out "$out/pairs.jsonl"
 node tools/agent/climb/report.ts "$out/pairs.jsonl"
 ```
 
-Combat count is per opener. Draft count is per plan. Use the same group and policy across comparisons. Run the same command again to resume an unchanged build. Two workers by default. The JSONL header records the game revision, source fingerprint, pilot fingerprint, policy and group. Every subsequent row is a real expedition. The HP option is an offline sensitivity check. Never score it as a shipped change.
+Combat count is per opener. Draft count is per plan. Use the same group and policy across comparisons. Run the same command again to resume an unchanged build. One worker by default. Set `--jobs` explicitly for a larger batch. The JSONL header records the game revision, source fingerprint, pilot fingerprint, policy and group. Every subsequent row is a real expedition. The HP option is an offline sensitivity check. Never score it as a shipped change.
 
 The focused pilot plants only the planned opener and partner. Count attempts that never found the partner, and distinguish active species, species planted, and roster members. When the planned third recruit and an eligible mutation are both for sale, replay the identical seed up to that decision, spend two shells on the third recruit instead and compare both finishes. The draft-only sample estimates availability assuming survival. The combat sample measures access earned through play.
 
@@ -62,3 +62,16 @@ These are measures of access, independent of field performance. The no-refresh b
 The [first comparisons](climb-results.md) record complete samples only. Match the assigned plan, seed, Catalyst setting, policy and buyer. Save the original logs before changing the game. Retire every sample used for selection. Reserve fresh groups for confirmation.
 
 For a late-wave sensitivity check, run `node tools/agent/climb/crown.ts "$out/base.jsonl" --delay 2.5`. This takes natural Crown entrants and recreates the roster, card inventory, seed health, temporary support and pearls at entry. It checks the original ending, health, leaks, spending and species against the record before changing wave seven's puffer release and the packs following it. The delay applies in the offline process only. Use `--opener urchin` on a combat survey to repeat only one opener's assigned rows. Each opener keeps the same draws as the full survey.
+
+## Separate placement from upgrade order
+
+Run these commands in sequence. Use the same group and count for each. The split and its reverse give each seed one attempt with each buyer. The third survey uses the coverage pilot's sites with the formation pilot's spending. The report compares the two effects separately and rejects incomplete or mixed builds.
+
+```sh
+node tools/agent/climb/run.ts --opener urchin --count 64 --group placement --split --out "$out/left.jsonl"
+node tools/agent/climb/run.ts --opener urchin --count 64 --group placement --split --swap --out "$out/right.jsonl"
+node tools/agent/climb/run.ts --opener urchin --count 64 --group placement --route-sites --out "$out/sites.jsonl"
+node tools/agent/climb/report.ts --buyers "$out/left.jsonl" "$out/right.jsonl" "$out/sites.jsonl"
+```
+
+Use `--support-first` with the same experimental buyer and seeds for a separate test of taking affordable haste, power or reach before a card on the final shelf. No other shop changes. Compare the number of purchases that change, including draws on which both strategies buy the same things. The investment field records pearls actually spent on each species, including upgrades. A free pick on the bench costs nothing there.

@@ -54,7 +54,7 @@ export function jobs(count: number, group: string, options: Options) {
     for (const opener of openers) {
       const seed = Math.floor(keyedRandom('climb|' + group + '|' + opener + '|' + i)() * 2 ** 32)
       const choices = plans.filter(p => p.opener === opener && !!p.third === focused)
-      const coverage = options.split ? Math.floor(i / choices.length) % 2 === 1 : options.coverage
+      const coverage = options.split ? (Math.floor(i / choices.length) % 2 === 1) !== !!options.swap : options.coverage
       list.push({ seed, plan: choices[i % choices.length].id, options: { ...options, coverage } })
     }
   }
@@ -64,8 +64,9 @@ export function jobs(count: number, group: string, options: Options) {
 async function main() {
   const { values: v } = parseArgs({ options: {
     count: { type: 'string', default: '8' }, group: { type: 'string', default: 'train' },
-    opener: { type: 'string' }, jobs: { type: 'string', default: '2' }, out: { type: 'string' }, all: { type: 'boolean' },
-    split: { type: 'boolean' }, strength: { type: 'string' },
+    opener: { type: 'string' }, jobs: { type: 'string', default: '1' }, out: { type: 'string' }, all: { type: 'boolean' },
+    'route-sites': { type: 'boolean' }, 'support-first': { type: 'boolean' },
+    split: { type: 'boolean' }, swap: { type: 'boolean' }, strength: { type: 'string' },
     coverage: { type: 'boolean' }, draft: { type: 'boolean' }, refresh: { type: 'boolean' }, style: { type: 'string', default: 'experiment' },
     hp: { type: 'string' },
   } })
@@ -77,6 +78,18 @@ async function main() {
   const options: Options = { style, all: !!v.all, refresh: !!v.refresh, coverage: !!v.coverage }
   check(!(v.coverage && v.split), 'Use either --coverage or --split.')
   options.split = !!v.split
+  if (v['support-first']) {
+    check(style === 'experiment' && !v.draft, 'Use --support-first with the experimental combat pilot.')
+    options.supportFirst = true
+  }
+  if (v['route-sites']) {
+    check(!v.coverage && !v.split && !v.draft, 'Use --route-sites on its own to hold spending fixed.')
+    options.routeSites = true
+  }
+  if (v.swap) {
+    check(v.split && !v.draft, 'Use --swap with --split on a combat survey.')
+    options.swap = true
+  }
   if (v.strength) {
     const multipliers = v.strength.split(',').map(Number)
     check(multipliers.length === 3 && multipliers.every(n => n >= 0.85 && n <= 1.15), 'Use Coral,Drum,Urchin damage factors within 15%.')

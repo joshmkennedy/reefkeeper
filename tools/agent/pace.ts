@@ -59,9 +59,10 @@ export type Spending = 'mixed' | 'rush' | 'even' | 'wide'
 export function invest(
   trial: Trial, layout: Formation, rotation = trial.run.colony.roster, spending: Spending = 'mixed',
   prefer?: (point: Point, kind: Species) => boolean, reserve = 0,
+  placement?: { sites: Point[], choose: (game: Game, kind: Species, candidates: Point[]) => Point },
 ) {
   const { game } = trial.run
-  const sites = banks(game)
+  const sites = placement?.sites ?? banks(game)
   // Mixed alternates planting and upgrades. The other strategies fill a
   // group, then raise its lowest levels first. Save for the intended move.
   const groupSize = spending === 'rush' ? 1 : Math.max(3, rotation.length) * (spending === 'wide' ? 2 : 1)
@@ -80,7 +81,8 @@ export function invest(
     }
     if (planting) {
       const preferred = prefer && sites.filter(site => prefer(site, kind))
-      const point = chooseSite(game, kind, layout, preferred?.length ? preferred : sites)
+      const point = placement ? placement.choose(game, kind, sites)
+        : chooseSite(game, kind, layout, preferred?.length ? preferred : sites)
       trial.act(`plant ${kind} ${point.x} ${point.z}`)
       sites.splice(sites.indexOf(point), 1)
     } else if (improve) {

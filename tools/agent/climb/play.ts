@@ -5,7 +5,7 @@ import type { Species } from '../../../src/species.ts'
 import type { CombatVersion, Offer, ReefId } from '../../../src/expeditionTypes.ts'
 import { invest, type Formation, type Spending } from '../pace.ts'
 import { check, Trial } from '../play.ts'
-import { cover } from './coverage.ts'
+import { cover, routePlacement } from './coverage.ts'
 import { branchChoice, preferred } from './draft.ts'
 import type { Plan } from './plans.ts'
 
@@ -18,6 +18,9 @@ export type Options = {
   refresh?: boolean
   coverage?: boolean
   split?: boolean
+  swap?: boolean
+  routeSites?: boolean
+  supportFirst?: boolean
   strength?: { coral: number, drum: number, urchin: number }
   third?: boolean
   formation?: Formation
@@ -57,6 +60,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
   const triggers: Record<string, number> = {}
   const spend: Record<string, number> = {}
   const damage: Record<string, number> = {}
+  const investment: Partial<Record<Species, number>> = {}
   const decisions: string[] = []
   const arrivals: number[] = []
   const entryHealth: number[] = []
@@ -138,7 +142,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
           pick = cards[0]?.id
         } else {
           const support = cards.find(c => ['power', 'haste', 'reach'].includes(c.id))
-          pick = skilled && game.map.id === 'crown' && support ? support.id : tactical(cards)
+          pick = (skilled || options.supportFirst) && game.map.id === 'crown' && support ? support.id : tactical(cards)
           if (!pick && options.refresh && !run.shop.roll && colony.shells! >= 2 + run.refreshPrice && !run.refreshError()) {
             act('refresh')
             continue
@@ -209,13 +213,17 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
       }
       return reef === 'crown' && formation === 'compact' && Math.hypot(p.x - 1, p.z - 21) < 6
     }
+    const paid = new Map(game.turrets.map(t => [t.id, t.paid ?? 0]))
     if (options.coverage) {
       cover(trial, rotation, reserve)
+    } else if (options.routeSites) {
+      invest(trial, formation, rotation, spending, undefined, reserve, routePlacement(game))
     } else {
       invest(trial, formation, rotation, spending, isolated || reef === 'crown' ? prefer : undefined, reserve)
     }
     spend[reef] = (spend[reef] ?? 0) + before - game.pearls
     for (const t of game.turrets) {
+      investment[t.kind] = (investment[t.kind] ?? 0) + (t.paid ?? 0) - (paid.get(t.id) ?? 0)
       placed.add(t.kind)
       planted.get(reef)!.add(t.kind)
     }
@@ -227,7 +235,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
   const { colony } = trial.run
   const last = trial.waves.at(-1)!
   return {
-    seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage,
+    seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage, routeSites: !!options.routeSites,
     branch, forced, offersSeen, firstMiss, emptyChoices, entryHealth, entrySupports,
     leaks: trial.waves.filter(w => w.hpAfter < w.hpBefore).map(w => ({
       reef: w.reef, wave: w.wave, lost: w.hpBefore - w.hpAfter, causes: w.leaks,
@@ -235,7 +243,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
     won: trial.phase === 'won', reef: last.reef, wave: last.wave, health: last.hpAfter,
     waves: trial.waves.length, placed: [...placed], active: [...active], roster: colony.roster,
     planted: Object.fromEntries([...planted].map(([reef, set]) => [reef, [...set]])),
-    mutations: colony.mutations, mutationBuys, triggers, damage, shells: colony.shells, spend, arrivals, decisions,
+    mutations: colony.mutations, mutationBuys, triggers, damage, shells: colony.shells, investment, spend, arrivals, decisions,
   }
 }
 export type Run = ReturnType<typeof play>
