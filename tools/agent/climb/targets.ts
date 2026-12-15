@@ -7,7 +7,7 @@ import type { Run } from './play.ts'
 // No optimization seed, Catalyst pass, or combat override can certify a release.
 // Count opener diversity separately from percentage-point deviations.
 const policy = {
-  learning: [10, 20], experiment: [35, 45], adaptive: [55, 65], specialist: [70, 80],
+  learning: [10, 20], experiment: [35, 45], adaptive: [55, 65], specialist: [70, 80], exceptional: [90, 98],
 } as const
 const reefGoals = [97, 92, 84, 80, 66]
 

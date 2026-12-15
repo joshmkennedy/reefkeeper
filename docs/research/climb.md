@@ -75,3 +75,16 @@ node tools/agent/climb/report.ts --buyers "$out/left.jsonl" "$out/right.jsonl" "
 ```
 
 Use `--support-first` with the same experimental buyer and seeds for a separate test of taking affordable haste, power or reach before a card on the final shelf. No other shop changes. Compare the number of purchases that change, including draws on which both strategies buy the same things. The investment field records pearls actually spent on each species, including upgrades. A free pick on the bench costs nothing there.
+
+## Pilot rules for the first skill comparison
+
+The same seed, opener and desired plan are assigned to each policy. A pilot can use its current roster, budget, damage and the current reef. No pilot previews an outcome, retries a defeat, sells late or receives extra funds. Run with `--group stylesA --count 12 --style NAME` for an exploratory 36 expeditions per policy. Keep the default formation selection here. The experimental split remains a separate primary survey.
+
+- Learning takes the first card, spends early and sometimes builds at the gate.
+- Experimental pursues a plan, accepts an off-plan teammate and saves a decreasing fraction of its budget between reefs. The split survey uses two buyers on alternate sets of draws.
+- Adaptive keeps a larger reserve while healthy, restores low seed health, changes layout at Crown and takes useful general support there before another permanent card.
+- Specialist uses the adaptive rules with route-aware Urchin placements and a compact closing defense for the other starters.
+- Exceptional looks for missing area damage or control when planned cards miss, can pay for a refresh, gives different roles the first few slots, and releases its reserve after a leak. This is a hypothesis about advanced decisions. Its actual performance may rank below other pilots.
+- Solo allows a forced bench but plants only its opener. Distinguish a solo attempt from a team that never had the opportunity to use its recruits.
+
+Compare tactics on independent groups before attributing outcomes to the game. A script trained on a particular layout may be a poor estimate of a player discovering it. Conditional results for a rare draw belong in the draft study, separately from the exceptional decision policy.

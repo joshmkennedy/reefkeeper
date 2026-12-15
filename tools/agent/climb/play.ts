@@ -9,7 +9,7 @@ import { cover, routePlacement } from './coverage.ts'
 import { branchChoice, preferred } from './draft.ts'
 import type { Plan } from './plans.ts'
 
-export const styles = ['learning', 'experiment', 'adaptive', 'specialist', 'focused', 'solo'] as const
+export const styles = ['learning', 'experiment', 'adaptive', 'specialist', 'exceptional', 'focused', 'solo'] as const
 export type Style = typeof styles[number]
 export type Options = {
   style: Style
@@ -52,7 +52,10 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
     ...(crown && { reef: 'crown', ...crown }),
   })
   const locked = style === 'focused' || style === 'solo'
-  const skilled = style === 'adaptive' || style === 'specialist'
+  const expert = style === 'exceptional'
+  const specialist = style === 'specialist' || expert
+  const skilled = style === 'adaptive' || specialist
+  const routeSites = !!options.routeSites || (specialist && plan.opener === 'urchin' && !options.coverage)
   const learning = style === 'learning'
   const placed = new Set<Species>()
   const active = new Set<Species>()
@@ -90,6 +93,14 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
     const main = preferred(plan, useful)
     const mutation = useful.find(c => c.type === 'mutation')
     const recruit = !locked && trial.run.colony.roster.length < 3 ? useful.find(c => c.type === 'recruit') : undefined
+    if (expert) {
+      // Look for a missing role before filling a slot with an off-plan pick.
+      const pool = trial.run.colony.roster
+      const needArea = !pool.includes('spore') && !pool.includes('reed')
+      const needControl = !pool.some(k => k === 'anemone' || k === 'clam' || k === 'orchid')
+      const alternatives = [...(needArea ? ['spore', 'reed'] : []), ...(needControl ? ['anemone', 'clam'] : [])]
+      return main ?? alternatives.find(id => useful.some(c => c.id === id)) ?? mutation?.id
+    }
     return main ?? (recruit || mutation)?.id
   }
 
@@ -143,7 +154,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
         } else {
           const support = cards.find(c => ['power', 'haste', 'reach'].includes(c.id))
           pick = (skilled || options.supportFirst) && game.map.id === 'crown' && support ? support.id : tactical(cards)
-          if (!pick && options.refresh && !run.shop.roll && colony.shells! >= 2 + run.refreshPrice && !run.refreshError()) {
+          if (!pick && (options.refresh || expert) && !run.shop.roll && colony.shells! >= 2 + run.refreshPrice && !run.refreshError()) {
             act('refresh')
             continue
           }
@@ -195,16 +206,25 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
     }
     const team = colony.roster.filter(k => !locked || allow.includes(k))
     const rotation = team.flatMap((kind, i) => i && kind !== 'reed' && kind !== 'spore' ? [kind, plan.opener] : [kind])
+    if (expert) {
+      // Spend the first few slots on distinct roles. Repeat damage plants
+      // before duplicating a slow, pull or mark on the same piece of water.
+      const area: Species[] = team.filter(k => k === 'reed' || k === 'spore')
+      const support = team.filter(k => k !== plan.opener && !area.includes(k))
+      rotation.splice(0, rotation.length, plan.opener, ...area, ...support, plan.opener, ...area)
+    }
     const formation = options.formation ?? (skilled && reef === 'crown'
       ? plan.opener === 'urchin' ? 'spread' : 'compact' : layout)
     const isolated = !learning && plan.opener === 'urchin'
     const before = game.pearls
     const budget = before + game.turrets.reduce((n, t) => n + (t.paid ?? 0), 0)
     const fraction = [0.22, 0.18, 0.13, 0.08, 0][run.index]
-    const reserve = learning || game.health < 6 || (!game.turrets.length && game.wave > 1)
+    const leaked = trial.waves.at(-1)
+    const respond = expert && leaked && leaked.reef === reef && leaked.hpBefore > leaked.hpAfter
+    const reserve = learning || respond || game.health < 6 || (!game.turrets.length && game.wave > 1)
       ? 0 : Math.floor(budget * fraction * (skilled ? 1.2 : 1))
     const prefer = (p: { x: number, z: number }, kind: Species) => {
-      if (style === 'specialist' && reef === 'crown' && game.turrets.length < 4) {
+      if (specialist && reef === 'crown' && game.turrets.length < 4) {
         return Math.hypot(p.x - 1, p.z - 21) < 6 && (kind !== 'urchin' || !!game.solitude(p))
       }
       if (isolated) {
@@ -216,7 +236,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
     const paid = new Map(game.turrets.map(t => [t.id, t.paid ?? 0]))
     if (options.coverage) {
       cover(trial, rotation, reserve)
-    } else if (options.routeSites) {
+    } else if (routeSites) {
       invest(trial, formation, rotation, spending, undefined, reserve, routePlacement(game))
     } else {
       invest(trial, formation, rotation, spending, isolated || reef === 'crown' ? prefer : undefined, reserve)
@@ -235,7 +255,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
   const { colony } = trial.run
   const last = trial.waves.at(-1)!
   return {
-    seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage, routeSites: !!options.routeSites,
+    seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage, routeSites,
     branch, forced, offersSeen, firstMiss, emptyChoices, entryHealth, entrySupports,
     leaks: trial.waves.filter(w => w.hpAfter < w.hpBefore).map(w => ({
       reef: w.reef, wave: w.wave, lost: w.hpBefore - w.hpAfter, causes: w.leaks,

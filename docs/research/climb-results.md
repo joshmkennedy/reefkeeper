@@ -92,3 +92,57 @@ The shelf offered a two-shell choice between the designated third species and a 
 ## Rejected probes
 
 Reducing the Urchin critical distance to 6.5 from 7 changed no winners among the 64 cross2 draws. Keep the existing threshold and Solitude. Retesting the later puffer arrival on the 152 Crown entrants from the partner-weighting group added two wins and lost one. All 152 unmodified Crown replays reproduced the original outcome, spending, species, health and leaks first. A delay alone does little to resolve the difficulty spike.
+
+## Placement and purchase order
+
+The cross2 experiment assigned 32 Urchin seeds to each buyer, then swapped the buyers on every draw. A third run kept the formation buyer's spending and changed only its site selection to the route coverage policy. None of these runs changed the damage, critical threshold or cost of the Urchin.
+
+| Sites | Spending | Wins on the same 64 draws |
+| --- | --- | ---: |
+| Formation | Mixed or even | 1 |
+| Route coverage | Mixed or even | 25 |
+| Route coverage | Finish upgrades early | 18 |
+
+Changing the sites alone gained 24 wins without losing the original one. Completing upgrades early then gained one and lost eight. This is a comparison of decisions in a whole expedition. The paths, species and seed stay fixed at the start. Different outcomes can change later spending. Coverage accounts for each lane, rewards distance beyond seven units and discounts nearby placements that break Solitude. The result cannot isolate one of those features on its own.
+
+## The final shop
+
+We changed one priority on Crown. Buy an affordable attack, speed or reach support first, then continue normal spending. This compares two ways to spend real shells on the actual shelf. With no reef after Crown, a permanent mutation has the same remaining lifetime as a temporary support.
+
+| Group | Attempts | Entered Crown | Changed purchases | Usual wins | Support first | Gained / lost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| cross2, first 32 seeds per opener | 96 | 67 | 58 | 28 | 41 | 13 / 0 |
+| finalShelfB, fresh draws | 96 | 75 | 66 | 29 | 36 | 7 / 0 |
+
+Of 124 changed purchases, 122 kept the roster intact. Among those, 19 losses became wins. Support priority may also change follow-up purchases. A promising next comparison is spending two shells on one mutation versus one support and keeping the second shell. Preserve the choice to bank for the last shop. Do not assume all permanent cards are weak based on a single shop at the end of the game.
+
+## Isolated stat probes
+
+On the same 64 Urchin draws, changing the solitary interval from 1.58 to 1.48 seconds added five wins. All five were from the route coverage buyer. The formation buyer still won once. Increasing the attack frequency of effective positions widened the difference between the buyers.
+
+The 48 cross2 attempts pursuing Orchid and Veil won seven times. Reducing the Orchid's base cooldown from 2.6 to 2.3 seconds added one win and lost none. Of the 72 attempts on those plans across cross2 and the first finalShelfB group, only 33 planted both partners, and two of those won. Selection, positioning and the timing of pulls all remain possible explanations. Neither cooldown change has shipped.
+
+## Pilot comparison and duplicate prices
+
+These are exploratory whole expeditions on stylesA. The 12 draws per opener do not yield equal numbers of each buyer for the experimental split. Keep this comparison separate from the larger balanced survey. The Crown column counts only attempts that reached the last reef.
+
+| Policy | Wins in 36 | Lost in Temple | Crown |
+| --- | ---: | ---: | ---: |
+| Learning | 2 | 24 | 2 / 7 |
+| Experimental split | 9 | 2 | 9 / 28 |
+| Adaptive | 18 | 9 | 18 / 21 |
+| Specialist | 23 | 6 | 23 / 26 |
+| Exceptional | 32 | 2 | 32 / 33 |
+| Solo | 6 | 1 | 6 / 11 |
+
+All Catalysts on the same 36 experimental draws gained one victory and lost another. A sample with nine wins in each arm cannot establish equal performance. The learning pilot struggles with the first reef. Of 12 solo attempts per opener, Coral won zero, Drum five and Urchin one. The successful solo Drum pilots warrant attention before easing late waves for everyone.
+
+Two offline cost experiments did little to address the problem. Charging six extra pearls from the fifth upgrade of a given species at each tier removed the solo Urchin win and left all five Drum wins. Discounting the first upgrade of each recruit species at each tier by five pearls added two wins and lost none on the first 96 cross2 attempts. Leave the current upgrade prices alone.
+
+On the solo draws all five Drum victories used compact placements, all four Drum cards and two temporary supports on Crown. This observation gives a reason to test combinations of temporary supports separately from starter performance.
+
+## Matched legal alternatives
+
+On altPairsB the planned cards won 39 of 108 Crown pairs and the alternatives won 35. Seven losses became wins and three wins became losses. Fourteen pairs diverged in spending. Each of six draws was reused across all 18 plans with 380 pearls. This is a small number of independent draws. The four-win net advantage came entirely from plan 11, Drum with Sponge and Clam, with offsetting changes elsewhere. Nine plans lost every time in both arms. The first two Coral, Tide and Spore plans won every time in both arms.
+
+These legal alternate choices can be good combinations in their own right. A 3.7 point gap on this control does not demonstrate the desired 15–25 point advantage over mismatched cards. Avoid making the other legal cards worse to force a gap. Test an opportunity the player could actually encounter and identify the cost of passing it up.
