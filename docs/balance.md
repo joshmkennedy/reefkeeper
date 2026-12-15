@@ -6,6 +6,8 @@ Use the cheapest test that can answer the question. **A changed result is a reas
 
 ## Crown and recruitment choices
 
+Version 9 makes the shield a Stormcoil trait. The [matched comparisons](research/stormcoils.md#version-9--every-stormcoil) include two complete expeditions that differ only in their Crown placement policy. The nine earlier expedition cases remain in the suite, including the former win that lost on Crown wave two.
+
 [Opening and Crown experiments](research/stormcoils.md) compare Temple starters, mixed and Coral-only finishes, and mutation choices on matched draws. The version 8 reference adds eight cases for the Stormcoil shield and two mutation comparisons. The first difference in each of the four affected older cases was on Crown wave 6. No older case changed its win or loss. The full expedition that cleared with 5 health now clears with 3.
 
 ## Wave eight on Ember and Mirror
@@ -44,7 +46,7 @@ Since combat version 6, each odd wave offers three distinct random blessings. Fo
 
 The first two waves keep their previous enemy health. Later waves compensate for fewer blessing opportunities using the fixed [reef factors](expedition-rules.md#current-browser-build). Anemone, planting costs, payouts, map order and enemy speed stayed fixed. Without any health adjustment, the recorded winner's placements lost on all five reefs in isolated replays. Compensating for every missing damage bonus let a late defense coast. The current factors preserve more pressure on Mirror and Crown.
 
-The same nine scripted expedition policies ran without Catalysts. Increasing pressure on Ember too far ended eight there. With the current tuning, eight reached Crown, one cleared and one ended on Ember. The repeatable [matrix](research/balance-matrix.md) includes intentionally poor placements and low arrival budgets. These counts measure specific strategies. They cannot predict human win rates.
+The same nine scripted expedition policies ran without Catalysts. Increasing pressure on Ember too far ended eight there. In that study, eight reached Crown, one cleared and one ended on Ember. The repeatable [matrix](research/balance-matrix.md) includes intentionally poor placements and low arrival budgets. These counts measure specific strategies. They cannot predict human win rates.
 
 ### Crown replay check
 

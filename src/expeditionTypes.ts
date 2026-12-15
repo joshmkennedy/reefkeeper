@@ -15,7 +15,8 @@ export type ShopCurrency = 'shells' | 'pearls'
 // Version 6 offers blessings after odd waves only.
 // Version 7 changes when the two routes come under pressure on Ember and Mirror.
 // Version 8 gives late Crown Stormcoils a breakable shield against Arc Coral.
-export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8] as const
+// Version 9 attaches the shield to every Stormcoil, including visiting eels.
+export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
 

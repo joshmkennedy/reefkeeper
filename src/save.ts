@@ -4,7 +4,7 @@ import {
   currentCombatVersion, expeditionRoute, hasShop, isCombatVersion, routeFor, shortRoute,
   type ExpeditionResult, type ExpeditionSnapshot, type ReefId, type TurretRecord,
 } from './expeditionTypes.ts'
-import { expeditionEncounters, planWave, reefEncounters, shieldedStormcoils, waveCountFor } from './encounters.ts'
+import { expeditionEncounters, planWave, reefEncounters, startsShielded, swimmerStage, waveCountFor } from './encounters.ts'
 import {
   advanceLineage, catalystEffects, discover, emptyLineage, includesProgress,
   unlockCatalyst, validLineage, type Lineage,
@@ -474,7 +474,8 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
   usable(game.queue.every((spawn, index) => nonnegative(spawn.at) &&
     (index === 0 || spawn.at >= game.queue[index - 1].at)))
   for (const enemy of game.enemies) {
-    const shield = enemy.kind === 'eel' && shieldedStormcoils(reef, version, game.wave)
+    const stage = swimmerStage(enemy.kind, enemy.variant, reef, version, game.encounters[game.wave - 1])
+    const shield = startsShielded(enemy.kind, stage, version, game.wave)
     usable(shield ? typeof enemy.arcShield === 'boolean' : enemy.arcShield === undefined)
     usable(point(enemy) && Number.isFinite(enemy.heading) && nonnegative(enemy.distance))
     usable(Number.isFinite(enemy.speed) && enemy.speed > 0)

@@ -57,7 +57,7 @@ test('Crown practice and isolated trials can reproduce the same final shop suppo
   const trial = new Trial({ ...setup, reef: 'crown', pearls: 380, roster: ['coral', 'clam', 'reed'], supports: ['reach', 'power'] })
   assert.deepEqual(trial.run.colony, practice.colony)
   assert.deepEqual(trial.run.game.stats('reed', 1), practice.game.stats('reed', 1))
-  assert.match(trial.view().crownForecast!, /90%/)
+  assert.match(trial.view().stormcoilForecast!, /90%/)
   assert.throws(() => new Trial({ ...setup, supports: ['power'] }), /Custom loadouts/)
   assert.throws(() => new Trial({ ...setup, reef: 'crown', supports: ['borrowedTide'] }), /incompatible support/)
 })

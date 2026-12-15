@@ -10,7 +10,8 @@ import { contactRadius, onRoute, segment, speedBoosted, type Game, type Species,
 import { currentReef, type Point, type Reef } from './layout.ts'
 import { harvestRadius } from './rooted.ts'
 import { radialTexture } from './textures.ts'
-import { stageFor } from './enemies/progression.ts'
+import { stageFor, stormcoilStage } from './enemies/progression.ts'
+import { stormcoilVisit } from './encounters.ts'
 import { shadow } from './world.ts'
 
 // Frame each silhouette in the portrait sheet. The center shifts toward
@@ -83,7 +84,7 @@ export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: 
   renderer.setSize(side, side, false)
   renderer.setClearColor(0, 0)
   renderer.setScissorTest(true)
-  for (const kind of [
+  for (const portrait of [
     ...speciesIds,
     'dart',
     'crab',
@@ -91,18 +92,25 @@ export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: 
     'puffer',
     'eel',
     'manta',
+    'stormcoil',
   ] as const) {
+    const visiting = portrait === 'stormcoil'
+    if (visiting && !stormcoilVisit(map.id)) {
+      continue
+    }
+    const kind = visiting ? 'eel' : portrait
+    const formStage = visiting ? stormcoilStage : stageFor[map.id]
     const isTurret = isSpecies(kind)
     // Only the swimmers change form between reefs.
     if (isTurret && Object.hasOwn(photos, kind)) {
       continue
     }
-    const view = isTurret ? turretPortraits[kind] ?? standardPortrait : views[kind][stageFor[map.id]]
+    const view = isTurret ? turretPortraits[kind] ?? standardPortrait : views[kind][formStage]
     for (const variant of ['standard', 'large'] as const) {
-      if (isTurret && variant === 'large') {
+      if ((isTurret && variant === 'large') || (visiting && variant === 'standard')) {
         continue
       }
-      const model: SwimmerModel = isTurret ? createTurret(kind, 1) : createEnemy(kind, variant, map)
+      const model: SwimmerModel = isTurret ? createTurret(kind, 1) : createEnemy(kind, variant, map, undefined, formStage)
       const { root } = model
       const size = variantScale(variant)
       const centerX = view.x * size
@@ -118,7 +126,7 @@ export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: 
       renderer.setViewport(x, bottom, cell, cell)
       renderer.setScissor(x, bottom, cell, cell)
       renderer.render(stage, cam)
-      names.push(variant === 'large' ? kind + '-large' : kind)
+      names.push(variant === 'large' ? portrait + '-large' : portrait)
       stage.remove(root)
       model.dispose?.()
     }
@@ -260,8 +268,9 @@ const wakeMaterial = new T.MeshBasicMaterial({
   color: 0xffac79, transparent: true, opacity: 0.65, depthWrite: false,
 })
 
-function swimmer(enemy: Enemy, map: Reef) {
-  const actor = createEnemy(enemy.kind, enemy.variant, map, enemy)
+function swimmer(enemy: Enemy, game: Game) {
+  const stage = game.stageOf(enemy.kind, enemy.variant)
+  const actor = createEnemy(enemy.kind, enemy.variant, game.map, enemy, stage)
   lightSwimmer(actor.root)
   const scale = enemy.kind === 'dart' ? 1.22 : 1.1
   actor.root.scale.setScalar(scale)
@@ -271,7 +280,7 @@ function swimmer(enemy: Enemy, map: Reef) {
   marker.position.y = 0.01
   shade.add(marker)
   const bar = healthBar(enemy.variant === 'large' ? 'hp large' : 'hp')
-  const height = views[enemy.kind][stageFor[map.id]].bar * variantScale(enemy.variant) * scale
+  const height = views[enemy.kind][stage].bar * variantScale(enemy.variant) * scale
   actor.root.add(shade)
   return { ...actor, bar, shade, marker, scale, height, lastTime: 0 }
 }
@@ -589,7 +598,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       present.add(e.id)
       let actor = enemies.get(e.id)
       if (!actor) {
-        actor = swimmer(e, game.map)
+        actor = swimmer(e, game)
         scene.add(actor.root)
         enemies.set(e.id, actor)
       }

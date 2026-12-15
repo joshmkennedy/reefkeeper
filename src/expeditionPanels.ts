@@ -5,6 +5,7 @@ import { highlightValues, trophies } from './blessings.ts'
 import { recruitArt } from './relics.ts'
 import { recruitNotes, species, type Game } from './game.ts'
 import { stormcoilWarning } from './encounters.ts'
+import { battleMap } from './layout.ts'
 import {
   availableEssence, canUnlock, catalystIds, earnedEssence, entryIds, integrationReward,
   milestoneCount, milestones, type Lineage,
@@ -131,7 +132,7 @@ function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Ph
     : ` · +${payout} ${payout === 1 ? 'shell' : 'shells'} for the shop`
   return `<div class="expedition-tag">${expedition.game.map.name} reclaimed</div>
     <h2 id="expedition-title">Choose a free evolution</h2>
-    ${warning ? `<div class="shop-saving">Crown Trench · ${warning}</div>` : ''}
+    ${warning ? `<div class="shop-saving">${battleMap(evolution.next).name} · ${warning}</div>` : ''}
     <div class="reward-choices" style="--choices:${evolution.offers.length}">
       ${evolution.offers.map((offer, index) => offerCard(photos, offer, index, lineage, expedition.game)).join('')}
     </div>

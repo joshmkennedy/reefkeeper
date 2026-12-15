@@ -1,6 +1,17 @@
 # Do the opening and final reef reward different plants?
 
-Internal balance notes · December 15, 2026 · Combat version 8
+Internal balance notes · December 15, 2026
+
+## Version 9 · Every Stormcoil
+
+The shield now follows the electric eel form. It applies to four large visitors in Mirror’s last wave and to every Stormcoil from the first wave on Crown. Earlier eel forms keep their original behavior. The timings, routes, health and rewards are unchanged.
+
+- Across 62 paired Mirror arrivals, clears went from 61 to 60. The new loss was Coral-only. Across 60 paired Crown arrivals, clears went from 30 to 29. One Coral, Snapreed and Clam defense lost on the final wave after previously clearing with 6 health. Each comparison holds that reef’s arrival state fixed. These counts cannot be multiplied into an expedition win rate.
+- Six full replays used recorded recruit and purchase decisions with spending recalculated from actual earnings. Four mixed teams won. The two all-Coral teams lost on Mirror wave 10 and Crown wave 2.
+- All 608 established Crown cluster comparisons kept their win or loss. Forty-six health histories changed. Replacing Spore with Snapreed still cleared 32 of 32, though clean clears fell from 25 to 13.
+- The nine original expedition cases now all lose. Retain those losses and compare `voyage-stormcoil-compact` with `voyage-stormcoil-spread`. With the same draw and decisions through Mirror, Arc Coral, Tide Anemone and Spore Pod clear Crown with 5 health when compact and lose on wave 2 when spread. This pair tests how well the team covers the same water. It cannot establish the best placement for every roster.
+
+The experiments below used version 8. For the archived matchup in practice, append `&combat=8` to a Crown link.
 
 ## Try it in the browser
 
@@ -28,7 +39,7 @@ Snapreed's preferred spot at (12, 3) leaked six Darts on wave one. At (−13, �
 
 ## Giving Coral a reason to work with another species
 
-The final version gives each Stormcoil a breakable shield from Crown wave 6. See the [expedition rules](../expedition-rules.md). Earlier waves, grants, geography, shop prices and plant damage stay the same. There is no check on roster diversity at victory.
+Version 8 gave each Stormcoil a breakable shield from Crown wave 6. See the [expedition rules](../expedition-rules.md). Earlier waves, grants, geography, shop prices and plant damage stay the same. There is no check on roster diversity at victory.
 
 - The 60 recorded Crown strategies reproduced their earlier final health with the previous rules, including their actual shop supports. The original 58 mixed rotations won 34 times. An experimental permanent 90% resistance from wave 6 cut that to 10. Allowing other species to break it restored 30 wins across 18 distinct sets of plants. Both previously successful all-Coral plans lost on wave 7.
 - On 12 additional draws with all four Coral mutations and all three general shop boosts, Coral alone previously cleared 36 of 36 across arrival budgets of 363, 750 and 1,000. It now lost on wave 7 in all 36. These are deliberately strong isolated loadouts. The experiment cannot rule out a different placement winning.

@@ -1,5 +1,6 @@
 import type { EnemyKind } from './game.ts'
 import type { ReefId } from './expeditionTypes.ts'
+import { stormcoilStage, type Stage } from './enemies/progression.ts'
 
 // Each pack releases its standard swimmers first, then its large ones.
 // An explicit start time lets schools overlap or meet downstream.
@@ -30,7 +31,7 @@ export const lateWaves = {
   crown: [80, 81, 82, 83, 84],
 } satisfies Record<ReefId, number[]>
 
-export const schools: Record<number, ReturnType<typeof school>> = {
+export const schools: Record<number, ReturnType<typeof school> & { largeEelStage?: Stage }> = {
   // Temple. Keep the first sprint familiar. Introduce one problem at a time
   // before combining a manta's cover with a faster school at the last turn.
   16: school(2.15,
@@ -446,11 +447,15 @@ export const schools: Record<number, ReturnType<typeof school>> = {
     ['crab', 10, 0.98, 4, 0, 1], ['puffer', 9, 0.62, 3, 1],
     ['manta', 4, 0.84, 2, 0, 14], ['eel', 10, 0.43, 4, 0], ['dart', 8, 0.4, 3, 1],
   ),
-  79: school(34,
-    ['crab', 6, 0.97, 3, 0], ['crab', 6, 0.97, 3, 1, 0],
-    ['puffer', 10, 0.63, 4, 1], ['manta', 5, 0.84, 2, 0, 8],
-    ['jelly', 12, 0.4, 4, 0], ['eel', 10, 0.46, 4, 1, 16], ['dart', 10, 0.4, 4, 0],
-  ),
+  79: {
+    // Four Stormcoils trail six Bone Eels on the eastern approach.
+    largeEelStage: stormcoilStage,
+    ...school(34,
+      ['crab', 6, 0.97, 3, 0], ['crab', 6, 0.97, 3, 1, 0],
+      ['puffer', 10, 0.63, 4, 1], ['manta', 5, 0.84, 2, 0, 8],
+      ['jelly', 12, 0.4, 4, 0], ['eel', 10, 0.46, 4, 1, 16], ['dart', 10, 0.4, 4, 0],
+    ),
+  },
 
   // Crown. Pass the heavy front from west to east to center. Send a
   // second escort behind the simultaneous opening on the last wave.

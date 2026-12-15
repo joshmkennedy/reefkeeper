@@ -22,7 +22,7 @@ function reinforce(trial: Trial, scenario: Scenario) {
   const { game } = trial.run
   if (scenario.reef === 'expedition') {
     // Only use species acquired through legal offers. Cover Crown's three gates.
-    invest(trial, game.map.id === 'crown' ? 'spread' : scenario.layout)
+    invest(trial, game.map.id === 'crown' ? scenario.crownLayout ?? 'spread' : scenario.layout)
     return
   }
   if (game.wave === 1 && scenario.opening) {

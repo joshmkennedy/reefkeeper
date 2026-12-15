@@ -2,6 +2,7 @@ import type { EnemyKind, Variant } from './game.ts'
 import { currentCombatVersion, type CombatVersion, type ReefId, type ShortReefId } from './expeditionTypes.ts'
 import { school, schools, wavePlans, lateWaves } from './schools.ts'
 import { seeded32 } from './random.ts'
+import { stageFor, stormcoilStage, type Stage } from './enemies/progression.ts'
 
 // Preserve the original IDs for existing saves and stand-alone simulations.
 export const expeditionEncounters: Record<ShortReefId, number[]> = {
@@ -12,18 +13,51 @@ export const expeditionEncounters: Record<ShortReefId, number[]> = {
 
 const currents = { temple: 0, kelp: 0x72656566, ember: 0x72696d73, mirror: 0x73686f61, crown: 0x64656570 }
 
-export const shieldWave = 6
 export const arcResistance = 0.9
 
-export function shieldedStormcoils(reef: ReefId, version: CombatVersion, wave: number) {
-  return version >= 8 && reef === 'crown' && wave >= shieldWave
+export function swimmerStage(kind: EnemyKind, variant: Variant, reef: ReefId, version: CombatVersion, schoolId: number) {
+  if (version >= 9 && kind === 'eel' && variant === 'large') {
+    return schools[schoolId]?.largeEelStage ?? stageFor[reef]
+  }
+  return stageFor[reef]
 }
 
-export function stormcoilWarning(reef: ReefId, version: CombatVersion) {
-  if (!shieldedStormcoils(reef, version, shieldWave)) {
-    return ''
+export function startsShielded(kind: EnemyKind, stage: Stage, version: CombatVersion, wave: number) {
+  if (kind !== 'eel' || stage !== stormcoilStage) {
+    return false
   }
-  return `From wave ${shieldWave}, Stormcoil eels resist ${arcResistance * 100}% of Arc Coral damage until another species hits them.`
+  // Only archived version 8 expeditions delayed the shield until wave six.
+  return version === 8 ? wave >= 6 : version >= 9
+}
+
+function hasVisitingStormcoils(id: number) {
+  return schools[id]?.largeEelStage === stormcoilStage
+}
+
+export function stormcoilVisit(reef: ReefId) {
+  const opening = wavePlans[reef].findIndex(options => options.some(hasVisitingStormcoils))
+  if (opening >= 0) {
+    return opening + 1
+  }
+  const index = lateWaves[reef].findIndex(hasVisitingStormcoils)
+  return index < 0 ? undefined : wavePlans[reef].length + index + 1
+}
+
+export function stormcoilWarning(reef: ReefId, version: CombatVersion, schoolId?: number) {
+  const effect = `resist ${arcResistance * 100}% of Arc Coral damage until another species hits them.`
+  if (stageFor[reef] === stormcoilStage && version >= 8) {
+    return (version === 8 ? 'From wave 6, ' : '') + 'Stormcoil eels ' + effect
+  }
+  if (version >= 9) {
+    if (schoolId !== undefined) {
+      return hasVisitingStormcoils(schoolId) ? 'The large Stormcoils ' + effect : ''
+    }
+    const wave = stormcoilVisit(reef)
+    if (wave) {
+      return `Wave ${wave} · Large Stormcoils ${effect}`
+    }
+  }
+  return ''
 }
 
 // A saved wave includes its remaining queue. Keep previous schedules for

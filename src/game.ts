@@ -1,5 +1,5 @@
 import { blessingChoices, blessingsBefore, emberFronds, gifts, offersBlessingAfter, waveBounty, type Reward } from './rewards.ts'
-import { allEncounters, arcResistance, encounter, schoolHealth, planWave, previewEncounter, shieldedStormcoils, type Spawn } from './encounters.ts'
+import { allEncounters, arcResistance, encounter, schoolHealth, planWave, previewEncounter, startsShielded, swimmerStage, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
 import {
@@ -415,6 +415,10 @@ export class Game {
     return previewEncounter(this.encounterId)
   }
 
+  stageOf(kind: EnemyKind, variant: Variant) {
+    return swimmerStage(kind, variant, this.map.id, this.combatVersion, this.encounterId)
+  }
+
   get routePreview() {
     const routes = this.map.routes.map(() => new Map<EnemyKind, number>())
     for (const { routeIndex, kind } of planWave(this.encounterId, routes.length)) {
@@ -827,7 +831,7 @@ export class Game {
       this.observe?.('spawn', { enemy: kind, variant, route: routeIndex, victim: this.nextId, hp, speed })
       this.enemies.push({
         ...this.map.routes[routeIndex][0],
-        ...(kind === 'eel' && shieldedStormcoils(this.map.id, this.combatVersion, this.wave) && { arcShield: true }),
+        ...(startsShielded(kind, this.stageOf(kind, variant), this.combatVersion, this.wave) && { arcShield: true }),
         routeIndex,
         kind,
         variant,

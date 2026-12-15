@@ -3,7 +3,7 @@ import type { Enemy, Variant } from './game.ts'
 import * as T from 'three'
 import { Surface, scales, largeScales, samplePigment, variantScale, seeded, tau, type Point, type Ring } from './marine.ts'
 import { list, tube, thorn } from './enemies/geometry.ts'
-import type { Stage } from './enemies/progression.ts'
+import { stormcoilStage, type Stage } from './enemies/progression.ts'
 
 const { sin, cos, PI, pow, max, sqrt } = Math
 const sides = [-1, 1]
@@ -653,7 +653,7 @@ export function createEel(k: Stage, variant: Variant, formScale: number, enemy?:
   const jaw = new T.Mesh(shape.jaw, k === 3 ? boneMaterial : scales)
   bones[0].add(jaw)
   jaw.position.y = -0.075
-  const charge = k === 4 ? stormcoilArcs(bones, hinge, span) : null
+  const charge = k === stormcoilStage ? stormcoilArcs(bones, hinge, span) : null
   if (charge) {
     actor.add(charge.mesh)
   }

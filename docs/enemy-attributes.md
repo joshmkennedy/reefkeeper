@@ -2,7 +2,7 @@
 
 [Turret attributes](turret-attributes.md) · [Growth stage vocabulary](../CONTEXT.md#growth-stages) · [Expedition rules](expedition-rules.md) · [Planned enemy abilities and waves](enemies-and-waves.md)
 
-**Current game reference · December 14, 2026.** A swimmer’s family determines its behavior. Its reef determines its name and appearance. Its variant and encounter determine its health. The tactical examples at the end are ideas for testing the six recruits.
+**Current game reference · December 15, 2026.** A swimmer’s family determines its basic behavior. Its growth stage determines its form and any special traits. Its variant and encounter determine its health. The tactical examples at the end are ideas for testing the six recruits.
 
 ## What reaches the seed
 
@@ -14,14 +14,14 @@ Read each pair as **standard / large**. Speeds are reef units per second before 
 | Crab | 88 / 112 | 2.8 / 2.2 | 2 | 20 | Highest health and crossing damage. No separate armor value. |
 | Jelly | 29 / 38 | 3.9 / 3.1 | 1 | 12 | Often arrives in close groups. Its threat comes from spacing and numbers. |
 | Puffer | 32 / 42 | 2.6 / 2.1 | 1 | 14 | Resists area damage at ordinary speed. Inflates and surges after its first surviving hit. |
-| Eel | 23 / 31 | 5 / 4 | 1 | 10 | A crossing also disables the turret for 1.6 s. |
+| Eel | 23 / 31 | 5 / 4 | 1 | 10 | A crossing also disables the turret for 1.6 s. Stormcoils resist 90% of Arc Coral damage until another turret species hits them. |
 | Manta | 65 / 87 | 3.4 / 2.7 | 2 | 16 | Absorbs 25% of incoming damage for other families within 4.5 units. |
 
 Enemies have no repeating ranged attack or attack interval. A swimmer damages the seed once on arrival and leaves play. A crossing within **0.9 units** of a turret hits it once per swimmer, even during a long slow. One swimmer can hit several different turrets. Five Crab crossings destroy a full-health stage 1 turret. Surviving expedition turrets heal to full between waves. A defeated standard swimmer drops 1 pearl. A large swimmer drops 2. Escaping swimmers pay nothing.
 
 ## Growth stages
 
-All five stages appear on the playable route. Each column shows the form a family uses **if it appears** on that reef. A family keeps its stage across all five waves there. For example, the first crabs enter in Temple’s third wave as Reef Crabs. Later crabs appear as Sunclaws on Kelp and Bell Thieves on Ember.
+Each column shows the usual form on that reef. For example, the first crabs enter in Temple’s third wave as Reef Crabs. Later crabs appear as Sunclaws on Kelp and Bell Thieves on Ember.
 
 | Family | 1 · Sunken Temple | 2 · Kelp Chasm | 3 · Ember Atoll | 4 · Mirror Shoals | 5 · Crown Trench |
 | --- | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ All five stages appear on the playable route. Each column shows the form a famil
 | Eel | Reef Eel | Ribbon Eel | Emberjaw | Bone Eel | Stormcoil |
 | Manta | Reef Manta | Moonveil | Basilisk Ray | Omenwing | Night Choir |
 
-A standard Sunclaw and a large Sunclaw share stage 2. Both deal 2 seed damage. The standard one moves at **2.8** and the large one at **2.2**. The larger crab can lag behind its school and still have more health left when it reaches a defense. Changing the reef form alone grants no new ability.
+A standard Sunclaw and a large Sunclaw share stage 2. Both deal 2 seed damage. The standard one moves at **2.8** and the large one at **2.2**. The larger crab can lag behind its school and still have more health left when it reaches a defense. Mirror Shoals introduces a mixed school on wave 10. Six Bone Eels lead four large Stormcoils. Both sizes of Stormcoil on Crown have the same shield as those visitors. Their lightning fades when another species breaks the shield.
 
 ## Wave health and variation
 

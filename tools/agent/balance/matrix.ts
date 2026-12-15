@@ -52,7 +52,7 @@ export function matrix() {
         ...(s.mutations ?? []), s.supports && 'shop ' + s.supports.join('+'),
         s.target?.join(' '), s.skipBuying && 'save W' + s.skipBuying.join(','),
       ]
-      const plan = s.reef === 'expedition' ? 'compact → spread on Crown'
+      const plan = s.reef === 'expedition' ? `${s.layout} → ${s.crownLayout ?? 'spread'} on Crown`
         : (s.opening ? 'fixed → ' : '') + s.layout + ' / ' + (s.spending ?? 'mixed')
       lines.push('| ' + ['`' + s.id + '`', s.seed, waves[0].budget, [fullNames(s.plants), ...notes].filter(Boolean).join(' · '),
         plan, leak, status + ' ' + last.at, last.health, s.question].join(' | ') + ' |')

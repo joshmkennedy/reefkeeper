@@ -146,9 +146,11 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
         return ''
       }
       const { hp, speed, impact } = game.enemyStats(kind, variant)
-      const name = enemyForm(kind, game.map).name
+      const stage = game.stageOf(kind, variant)
+      const name = enemyForm(kind, game.map, stage).name
       const label = variant === 'large' ? 'Large ' + name.replace(/^The /, '') : name
-      const photo = photos[variant === 'large' ? kind + '-large' : kind]
+      const visiting = stage !== game.stageOf(kind, 'standard')
+      const photo = photos[visiting ? 'stormcoil-large' : variant === 'large' ? kind + '-large' : kind]
       return `<div class="variant"><img src="${photo}" alt=""><b>${number} × ${label}</b>
         <span>${hp} HP</span><span>${speed.toFixed(1)} speed</span><span>${impact} hit</span></div>`
     }).join('')
@@ -158,7 +160,7 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
         <span class="versus"><i>vs</i></span>
         <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${effect}</strong></div>
       </div>
-      <p>${traits[kind]}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion) : ''}</p>
+      <p>${traits[kind]}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId) : ''}</p>
       <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}${bonus}
       <p>Speed is in units per second. Hit is damage per crossing. Standard swimmers drop ${killPearls.standard} pearl. Large swimmers have pale markings and drop ${killPearls.large} pearls.</p></details>
     </section>`

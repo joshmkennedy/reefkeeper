@@ -1,7 +1,7 @@
 import type { EnemyKind } from '../game.ts'
 import type { Reef } from '../layout.ts'
 
-// Forms follow the reef, independent of wave number and combat variant.
+// Default forms. Individual schools can bring a visiting form.
 export const stageFor = {
   temple: 0,
   kelp: 1,
@@ -11,6 +11,7 @@ export const stageFor = {
 } as const satisfies Record<Reef['id'], number>
 
 export type Stage = (typeof stageFor)[Reef['id']]
+export const stormcoilStage = 4
 
 const forms = {
   dart: [
@@ -57,8 +58,7 @@ const forms = {
   ],
 } as const
 
-export function enemyForm(kind: EnemyKind, map: Reef) {
-  const stage = stageFor[map.id]
+export function enemyForm(kind: EnemyKind, map: Reef, stage: Stage = stageFor[map.id]) {
   const [name, size] = forms[kind][stage]
   return { stage, name, size }
 }

@@ -26,6 +26,7 @@ export type ReefCase = Conditions & {
 type ExpeditionCase = Conditions & {
   reef: 'expedition'
   shop: 'save' | 'early' | 'skip'
+  crownLayout?: Formation
 }
 
 export type Scenario = { id: string; question: string } & (ReefCase | ExpeditionCase)
@@ -148,6 +149,13 @@ for (const seed of [80, 313, 2147483754]) {
       reef: 'expedition', seed, layout: 'compact', plants: teams.hold, shop,
     })
   }
+}
+
+// Keep the same purchases through Mirror, then vary coverage on the three approaches.
+for (const crownLayout of ['compact', 'spread'] as const) {
+  add('voyage-stormcoil-' + crownLayout, 'Can the original trio reach each Stormcoil before Coral takes over?', {
+    reef: 'expedition', seed: 2147483754, layout: 'compact', plants: teams.original, shop: 'early', crownLayout,
+  })
 }
 
 export const scenarios: readonly Scenario[] = cases

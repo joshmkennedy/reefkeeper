@@ -22,7 +22,7 @@ import {
   type Living,
 } from './marine.ts'
 import { currentReef, type Reef } from './layout.ts'
-import { enemyForm } from './enemies/progression.ts'
+import { enemyForm, type Stage } from './enemies/progression.ts'
 import { createJelly } from './enemies/jelly.ts'
 import { buildCrab, crabMotion } from './enemies/crab.ts'
 import { heights, walkingRig } from './enemies/crabGait.ts'
@@ -664,8 +664,9 @@ export function createEnemy(
   variant: Variant = 'standard',
   map: Reef = currentReef,
   enemy?: Enemy,
+  formStage?: Stage,
 ): SwimmerModel {
-  const { stage, size: formScale } = enemyForm(kind, map)
+  const { stage, size: formScale } = enemyForm(kind, map, formStage)
   const size = formScale * variantScale(variant)
   if (kind === 'eel') {
     return createEel(stage, variant, formScale, enemy)

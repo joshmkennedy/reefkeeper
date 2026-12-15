@@ -49,7 +49,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 8. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 9. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 | Reef | Routes | Swimmers per wave | Reef bounty | Shop after reclaiming |
 | --- | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ New expeditions use combat version 8. A full victory spans 50 waves, 25 blessing
 | Mirror Shoals | West and East gates feed a shared channel | 22, 26, 30, 34, 39, 43, 47, 51, 55, 59 | 155 pearls, 2 shells | Before Crown |
 | Crown Trench | West, Center and East gates converge at the seed | 22, 27, 31, 36, 42, 46, 50, 54, 58, 62 | 100 pearls | Victory |
 
-Starting on Crown wave 6, each Stormcoil eel carries a shield that absorbs 90% of Arc Coral damage, including chained hits. A hit from any other species breaks the shield permanently on that eel. A Sponge mark or Veil dose works immediately. The lightning on the eel goes out when its shield breaks. The last free evolution, shop and wave matchups warn the player. The rule depends on each eel's encounters with turrets. Recruiting a species or planting it away from the action has no effect.
+Every Stormcoil eel spawns with a shield that absorbs 90% of Arc Coral damage, including chained hits. A hit from any other species breaks the shield permanently on that eel. A Sponge mark or Veil dose works immediately. The lightning on the eel goes out when its shield breaks. Four large Stormcoils first follow six Bone Eels down the east route on the final wave of Mirror Shoals. All eels in Crown Trench are Stormcoils from wave one. Evolution previews and Wave matchups flag the shield. The rule depends on each eel's encounters with turrets. Recruiting a species or planting it away from the action has no effect.
 
 Temple has a fixed sequence. Each later reef draws one of two authored schools per wave for waves 1–5 from the expedition seed. Waves 6–10 use a fixed sequence on each reef. Alternatives have the same headcount and number of large swimmers, keeping the available pearl income equal. Swimmer types, timing and routes can change. Kelp introduces the shorter North cut with a small group. The routes reunite sooner than on Ember. Mirror and Crown can release groups from several gates at once. See [school definitions](../src/schools.ts) and [wave scheduling](../src/encounters.ts).
 
@@ -115,7 +115,7 @@ When a free evolution or shop reserves a mutation slot, it draws an eligible spe
 
 ### Older expeditions
 
-Versions 6 and 7 keep the previous Stormcoils. Version 6 also keeps the original wave eight timing on Ember and Mirror.
+Version 8 keeps Bone Eels throughout Mirror and introduces shields on Crown wave 6. Versions 6 and 7 keep unshielded Stormcoils. Version 6 also keeps the original wave eight timing on Ember and Mirror.
 
 Combat versions 4 and 5 retain ten waves, the original enemy health and nine fixed blessing offers per reef.
 

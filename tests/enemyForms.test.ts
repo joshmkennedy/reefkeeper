@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import { InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Mesh, SkinnedMesh, type Group } from 'three'
 import { createEnemy } from '../src/creatures.ts'
 import { enemyForm } from '../src/enemies/progression.ts'
+import { startsShielded, stormcoilWarning } from '../src/encounters.ts'
+import { practiceRun } from '../src/practice.ts'
 import { Game } from '../src/game.ts'
 import { reefMaps } from '../src/layout.ts'
 import { lightSwimmer, Surface, variantScale } from '../src/marine.ts'
@@ -180,6 +182,31 @@ test('puffers inflate on the first hit and fold their spines back during the das
     game.update(0.75)
     model.animate(1.5)
     assert.equal(inflation(), 0)
+  }
+})
+
+test('the Stormcoil form carries its lightning and resistance across reefs', () => {
+  for (const map of reefMaps) {
+    const { game } = practiceRun(map.id, () => false)
+    for (let wave = 1; wave <= game.waveCount; wave++) {
+      game.wave = wave
+      const warning = stormcoilWarning(map.id, game.combatVersion, game.encounterId)
+      const visits = map.id === 'mirror' && wave === 10
+      assert.equal(!!warning, visits || map.id === 'crown')
+      assert.doesNotMatch(warning, /wave 6/i)
+      for (const variant of ['standard', 'large'] as const) {
+        const stage = game.stageOf('eel', variant)
+        const stormcoil = map.id === 'crown' || (visits && variant === 'large')
+        assert.equal(enemyForm('eel', map, stage).name === 'Stormcoil', stormcoil)
+        assert.equal(startsShielded('eel', stage, game.combatVersion, wave), stormcoil)
+        assert.equal(startsShielded('dart', stage, game.combatVersion, wave), false)
+        if (visits) {
+          const model = createEnemy('eel', variant, map, undefined, stage)
+          assert.equal(!!model.root.getObjectByName('discharge'), stormcoil)
+          model.dispose?.()
+        }
+      }
+    }
   }
 })
 

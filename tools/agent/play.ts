@@ -280,7 +280,7 @@ export class Trial {
     const { game, colony, shop, evolution } = run
     const warning = stormcoilWarning(evolution?.next ?? game.map.id, game.combatVersion)
     const base = {
-      ...(warning && { crownForecast: warning }),
+      ...(warning && { stormcoilForecast: warning }),
       phase, reef: game.map.id, wave: game.wave, waveCount: game.waveCount,
       health: game.health, maxHealth: game.maxHealth, pearls: game.pearls, roster: colony.roster,
       ...(!this.setup.reef && { shells: colony.shells, shopCurrency: run.shopCurrency }),
