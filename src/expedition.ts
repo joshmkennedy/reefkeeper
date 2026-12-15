@@ -45,7 +45,7 @@ function board(reef: ReefId, colony: Colony, seed: number, combatVersion: Combat
   const chart = saved ? saved.chartVersion ?? 1 : combatVersion >= 3 ? 3 : 2
   const encounters = chart === 1 && reef !== 'mirror' && reef !== 'crown'
     ? expeditionEncounters[reef] : reefEncounters(reef, seed, combatVersion)
-  return new Game(battleMap(reef, chart), onRock, { colony, encounters, combatVersion }, saved?.game)
+  return new Game(battleMap(reef, chart), onRock, { seed, colony, encounters, combatVersion }, saved?.game)
 }
 
 // The reclaimed reef stays visible until the player chooses an evolution.

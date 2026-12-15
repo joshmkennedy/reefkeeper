@@ -348,7 +348,7 @@ test('legacy shop purchases, refresh cost, support expiry and free specializatio
 // Both Corals were lost in this opening before crossing drag. Keep the
 // original shop, restoration and repair scenarios on those movement rules.
 function originalWrecks() {
-  const saved = new Expedition({ seed: 80 }).snapshot()!
+  const saved = new Expedition({ seed: 80, combatVersion: 5 }).snapshot()!
   delete saved.game.crossingDrag
   const expedition = new Expedition({ saved })
   for (const index of [25, 40]) {

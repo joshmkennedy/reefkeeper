@@ -1,17 +1,17 @@
 # Reefkeeper balance matrix
 
-Internal reference for `71b944b.0b821b7f09`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
+Internal reference for `7cd5804.def4c2264f`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
 
 No Catalysts. 945 short controls, 77 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
 
 | Scope | Cases | Waves played | Clears |
 | --- | ---: | ---: | ---: |
-| temple | 5 | 50 | 5 |
-| kelp | 10 | 100 | 10 |
-| ember | 23 | 186 | 15 |
-| mirror | 9 | 62 | 5 |
-| crown | 21 | 84 | 3 |
-| expedition | 9 | 385 | 1 |
+| temple | 5 | 49 | 4 |
+| kelp | 10 | 92 | 7 |
+| ember | 23 | 191 | 16 |
+| mirror | 9 | 56 | 2 |
+| crown | 21 | 77 | 1 |
+| expedition | 9 | 376 | 1 |
 
 ## Short courses
 
@@ -86,7 +86,7 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
 | `temple-coral` | 106 | 60 | Arc Coral | compact / mixed | — | won temple/10 | 10 | How much room does an ordinary Coral opening leave? |
-| `temple-wait` | 106 | 60 | Arc Coral · save W7,8,9 | compact / mixed | temple/9 | won temple/10 | 6 | Can the same board save through waves seven to nine? |
+| `temple-wait` | 106 | 60 | Arc Coral · save W7,8,9 | compact / mixed | temple/8 | lost temple/9 | 0 | Can the same board save through waves seven to nine? |
 | `temple-rush` | 106 | 60 | Arc Coral | compact / rush | — | won temple/10 | 10 | Should the first Coral reach level three before buying another? |
 | `temple-even` | 106 | 60 | Arc Coral | compact / even | — | won temple/10 | 10 | Should the first Coral reach level three before buying another? |
 | `temple-wide` | 106 | 60 | Arc Coral | compact / wide | — | won temple/10 | 10 | Should the first Coral reach level three before buying another? |
@@ -95,58 +95,58 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
-| `kelp-coral` | 106 | 135 | Arc Coral | compact / mixed | — | won kelp/10 | 10 | Which teams survive the same budget, layout policy and draw? |
+| `kelp-coral` | 106 | 135 | Arc Coral | compact / mixed | kelp/7 | won kelp/10 | 8 | Which teams survive the same budget, layout policy and draw? |
 | `kelp-original` | 106 | 135 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won kelp/10 | 10 | Which teams survive the same budget, layout policy and draw? |
 | `kelp-hold` | 106 | 135 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | — | won kelp/10 | 10 | Which teams survive the same budget, layout policy and draw? |
 | `kelp-pierce` | 106 | 135 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | — | won kelp/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `kelp-gather` | 106 | 135 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | — | won kelp/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `kelp-spread` | 106 | 135 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | — | won kelp/10 | 10 | Does covering more lanes beat concentrating the hold team? |
+| `kelp-gather` | 106 | 135 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | kelp/6 | lost kelp/8 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `kelp-spread` | 106 | 135 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | kelp/7 | lost kelp/8 | 0 | Does covering more lanes beat concentrating the hold team? |
 | `kelp-draw` | 2147483754 | 135 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | — | won kelp/10 | 10 | Which leaks change on the opposite opening draw? |
 | `kelp-veil` | 106 | 135 | Venom Veil + Tide Anemone | compact / mixed | — | won kelp/10 | 10 | How far can Veil and Tide go without planting Coral? |
 | `kelp-fan` | 106 | 135 | Venom Veil + Tide Anemone · mirrorFan | compact / mixed | — | won kelp/10 | 10 | Does Mirror Fan change the specialist’s stopping point? |
-| `kelp-wait` | 106 | 135 | Arc Coral + Reef Maw + Cradle Clam · save W5,6 | compact / mixed | — | won kelp/10 | 10 | What happens if the hold team saves through waves five and six? |
+| `kelp-wait` | 106 | 135 | Arc Coral + Reef Maw + Cradle Clam · save W5,6 | compact / mixed | kelp/6 | lost kelp/6 | 0 | What happens if the hold team saves through waves five and six? |
 
 ### Ember
 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
-| `ember-coral` | 106 | 165 | Arc Coral | compact / mixed | ember/3 | won ember/10 | 3 | Which teams survive the same budget, layout policy and draw? |
+| `ember-coral` | 106 | 165 | Arc Coral | compact / mixed | ember/3 | lost ember/4 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-original` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won ember/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `ember-hold` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/2 | lost ember/7 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `ember-hold` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/7 | lost ember/9 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-pierce` | 106 | 165 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | — | won ember/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `ember-gather` | 106 | 165 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | ember/1 | lost ember/4 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `ember-gather` | 106 | 165 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | ember/1 | lost ember/6 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-spread` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | ember/3 | lost ember/3 | 0 | Does covering more lanes beat concentrating the hold team? |
-| `ember-draw` | 2147483754 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/2 | lost ember/9 | 0 | Which leaks change on the opposite opening draw? |
+| `ember-draw` | 2147483754 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/2 | won ember/10 | 3 | Which leaks change on the opposite opening draw? |
 | `ember-original-rush` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / rush | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
 | `ember-original-even` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / even | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
 | `ember-original-wide` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / wide | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
 | `ember-partners-compact` | 106 | 165 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | compact / mixed | — | won ember/10 | 10 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
 | `ember-partners-spread` | 106 | 165 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | spread / mixed | ember/1 | lost ember/2 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
-| `ember-partners-pairs` | 106 | 165 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | pairs / mixed | ember/7 | won ember/10 | 3 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
-| `ember-partners-gate` | 106 | 165 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | gate / mixed | — | won ember/10 | 10 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
+| `ember-partners-pairs` | 106 | 165 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | pairs / mixed | — | won ember/10 | 10 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
+| `ember-partners-gate` | 106 | 165 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | gate / mixed | ember/3 | won ember/10 | 6 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
 | `ember-veil` | 106 | 165 | Venom Veil + Tide Anemone | compact / mixed | ember/1 | lost ember/2 | 0 | How far can Veil and Tide go without planting Coral? |
-| `ember-fan` | 106 | 165 | Venom Veil + Tide Anemone · mirrorFan | compact / mixed | ember/1 | lost ember/2 | 0 | Does Mirror Fan change the specialist’s stopping point? |
+| `ember-fan` | 106 | 165 | Venom Veil + Tide Anemone · mirrorFan | compact / mixed | ember/1 | won ember/10 | 4 | Does Mirror Fan change the specialist’s stopping point? |
 | `ember-false-start-compact` | 1 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won ember/10 | 10 | Which First-priority openings look safe and then leak on the southern rim? |
-| `ember-false-start-spread` | 1 | 165 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | ember/3 | lost ember/7 | 0 | Which First-priority openings look safe and then leak on the southern rim? |
+| `ember-false-start-spread` | 1 | 165 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | ember/3 | lost ember/5 | 0 | Which First-priority openings look safe and then leak on the southern rim? |
 | `ember-false-start-pairs` | 1 | 165 | Arc Coral + Tide Anemone + Spore Pod | pairs / mixed | — | won ember/10 | 10 | Which First-priority openings look safe and then leak on the southern rim? |
 | `ember-false-start-gate` | 1 | 165 | Arc Coral + Tide Anemone + Spore Pod | gate / mixed | — | won ember/10 | 10 | Which First-priority openings look safe and then leak on the southern rim? |
 | `ember-strong` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod · spore strong | compact / mixed | — | won ember/10 | 10 | Does changing only Pod priority from First matter? |
 | `ember-last` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod · spore last | compact / mixed | — | won ember/10 | 10 | Does changing only Pod priority from First matter? |
-| `ember-bite` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam · giantBite | compact / mixed | ember/7 | won ember/10 | 5 | Can Giant Bite change the hold team’s leaks? |
+| `ember-bite` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam · giantBite | compact / mixed | ember/7 | won ember/10 | 4 | Can Giant Bite change the hold team’s leaks? |
 
 ### Mirror
 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
-| `mirror-coral` | 106 | 196 | Arc Coral | compact / mixed | — | won mirror/10 | 10 | Which teams survive the same budget, layout policy and draw? |
+| `mirror-coral` | 106 | 196 | Arc Coral | compact / mixed | mirror/7 | lost mirror/9 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-original` | 106 | 196 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won mirror/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `mirror-hold` | 106 | 196 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | — | won mirror/10 | 10 | Which teams survive the same budget, layout policy and draw? |
+| `mirror-hold` | 106 | 196 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | mirror/6 | lost mirror/7 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-pierce` | 106 | 196 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | — | won mirror/10 | 10 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-gather` | 106 | 196 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | mirror/1 | lost mirror/3 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-spread` | 106 | 196 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | mirror/1 | lost mirror/3 | 0 | Does covering more lanes beat concentrating the hold team? |
-| `mirror-draw` | 2147483754 | 196 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | mirror/1 | won mirror/10 | 7 | Which leaks change on the opposite opening draw? |
-| `mirror-bend` | 106 | 147 | Arc Coral + Cradle Clam · pearlFeast | fixed → compact / mixed | mirror/1 | lost mirror/3 | 0 | Can a known five-plant bend still defend the shared approach? |
-| `mirror-bend-draw` | 2147483754 | 147 | Arc Coral + Cradle Clam · pearlFeast | fixed → compact / mixed | mirror/1 | lost mirror/3 | 0 | Does the same bend survive the other opening? |
+| `mirror-draw` | 2147483754 | 196 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | mirror/1 | lost mirror/7 | 0 | Which leaks change on the opposite opening draw? |
+| `mirror-bend` | 106 | 147 | Arc Coral + Cradle Clam · pearlFeast | fixed → compact / mixed | mirror/1 | lost mirror/5 | 0 | Can a known five-plant bend still defend the shared approach? |
+| `mirror-bend-draw` | 2147483754 | 147 | Arc Coral + Cradle Clam · pearlFeast | fixed → compact / mixed | mirror/1 | lost mirror/2 | 0 | Does the same bend survive the other opening? |
 
 ### Crown
 
@@ -159,31 +159,31 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `crown-gather` | 106 | 223 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | crown/1 | lost crown/2 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `crown-spread` | 106 | 223 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | crown/1 | lost crown/3 | 0 | Does covering more lanes beat concentrating the hold team? |
 | `crown-draw` | 2147483754 | 223 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | crown/2 | lost crown/3 | 0 | Which leaks change on the opposite opening draw? |
-| `crown-original-rush` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / rush | crown/3 | won crown/10 | 4 | Should the original trio concentrate upgrades or invest evenly? |
+| `crown-original-rush` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / rush | crown/3 | lost crown/7 | 0 | Should the original trio concentrate upgrades or invest evenly? |
 | `crown-original-even` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / even | crown/2 | lost crown/3 | 0 | Should the original trio concentrate upgrades or invest evenly? |
-| `crown-original-wide` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / wide | crown/3 | lost crown/7 | 0 | Should the original trio concentrate upgrades or invest evenly? |
-| `crown-partners-compact` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | compact / mixed | crown/2 | lost crown/5 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
-| `crown-partners-spread` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | spread / mixed | crown/1 | lost crown/3 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
+| `crown-original-wide` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / wide | crown/3 | lost crown/5 | 0 | Should the original trio concentrate upgrades or invest evenly? |
+| `crown-partners-compact` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | compact / mixed | crown/3 | lost crown/5 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
+| `crown-partners-spread` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | spread / mixed | crown/1 | lost crown/4 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
 | `crown-partners-pairs` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | pairs / mixed | crown/4 | lost crown/5 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
 | `crown-partners-gate` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | gate / mixed | crown/1 | lost crown/1 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
 | `crown-original-compact` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won crown/10 | 10 | Does the same 285-pearl opening cover three approaches? |
 | `crown-original-pairs` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | pairs / mixed | crown/1 | lost crown/2 | 0 | Does the same 285-pearl opening cover three approaches? |
 | `crown-original-gate` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | gate / mixed | crown/1 | lost crown/1 | 0 | Does the same 285-pearl opening cover three approaches? |
-| `crown-rich-compact` | 106 | 294 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | crown/1 | lost crown/2 | 0 | Does arriving with 294 pearls change which layout works? |
-| `crown-rich-spread` | 106 | 294 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | crown/1 | lost crown/4 | 0 | Does arriving with 294 pearls change which layout works? |
-| `crown-original-106` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/2 | lost crown/5 | 0 | Does the original trio still reach the deep waves on the same purse? |
-| `crown-original-2147483754` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/3 | won crown/10 | 6 | Does the original trio still reach the deep waves on the same purse? |
+| `crown-rich-compact` | 106 | 294 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | crown/1 | lost crown/4 | 0 | Does arriving with 294 pearls change which layout works? |
+| `crown-rich-spread` | 106 | 294 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | crown/1 | lost crown/3 | 0 | Does arriving with 294 pearls change which layout works? |
+| `crown-original-106` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/2 | lost crown/4 | 0 | Does the original trio still reach the deep waves on the same purse? |
+| `crown-original-2147483754` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/3 | lost crown/7 | 0 | Does the original trio still reach the deep waves on the same purse? |
 
 ### Expedition
 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
-| `voyage-80-early` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | ember/2 | lost crown/7 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-80-early` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | ember/2 | lost crown/3 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-80-save` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/2 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-80-skip` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/2 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-313-early` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | ember/3 | lost ember/7 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-313-save` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/6 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-313-early` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | kelp/7 | lost ember/7 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-313-save` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/4 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-313-skip` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/4 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-2147483754-early` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | crown/2 | won crown/10 | 7 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-2147483754-save` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/2 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-2147483754-skip` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/5 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-2147483754-early` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | crown/2 | won crown/10 | 5 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-2147483754-save` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | ember/7 | lost crown/1 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-2147483754-skip` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | ember/7 | lost crown/3 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |

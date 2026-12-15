@@ -266,6 +266,7 @@ test('a live Temple expedition captures the correct wave across reload, evolutio
   log = recorder(write)
   log.begin(run, 'resume')
   log.tick(run.update(180))
+  assert.deepEqual(events.find(e => e.type === 'end')?.blessingOffers, run.game.rewards.map(card => card.id))
   assert.ok(run.chooseBlessing(0))
   log.blessing('power')
   assert.ok(run.game.upgrade(run.game.turrets[0].id))

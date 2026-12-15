@@ -24,6 +24,7 @@ export type Evidence = {
   freeRefresh?: boolean
   kind?: Species
   choice?: string
+  blessingOffers?: string[]
   mutations?: string[]
   ability?: string
   shared?: number

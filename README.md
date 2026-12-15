@@ -42,7 +42,7 @@ The game saves each evolution and opens the next map in the same browser page. E
 | Crown Trench | Three gates converge at the seed | 100 pearls | Victory |
 
 - **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive each of waves 1–9 for 30 more. Wave 10 pays the reef bounty above. Between reefs the connected seeds recover up to 2 shared health.
-- **Choose a blessing after waves 1–9.** Every reef begins without a blessing. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
+- **Choose one of three random blessings after waves 1, 3, 5, 7 and 9.** The same blessing can return on later waves. Resuming preserves the choices. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution after each of the first four reefs.** Recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Arc Coral takes the first slot. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
 - **Spend shells in the reef shop.** The map selects the open shop first. A recruit or mutation costs 2 shells. Spend 1 on support for the upcoming reef, a seed repair or a refresh. You can reopen the shop until you enter the reef. Unspent shells carry forward. Entering Crown closes the last shop.
@@ -52,7 +52,7 @@ The game saves each evolution and opens the next map in the same browser page. E
 - **Compare upgrades.** Arc Coral costs 30 to plant, 24 to reach level 2 and 42 to reach level 3. If two turrets of the same species already meet or exceed the target level, the next upgrade to that level costs 18 extra pearls. Levels 2 and 3 count separately. The upgrade button includes the extra cost.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef or shop. A resumed battle opens paused. The browser saves commands, wave transitions and periodic combat checkpoints locally. Closing the browser abruptly can lose progress since the last checkpoint. **New expedition** always opens the map at Temple. Back keeps your existing save until you choose **Defend reef**.
 
-**Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Ongoing 25-wave expeditions keep five waves per reef. Start a new expedition for the full 50 waves. See [expedition rules](docs/expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
+**Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Ongoing 25-wave expeditions keep five waves per reef. Earlier 50-wave saves keep their original nine blessing choices per reef and enemy health. Start a new expedition to play with the new draws. See [expedition rules](docs/expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
 
 ### Advance your Lineage
 

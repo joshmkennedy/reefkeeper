@@ -64,7 +64,7 @@ test('review scenes resume at the intended decisions and endings', () => {
     assert.equal(run.game.wave, outcome === 'won' ? 10 : 1)
     if (outcome === 'won') {
       assert.equal(run.game.report?.waves.length, 50)
-      assert.equal(run.game.blessings.length, 9)
+      assert.equal(run.game.blessings.length, 5)
     }
     run.update(0.35)
     assert.equal(run.result?.outcome, outcome)

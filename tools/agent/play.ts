@@ -89,7 +89,7 @@ function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
   check(Number.isInteger(colony.health) && colony.health > 0 && colony.health <= colony.maxHealth, 'Invalid seed health.')
   start.index = expeditionRoute.indexOf(reef)
   start.game = new Game(battleMap(reef, start.chartVersion), undefined, {
-    colony, encounters: reefEncounters(reef, run.seed, run.game.combatVersion), combatVersion: setup.combatVersion,
+    seed: run.seed, colony, encounters: reefEncounters(reef, run.seed, run.game.combatVersion), combatVersion: setup.combatVersion,
   }).snapshot()
   return open(setup, start)
 }

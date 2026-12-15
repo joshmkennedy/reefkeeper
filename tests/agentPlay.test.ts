@@ -270,7 +270,7 @@ test('version 2 shell and pearl recordings both replay the original spending lim
 test('a model sees the full voyage and can play ten Temple waves without seeing future schools', async () => {
   const trial = new Trial(setup)
   const turns: TurnLog[] = []
-  const decisions = 50 + 45 + 4 + 3
+  const decisions = 50 + 25 + 4 + 3
   assert.ok(decisionLimit(setup) > decisions)
   assert.ok(decisionLimit(setup, 26) > decisions + 50)
   assert.equal(decisionLimit(review), 24)
@@ -280,7 +280,7 @@ test('a model sees the full voyage and can play ten Temple waves without seeing 
     const { game } = trial.run
     assert.doesNotMatch(prompt, /"queue"|"encounters"|"seed":/)
     if (trial.phase === 'reward') {
-      const gift = game.rewards.some(r => r.id === 'power') ? 'power' : 'haste'
+      const gift = ['power', 'haste', 'reach'].find(id => game.rewards.some(r => r.id === id))
       return { commands: ['bless ' + gift], intent: 'Strengthen this reef.' }
     }
     if (trial.phase === 'evolution') {
@@ -307,7 +307,7 @@ test('a model sees the full voyage and can play ten Temple waves without seeing 
     return { commands, intent: 'Hold the line.' }
   }
 
-  await assert.rejects(playModel(trial, decide, 20, '', turns), /limit/)
+  await assert.rejects(playModel(trial, decide, 16, '', turns), /limit/)
   assert.equal(turns.flatMap(t => t.errors).length, 0)
   assert.equal(trial.waves.length, 10)
   const state = trial.view()

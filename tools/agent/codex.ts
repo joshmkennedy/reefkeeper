@@ -122,6 +122,9 @@ export async function playModel(trial: Trial, decide: Decide, limit: number, str
   const instructions = checkpoint ? rules.replace('resolve the whole wave',
     'advance ' + checkpoint + ' seconds. If still in combat, you can spend earned pearls or adjust targets. End that decision with go to finish the wave') : rules
   const refund = preparationRefundPercent(trial.run.game.combatVersion)
+  const blessingRule = trial.run.game.combatVersion >= 6
+    ? 'Choose one of three random blessings after waves 1, 3, 5, 7 and 9 on each reef.\n'
+    : ''
   const saleRule = `Sales refund ${refund}% before a wave and 70% in combat, including upgrades. ${refund < 100 ? 'Moving costs at least 1 pearl. ' : ''}Check sell for the exact return.\n`
   const upgradeRule = trial.run.shopCurrency === 'shells'
     ? `Once two turrets of a species reach a level, further upgrades of that species to that level cost ${repeatUpgradeFee} extra pearls. Listed prices include this. L2 and L3 count separately, including reserves.\n`
@@ -130,7 +133,7 @@ export async function playModel(trial: Trial, decide: Decide, limit: number, str
   while (trial.phase !== 'won' && trial.phase !== 'lost') {
     check(turns.length < limit, 'Decision limit reached.')
     const { game } = trial.run
-    const intro = turns.length ? '' : instructions + '\n' + saleRule + upgradeRule + objective(trial) + '\nStrategy: ' + strategy + '\n'
+    const intro = turns.length ? '' : instructions + '\n' + blessingRule + saleRule + upgradeRule + objective(trial) + '\nStrategy: ' + strategy + '\n'
     const state = { ...board(trial), nextId: game.snapshot().nextId }
     const decision = await decide(intro + feedback + JSON.stringify(state))
     const { evolution, shop } = trial.run

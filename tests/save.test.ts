@@ -34,8 +34,8 @@ function emberCheckpoint(combatVersion: 2 | 3 = 3, currency: ShopCurrency = 'she
   return run.snapshot()!
 }
 
-function firstBlessing() {
-  const run = new Expedition({ seed: 106 })
+function firstBlessing(seed = 106) {
+  const run = new Expedition({ seed })
   assert.ok(run.game.plant({ x: -4, z: -1 }, 'coral'))
   assert.ok(run.game.plant({ x: 8, z: 0 }, 'coral'))
   assert.ok(run.start())
@@ -46,9 +46,11 @@ function firstBlessing() {
 
 function firstEvolution() {
   const run = firstBlessing()
-  while (run.game.phase === 'reward') {
-    const choice = run.game.rewards.findIndex(r => r.id === 'power' || r.id === 'haste')
-    assert.ok(run.chooseBlessing(choice))
+  while (run.game.phase === 'reward' || run.game.phase === 'build') {
+    if (run.game.phase === 'reward') {
+      const choice = run.game.rewards.findIndex(r => r.id === 'power' || r.id === 'haste')
+      assert.ok(run.chooseBlessing(choice < 0 ? run.game.rewards.findIndex(r => r.id === 'reach') : choice))
+    }
     if (run.game.wave === 4 || run.game.wave === 7) {
       const x = run.game.wave === 4 ? -9 : 10
       assert.ok(run.game.plant({ x, z: x < 0 ? 4 : 1 }, 'coral'))
@@ -174,9 +176,9 @@ test('a spent mark, growing crest and fed volley retain their effects across com
 test('Long Fronds covers the wider Ember rims and keeps its actual bonus across a checkpoint', async t => {
   tab(t)
   const store = await openSave(true)
-  const temple = firstBlessing()
+  const temple = firstBlessing(0)
   const base = temple.game.range('coral', 1)
-  assert.ok(temple.chooseBlessing(1))
+  assert.ok(temple.chooseBlessing(temple.game.rewards.findIndex(r => r.id === 'reach')))
   assert.equal(temple.game.range('coral', 1), base + 1.3)
 
   const ember = new Expedition({ saved: emberCheckpoint() })
@@ -871,8 +873,9 @@ test('pending blessings survive a save, apply once and expire at the reef bounda
   const pending = new Expedition({ saved: (await openSave()).current.active })
   assert.deepEqual(pending.game.rewards, run.game.rewards)
   const balance = pending.colony.pearls
-  assert.ok(pending.chooseBlessing(2))
-  assert.equal(pending.chooseBlessing(2), false)
+  const harvest = pending.game.rewards.findIndex(r => r.id === 'harvest')
+  assert.ok(pending.chooseBlessing(harvest))
+  assert.equal(pending.chooseBlessing(harvest), false)
   await saves.write(pending.snapshot())
   const paid = new Expedition({ saved: (await openSave()).current.active })
   assert.equal(paid.colony.pearls, balance + 30)
@@ -880,19 +883,28 @@ test('pending blessings survive a save, apply once and expire at the reef bounda
   assert.equal(paid.game.wave, 2)
 
   const invalid = paid.snapshot()!
-  invalid.game.blessings = ['restore']
+  invalid.game.blessings = ['reach']
   await assert.rejects(saves.write(invalid), /incomplete data/)
   invalid.game.blessings = ['power', 'power']
   await assert.rejects(saves.write(invalid), /incomplete data/)
 
-  assert.ok(run.chooseBlessing(0))
+  assert.ok(run.chooseBlessing(run.game.rewards.findIndex(r => r.id === 'power')))
   await saves.write(run.snapshot())
   const empowered = new Expedition({ saved: (await openSave()).current.active })
   assert.equal(empowered.game.stats('coral', 1).damage, 8 * 1.2)
   assert.ok(empowered.start())
   assert.ok(empowered.update(180))
-  assert.equal(empowered.game.phase, 'reward')
-  assert.equal(empowered.game.wave, 2)
+  assert.equal(empowered.game.phase, 'build')
+  assert.equal(empowered.game.wave, 3)
+  assert.equal(empowered.chooseBlessing(0), false)
+  await saves.write(empowered.snapshot())
+  const ready = new Expedition({ saved: (await openSave()).current.active })
+  assert.deepEqual(ready.snapshot(), empowered.snapshot())
+
+  const skipped = ready.snapshot()!
+  skipped.game.wave = 2
+  skipped.game.phase = 'reward'
+  await assert.rejects(saves.write(skipped), /incomplete data/)
 
   const next = new Expedition({ saved: firstEvolution() })
   assert.ok(next.choose(next.evolution!.offers[0].id))

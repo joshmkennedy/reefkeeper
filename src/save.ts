@@ -13,7 +13,7 @@ import { mutationInfo, supportInfo } from './mutations.ts'
 import { shellPrices, shopPrices, shopWave, validOffer, visitId } from './offers.ts'
 import { rooted, rosterLimit, species } from './species.ts'
 import { clamRegrowth, crossingDuration } from './rooted.ts'
-import { blessingOffers, shellReward } from './rewards.ts'
+import { blessingChoices, blessingsBefore, offersBlessingAfter, shellReward } from './rewards.ts'
 
 type Save = {
   schema: 2
@@ -310,13 +310,14 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   const choosingFirst = opening && game.wave === 1 && game.phase === 'reward'
   if (version >= 3) {
     usable(game.crossingDrag === true && colony.roster.length <= rosterLimit)
-    usable(Array.isArray(game.blessings) && game.blessings.length === game.wave - 1)
-    usable(game.blessings.every((id, i) => blessingOffers[i].some(gift => gift.id === id)))
+    usable(game.phase !== 'reward' || offersBlessingAfter(game.wave, version))
+    usable(Array.isArray(game.blessings) && game.blessings.length === blessingsBefore(game.wave, version))
+    usable(game.blessings.every((id, i) => blessingChoices(seed, reef, version, i).some(gift => gift.id === id)))
   } else if (opening) {
     // The first pick belongs to wave one, even before any swimmers arrive.
     const count = choosingFirst ? 0 : Math.max(1, game.wave - 1)
     usable(Array.isArray(game.blessings) && game.blessings.length === count)
-    usable(game.blessings.every((id, i) => blessingOffers[i].some(gift => gift.id === id)))
+    usable(game.blessings.every((id, i) => blessingChoices(seed, reef, version, i).some(gift => gift.id === id)))
     if (choosingFirst) {
       usable(!game.towers.length && !game.elapsed && !colony.destroyed.length && !colony.reserve.length)
     }
@@ -324,7 +325,7 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
     // Older saves can start receiving blessings partway through a reef.
     usable(Array.isArray(game.blessings) && game.blessings.length < game.wave)
     const first = game.wave - 1 - game.blessings.length
-    usable(game.blessings.every((id, i) => blessingOffers[first + i].some(gift => gift.id === id)))
+    usable(game.blessings.every((id, i) => blessingChoices(seed, reef, version, first + i).some(gift => gift.id === id)))
   }
   usable(integer(colony.pearls) && colony.maxHealth === effects.maxHealth && integer(colony.health, 1, colony.maxHealth))
   checkRoster(colony)

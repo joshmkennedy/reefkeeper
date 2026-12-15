@@ -1,4 +1,4 @@
-import { blessingOffers, emberFronds, gifts, waveBounty, type Reward } from './rewards.ts'
+import { blessingChoices, blessingsBefore, emberFronds, gifts, offersBlessingAfter, waveBounty, type Reward } from './rewards.ts'
 import { allEncounters, encounter, schoolHealth, planWave, previewEncounter, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
@@ -77,7 +77,7 @@ export type { Reward } from './rewards.ts'
 type Phase = 'build' | 'wave' | 'reward' | 'won' | 'lost'
 type TideOrder = { towerId: number; point: Point }
 type BattleShot = Shot & { blast: number }
-type ExpeditionBattle = { colony: Colony; encounters: readonly number[]; combatVersion?: CombatVersion }
+type ExpeditionBattle = { seed?: number; colony: Colony; encounters: readonly number[]; combatVersion?: CombatVersion }
 
 // Preserve the v1 keys towers, towerId and fromTower for saved battles.
 export type GameSnapshot = {
@@ -121,6 +121,12 @@ const attacks = {
   maw: { ...rootedAttacks.maw, reach: 4.2, cooldown: 1.76 },
   clam: { ...rootedAttacks.clam, damage: 16 },
   orchid: { ...rootedAttacks.orchid, reach: 5.5, damage: 16 },
+}
+
+// Offset part of the 20% combat bonus omitted at each even clear. Later
+// reefs keep more pressure on mature rosters, independent of chosen cards.
+const healthDivisorPerSkippedPick = {
+  temple: 1.18, kelp: 1.18, ember: 1.2, mirror: 1.12, crown: 1.12,
 }
 
 const swimmers = {
@@ -223,6 +229,7 @@ export function onRoute(point: Point, map: Reef = currentReef) {
 export class Game {
   readonly encounters: readonly number[]
   readonly combatVersion: CombatVersion
+  private readonly seed: number
   readonly crossingDrag: boolean
   private readonly attacks: typeof attacks
   readonly colony?: Colony
@@ -258,6 +265,7 @@ export class Game {
   private sparkUntil = 0
 
   constructor(map: Reef = currentReef, onRock?: (point: Point) => boolean, expedition?: ExpeditionBattle, saved?: GameSnapshot) {
+    this.seed = expedition?.seed ?? 0
     this.map = map
     this.onRock = onRock
     this.routeLengths = map.routes.map((route) => (route.length - 1) * segment)
@@ -410,8 +418,11 @@ export class Game {
 
   enemyStats(kind: EnemyKind, variant: Variant) {
     const { hp, speed } = swimmers[kind][variant]
+    const scale = schoolHealth(this.encounterId, !!this.colony && this.map.id === 'kelp' && !this.map.previous)
+    const skipped = this.wave - 1 - blessingsBefore(this.wave, this.combatVersion)
+    const adjustment = healthDivisorPerSkippedPick[this.map.id]
     return {
-      hp: Math.round(hp * schoolHealth(this.encounterId, !!this.colony && this.map.id === 'kelp' && !this.map.previous)),
+      hp: Math.round(hp * scale / adjustment ** skipped),
       speed,
       impact: swimmers[kind].impact,
     }
@@ -730,7 +741,8 @@ export class Game {
 
   private offerBlessing() {
     this.phase = 'reward'
-    this.rewards = blessingOffers[this.wave - 1].map(({ id }) => this.blessing(id))
+    const pick = blessingsBefore(this.wave, this.combatVersion)
+    this.rewards = blessingChoices(this.seed, this.map.id, this.combatVersion, pick).map(({ id }) => this.blessing(id))
   }
 
   // Only ongoing effects need rebuilding on resume. The wallet already
@@ -907,7 +919,7 @@ export class Game {
       return
     }
     this.pearls += waveBounty
-    if (this.legacyOpening && this.wave === 1) {
+    if ((this.legacyOpening && this.wave === 1) || !offersBlessingAfter(this.wave, this.combatVersion)) {
       this.wave++
       this.phase = 'build'
       return

@@ -5,7 +5,7 @@ import { Expedition } from '../src/expedition.ts'
 import { combatVersions, expeditionRoute, routeFor, type CombatVersion, type ReefId } from '../src/expeditionTypes.ts'
 import { advanceLineage, emptyLineage } from '../src/lineage.ts'
 import { openShop } from '../src/offers.ts'
-import { shellReward } from '../src/rewards.ts'
+import { blessingChoices, shellReward } from '../src/rewards.ts'
 import { openSave, StaleSaveError } from '../src/save.ts'
 import { waveSnapshot } from '../tools/agent/experiments.ts'
 import { Trial } from '../tools/agent/play.ts'
@@ -127,13 +127,15 @@ test('all five reefs restore mid-wave with their gates and first blessing still 
   }
 })
 
-for (const version of [4, 5] as const) {
-  test('wave ten resumes with all nine blessings and the remaining arrivals on every reef in version ' + version, async t => {
+for (const version of [4, 5, 6] as const) {
+  test('wave ten resumes with the correct blessings and the remaining arrivals on every reef in version ' + version, async t => {
     const saves = await temporary(t)
     for (const reef of expeditionRoute) {
       const saved = arrival(reef, version).snapshot()!
       saved.game.wave = 10
-      saved.game.blessings = ['power', 'haste', 'reach', 'power', 'reach', 'haste', 'reach', 'power', 'haste']
+      saved.game.blessings = version === 6
+        ? Array.from({ length: 5 }, (_, i) => blessingChoices(saved.seed, reef, version, i)[0].id)
+        : ['power', 'haste', 'reach', 'power', 'reach', 'haste', 'reach', 'power', 'haste']
       const run = new Expedition({ saved })
       assert.ok(run.game.plant(run.game.map.routes[0][40], 'coral'))
       assert.ok(run.start())

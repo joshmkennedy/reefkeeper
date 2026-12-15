@@ -113,6 +113,7 @@ export function recorder(write: (batch: Batch) => void) {
       const combat = game.report?.waves.at(-1)
       action('end', {
         result: run.result?.reason ?? (run.evolution ? 'reclaimed' : 'cleared'),
+        ...(game.phase === 'reward' && { blessingOffers: game.rewards.map(card => card.id) }),
         ...(combat && combat.reef === game.map.id && combat.wave === wave && { combat: structuredClone(combat) }),
       })
       wave = game.wave

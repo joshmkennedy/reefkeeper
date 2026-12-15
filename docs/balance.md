@@ -4,6 +4,30 @@
 
 Use the cheapest test that can answer the question. **A changed result is a reason to inspect the game.** We deliberately keep losing builds, marginal clears and comfortable wins. Protect the rules of play. Decide whether each shift in difficulty or strategy is welcome.
 
+## Five decisions per reef
+
+Combat version 6 offers three distinct random blessings after each odd wave. For comparisons, use the same expedition seed on both sides. It fixes the enemy schedule and the sequence of blessing offers for that reef. The 32 seeds used by the Crown study cover all opening schools once each, with one set of blessing draws per schedule. They do not cover all possible combinations of cards and schools.
+
+The first two waves keep their previous enemy health. Later waves compensate for fewer blessing opportunities using the fixed [reef factors](expedition-rules.md#current-browser-build). Anemone, planting costs, payouts, map order and enemy speed stayed fixed. Without any health adjustment, the recorded winner's placements lost on all five reefs in isolated replays. Compensating for every missing damage bonus let a late defense coast. The current factors preserve more pressure on Mirror and Crown.
+
+The same nine scripted expedition policies ran without Catalysts. Increasing pressure on Ember too far ended eight there. With the current tuning, eight reached Crown, one cleared and one ended on Ember. The repeatable [matrix](research/balance-matrix.md) includes intentionally poor placements and low arrival budgets. These counts measure specific strategies. They cannot predict human win rates.
+
+### Crown replay check
+
+In a separate replay, a recorded four-species defense entered Crown with 829 pearls, 11 health, all Catalysts and the same mutations on each attempt. The replay used the recorded sites, purchase order and timestamps. At each odd wave it took the player's original choice when available, then preferred speed, damage and range in that order. Each row below uses the same 32 enemy and blessing draws. Health experiments began on wave three.
+
+| Enemy health | Purchase plan | Clears | Flawless |
+| --- | --- | ---: | ---: |
+| 90% of version 5 | Full plan | 0 | 0 |
+| Version 6 | Stop after wave 5 | 5 | 0 |
+| Version 6 | Include the wave 6 Coral upgrade, skip wave 10 purchases | 29 | 0 |
+| Version 6 | Full plan | 32 | 11 |
+| 90% of version 6 | Stop after wave 5 | 30 | 0 |
+
+Version 6 rewards the wave-six upgrade. A second flat cut would remove most of that incentive. This trial holds the roster and bank fixed and allows no adaptive placement. It measures one plan's sensitivity to health.
+
+The separate [Crown comparison](../tools/agent/balance/cluster-reference.json) used no Catalysts. At 294 pearls the original trio in the compact formation cleared 32 of 32, with 30 flawless. The spread formation fell from 18 clears to zero. Check whether late pressure can shift between routes to reward distributed coverage before cutting health across all formations.
+
 ## What to run
 
 From the repo root with Node 24. All commands here run offline, with zero Catalysts and no access to player saves.

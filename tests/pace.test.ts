@@ -53,7 +53,12 @@ test('the pace comparison changes sites at equal cost and replays each selected 
       assert.equal(selected.hpAfter, Math.max(row.compact.hpAfter, row.spread.hpAfter, row.wait?.hpAfter ?? 0))
       if (row.wait && row.wait.hpBefore === row.wait.hpAfter) {
         assert.equal(row.selected, 'wait')
-        assert.equal(new Set([row.gift, ...row.otherGifts.map(g => g.id)]).size, 3)
+        if (actual.wave % 2 === 0) {
+          assert.equal(new Set([row.gift, ...row.otherGifts.map(g => g.id)]).size, 3)
+        } else {
+          assert.equal(row.gift, undefined)
+          assert.deepEqual(row.otherGifts, [])
+        }
       }
     }
   }

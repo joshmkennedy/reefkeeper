@@ -43,7 +43,7 @@ export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, opt
     colony.mutations = [...new Set(mutations)]
   }
   run.game = new Game(battleMap(reef, combatVersion >= 3 ? 3 : 2), onRock, {
-    colony, encounters: reefEncounters(reef, run.seed, combatVersion), combatVersion,
+    seed, colony, encounters: reefEncounters(reef, run.seed, combatVersion), combatVersion,
   })
   return run
 }

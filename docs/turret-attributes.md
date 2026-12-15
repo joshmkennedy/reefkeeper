@@ -39,7 +39,7 @@ An **upgrade** changes one turret. A **mutation** changes every turret of its sp
 | Damage multiplier | 1× | 1.85× | 3.2× |
 | Reach added to base | 0 | 0.65 | 1.30 |
 
-Each upgrade adds 35 current health. Attack intervals stay fixed. A fan, pulse or line extends to the new reach. Line width, fan angle, food radius and target caps stay fixed. Each reef offers a blessing after waves 1–4. Combat bonuses last until that reef ends. The opening wave has no blessing.
+Each upgrade adds 35 current health. Attack intervals stay fixed. A fan, pulse or line extends to the new reach. Line width, fan angle, food radius and target caps stay fixed. Each reef offers three random blessings after waves 1, 3, 5, 7 and 9. Choose one. Combat bonuses last until that reef ends. The opening wave has no blessing.
 
 ### Pearl prices
 

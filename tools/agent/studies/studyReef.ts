@@ -151,7 +151,7 @@ function configureEmber(trial: Trial, treatment: Treatment) {
       collisions.set(map, gardenCollision(map))
     }
     trial.run.game = new Game(map, collisions.get(map), {
-      colony: trial.run.colony, encounters: trial.run.game.encounters, combatVersion: trial.setup.combatVersion,
+      seed: trial.run.seed, colony: trial.run.colony, encounters: trial.run.game.encounters, combatVersion: trial.setup.combatVersion,
     })
   }
   const game = trial.run.game

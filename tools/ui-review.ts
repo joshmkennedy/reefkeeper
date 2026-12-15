@@ -99,7 +99,8 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
         if (stop === 'blessing') {
           return
         }
-        trial.act(wave === 3 ? 'bless reach' : game.rewards.some(r => r.id === 'power') ? 'bless power' : 'bless haste')
+        const pick = ['power', 'haste', 'reach'].find(id => game.rewards.some(gift => gift.id === id))
+        trial.act('bless ' + pick)
       }
     }
   }

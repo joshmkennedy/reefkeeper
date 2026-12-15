@@ -1,3 +1,4 @@
+import { keyedRandom } from './random.ts'
 import type { CombatVersion, ReefId, ShopCurrency } from './expeditionTypes.ts'
 
 export const waveBounty = 30
@@ -33,7 +34,16 @@ export const gifts = {
   haste: { id: 'haste', name: 'Spring Tide', description: 'All turrets attack 20% faster.' },
   restore: { id: 'restore', name: 'New Bloom', description: 'Restore up to 4 seed health and gain 20 pearls.' },
 } as const
-export const blessingOffers = [
+
+export function blessingsBefore(wave: number, version: CombatVersion) {
+  return version >= 6 ? Math.floor(wave / 2) : wave - 1
+}
+
+export function offersBlessingAfter(wave: number, version: CombatVersion) {
+  return version < 6 || wave % 2 === 1
+}
+
+const blessingOffers = [
   [gifts.power, gifts.reach, gifts.harvest],
   [gifts.haste, gifts.power, gifts.restore],
   [gifts.reach, gifts.harvest, gifts.haste],
@@ -46,3 +56,20 @@ export const blessingOffers = [
 ]
 
 export type Reward = (typeof gifts)[keyof typeof gifts]
+
+export function blessingChoices(seed: number, reef: ReefId, version: CombatVersion, pick: number) {
+  if (version < 6) {
+    return blessingOffers[pick]
+  }
+
+  // A separate draw per pick keeps saves and replays stable without storing
+  // cards. Three distinct gifts always include at least one combat bonus.
+  const random = keyedRandom(`blessing|${seed}|${reef}|${pick}`)
+  const pool = Object.values(gifts)
+  const choices: Reward[] = []
+  while (choices.length < 3) {
+    const index = Math.floor(random() * pool.length)
+    choices.push(pool.splice(index, 1)[0])
+  }
+  return choices
+}
