@@ -185,6 +185,16 @@ test('puffers inflate on the first hit and fold their spines back during the das
   }
 })
 
+test('the shield forecast names the expedition starter and respects the saved combat rules', () => {
+  for (const kind of ['drum', 'urchin'] as const) {
+    assert.equal(stormcoilWarning('crown', 13, undefined, [kind]), '')
+    const warning = stormcoilWarning('crown', 14, undefined, [kind, 'clam'])
+    assert.match(warning, kind === 'drum' ? /80% of Drum Kelp/ : /80% of Glass Urchin/)
+    assert.equal(stormcoilWarning('ember', 14, undefined, [kind]), '')
+  }
+  assert.match(stormcoilWarning('mirror', 14, 79, ['coral']), /90% of Arc Coral/)
+})
+
 test('the Stormcoil form carries its lightning and resistance across reefs', () => {
   for (const map of reefMaps) {
     const { game } = practiceRun(map.id, () => false)

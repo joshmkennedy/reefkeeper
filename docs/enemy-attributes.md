@@ -14,7 +14,7 @@ Read each pair as **standard / large**. Speeds are reef units per second before 
 | Crab | 88 / 112 | 2.8 / 2.2 | 2 | 20 | Highest health and crossing damage. No separate armor value. |
 | Jelly | 29 / 38 | 3.9 / 3.1 | 1 | 12 | Often arrives in close groups. Its threat comes from spacing and numbers. |
 | Puffer | 32 / 42 | 2.6 / 2.1 | 1 | 14 | Resists area damage at ordinary speed. Inflates and surges after its first surviving hit. |
-| Eel | 23 / 31 | 5 / 4 | 1 | 10 | A crossing also disables the turret for 1.6 s. Stormcoils resist 90% of Arc Coral damage until another turret species hits them. |
+| Eel | 23 / 31 | 5 / 4 | 1 | 10 | A crossing also disables the turret for 1.6 s. Stormcoils have 20% less base health. They resist 90% of Arc Coral damage or 80% of Drum Kelp and Glass Urchin damage until a recruit connects. |
 | Manta | 65 / 87 | 3.4 / 2.7 | 2 | 16 | Absorbs 25% of incoming damage for other families within 4.5 units. |
 
 Enemies have no repeating ranged attack or attack interval. A swimmer damages the seed once on arrival and leaves play. A crossing within **0.9 units** of a turret hits it once per swimmer, even during a long slow. One swimmer can hit several different turrets. Five Crab crossings destroy a full-health stage 1 turret. Surviving expedition turrets heal to full between waves. A defeated standard swimmer drops 1 pearl. A large swimmer drops 2. Escaping swimmers pay nothing.

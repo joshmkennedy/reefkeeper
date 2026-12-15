@@ -52,17 +52,17 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 New expeditions use combat version 13. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
-**Glass Urchin · Solitude.** An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
+**Glass Urchin · Solitude.** Base range is 10.2 units. An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 
 | Reef | Routes | Swimmers per wave | Reef bounty | Shop after reclaiming |
 | --- | --- | --- | --- | --- |
 | Sunken Temple | One winding channel | 10, 17, 18, 20, 23, 27, 30, 34, 37, 41 | 85 pearls, 3 shells | Before Kelp |
 | Kelp Chasm | One gate, Basin and North cut, shared final bends | 16, 19, 22, 25, 28, 32, 35, 39, 43, 48 | 110 pearls, 1 shell | No |
 | Ember Atoll | One gate, North rim and South rim, late merge | 19, 23, 28, 32, 37, 41, 45, 49, 53, 57 | 130 pearls, 2 shells | Before Mirror |
-| Mirror Shoals | West and East gates feed a shared channel | 22, 26, 30, 34, 39, 43, 47, 51, 55, 59 | 155 pearls, 2 shells | Before Crown |
+| Mirror Shoals | West and East gates feed a shared channel | 22, 26, 30, 34, 39, 43, 47, 51, 55, 59 | 185 pearls, 2 shells | Before Crown |
 | Crown Trench | West, Center and East gates converge at the seed | 22, 27, 31, 36, 42, 46, 50, 54, 58, 62 | 100 pearls | Victory |
 
-Every Stormcoil eel spawns with a shield that absorbs 90% of Arc Coral damage, including chained hits. A hit from any other species breaks the shield permanently on that eel. A Sponge mark or Veil dose works immediately. The lightning on the eel goes out when its shield breaks. Four large Stormcoils first follow six Bone Eels down the east route on the final wave of Mirror Shoals. All eels in Crown Trench are Stormcoils from wave one. Evolution previews and Wave matchups flag the shield. The rule depends on each eel's encounters with turrets. Recruiting a species or planting it away from the action has no effect.
+Every Stormcoil eel spawns with a shield that absorbs 90% of Arc Coral damage, including chained hits, or 80% of Drum Kelp and Glass Urchin damage. A recruit hit breaks the shield permanently on that eel. Stormcoils have 20% less base health than in version 13. A Sponge mark or Veil dose works immediately. The lightning on the eel goes out when its shield breaks. Four large Stormcoils first follow six Bone Eels down the east route on the final wave of Mirror Shoals. All eels in Crown Trench are Stormcoils from wave one. Evolution previews and Wave matchups flag the shield. The rule depends on each eel's encounters with turrets. Recruiting a species or planting it away from the action has no effect.
 
 Temple has a fixed sequence. Each later reef draws one of two authored schools per wave for waves 1–5 from the expedition seed. Waves 6–10 use a fixed sequence on each reef. Alternatives have the same headcount and number of large swimmers, keeping the available pearl income equal. Swimmer types, timing and routes can change. Kelp introduces the shorter North cut with a small group. The routes reunite sooner than on Ember. Mirror and Crown can release groups from several gates at once. See [school definitions](../src/schools.ts) and [wave scheduling](../src/encounters.ts).
 
@@ -117,6 +117,8 @@ Reopening a shop or reloading the page preserves offers, purchases, health repai
 When a free evolution or shop reserves a mutation slot, it draws an eligible species with equal probability, then draws one of that species’ eligible mutations. This keeps a species with one mutation in contention alongside species with several. Other open slots draw from individual cards. A shop refresh still favors unseen offers. Older combat rules retain the previous draw and the cards already on screen survive reloads.
 
 ### Older expeditions
+
+Versions through 13 keep the 9.6-unit Urchin range, 155-pearl Mirror bounty on the five-reef route and the original Stormcoil health. Their shields, where present, only resist Arc Coral.
 
 Combat versions through 9 keep the original Glass Urchin damage and interval at every spacing. Existing saves and replays keep their version.
 

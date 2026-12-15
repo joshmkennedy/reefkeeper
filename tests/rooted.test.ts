@@ -78,6 +78,24 @@ test('Stormcoils resist primary and chained lightning until another species conn
   close(next.hp, 99.6)
 })
 
+test('Stormcoil shields withstand either new opener until a recruit lands a hit, preserving older expeditions', () => {
+  for (const kind of ['drum', 'urchin'] as const) {
+    for (const version of [13, 14] as const) {
+      const eel: Enemy = { ...swim(1), kind: 'eel', arcShield: true }
+      const game = field(version, eel)
+      const plantId = plant(game, kind, 0, 2).id
+      const hit = kind === 'drum' ? 5 : 27
+      game.update(dt)
+      close(eel.hp, 100 - hit * (version === 14 ? 0.2 : 1))
+      assert.equal(eel.arcShield, version === 14)
+      assert.ok(game.sell(plantId))
+      plant(game, 'anemone', 0, 2)
+      game.update(dt)
+      assert.equal(eel.arcShield, false)
+    }
+  }
+})
+
 test('marks and doses break the shield on contact before any damage is dealt', () => {
   for (const kind of ['sponge', 'veil'] as const) {
     const eel: Enemy = { ...swim(1), kind: 'eel', arcShield: true }

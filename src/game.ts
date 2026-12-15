@@ -1,5 +1,5 @@
 import { blessingChoices, blessingsBefore, emberFronds, gifts, offersBlessingAfter, waveBounty, type Reward } from './rewards.ts'
-import { allEncounters, arcResistance, encounter, schoolHealth, planWave, previewEncounter, startsShielded, swimmerStage, type Spawn } from './encounters.ts'
+import { allEncounters, stormcoilResistance, encounter, schoolHealth, planWave, previewEncounter, startsShielded, swimmerStage, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
 import {
@@ -148,6 +148,8 @@ const attacks = {
   orchid: { ...rootedAttacks.orchid, reach: 5.5, damage: 16 },
 }
 
+const extendedReach = { ...attacks, urchin: { ...attacks.urchin, reach: 10.2 } }
+
 // Offset part of the 20% combat bonus omitted at each even clear. Later
 // reefs keep more pressure on mature rosters, independent of chosen cards.
 const healthDivisorPerSkippedPick = {
@@ -216,10 +218,6 @@ export function sporeStrength(distance: number, radius: number) {
 // Resolve each impact separately. A speed burst replaces area resistance,
 // and an already vulnerable target only takes the bonus once.
 function damageFactor(enemy: Enemy, kind: Species) {
-  if (kind === 'coral' && enemy.arcShield) {
-    return 1 - arcResistance
-  }
-
   const area = kind === 'anemone' || kind === 'spore' || kind === 'veil' || kind === 'reed'
   if (area && speedBoosted(enemy)) {
     return 1 + areaModifier
@@ -322,7 +320,7 @@ export class Game {
     this.combatVersion = expedition && !map.previous ? version : 1
     // Keep a reef already in progress on the movement rules it started with.
     this.crossingDrag = this.combatVersion >= 2 && (!saved || !!saved.crossingDrag)
-    this.attacks = this.combatVersion === 1 ? originalAttacks : attacks
+    this.attacks = this.combatVersion === 1 ? originalAttacks : this.combatVersion < 14 ? attacks : extendedReach
     if (saved) {
       this.restore(saved)
     } else if (this.legacyOpening) {
@@ -468,10 +466,11 @@ export class Game {
   enemyStats(kind: EnemyKind, variant: Variant) {
     const { hp, speed } = swimmers[kind][variant]
     const scale = schoolHealth(this.encounterId, !!this.colony && this.map.id === 'kelp' && !this.map.previous)
+    const shielded = this.combatVersion >= 14 && startsShielded(kind, this.stageOf(kind, variant), this.combatVersion, this.wave)
     const skipped = this.wave - 1 - blessingsBefore(this.wave, this.combatVersion)
     const adjustment = healthDivisorPerSkippedPick[this.map.id]
     return {
-      hp: Math.round(hp * scale / adjustment ** skipped),
+      hp: Math.round(hp * scale * (shielded ? 0.8 : 1) / adjustment ** skipped),
       speed,
       impact: swimmers[kind].impact,
     }
@@ -1459,7 +1458,8 @@ export class Game {
     if (enemy.hp <= 0) {
       return
     }
-    if (enemy.arcShield && kind !== 'coral') {
+    const resistance = enemy.arcShield ? stormcoilResistance(kind, this.combatVersion) : 0
+    if (enemy.arcShield && !resistance) {
       enemy.arcShield = false
     }
     const marked = direct && !!enemy.mark
@@ -1501,7 +1501,7 @@ export class Game {
       }
       delete enemy.fissure
     }
-    const factor = damageFactor(enemy, kind)
+    const factor = resistance ? 1 - resistance : damageFactor(enemy, kind)
     const damage = (direct ? directDamage(enemy, baseDamage, twin) + baseBonus + extraHit : baseDamage) * factor
     // Intercept a quarter of the resolved blow once, capped by the
     // protector's remaining health. No second resistance or mark check.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CombatStats, readableReport } from '../src/combatStats.ts'
 import { Expedition } from '../src/expedition.ts'
-import { Game, type Enemy } from '../src/game.ts'
+import { Game, type CombatVersion, currentCombatVersion, type Enemy } from '../src/game.ts'
 import { currentReef } from '../src/layout.ts'
 import type { MutationId } from '../src/mutations.ts'
 import { openers, type Opener } from '../src/species.ts'
@@ -19,10 +19,14 @@ function swimmer(x: number, id = 100, hp = 500): Enemy {
 }
 
 function battle(kind: Opener, z: number, ...mutations: MutationId[]) {
+  return battleAt(currentCombatVersion, kind, z, ...mutations)
+}
+
+function battleAt(combatVersion: CombatVersion, kind: Opener, z: number, ...mutations: MutationId[]) {
   const colony = new Expedition({ seed: 1 }).colony
   colony.roster = [kind]
   colony.mutations = mutations
-  const game = new Game(reef, undefined, { colony, encounters: [1, 2] })
+  const game = new Game(reef, undefined, { colony, encounters: [1, 2], combatVersion })
   assert.ok(game.plant({ x: 0, z }, kind))
   game.phase = 'wave'
   game.enemies = [swimmer(0)]
@@ -106,7 +110,8 @@ test('a gap breaks the rhythm only above the limit and Echo Beat earns credit fo
 
 test('Glass Urchin charges on the 7-unit boundary and a close hit neither spends nor earns charge', () => {
   const { game, plant, row, enemy } = battle('urchin', 7)
-  assert.equal(game.range('urchin', 1), 9.6)
+  assert.equal(game.range('urchin', 1), 10.2)
+  assert.equal(battleAt(13, 'urchin', 7).game.range('urchin', 1), 9.6)
   game.update(dt)
   assert.equal(plant.charge, 1)
   game.update(95 * dt)
@@ -132,24 +137,27 @@ test('Glass Urchin charges on the 7-unit boundary and a close hit neither spends
   assert.equal(plant.effectCount, 3)
 })
 
-test('Prism Strike multiplies only the third distant hit, before a Sunwell mark, without chaining', () => {
-  const { game, enemy, row } = battle('urchin', 7, 'prismStrike')
-  const other = swimmer(-1, 101)
-  game.enemies.push(other)
-  game.update(96 * dt)
-  assert.equal(enemy.hp, 446)
-  assert.equal(row.triggers.prismStrike, 0)
-  enemy.mark = { bonus: 16, left: 2.4 }
-  enemy.arcShield = true
-  game.update(95 * dt)
-  assert.equal(enemy.hp, 446 - (27 * 2.5 * 1.4 + 16))
-  assert.equal(enemy.mark, undefined)
-  assert.equal(enemy.arcShield, false)
-  assert.equal(other.hp, 500)
-  assert.equal(row.triggers.prismStrike, 1)
-  assert.equal(row.criticals, 1)
-  assert.ok(readableReport(game.report!.waves))
-})
+for (const version of [13, 14] as const) {
+  test('Prism Strike multiplies only the third distant hit before a Sunwell mark in v' + version, () => {
+    const { game, enemy, row } = battleAt(version, 'urchin', 7, 'prismStrike')
+    const other = swimmer(-1, 101)
+    game.enemies.push(other)
+    game.update(96 * dt)
+    assert.equal(enemy.hp, 446)
+    assert.equal(row.triggers.prismStrike, 0)
+    enemy.mark = { bonus: 16, left: 2.4 }
+    // In v14 the Sponge already broke the shield when applying this mark.
+    enemy.arcShield = version === 13
+    game.update(95 * dt)
+    assert.equal(enemy.hp, 446 - (27 * 2.5 * 1.4 + 16))
+    assert.equal(enemy.mark, undefined)
+    assert.equal(enemy.arcShield, false)
+    assert.equal(other.hp, 500)
+    assert.equal(row.triggers.prismStrike, 1)
+    assert.equal(row.criticals, 1)
+    assert.ok(readableReport(game.report!.waves))
+  })
+}
 
 test('a mid-wave checkpoint preserves both opener clocks and each wave ends with a fresh start', () => {
   for (const kind of ['drum', 'urchin'] as const) {

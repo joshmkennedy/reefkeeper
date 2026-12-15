@@ -1,6 +1,7 @@
 import type { EnemyKind, Variant } from './game.ts'
 import { currentCombatVersion, type CombatVersion, type ReefId, type ShortReefId } from './expeditionTypes.ts'
 import { school, schools, wavePlans, lateWaves } from './schools.ts'
+import { isOpener, species, type Species } from './species.ts'
 import { seeded32 } from './random.ts'
 import { stageFor, stormcoilStage, type Stage } from './enemies/progression.ts'
 
@@ -14,6 +15,13 @@ export const expeditionEncounters: Record<ShortReefId, number[]> = {
 const currents = { temple: 0, kelp: 0x72656566, ember: 0x72696d73, mirror: 0x73686f61, crown: 0x64656570 }
 
 export const arcResistance = 0.9
+
+export function stormcoilResistance(kind: Species, version: CombatVersion) {
+  if (kind === 'coral') {
+    return arcResistance
+  }
+  return version >= 14 && isOpener(kind) ? 0.8 : 0
+}
 
 export function swimmerStage(kind: EnemyKind, variant: Variant, reef: ReefId, version: CombatVersion, schoolId: number) {
   if (version >= 9 && kind === 'eel' && variant === 'large') {
@@ -43,8 +51,13 @@ export function stormcoilVisit(reef: ReefId) {
   return index < 0 ? undefined : wavePlans[reef].length + index + 1
 }
 
-export function stormcoilWarning(reef: ReefId, version: CombatVersion, schoolId?: number) {
-  const effect = `resist ${arcResistance * 100}% of Arc Coral damage until another species hits them.`
+export function stormcoilWarning(reef: ReefId, version: CombatVersion, schoolId?: number, roster: readonly Species[] = ['coral']) {
+  const starter = roster.find(isOpener)
+  if (!starter || !stormcoilResistance(starter, version)) {
+    return ''
+  }
+  const resistance = stormcoilResistance(starter, version)
+  const effect = `resist ${resistance * 100}% of ${species[starter].name} damage until another species hits them.`
   if (stageFor[reef] === stormcoilStage && version >= 8) {
     return (version === 8 ? 'From wave 6, ' : '') + 'Stormcoil eels ' + effect
   }

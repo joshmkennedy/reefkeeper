@@ -150,3 +150,37 @@ These legal alternate choices can be good combinations in their own right. A 3.7
 ## Crown crab placement
 
 An offline test moved the last three of ten crabs in Crown wave seven from the third lane to the second and split the four large swimmers three and one. The count, total pearl value and one-second intervals stayed fixed. Across the first 96 cross2 attempts this gained four Drum wins, one Coral win and no Urchin wins, with no wins lost. All five new winners previously died on wave nine. They already survived wave seven, then needed the health saved in that wave. Hold this change back while testing opener parity.
+
+## Glass Urchin range
+
+The offline reach probe adds 0.6 to the base range of 9.6. Damage, rhythm, the seven-unit critical threshold and the 4.8-unit Solitude radius stay fixed. Buyers know the range, so they can also change sites.
+
+| Group | Current | Longer range | Gained / lost |
+| --- | ---: | ---: | ---: |
+| cross2 | 12 / 64 | 20 / 64 | 8 / 0 |
+| finalShelfB | 9 / 32 | 10 / 32 | 3 / 2 |
+| scopeC, fresh | 10 / 64 | 20 / 64 | 12 / 2 |
+
+Of the 19 net wins, 18 came from scoring routes separately. Across 80 draws each the coverage buyer went from 27 to 45 wins and the formation buyer from four to five. The range change helps a player capitalize on distance. The risk is solo dominance. On stylesA, solo Urchin went from one to five wins in 12 attempts. All four added victories still won with either one of their two final supports removed. Four of the five original solo Drum winners also won with either support removed. A one-support limit would not resolve this.
+
+## Solo stress test
+
+The soloChannelC pilots ran 32 draws per opener at 10.2 Urchin reach. All 16 Drum pilots building compactly won. The other 16 Drum attempts lost. Urchin won ten and Coral won none. Of 32 solo teams reaching Crown, 26 cleared it. Compact placement is one possible confounder here. Buyers were not randomly assigned to compact and spread within each draw.
+
+A surcharge rising six pearls with each copy after the third at each upgrade tier cut the same solo results to four wins. It eliminated 22 prior wins but reduced Crown entries from 32 to seven, with four still winning there. This overshoots in the middle while missing the conditional late-game goal. Keep it out. These are sensitivity checks with an offline range change, separate from the version 13 results.
+
+### Veil and the Stormcoil shield
+
+On the range probe, extending Veil's fan from 5.6 to 6.2 units changed three losses into wins and two wins into losses among 192 cross2 draws. Of 25 teams using both Orchid and Veil, five won in each arm. One improved and one regressed. Keep the current fan.
+
+For another isolated comparison, Stormcoils on Mirror and Crown resisted the two newer starters until contact with a recruit. The Coral rule stayed fixed. At 50% resistance Drum retained 16 of 16 solo wins and Urchin retained seven of ten. At 90% neither won any of 32 solo attempts each. But on the cross2 experimental draws, a blanket 90% shield also took Drum from 22 to 16 wins and Urchin from 20 to 13 in 64 attempts each. Thirteen mixed-team defeats for zero extra wins is a substantial tradeoff. These changes were offline.
+
+## Version 14 candidate
+
+Give Urchin 10.2 reach. The first recruit hit still breaks a Stormcoil shield. Keep 90% Arc resistance, add 80% resistance to Drum and Urchin while shielded and lower Stormcoil base health by 20%. Ordinary eels retain their previous stats. Applies to the form on both reefs. These are real contacts. An idle teammate cannot break the shield. An in-progress expedition keeps its original rules and warning.
+
+On the first 96 cross2 draws this combination won 31 times. Replaying all 70 Crown entries with 30 additional pearls gained five wins and lost one. Replaying them with 60 added five and lost none. The extra 30 above the smaller increase changed only one result. The candidate raises the Mirror reward from 155 to 185 pearls and leaves the Shell economy alone. Purchases remain optional.
+
+Of 96 solo attempts on soloChannelC, 95 reached Ember, 87 reached Mirror, 23 reached Crown and none won. The 95% Wilson interval for winning once there spans 0–14.3%, still wider than the ten-point goal. Of the 23 entrants, only four used Coral. Report this separately from the fixed-budget late-game tests.
+
+The 91-case reference comparison changed 45 traces. The 250 changed short-course measurements all came from 57 Urchin controls. Enemy health changes were confined to the large Mirror visitors and the two sizes of Crown Stormcoil. No fixed scenario crossed from a clear to a loss or vice versa. Four losing scenarios survived longer and one ended sooner, the skip-shop voyage on seed 80. Early spending on that seed lost its one Stowaway trigger. The compact Stormcoil voyage lost three Storm Relay triggers. Both changed their opening Crown spending, from 220 to 255 and 230 to 272 respectively. Those abilities retain dedicated mechanic coverage. The latest local playtest logs predate this build.

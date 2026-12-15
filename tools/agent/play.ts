@@ -282,7 +282,7 @@ export class Trial {
   view() {
     const { phase, run } = this
     const { game, colony, shop, evolution } = run
-    const warning = colony.roster.includes('coral') && stormcoilWarning(evolution?.next ?? game.map.id, game.combatVersion)
+    const warning = stormcoilWarning(evolution?.next ?? game.map.id, game.combatVersion, undefined, colony.roster)
     const base = {
       ...(warning && { stormcoilForecast: warning }),
       phase, reef: game.map.id, wave: game.wave, waveCount: game.waveCount,

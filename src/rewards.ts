@@ -18,6 +18,9 @@ export function reefReward(reef: ReefId, version: CombatVersion, currency: ShopC
   if (version < 3) {
     return reef === 'kelp' && version === 2 ? kelpPearlsByShopCurrency[currency] : reefBounty
   }
+  if (reef === 'mirror' && version >= 14) {
+    return pearlBounties.mirror + 30
+  }
   return pearlBounties[reef]
 }
 

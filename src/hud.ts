@@ -173,7 +173,7 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
         <span class="versus"><i>vs</i></span>
         <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${effect}</strong></div>
       </div>
-      <p>${traits[kind]}${kind === 'eel' && roster.includes('coral') ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId) : ''}</p>
+      <p>${traits[kind]}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId, roster) : ''}</p>
       <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}${bonus}
       <p>Speed is in units per second. Hit is damage per crossing. Standard swimmers drop ${killPearls.standard} pearl. Large swimmers have pale markings and drop ${killPearls.large} pearls.</p></details>
     </section>`

@@ -5,7 +5,7 @@ import { Expedition } from '../src/expedition.ts'
 import { combatVersions, expeditionRoute, routeFor, type CombatVersion, type ReefId } from '../src/expeditionTypes.ts'
 import { advanceLineage, emptyLineage } from '../src/lineage.ts'
 import { openShop } from '../src/offers.ts'
-import { blessingChoices, shellReward } from '../src/rewards.ts'
+import { blessingChoices, reefReward, shellReward } from '../src/rewards.ts'
 import { openSave, StaleSaveError } from '../src/save.ts'
 import { waveSnapshot } from '../tools/agent/experiments.ts'
 import { Trial } from '../tools/agent/play.ts'
@@ -156,9 +156,19 @@ test('Crown Stormcoils follow the shield rules of the saved expedition', async t
   }
 })
 
+test('the larger bounty and reduced Stormcoil health start in version 14 and leave Bone Eels alone', () => {
+  const old = arrival('mirror', 13).game
+  const current = arrival('mirror', 14).game
+  old.wave = current.wave = 10
+  assert.equal(reefReward('mirror', 13, 'shells'), 155)
+  assert.equal(reefReward('mirror', 14, 'shells'), 185)
+  assert.deepEqual(current.enemyStats('eel', 'standard'), old.enemyStats('eel', 'standard'))
+  assert.ok(Math.abs(current.enemyStats('eel', 'large').hp - old.enemyStats('eel', 'large').hp * 0.8) <= 1)
+})
+
 test('Mirror finale preserves Bone Eels and both Stormcoil shield states on the same route', async t => {
   const saves = await temporary(t)
-  for (const version of [8, 9] as const) {
+  for (const version of [8, 9, 13, 14] as const) {
     const saved = arrival('mirror', version).snapshot()!
     saved.game.wave = 10
     saved.game.blessings = Array.from({ length: 5 }, (_, i) => blessingChoices(saved.seed, 'mirror', version, i)[0].id)
@@ -169,9 +179,9 @@ test('Mirror finale preserves Bone Eels and both Stormcoil shield states on the 
     const active = run.snapshot()!
     const eels = active.game.enemies.filter(e => e.kind === 'eel')
     assert.equal(eels.length, 10)
-    assert.equal(eels.filter(e => e.arcShield).length, version === 9 ? 4 : 0)
-    assert.ok(eels.every(e => e.arcShield === (version === 9 && e.variant === 'large' ? true : undefined)))
-    if (version === 9) {
+    assert.equal(eels.filter(e => e.arcShield).length, version >= 9 ? 4 : 0)
+    assert.ok(eels.every(e => e.arcShield === (version >= 9 && e.variant === 'large' ? true : undefined)))
+    if (version >= 9) {
       eels.at(-1)!.arcShield = false
     }
     await saves.write(active)

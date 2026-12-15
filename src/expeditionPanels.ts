@@ -120,7 +120,7 @@ function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage,
 }
 
 function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Photos, lineage: Lineage) {
-  const warning = expedition.colony.roster.includes('coral') && stormcoilWarning(evolution.next, expedition.game.combatVersion)
+  const warning = stormcoilWarning(evolution.next, expedition.game.combatVersion, undefined, expedition.colony.roster)
   const heal = evolution.healed ? ` · +${evolution.healed} seed health` : ''
   const payout = shellReward(expedition.route[expedition.index], expedition.game.combatVersion)
   const shells = expedition.colony.shells === undefined ? ''
@@ -142,7 +142,7 @@ function shopNotice(expedition: Expedition, alerts: Set<string>, canRefresh: boo
   }
 
   const payout = shellReward(expedition.route[expedition.index], expedition.game.combatVersion)
-  const warning = expedition.colony.roster.includes('coral') && stormcoilWarning(expedition.game.map.id, expedition.game.combatVersion)
+  const warning = stormcoilWarning(expedition.game.map.id, expedition.game.combatVersion, undefined, expedition.colony.roster)
   let message = warning || 'Last shop of this expedition'
   if (expedition.game.combatVersion >= 3 && expedition.game.map.id === 'kelp') {
     message = `Next shop after Ember Atoll · ${shells} saved + 3 to earn`
