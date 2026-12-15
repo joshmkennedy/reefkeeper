@@ -4,6 +4,8 @@ Use the arena to compare OpenAI players, isolate a tough reef, or retry an exact
 
 ## Balance baseline
 
+Start with the [balance matrix](research/balance-matrix.md) to find a known win, loss or tempting opening. The [comparison guide](balance.md) covers the short test courses, placement and upgrade sweeps, and how to review changes to the saved reference.
+
 Start every new balance study **without Catalysts**. The arena and browser practice ignore the player's Lineage. A fresh expedition begins with 60 pearls and 10 seed health. Keep that baseline separate from any tests of unlocked profiles. Replays and sweeps keep the recorded Catalyst list.
 
 For a paired comparison, repeat the same draws, teams and decision rules with the unlocks enabled. `pace`, `board` and `codex` accept `--catalysts=none` (default), `--catalysts=all` or a list such as `--catalysts=resilience,tidalShift`.

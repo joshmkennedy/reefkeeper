@@ -1,0 +1,92 @@
+# How we check Reefkeeper balance
+
+[Open the complete test matrix](research/balance-matrix.md) · [Browse the questions and setups](../tools/agent/balance/cases.ts) · [Read the saved measurements](../tools/agent/balance/baseline.json)
+
+Use the cheapest test that can answer the question. **A changed result is a reason to inspect the game.** We deliberately keep losing builds, marginal clears and comfortable wins. Protect the rules of play. Decide whether each shift in difficulty or strategy is welcome.
+
+## What to run
+
+From the repo root with Node 24. All commands here run offline, with zero Catalysts and no access to player saves.
+
+| Question | Command | Evidence |
+| --- | --- | --- |
+| Did the ability itself change? | `npm run balance -- --lanes --team=clam+reed` | 63 short fights for a pair, across seven shapes, three levels and three schools |
+| Which species changed? | `npm run balance -- --lanes` | All 945 short fights, including six pairs |
+| Which cases do we already have? | `npm run balance -- --list` | IDs and questions without running combat |
+| Which builds changed on this reef? | `npm run balance -- --reef=ember` | Same budgets, rotations, seeds and policies as the reference |
+| What changed first? | `npm run balance -- --case=ember-bite` | Wave results and every changed field with its old and new value |
+| What if the player saves? | `npm run balance -- --reef=expedition` | Nine end-to-end attempts including the actual draws and shop prices |
+| Does placement matter across draws? | `npm run balance -- --case=ember-original --sweep=placements` | Four formations on each schedule |
+| Should I upgrade or plant? | `npm run balance -- --case=crown-original-106 --sweep=upgrades` | Four spending orders on each schedule |
+| Where can players wait? | `npm run arena -- pace --reef=kelp` | [Matched branches](research/reef-pacing.md) with waiting, spending and different blessings |
+| Did anything in the reference move? | `npm run balance -- --check` | All courses and all named cases. Exits nonzero for a difference. |
+| What is the agreed reference? | `npm run --silent balance -- --matrix` | Markdown from the saved results, without rerunning combat |
+
+Use `npm run --silent balance -- --json` for the complete comparison. Add `--json` to a sweep to see individual seeds, encounter IDs, opening commands, spending, first leaks, waves reached, ending health and final leaks. Sweeps are extra experiments. Their results below are dated observations, separate from the automatically compared cases.
+
+## What we protect
+
+| Area | Questions | Evidence to use |
+| --- | --- | --- |
+| Rules and continuity | Can a player move a turret for the documented fee, buy again on a new reef and resume an older save? Are blessings confined to their reef? Does the roster cap stop recruit offers? | [Expedition](../tests/expedition.test.ts), [checkpoint](../tests/checkpoint.test.ts), [save](../tests/save.test.ts) and [recruitment](../tests/recruitment.test.ts) tests |
+| Enemy identity | Does a Puffer's dash still alter blast damage? Does a Manta redirect the right damage? What changed when a swimmer gained one HP? | [Matchup tests](../tests/matchups.test.ts), scaled stats for each encountered variant and first changed wave |
+| Recruit value | Did the turret fire, deal damage or use its ability? Did a mutation trigger? Can a winning team survive losing that mutation? | Per-species output, mutation triggers, `ember-hold` vs `ember-bite`, `*-veil` vs `*-fan`. To claim a recruit is necessary, also compare a same-cost replacement. |
+| Geography | Does a center cluster dominate? Does a good opening collapse after the fork? Is a pair useful on a bend and weak in split water? | Short controls, real terrain, `ember-false-start-*`, Crown and partner comparisons below |
+| Pacing | What changes after wave five? Can you skip purchases but still need to choose the right blessing? | `temple-wait`, `kelp-wait`, time per wave and [pace](agent-playtesting.md#test-the-pacing-of-an-authored-reef) |
+| Decisions | Does choosing Strong or Last for Pods improve a clear? Are upgrades worth their price? | `ember-original` vs `ember-strong` and `ember-last`, spending sweeps and [targeting study](research/replay-decisions.md) |
+| Economy and chance | How much does the arrival purse matter? Does spending now beat banking? Can a desired recruit fail to appear? | Crown at 223 and 294 pearls, same-draw shop policies, [offer tests](../tests/offers.test.ts) and [shop study](research/shop-economy.md) |
+| Player experience | Did the player see the leak coming, feel clever saving or know what to try next? Do the formation and damage cues read at gameplay zoom? | [Human recordings](playtesting.md), flags and desktop playtests. Simulation cannot answer these. |
+
+**Future questions.** Before adding a reef, specify one geography decision, a tempting mistake and a recovery route. Compare at a low and high arrival purse, with common and awkward teams. Try draws held back from tuning. A separate [unlocked-profile comparison](agent-playtesting.md#balance-baseline) can expose a difficulty cliff. Keep the normal order fixed. Procedural levels, campaign selection and a second starting species remain open design questions.
+
+## Short geography controls
+
+Every course is one wave, 40 units per swimmer and 20 units to the firing line. The same lineup faces the same departure times. A solo plant sits at (0, 2) and a partner at (0, −2). Use all nine individuals plus Coral/Sponge, Maw/Sponge, Anemone/Pod, Clam/Snapreed, Orchid/Veil and Veil/Anemone. Both members have the same level. The game charges the actual costs. Unlimited practical health and a 1,000-pearl test wallet let every school finish. Compare damage, effects, costs and leaks. There is no campaign victory in these controls.
+
+| Shape | What changes |
+| --- | --- |
+| Straight | One pass across the firing line |
+| Bend | One 180-degree turn with straight approaches |
+| Winding | Two opposing bends around the firing line |
+| Early split | One gate divides after 8 units. The two branches meet at the seed. |
+| Late split | One gate divides after 32 units. The shorter branches are narrower. |
+| Early merge | Two gates share the last 32 units. |
+| Late merge | Two gates share only the last 8 units. |
+
+For the two-route controls each pack alternates routes. The game uses its normal 60 Hz combat rules. School 1 is the opening Dart school, 16 mixes speeds and sizes, and 19 includes Manta protection and heavier swimmers. There are no rocks, upgrades during combat, blessings or mutations. Test charts exist only in [the offline tools](../tools/agent/balance/lane.ts).
+
+A level-two Clam and Snapreed stopped 10 of 17 in a straight line, 14 on one bend, 13 through opposing bends, 3 on an early split and 5 on a late merge. Keep a weak straight-line result when a turret depends on geography. Confirm the effect on at least one playable reef before changing prices or damage.
+
+## Placement and upgrade matrix
+
+Measured on gameplay source `f4a141d.67b66e7fc8`. Each fraction is a full ten-wave clear count across the 32 opening schedules on that reef. Each schedule has equal weight. The last five waves are fixed. Each row holds the available purse, starting health, species order, blessing preference and draw set constant. The original trio is Coral, Anemone and Pod. The partner rotation is Coral, Sponge, Clam and Snapreed. Each team uses the same opening purchases across its four layouts.
+
+| Placement sweep | Opening spend / budget | Cluster | Spread | Spaced pairs | First gate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ember, original trio | 155 / 165 | 32/32 | 24/32 | 32/32 | 32/32 |
+| Ember, partner rotation | 163 / 165 | 32/32 | 0/32 | 32/32 | 32/32 |
+| Crown, original trio | 285 / 294 | 32/32 | 18/32 | 0/32 | 0/32 |
+| Crown, partner rotation | 281 / 294 | 0/32 | 0/32 | 0/32 | 0/32 |
+
+Compact favors legal banks near the first strong position. Spread discounts water already covered. Pairs repeat a spread placement followed by a nearby partner. Gate favors the first entrance, even on a multi-gate reef. These are particular algorithms. Different coordinates or a different order can produce another answer.
+
+**Tempting failures.** Crown's spread trio cleared wave one cleanly every time, then lost 14 times. Crown's paired recruits also cleared wave one cleanly every time, then lost all 32. On Ember the same paired recruits won all 32. This is a useful test of overgeneralizing from one reef. Compare `ember-partners-pairs` and `crown-partners-pairs` against their spread and compact controls before drawing conclusions about an individual species.
+
+| Upgrade sweep | Mixed | Rush level 3 | Group to level 2 first | Plant wide first |
+| --- | ---: | ---: | ---: | ---: |
+| Temple, Coral, compact | 1/1 | 1/1 | 1/1 | 1/1 |
+| Ember, original trio, compact | 32/32 | 32/32 | 32/32 | 32/32 |
+| Crown, original trio, compact | 32/32 | 32/32 | 32/32 | 32/32 |
+| Crown, original trio, spread | 18/32 | 18/32 | 8/32 | 10/32 |
+
+Mixed opens with a pair and alternates one new plant with two upgrades when affordable. Rush completes one plant before adding the next. Even fills a group of at least three, raises all to level two and then all to three. Wide doubles that group size. The last three policies save when the next intended action is too expensive. Crown's spread rush and even strategies both opened with 291 pearls spent and the same final opening board. They differed in later purchases. Sites can subsequently change as range, income and coverage change.
+
+The eight sweeps total 900 simulated attempts, including repeated controls. These are scripted strategy comparisons. They cannot establish player win rates. Reproduce placement rows with `--sweep=placements` and cases `ember-original`, `ember-partners-pairs`, `crown-original-106`, `crown-partners-pairs`. Use `--sweep=upgrades` on `temple-coral`, `ember-original`, `crown-original-compact` and `crown-original-106`.
+
+## Reviewing a change
+
+1. Run `npm test`. It checks game rules, all short controls and eight representative cases. Run `npm run balance -- --check` for the complete set, especially for a change to income, costs, a swimmer or a wave.
+2. Find the first changed wave. Read school changes separately from purchases, leaks and health. A changed lineup, placement rule or budget changes the question. New and removed cases are reported separately. Damage rounds to whole points and combat time to hundredths of a second.
+3. Inspect a clear that turned into a loss and a loss that became a clear. Review any lost ability triggers even if both still win. Recheck relevant sweeps and a human playthrough. A strong, discovered site can stay strong. A specialist can have a poor matchup.
+4. To add a question, give it a stable ID and an explicit control in [cases.ts](../tools/agent/balance/cases.ts). Isolated cases use legal roster and upgrade rules but grant specified recruits and mutations. Expedition cases actually draw, recruit and pay. They favor Maw and Clam, then mutations, then the first available option. Early spends at all shops, save skips the first, and skip spends nothing. No refreshes, repairs or mid-wave corrections. These are three sample draws, including a known successful one.
+5. Only after reviewing the differences, run `npm run balance -- --accept`. This replaces the entire saved reference and regenerates the matrix. Inspect both diffs and commit them with the reason. Keep earlier results in Git. A missing or illegal action requires investigation before recording a replacement.

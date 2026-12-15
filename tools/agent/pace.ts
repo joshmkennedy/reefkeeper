@@ -9,6 +9,7 @@ import { banks } from './board.ts'
 import { check, Trial, type Setup } from './play.ts'
 
 type Layout = 'compact' | 'spread'
+export type Formation = Layout | 'pairs' | 'gate'
 const opening = { kelp: 135, ember: 165, mirror: 196, crown: 223 }
 const teams: Species[][] = [
   ['coral'], ['coral', 'anemone', 'spore'], ['coral', 'maw', 'clam'],
@@ -19,11 +20,14 @@ const distance2 = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
 // Score access to each swim route, including shared bends on each approach.
 // A compact defense favors the first site's neighborhood. A spread defense
 // discounts samples already covered by other plants.
-function chooseSite(game: Game, kind: Species, layout: Layout, candidates: Point[]) {
-  const anchor = game.turrets[0]
+function chooseSite(game: Game, kind: Species, layout: Formation, candidates: Point[]) {
+  // Each pair starts in less covered water, then gets a nearby partner.
+  const partner = layout === 'pairs' && game.turrets.length % 2 === 1 ? game.turrets.at(-1) : undefined
+  const anchor = layout === 'gate' ? game.map.routes[0][0]
+    : layout === 'compact' ? game.turrets[0] : partner
   const samples = game.map.routes.flatMap(route => route.filter((_, i) => i % 10 === 0))
   const weights = samples.map(p => {
-    if (layout === 'compact') {
+    if (anchor || layout === 'compact') {
       return 1
     }
     const covered = game.turrets.filter(t => distance2(t, p) <= game.range(t.kind, t.level) ** 2)
@@ -39,8 +43,8 @@ function chooseSite(game: Game, kind: Species, layout: Layout, candidates: Point
         score += weights[i]
       }
     }
-    if (layout === 'compact' && anchor) {
-      score /= 1 + distance2(point, anchor) / 60
+    if (anchor) {
+      score /= 1 + distance2(point, anchor) / (partner ? 8 : 60)
     }
     if (score > best) {
       site = point
@@ -50,18 +54,27 @@ function chooseSite(game: Game, kind: Species, layout: Layout, candidates: Point
   return site
 }
 
-function invest(trial: Trial, layout: Layout) {
-  const { game, colony } = trial.run
+export type Spending = 'mixed' | 'rush' | 'even' | 'wide'
+
+export function invest(trial: Trial, layout: Formation, rotation = trial.run.colony.roster, spending: Spending = 'mixed') {
+  const { game } = trial.run
   const sites = banks(game)
-  // Start a pair. Then alternate a new plant with two upgrades, lowest
-  // levels first. Every action goes through the same prices and collision.
+  // Mixed alternates planting and upgrades. The other strategies fill a
+  // group, then raise its lowest levels first. Save for the intended move.
+  const groupSize = spending === 'rush' ? 1 : Math.max(3, rotation.length) * (spending === 'wide' ? 2 : 1)
   while (true) {
-    const kind = colony.roster[game.turrets.length % colony.roster.length]
+    const kind = rotation[game.turrets.length % rotation.length]
     const upgrade = game.turrets.filter(t => t.level < 3).sort((a, b) => a.level - b.level)[0]
     const levels = game.turrets.reduce((total, t) => total + t.level, 0)
     const add = sites.length && game.pearls >= species[kind].cost
     const improve = upgrade && game.pearls >= game.upgradeCost(upgrade)
-    if (add && (game.turrets.length < 2 || levels % 3 === 2 || !improve)) {
+    const planting = spending === 'mixed'
+      ? add && (game.turrets.length < 2 || levels % 3 === 2 || !improve)
+      : sites.length && (!upgrade || game.turrets.length % groupSize !== 0)
+    if (planting && !add) {
+      break
+    }
+    if (planting) {
       const point = chooseSite(game, kind, layout, sites)
       trial.act(`plant ${kind} ${point.x} ${point.z}`)
       sites.splice(sites.indexOf(point), 1)

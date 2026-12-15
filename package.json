@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "arena": "node --experimental-strip-types tools/agent/arena.ts"
+    "arena": "node --experimental-strip-types tools/agent/arena.ts",
+    "balance": "node --experimental-strip-types tools/agent/balance/run.ts"
   },
   "dependencies": {
     "@fontsource-variable/cinzel": "^5.3.1",
