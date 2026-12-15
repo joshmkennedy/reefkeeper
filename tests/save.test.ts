@@ -851,7 +851,9 @@ test('all five Catalysts survive a reload with one free refresh, three health re
   const saves = await openSave(true)
   const roster = ['coral', 'anemone', 'spore']
   const earned = Object.entries(mutations).filter(([, ability]) => ability.requires.every(k => roster.includes(k)))
-  const complete = advanceLineage(emptyLineage(), { roster, mutations: earned.map(([id]) => id) }, true)
+  // This version 2 save earned exactly enough to spend its last Essence.
+  const original = earned.filter(([, ability]) => !('since' in ability))
+  const complete = advanceLineage(emptyLineage(), { roster, mutations: original.map(([id]) => id) }, true)
   await saves.write(null, victory, complete)
   for (const id of catalystIds) {
     assert.equal(await saves.unlock(id), true)

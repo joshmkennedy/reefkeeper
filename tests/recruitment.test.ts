@@ -13,7 +13,9 @@ test('a refreshed Kelp shelf can show any of the other six eligible recruits aft
     pearls: 135, shells: 3, coralPair: true, combatVersion: currentCombatVersion,
   }
   const legacy = { ...ctx, combatVersion: 4 as const }
-  assert.deepEqual(openShop(ctx), openShop(legacy))
+  assert.deepEqual(openShop({ ...ctx, combatVersion: 10 }), openShop(legacy))
+  assert.deepEqual(openShop(ctx).offers.filter(c => c.type !== 'mutation'),
+    openShop(legacy).offers.filter(c => c.type !== 'mutation'))
   const old = refreshShop({ ...legacy, shells: 2 }, openShop(legacy))
   assert.deepEqual(old?.offers.map(c => c.id), ['deepHold', 'reed', 'conductiveTide'])
 

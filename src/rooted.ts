@@ -24,9 +24,13 @@ export const pullDistance = (level: number) => 2.8 + 0.8 * (level - 1)
 export const markBonus = (level: number, version: CombatVersion) => [0, 8, 14.8, 25.6][level] * (version === 1 ? 1 : 2)
 export type Effects = {
   crossingLeft?: number
-  mark?: { bonus: number; left: number; fromId?: number; spentOnce?: boolean }
-  poison?: { damage: number; left: number; next: number; fromId?: number }
-  control?: { kind: 'maw' | 'clam' | 'orchid'; left: number; speed: number }
+  bite?: { id: number, ready: number }
+  mark?: { passed?: true, bonus: number; left: number; fromId?: number; spentOnce?: boolean }
+  afterbeat?: true
+  pollinated?: { source: number, until: number }
+  meeting?: { id: number, source: number }
+  poison?: { stacks?: number, drift?: true, extended?: true, copied?: true, damage: number; left: number; next: number; fromId?: number }
+  control?: { used?: true, kind: 'maw' | 'clam' | 'orchid'; left: number; speed: number }
   immune?: number
   lured?: boolean
 }
@@ -36,7 +40,7 @@ export function directDamage(enemy: Enemy, damage: number, twin = false) {
     return damage
   }
   const bonus = enemy.mark.bonus
-  if (twin && !enemy.mark.spentOnce) {
+  if (twin && !enemy.mark.spentOnce && !enemy.mark.passed) {
     enemy.mark.spentOnce = true
   } else {
     delete enemy.mark
@@ -144,7 +148,9 @@ export function advanceEffects(enemy: Enemy, dt: number, travel: number) {
 
 type Hit = (enemy: Enemy, kind: Species, damage: number, direct?: boolean, fromId?: number) => void
 
-export function tickPoison(enemy: Enemy, dt: number, hit: Hit) {
+type DoseTrigger = (id: 'longDrift' | 'deepSaturation' | 'afterbeat', victim: number, source?: number) => void
+
+export function tickPoison(enemy: Enemy, dt: number, hit: Hit, trigger?: DoseTrigger) {
   const dose = enemy.poison
   if (!dose) {
     return
@@ -152,7 +158,22 @@ export function tickPoison(enemy: Enemy, dt: number, hit: Hit) {
   dose.left -= dt
   dose.next -= dt
   if (dose.next < 1e-9) {
-    hit(enemy, 'veil', dose.damage, false, dose.fromId)
+    // Count from expiry so a refresh keeps its original half-second phase.
+    const extra = dose.extended && dose.left < 0.5 - 1e-9
+    const tail = dose.drift && !extra && dose.left < (dose.extended ? 1.5 : 1) - 1e-9
+    if (!dose.copied && dose.fromId !== undefined) {
+      if (extra) {
+        trigger?.('afterbeat', enemy.id, dose.fromId)
+      }
+      if (tail) {
+        trigger?.('longDrift', enemy.id, dose.fromId)
+      }
+      if (dose.stacks) {
+        trigger?.('deepSaturation', enemy.id, dose.fromId)
+      }
+    }
+    const scale = (tail ? 0.4 : 1) * (1 + (dose.stacks ?? 0) * 0.15)
+    hit(enemy, 'veil', dose.damage * scale, false, dose.fromId)
     dose.next += 0.5
   }
   if (dose.left < 1e-9) {
@@ -167,7 +188,8 @@ export function direction({ from, to }: Pick<Shot, 'from' | 'to'>) {
   return length ? { x: dx / length, z: dz / length } : { x: 0, z: 1 }
 }
 
-export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (event: string, fields: Record<string, unknown>) => void) {
+export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (event: string, fields: Record<string, unknown>) => void,
+  drift = false, saturate = false) {
   const aim = direction(shot)
   let doses = 0
   let rear = 0
@@ -207,7 +229,13 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
       redoses++
     }
     observe?.('dose', { victim: enemy.id, shot: shot.id })
-    enemy.poison = { damage: amount, left: 3, next: enemy.poison?.next ?? 0.5, fromId: shot.fromId }
+    const previous = enemy.poison
+    const stacks = saturate && previous && !previous.copied && previous.fromId === shot.fromId
+      ? Math.min(2, (previous.stacks ?? 0) + 1) : 0
+    enemy.poison = {
+      damage: amount, left: drift ? 4 : 3, next: previous?.next ?? 0.5, fromId: shot.fromId,
+      ...(drift && { drift: true }), ...(stacks && { stacks }),
+    }
     if (enemy.arcShield) {
       enemy.arcShield = false
     }
@@ -218,15 +246,18 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
 
 // Sweep the moving front against the swimmer's own movement over this step.
 // Tracking IDs prevents a pulled swimmer from taking a second hit.
-export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number, hit: Hit, version: CombatVersion, rising = false) {
+export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number, hit: Hit, version: CombatVersion,
+  rising = false, bonus?: (shot: Shot, enemy: Enemy, at: number, side: number) => number) {
   const contacts = shot.contacts!
   if (contacts.length >= crestLimit) {
     return
   }
   const aim = direction(shot)
-  const front = (shot.age - rootedAttacks.reed.duration) * crestSpeed
-  const width = crestHalfWidth(version)
-  const candidates: { enemy: Enemy; at: number }[] = []
+  const sign = shot.returning ? -1 : 1
+  const travel = (shot.age - rootedAttacks.reed.duration) * crestSpeed
+  const front = shot.returning ? 2 * shot.radius! - travel : travel
+  const width = crestHalfWidth(version) + (shot.wide ? 0.6 : 0)
+  const candidates: { enemy: Enemy; at: number; side: number }[] = []
   for (const enemy of enemies) {
     if (enemy.hp <= 0 || contacts.includes(enemy.id)) {
       continue
@@ -236,8 +267,8 @@ export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number,
     const along = dx * aim.x + dz * aim.z
     const before = (enemy.x - (enemy.previousX ?? enemy.x)) * aim.x +
       (enemy.z - (enemy.previousZ ?? enemy.z)) * aim.z
-    const offset = front - along
-    const relative = dt * crestSpeed - before
+    const offset = (front - along) * sign
+    const relative = dt * crestSpeed - before * sign
     if (offset < -1e-9 || offset > relative + 1e-9) {
       continue
     }
@@ -246,14 +277,19 @@ export function pierce(shot: Shot, enemies: Enemy[], dt: number, damage: number,
     const at = along - before * fraction
     const x = dx + ((enemy.previousX ?? enemy.x) - enemy.x) * fraction
     const z = dz + ((enemy.previousZ ?? enemy.z) - enemy.z) * fraction
-    if (at >= -1e-9 && at <= shot.radius! + 1e-9 && Math.abs(x * aim.z - z * aim.x) <= width) {
-      candidates.push({ enemy, at })
+    const side = Math.abs(x * aim.z - z * aim.x)
+    if (at >= -1e-9 && side <= width) {
+      candidates.push({ enemy, at, side })
     }
   }
-  candidates.sort((a, b) => a.at - b.at)
-  for (const { enemy } of candidates.slice(0, crestLimit - contacts.length)) {
+  candidates.sort((a, b) => (a.at - b.at) * sign)
+  for (const { enemy, at, side } of candidates) {
+    if (contacts.length === crestLimit || at > shot.radius! + 1e-9) {
+      continue
+    }
     const scale = rising ? 1 + 0.25 * contacts.length : 1
+    const extra = bonus?.(shot, enemy, at, side) ?? 0
     contacts.push(enemy.id)
-    hit(enemy, 'reed', damage * scale, true, shot.fromId)
+    hit(enemy, 'reed', damage * (scale + extra) * (shot.returning ? 0.5 : 1), true, shot.fromId)
   }
 }

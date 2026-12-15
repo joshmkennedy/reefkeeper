@@ -19,7 +19,8 @@ export type ShopCurrency = 'shells' | 'pearls'
 // Version 9 attaches the shield to every Stormcoil, including visiting eels.
 // Version 10 gives Glass Urchins Solitude at a fixed planting distance.
 // Version 11 adds species-specific mutations. Old offers keep their original draw pool.
-export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const
+// Version 12 expands the roster-specific mutation pool.
+export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
 

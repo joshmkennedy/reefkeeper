@@ -121,6 +121,122 @@ export const mutations = {
     since: 11, name: 'Splinter', kind: 'urchin', requires: ['urchin'],
     description: 'Critical hits send a shard into the nearest other swimmer within 2.5 units for 40% of a normal needle.',
   },
+  sunrise: {
+    since: 12, name: 'Sunrise', kind: 'sponge', requires: ['sponge'],
+    description: 'An unused mark that ages for 1.2s adds 12 extra damage to the first direct hit.',
+  },
+  afterglow: {
+    since: 12, name: 'Afterglow', kind: 'sponge', requires: ['sponge'],
+    description: 'On death an unused mark passes one remaining use to the nearest unmarked swimmer within 3 units.',
+  },
+  sharedFeast: {
+    since: 12, name: 'Shared Feast', kind: 'maw', requires: ['maw'],
+    description: 'When an ally kills held prey, the jaw recovers as if it landed the killing bite.',
+  },
+  ambush: {
+    since: 12, name: 'Ambush', kind: 'maw', requires: ['maw'],
+    description: 'After 3s without biting, gain 1.6 reach for the next bite.',
+  },
+  brittleShell: {
+    since: 12, name: 'Brittle Shell', kind: 'maw', requires: ['maw', 'sponge'],
+    description: 'A bite that spends a mark sends a fragment behind the target up to 2.5 units for 40% bite damage.',
+  },
+  riptide: {
+    since: 12, name: 'Riptide', kind: 'anemone', requires: ['anemone', 'maw'],
+    description: 'A nonlethal bite on slowed prey reduces the wait until the next bite by 25%.',
+  },
+  counterpoint: {
+    since: 12, name: 'Counterpoint', kind: 'drum', requires: ['drum'],
+    description: 'Every sixth uninterrupted hit sends a half-strength tap to the nearest other swimmer in range.',
+  },
+  downbeat: {
+    since: 12, name: 'Downbeat', kind: 'drum', requires: ['drum'],
+    description: 'After rhythm expires, restart on beat three. The opening shot still starts on beat one.',
+  },
+  shellRhythm: {
+    since: 12, name: 'Shell Rhythm', kind: 'drum', requires: ['drum', 'clam'],
+    description: 'A hit on a Clam-pinned swimmer brings Drum to top speed. Once per pin.',
+  },
+  patientAim: {
+    since: 12, name: 'Patient Aim', kind: 'urchin', requires: ['urchin'],
+    description: 'After 2.5 seconds without prey in reach, the next needle gains 25% of normal damage.',
+  },
+  fracture: {
+    since: 12, name: 'Fracture', kind: 'urchin', requires: ['urchin'],
+    description: 'Critical hits leave a fissure for 2 seconds. The next direct hit adds 25% of a normal needle.',
+  },
+  refraction: {
+    since: 12, name: 'Refraction', kind: 'urchin', requires: ['urchin', 'sponge'],
+    description: 'If a distant needle spends a Sponge mark at zero charge, gain two charges instead of one.',
+  },
+  tidePool: {
+    since: 12, name: 'Tide Pool', kind: 'anemone', requires: ['anemone'],
+    description: 'Slowing fresh prey leaves a pool for 3s. The next different swimmer passing through is slowed for 0.75s.',
+  },
+  breakingWave: {
+    since: 12, name: 'Breaking Wave', kind: 'anemone', requires: ['anemone'],
+    description: 'The first pulse to catch a dashing puffer deals triple damage to it.',
+  },
+  driftingSeed: {
+    since: 12, name: 'Drifting Seed', kind: 'spore', requires: ['spore'],
+    description: 'The blast follows its original target up to 1.5 units along the route while in flight.',
+  },
+  seedBank: {
+    since: 12, name: 'Seed Bank', kind: 'spore', requires: ['spore'],
+    description: 'Blasts hitting at most one swimmer leave a seed for 3s. The next different swimmer triggers 40% damage.',
+  },
+  amberPearl: {
+    since: 12, name: 'Amber Pearl', kind: 'sponge', requires: ['sponge', 'clam'],
+    description: 'Pinning a marked swimmer shortens Clam regrowth by up to 1s per volley.',
+  },
+  splitShell: {
+    since: 12, name: 'Split Shell', kind: 'clam', requires: ['clam'],
+    description: 'Aim the second cutting at another route when possible. Pinning both routes shortens regrowth by up to 1s.',
+  },
+  sparePearl: {
+    since: 12, name: 'Spare Pearl', kind: 'clam', requires: ['clam'],
+    description: 'When only one swimmer is in reach, keep a second cutting ready for a different target for 2s.',
+  },
+  longStem: {
+    since: 12, name: 'Long Stem', kind: 'orchid', requires: ['orchid'],
+    description: 'Pull a lone swimmer an extra 1.5 units without taking more time.',
+  },
+  crossPollination: {
+    since: 12, name: 'Cross Pollination', kind: 'orchid', requires: ['orchid'],
+    description: 'When a pulled pair meets, the next direct hit on each within 1.5s gains 12 damage.',
+  },
+  reefPerfume: {
+    since: 12, name: 'Reef Perfume', kind: 'orchid', requires: ['orchid', 'veil'],
+    description: 'If one swimmer in a pulled pair is poisoned, share half the remaining dose with its partner.',
+  },
+  longDrift: {
+    since: 12, name: 'Long Drift', kind: 'veil', requires: ['veil'],
+    description: 'Poison lasts 1s longer. The two extra ticks deal 40% of normal tick damage.',
+  },
+  deepSaturation: {
+    since: 12, name: 'Deep Saturation', kind: 'veil', requires: ['veil'],
+    description: 'Renewing poison from the same Veil adds 15% tick damage, up to twice.',
+  },
+  afterbeat: {
+    since: 12, name: 'Afterbeat', kind: 'veil', requires: ['veil', 'drum'],
+    description: 'A top-speed Drum hit extends poison by one full tick. Once per swimmer.',
+  },
+  pearlGuide: {
+    since: 12, name: 'Pearl Guide', kind: 'clam', requires: ['clam', 'reed'],
+    description: 'A Snapreed crest crossing pinned prey travels 3 units farther. Still hits at most five.',
+  },
+  undertow: {
+    since: 12, name: 'Undertow', kind: 'reed', requires: ['reed'],
+    description: 'A crest with fewer than five hits returns for half damage against new targets.',
+  },
+  needlepoint: {
+    since: 12, name: 'Needlepoint', kind: 'reed', requires: ['reed'],
+    description: 'The first outbound hit at least 7 units along the crest gains 60% base damage.',
+  },
+  wideWake: {
+    since: 12, name: 'Wide Wake', kind: 'reed', requires: ['reed', 'orchid'],
+    description: 'Aim at prey being pulled by Orchid to widen that crest by 0.6 on each side.',
+  },
 } as const satisfies Record<string, Ability>
 
 export const supports = {

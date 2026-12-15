@@ -429,6 +429,8 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
+  const lit = new Map<number, number>()
+
   function cues(
     game: Game,
     time: number,
@@ -442,6 +444,36 @@ export function attackEffects(scene: T.Object3D) {
       const motion = turrets.get(turret.id)?.motion
       if (!motion) {
         continue
+      }
+      if (game.mutationCues.has(turret.id) && !lit.has(turret.id)) {
+        lit.set(turret.id, time)
+      }
+      const start = lit.get(turret.id)
+      if (start !== undefined) {
+        const age = (time - start) / 0.65
+        if (age >= 1 || age < 0) {
+          lit.delete(turret.id)
+        } else {
+          const color = turret.kind === 'veil' || turret.kind === 'spore' ? lime :
+            turret.kind === 'orchid' || turret.kind === 'anemone' ? pink :
+              turret.kind === 'urchin' || turret.kind === 'reed' ? electric : cream
+          motion.tip(0, point)
+          point.y += 0.4 * age
+          mote(point, 0.09 * sin(PI * age), color, 1.5)
+          glint(point, color, 0.74, 0.45 * sin(PI * age))
+        }
+      }
+      if (turret.trap) {
+        const trap = turret.trap
+        const color = trap.damage ? lime : ripple
+        const fade = Math.min(1, Math.max(0, trap.until - game.waveSeconds))
+        point.set(trap.x, 0.2, trap.z)
+        mote(point, 0.085 * fade, color, 1.8)
+        for (let i = 0; i < 6; i++) {
+          const angle = i * PI / 3 + time
+          point.set(trap.x + 1.5 * cos(angle), 0.13, trap.z + 1.5 * sin(angle))
+          mote(point, 0.033 * fade, color, 1.25)
+        }
       }
       const clam = turret.kind === 'clam' && game.combatVersion >= 2
       const wait = clam ? game.cuttingWait(turret) : 0
@@ -525,6 +557,7 @@ export function attackEffects(scene: T.Object3D) {
       strikes.length = 0
       closingMarks.length = 0
       food.length = 0
+      lit.clear()
       previousGame = game
       // Restored projectiles already have a simulation age, but no new launch event.
       for (const shot of game.shots) {
@@ -544,6 +577,7 @@ export function attackEffects(scene: T.Object3D) {
     arcs.mesh.count = particles.mesh.count = halos.mesh.count = 0
     const relay = game.relay
     cues(game, time, turrets, swimmers, relay)
+    game.mutationCues.clear()
 
     for (const { x, z, clam, empowered } of game.feedings) {
       food.push({ start: time, origin: new T.Vector3(x, 0.78, z), clam, empowered })

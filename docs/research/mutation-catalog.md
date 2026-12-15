@@ -1,14 +1,14 @@
 # Mutation design for all eleven species
 
-Internal design study · December 15, 2026 · Game baseline `ab50e8c`, combat version 10
+Internal design and implementation · December 15, 2026 · Game baseline `ab50e8c`, combat version 10
 
-**Build Overdrive and Splinter first.** They give the two newer openers a second direction with no required recruit. Then test how a player uses the same recruit differently with each opener. The goal is to let two people finish with the same roster and tell very different stories about how they survived.
+**Version 11 introduced Overdrive and Splinter.** They give the two newer openers a second direction with no required recruit. Version 12 adds the remaining cards. See [the tuning study](climb.md) for validation status. The goal is to let two people finish with the same roster and tell very different stories about how they survived.
 
 [Build experiments and draft results](mutation-playtests.md) · [Live abilities](../../src/mutations.ts) · [Expedition rules](../expedition-rules.md) · [Roadmap](../roadmap.md)
 
 ## Scope
 
-The proposed catalog has **48 mutations, 17 live and 31 new**. Every species owns four or five. One owner determines where a card appears in Lineage, which species gets credit in the draft, and which plant to inspect for the effect. A partner must also be on the roster for a paired card to appear. It takes just one draft pick. Each pair counts once.
+The catalog has **48 mutations, 17 from version 10 and 31 new**. The tables distinguish the original cards, first prototypes and subsequent proposals. All are now in the test build. Every species owns four or five. One owner determines where a card appears in Lineage, which species gets credit in the draft, and which plant to inspect for the effect. A partner must also be on the roster for a paired card to appear. It takes just one draft pick. Each pair counts once.
 
 | Owner | Independent | Paired | Live | New | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -165,7 +165,7 @@ Preserve the tick clock through refreshes. A refreshed dose replaces pending ext
 - **Secondary damage.** New shards, taps, fragments and seed traps are indirect. Never start a new attack, consume a mark, create a bud, grant a charge or recursively trigger another secondary strike. Ordinary kills still pay pearls and feed nearby Clams. A returning Reed belongs to the original crest.
 - **Control.** Respect the [existing eligibility rules](../../src/rooted.ts), including one second of immunity after hard control, no cross-route pulls and the strongest applicable slow. No refresh-on-hit pins. At full speed even an unblessed Drum can hit every 0.145s.
 - **Timing.** Use simulation seconds. Preserve state through pause, speed changes, saves and upgrades. Begin each wave and each new planting without stored benefits. Selling discards stored effects, never reassigns them to a replacement. Resolve launched attacks once using their original identity. Use deterministic ties.
-- **Compatibility.** Preserve current mutation IDs, saved offers, earned milestones and replay behavior. Introduce playable changes under the next combat version with the matching offer pool. Keep prototypes out of production Lineage. Under today’s accounting the full pool would produce 59 entries, 177 milestones and 354 lifetime Essence, leaving 282 after all five Catalysts. Review progression before shipping that scale.
+- **Compatibility.** Preserve current mutation IDs, saved offers, earned milestones and replay behavior. Introduce playable changes under the next combat version with the matching offer pool. Keep prototypes out of production Lineage. Under today’s accounting the full pool produces 59 entries, 177 milestones and 354 lifetime Essence, leaving 282 after all five Catalysts. Review progression before shipping that scale.
 
 ## What to test first
 

@@ -466,6 +466,8 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
   const validId = (id: number) => integer(id, 1, game.nextId - 1)
   const ids = [...game.towers, ...game.enemies, ...game.shots].map(item => item.id)
   usable(unique(ids) && ids.every(validId))
+  const owns = (id: string) => colony.mutations.includes(id)
+  const time = (end: number, limit = 0) => nonnegative(end) && end <= game.elapsed + limit + 1e-9
   for (const turret of game.towers) {
     usable(point(turret) && integer(turret.hp, 1, turret.maxHp) && integer(turret.maxHp, 1))
     usable(nonnegative(turret.disabledUntil) && typeof turret.exposed === 'boolean')
@@ -487,6 +489,33 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
       usable(turret.kind === 'drum' && game.phase === 'wave' &&
         turret.beats !== undefined && integer(turret.beats, 1, 6) &&
         turret.lastBeat !== undefined && nonnegative(turret.lastBeat) && turret.lastBeat <= game.elapsed)
+    }
+    if (turret.lastBite !== undefined) {
+      usable(turret.kind === 'maw' && owns('ambush') && time(turret.lastBite))
+    }
+    if (turret.taps !== undefined) {
+      usable(turret.kind === 'drum' && owns('counterpoint') && integer(turret.taps, 0, 5))
+    }
+    if (turret.restart !== undefined) {
+      usable(turret.kind === 'drum' && owns('downbeat') && turret.restart === true)
+    }
+    if (turret.quietSince !== undefined) {
+      usable(turret.kind === 'urchin' && owns('patientAim') && time(turret.quietSince))
+    }
+    if (turret.trap !== undefined) {
+      const trap = turret.trap
+      usable(point(trap) && integer(trap.except) && time(trap.until, 3) && nonnegative(trap.damage))
+      usable(trap.damage ? turret.kind === 'spore' && owns('seedBank') : turret.kind === 'anemone' && owns('tidePool'))
+    }
+    if (turret.spare !== undefined) {
+      const spare = turret.spare
+      usable(turret.kind === 'clam' && owns('sparePearl') && time(spare.until, 2) && validId(spare.except) &&
+        nonnegative(spare.damage) && integer(spare.level, 1, 3) && typeof spare.charged === 'boolean')
+    }
+    if (turret.volley !== undefined) {
+      const { at, route, reduced } = turret.volley
+      usable(turret.kind === 'clam' && (owns('splitShell') || owns('amberPearl')) && time(at) &&
+        (route === undefined || integer(route, 0, routes - 1)) && (reduced === undefined || reduced === true))
     }
     if (turret.streak !== undefined) {
       usable(turret.kind === 'drum' && turret.beats === 6 && colony.mutations.includes('overdrive') &&
@@ -515,20 +544,44 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
       usable(game.crossingDrag === true && enemy.crossed.length > 0 &&
         nonnegative(enemy.crossingLeft) && enemy.crossingLeft > 0 && enemy.crossingLeft <= crossingDuration)
     }
+    usable(enemy.pinnedBy === undefined || (owns('pearlGuide') && validId(enemy.pinnedBy)))
+    usable(enemy.slowSource === undefined || ((owns('riptide') || owns('tidePool')) && validId(enemy.slowSource)))
+    usable(enemy.brokenWave === undefined || (owns('breakingWave') && enemy.brokenWave === true))
+    usable(enemy.afterbeat === undefined || (owns('afterbeat') && enemy.afterbeat === true))
+    if (enemy.meeting !== undefined) {
+      usable((owns('reefPerfume') || owns('crossPollination')) && validId(enemy.meeting.source) && validId(enemy.meeting.id))
+    }
+    if (enemy.fissure !== undefined) {
+      usable(owns('fracture') && time(enemy.fissure.until, 2) && nonnegative(enemy.fissure.amount) && validId(enemy.fissure.source))
+    }
+    if (enemy.pollinated !== undefined) {
+      usable(owns('crossPollination') && time(enemy.pollinated.until, 1.5) && validId(enemy.pollinated.source))
+    }
+    if (enemy.bite !== undefined) {
+      usable(owns('sharedFeast') && validId(enemy.bite.id) && time(enemy.bite.ready, 2))
+    }
     if (enemy.mark !== undefined) {
+      usable(enemy.mark.passed === undefined || (enemy.mark.passed === true && owns('afterglow')))
       usable(nonnegative(enemy.mark.bonus) && nonnegative(enemy.mark.left) && enemy.mark.left <= 2.4)
       usable(enemy.mark.fromId === undefined || validId(enemy.mark.fromId))
       usable(enemy.mark.spentOnce === undefined || (enemy.mark.spentOnce === true && colony.mutations.includes('twinSuns')))
     }
     if (enemy.poison !== undefined) {
-      usable(nonnegative(enemy.poison.damage) && nonnegative(enemy.poison.left) && enemy.poison.left <= 3 &&
+      const { stacks, extended, copied, drift } = enemy.poison
+      usable(stacks === undefined || (owns('deepSaturation') && integer(stacks, 1, 2)))
+      usable(extended === undefined || (owns('afterbeat') && extended === true))
+      usable(copied === undefined || (owns('reefPerfume') && copied === true))
+      usable(drift === undefined || (owns('longDrift') && drift === true))
+      const duration = (drift ? 4 : 3) + (extended ? 0.5 : 0)
+      usable(nonnegative(enemy.poison.damage) && nonnegative(enemy.poison.left) && enemy.poison.left <= duration + 1e-9 &&
         nonnegative(enemy.poison.next) && enemy.poison.next <= 0.501)
       usable(enemy.poison.fromId === undefined || validId(enemy.poison.fromId))
     }
     if (enemy.control !== undefined) {
-      const { kind, left, speed } = enemy.control
+      const { kind, left, speed, used } = enemy.control
+      usable(used === undefined || (kind === 'clam' && owns('shellRhythm') && used === true))
       usable(['maw', 'orchid', 'clam'].includes(kind) && nonnegative(left) && left <= 1.81 &&
-        nonnegative(speed) && speed <= 7.34)
+        nonnegative(speed) && speed <= (kind === 'orchid' && owns('longStem') ? 9.84 : 7.34))
     }
     usable(enemy.immune === undefined || (nonnegative(enemy.immune) && enemy.immune <= 1))
     usable(enemy.lured === undefined || typeof enemy.lured === 'boolean')
@@ -541,7 +594,17 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(validId(shot.fromId) && validId(shot.toId) && typeof shot.fromTower === 'boolean')
     usable(nonnegative(shot.age) && nonnegative(shot.duration) && shot.age < shot.duration && nonnegative(shot.blast))
     usable(shot.radius === undefined || nonnegative(shot.radius))
+    usable(shot.spare === undefined || (shot.spare === true && shot.kind === 'clam' && owns('sparePearl')))
+    if (shot.tracked !== undefined || shot.origin !== undefined) {
+      usable(shot.kind === 'spore' && owns('driftingSeed') && shot.tracked !== undefined &&
+        nonnegative(shot.tracked) && shot.origin !== undefined && point(shot.origin))
+    }
     if (shot.kind === 'reed') {
+      usable(shot.guide === undefined || (owns('pearlGuide') && validId(shot.guide)))
+      usable(shot.reached === undefined || (shot.guide !== undefined && shot.reached === true))
+      usable(shot.wide === undefined || (owns('wideWake') && shot.wide === true))
+      usable(shot.needle === undefined || (owns('needlepoint') && shot.needle === true))
+      usable(shot.returning === undefined || (owns('undertow') && shot.returning === true))
       usable(Array.isArray(shot.contacts) && shot.contacts.length <= 5 &&
         unique(shot.contacts) && shot.contacts.every(validId))
       usable(!!shot.charged === colony.mutations.includes('risingCrest'))

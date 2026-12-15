@@ -58,7 +58,9 @@ export function reviewSnapshot(scene: Scene): ExpeditionSnapshot {
 
   const comparison = shopScenes.some(name => name === scene)
   const seed = scene === 'miss' ? 3168 : comparison ? 1418 : reviewSeed
-  const trial = new Trial({ seed, catalysts: [] })
+  // The comparison scenes use a recorded sequence of specific offers.
+  // Preserve that draw when expanding the playable mutation pool.
+  const trial = new Trial({ seed, catalysts: [], combatVersion: 10 })
   trial.run.trackCombat()
 
   if (scene === 'lost') {

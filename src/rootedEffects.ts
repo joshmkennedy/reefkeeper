@@ -213,8 +213,8 @@ export function rootedEffects(wake: ReturnType<typeof attackWake>, segment: Segm
       return
     }
     const dx = cos(angle), dz = sin(angle)
-    const front = Math.min(travel, shot.radius!)
-    const half = crestHalfWidth(version)
+    const front = shot.returning && travel > shot.radius! ? Math.max(0, 2 * shot.radius! - travel) : Math.min(travel, shot.radius!)
+    const half = crestHalfWidth(version) + (shot.wide ? 0.6 : 0)
     const power = shot.charged ? Math.min(4, shot.contacts!.length) : 0
     const fade = 1 - smooth(age, shot.duration, shot.duration + 0.16)
     const rise = smooth(front, 0, 1.5)

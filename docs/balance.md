@@ -4,6 +4,10 @@
 
 Use the cheapest test that can answer the question. **A changed result is a reason to inspect the game.** We deliberately keep losing builds, marginal clears and comfortable wins. Protect the rules of play. Decide whether each shift in difficulty or strategy is welcome.
 
+## Mutation expansion
+
+[Expedition tuning](research/climb.md) follows 18 proposed builds with natural draws, recording deployed and active species separately. The version 12 reference includes six changed expedition decisions due to new mutation offers. All 89 cases retained their original outcome and final wave. The six decisions changed at Kelp, Mirror or Crown. Two losses differed by two pearls. The lane checks were unchanged. The desktop comparison scenes replay their recorded version 10 offers.
+
 ## Crown and recruitment choices
 
 Version 9 makes the shield a Stormcoil trait. The [matched comparisons](research/stormcoils.md#version-9--every-stormcoil) include two complete expeditions that differ only in their Crown placement policy. The nine earlier expedition cases remain in the suite, including the former win that lost on Crown wave two.

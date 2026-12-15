@@ -71,7 +71,7 @@ test('every species has a mutation and old Lineages keep all previous earnings',
     { ...owned, mutations: owned.mutations.slice(1) }, true)
   assert.equal(milestoneCount(almost), entryIds.length * 3 - 1)
   assert.equal(availableEssence(almost), entryIds.length * 6 - 3)
-  assert.equal(entryIds.length, 30)
+  assert.equal(entryIds.length, speciesIds.length + Object.keys(mutations).length)
   assert.equal(catalystIds.length, 5)
   assert.equal(catalystIds.reduce((cost, id) => cost + catalysts[id].cost, 0), 72)
 

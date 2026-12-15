@@ -26,14 +26,14 @@ Evidence · [Combat events](../src/game.ts) · [Frame feedback](../src/main.ts) 
 
 **Try first.** Reuse the attack animations for a short hover or focus demonstration. Show the same bend and swimmers for all three species. Give each one comparable range and timing details, a reduced-motion still, and a small portrait on the first map. Identify the affected species on mutation cards such as Long Arc. Keep the card face short.
 
-**After recruitment.** Coral has four mutations requiring only Coral and two involving partners. Drum and Urchin have one each and no partner mutations. The [shop](../src/offers.ts) reserves standalone opener mutations for future free drafts, which can keep the sole signature card off earlier shelves.
+**Version 10 baseline.** Coral has four mutations requiring only Coral and two involving partners. Drum and Urchin have one each and no partner mutations. The [shop](../src/offers.ts) reserves standalone opener mutations for future free drafts, which can keep the sole signature card off earlier shelves.
 
 | Free evolution after Mirror | Arc Coral | Drum Kelp | Glass Urchin |
 | --- | ---: | ---: | ---: |
 | Two choices after early recruitment and shop purchases | 0/1,024 | 909/1,024 | 909/1,024 |
 | Two choices after taking free recruits and skipping shops | 0/1,024 | 0/1,024 | 0/1,024 |
 
-**Prototype one new decision per alternative opener.** For Drum, compare Echo Beat’s longer rhythm window with Overdrive’s payoff for staying on one durable swimmer at full speed. For Urchin, compare Prism Strike’s stronger criticals with Splinter’s ability to hit a nearby second swimmer. Both work before a particular partner arrives. The [mutation catalog](research/mutation-catalog.md) and [build experiments](research/mutation-playtests.md) cover the next candidates, draft access and the choice between another mutation and a third species. Test shop changes separately. Keep some drafts uncertain. Avoid guaranteed combinations.
+**In testing since version 11.** For Drum, compare Echo Beat’s longer rhythm window with Overdrive’s payoff for staying on one durable swimmer at full speed. For Urchin, compare Prism Strike’s stronger criticals with Splinter’s ability to hit a nearby second swimmer. Both work before a particular partner arrives. The [mutation catalog](research/mutation-catalog.md) and [build experiments](research/mutation-playtests.md) cover the next candidates, draft access and the choice between another mutation and a third species. Test shop changes separately. Keep some drafts uncertain. Avoid guaranteed combinations.
 
 **Done when** a new player can predict where each opener thrives, and each has at least two viable evolution plans that change a placement, target or purchase. Repeat the draw comparison and check offers, actual planting, ability triggers and clears separately. A recruited species can sit unused for an entire reef.
 
@@ -75,7 +75,7 @@ Defer procedural maps, extra campaigns, additional currencies and global balance
 | Area | Before calling it finished |
 | --- | --- |
 | Keyboard and focus | Complete a wave, inspect, upgrade, sell, aim Borrowed Tide and cancel without a pointer. Today shortcuts select cards and pan, while placement and aiming depend on pointer events. Announce health along with the seed locator. |
-| Lineage | Distinguish a won expedition, five active Catalysts and a complete collection. At full completion 96 Essence remains. Make the endpoint clear before considering further rewards. Preserve credit on older saves. |
+| Lineage | Distinguish a won expedition, five active Catalysts and a complete collection. At full completion 282 Essence remains in version 12. Make the endpoint clear before considering further rewards. Preserve credit on older saves. |
 | Continuity | Resume during combat, after a blessing, in a shop and after choosing a mutation. Verify no duplicate rewards, lost choices, page reload or repeated entry charges. |
 | Performance and art | Measure real frame times in a foreground desktop browser on a crowded Crown wave, at both zoom extremes, after multiple reef transitions. Compare input response, memory and lighting to the same scene before any new effects. |
 | Presentation | Review new states alongside adjacent screens at 1280 × 800 and a wider desktop size using the [desktop review process](ui-review.md). Include long names, full rosters, empty states, muted play and reduced motion. Mobile remains deferred. |

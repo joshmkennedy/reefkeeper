@@ -22,7 +22,7 @@ Players learning the mechanics or experimenting with strategies may take conside
 
 **Difficulty direction to test.** Winning on the first attempt should be exceptional. The final reef should challenge players to use what they learned on previous expeditions and reward the [Catalysts](#catalysts) they bought with Essence. Try balancing for a first victory with one or two Catalysts while leaving an exceptional defense capable of winning without them. No purchase requirement has been decided.
 
-With 28 entries, discovering and integrating every entry can earn at most **84 Essence before the first victory**. The five Catalysts cost 72 in total. The remaining 84 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
+With 59 entries, discovering and integrating every entry can earn at most **177 Essence before the first victory**. The five Catalysts cost 72 in total. The remaining 177 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
 
 ## Agreed reef planning
 
@@ -81,7 +81,7 @@ On entry the camera sweeps from the gate or gates to the seed, then centers at h
 | Sale | Preparation refunds 95% of the investment, with at least 1 pearl lost. Combat refunds 70%. Both round to the nearest pearl. Short expeditions retain full preparation refunds. |
 | Repeat upgrades | If two turrets of that species are already at or above the target level on this reef, reaching it costs 18 extra pearls. Count planted turrets and restored reserves. Selling or losing one removes it from the count. The price never increases further. Planting always costs the base price. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
-| Evolution | Choose after Temple, Kelp, Ember and Mirror. The roster and owned mutations influence the offers. Eleven species, seventeen mutations and four temporary supports are playable. |
+| Evolution | Choose after Temple, Kelp, Ember and Mirror. The roster and owned mutations influence the offers. Eleven species, 48 mutations and four temporary supports are playable. |
 | Shop timing | The map selects an open shop first. Select the reef to skip the shop, or return to the same stock until entering the reef. Kelp leads straight to Ember. |
 | Shop budget | Saving every shell brings 3 to the first stop, 6 to the second and 8 to the last. The shop cannot use or convert planting pearls. |
 | Shop inventory | Recruits and mutations cost 2 shells each. Support costs 1 and lasts for the upcoming reef. Borrowed Tide grants a single use during that reef. The initial three cards include a mutation, a recruit and a support when all are eligible. Full rosters keep the four-species limit. |
@@ -147,7 +147,7 @@ Starting an expedition discovers all three openers and integrates the one select
 
 For example, seeing Stowaway in the shop and passing it up earns 1 Essence. Seeing it again earns nothing. Buying it later earns 2 more. Winning with it earns the final 3, even if it never triggered.
 
-All three milestones complete an entry. Completing every entry completes the Lineage. With eleven species and seventeen mutations, the collection has 28 entries and 84 milestones. Each entry awards 6 Essence, for a finite total of **168 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
+All three milestones complete an entry. Completing every entry completes the Lineage. With eleven species and 48 mutations, the collection has 59 entries and 177 milestones. Each entry awards 6 Essence, for a finite total of **354 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
 
 Older saves carry forward the current expedition, recorded discoveries, owned species and mutations, and the most recent saved result. The game can only credit milestones supported by those records. Previously passed offers that were never stored cannot be recovered.
 
