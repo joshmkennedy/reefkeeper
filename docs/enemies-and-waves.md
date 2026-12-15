@@ -4,6 +4,8 @@
 
 ## What players can learn
 
+**Predictable movement.** A species and variant always have the same base swim speed. A player who learns how fast a large crab moves on Temple can rely on it on Crown. Tune each reef through the shape of its routes, the number and mix of swimmers, and which lanes they take. See [base swim speed](enemy-attributes.md#base-swim-speed).
+
 Each reef has a permanent ecological theme. A returning player should recognize the threats they prepared for and still have a reason to reconsider where to plant. The particular families present and their numbers can change between expeditions.
 
 Swimmers interact through their natural behavior. A manta shelters other swimmers. A jelly can leave a gap in the defense just as a school of darts arrives. Players can exploit those relationships through placement and targeting. Show the cause and effect in the water so they can learn what happened.

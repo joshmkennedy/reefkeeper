@@ -198,3 +198,9 @@ All four arms of choicesA used the same 96 fresh opener, plan and draw assignmen
 Each win column counts all 96 assignments. In the 32 actual card choices, both arms won 16 times. All 32 intended cards triggered and 29 alternatives did. Seven pilots found the intended card later. On the remaining 25 draws all 25 intended cards still triggered, and none changed who won. The planned card carried three teams farther into a losing expedition and ended two sooner. Avoid treating a busy effect counter as proof that an ability decides a battle.
 
 A beneficial pivot defined solely by turning a defeat into a victory cannot exceed the overall win rate. At a 40% win rate the proposed 55% upper value is unreachable under that definition. Counting an extra wave reached or two extra seed health on a win gives a broader secondary measure of progress. It places fallback planting at 44 of 96. This definition came after seeing these outcomes. Test both measures on another group. Do not claim validation from this one.
+
+## Fixed speed from here on
+
+The Crown-only speed probe was isolated and has been retired. No version of the playable game received it. The same applies to the combined speed and route experiment. Future reef comparisons keep swimmer speed fixed by species and variant, following the [movement rule](../enemy-attributes.md#base-swim-speed).
+
+A route-only replay on version 14 moved three wave-seven crabs from east to center, keeping the same swimmers and total pearl payout. This gained three Drum wins and lost none among the 67 Crown entrants in choicesA. It changed no Coral or Urchin winners in this sample. The next confirmation should use a different draw group.

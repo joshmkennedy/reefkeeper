@@ -44,6 +44,14 @@ Equal numbers of standard and large swimmers across alternatives keep the potent
 
 **Kelp shortcut.** Swimmers taking the North cut have about 58 fewer units to travel. Even a later group can reach the shared eastern hook first. See the [reef guide](geography.md#current-browser-build) for the two rims on Ember and the additional gates on Mirror and Crown.
 
+## Base swim speed
+
+Species and variant alone set base speed in units per simulation second. Use the same value on every reef, growth stage, wave, gate and route. For example, every standard crab swims at 2.8 and every large crab at 2.2 before effects. A shortcut can bring a crab to the junction earlier. The crab itself moves at the familiar pace.
+
+Tune reef difficulty with route geometry, swimmer counts, species and variant mix, and lane assignments. Keep the same speed rule in the playable game and in balance experiments. A change to a variant’s base speed applies everywhere it appears. Temporary combat effects still operate by their own rules. The 2× playback control advances the entire simulation together.
+
+[The movement regression test](../tests/swimSpeed.test.ts) checks the stats, spawn speed and first step of each swimmer on every current encounter alternative, with no turrets in the water.
+
 ## Damage and speed
 
 | Effect | Current behavior |

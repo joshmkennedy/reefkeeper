@@ -2,6 +2,10 @@
 
 Internal experiment. The [18 plans](mutation-playtests.md) define what each player wants before seeing the draw. Default to no Catalysts, no extra global mutations, no guaranteed cards and no selling at the end of a reef. Keep global spending, the four-slot cap and forced offers in the game. Measure late sales as a separate economy stress test.
 
+## Reef tuning rule
+
+Keep [base speed](../enemy-attributes.md#base-swim-speed) fixed by species and variant in every study. Change reef geography, enemy count, species and variant mix, or which lane a group takes. Retire any experiment that scales speed for a particular reef, lane or wave. Existing health progression stays in the baseline.
+
 ## Approved goals
 
 - Simulated expedition win rates by strategy — learning 10–20%, experimental 35–45%, adaptive 55–65%, specialized 70–80%, exceptional 90–98%. These players are proxies. Validate the feel with humans.

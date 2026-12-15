@@ -73,4 +73,4 @@ In the [recorded baseline](research/geography-workbook.md#test-setup), the farth
 3. Look for someone considering both rims or a second defense who can explain why that position suits this roster. Record the strongest entrance and merge plans as comparisons.
 4. Reconsider if the whole cluster simply moves to the merge or the split still goes unnoticed. More scattered turrets alone prove little.
 
-Keep relocation costs, wave variation, new species and terrain experiments out of this comparison. If geometry needs help, vary one of swimmer mix, count or speed in a later pass.
+Keep relocation costs, wave variation, new species and terrain experiments out of this comparison. If geometry needs help, try a different swimmer mix, count or lane assignment in a later pass. Keep [base swim speeds](enemy-attributes.md#base-swim-speed) fixed.
