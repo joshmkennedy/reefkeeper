@@ -2,9 +2,10 @@ import { catalystIds } from '../../../src/lineage.ts'
 import { mutationInfo } from '../../../src/mutations.ts'
 import { keyedRandom } from '../../../src/random.ts'
 import type { Species } from '../../../src/species.ts'
-import type { Offer, ReefId } from '../../../src/expeditionTypes.ts'
+import type { CombatVersion, Offer, ReefId } from '../../../src/expeditionTypes.ts'
 import { invest, type Formation, type Spending } from '../pace.ts'
 import { check, Trial } from '../play.ts'
+import { cover } from './coverage.ts'
 import { branchChoice, preferred } from './draft.ts'
 import type { Plan } from './plans.ts'
 
@@ -12,8 +13,12 @@ export const styles = ['learning', 'experiment', 'adaptive', 'specialist', 'focu
 export type Style = typeof styles[number]
 export type Options = {
   style: Style
+  combatVersion?: CombatVersion
   all?: boolean
   refresh?: boolean
+  coverage?: boolean
+  split?: boolean
+  strength?: { coral: number, drum: number, urchin: number }
   third?: boolean
   formation?: Formation
   spending?: Spending
@@ -31,7 +36,7 @@ function planFor(plan: Plan, style: Style) {
 export function play(original: Plan, seed: number, options: Options) {
   const { style, all = false } = options
   const plan = planFor(original, style)
-  const trial = new Trial({ seed, opener: plan.opener, catalysts: all ? [...catalystIds] : [] })
+  const trial = new Trial({ seed, combatVersion: options.combatVersion, opener: plan.opener, catalysts: all ? [...catalystIds] : [] })
   const locked = style === 'focused' || style === 'solo'
   const skilled = style === 'adaptive' || style === 'specialist'
   const learning = style === 'learning'
@@ -46,7 +51,7 @@ export function play(original: Plan, seed: number, options: Options) {
   const rng = keyedRandom('pilot|' + seed)
   const spending = options.spending ?? (learning ? 'rush' : rng() < 0.25 ? 'even' : 'mixed')
   // Cross formation with every opener. The preferred plan still gets half the trials.
-  const layout = options.formation ?? (learning ? 'gate' : rng() < 0.5 ? plan.layout :
+  const layout = options.formation ?? (learning && rng() < 0.2 ? 'gate' : rng() < 0.5 ? plan.layout :
     (['spread', 'compact', 'pairs'] as const)[Math.floor(rng() * 3)])
   const allow: Species[] = [plan.opener, ...plan.partners]
   let branch = ''
@@ -149,6 +154,17 @@ export function play(original: Plan, seed: number, options: Options) {
     if (game.wave === 1) {
       arrivals.push(game.pearls)
       planted.set(reef, new Set())
+      if (options.strength) {
+        const stats = game.stats.bind(game)
+        const factor = options.strength[plan.opener]
+        game.stats = (...args) => {
+          const base = stats(...args)
+          if (args[0] === plan.opener) {
+            base.damage *= factor
+          }
+          return base
+        }
+      }
       if (options.tune?.reef === reef) {
         const stats = game.enemyStats.bind(game)
         const factor = options.tune.hp
@@ -166,7 +182,7 @@ export function play(original: Plan, seed: number, options: Options) {
     const before = game.pearls
     const budget = before + game.turrets.reduce((n, t) => n + (t.paid ?? 0), 0)
     const fraction = [0.22, 0.18, 0.13, 0.08, 0][run.index]
-    const reserve = learning || game.health < 6 || !game.turrets.length && game.wave > 1
+    const reserve = learning || game.health < 6 || (!game.turrets.length && game.wave > 1)
       ? 0 : Math.floor(budget * fraction * (skilled ? 1.2 : 1))
     const prefer = (p: { x: number, z: number }, kind: Species) => {
       if (style === 'specialist' && reef === 'crown' && game.turrets.length < 4) {
@@ -178,7 +194,11 @@ export function play(original: Plan, seed: number, options: Options) {
       }
       return reef === 'crown' && formation === 'compact' && Math.hypot(p.x - 1, p.z - 21) < 6
     }
-    invest(trial, formation, rotation, spending, isolated || reef === 'crown' ? prefer : undefined, reserve)
+    if (options.coverage) {
+      cover(trial, rotation, reserve)
+    } else {
+      invest(trial, formation, rotation, spending, isolated || reef === 'crown' ? prefer : undefined, reserve)
+    }
     spend[reef] = (spend[reef] ?? 0) + before - game.pearls
     for (const t of game.turrets) {
       placed.add(t.kind)
@@ -192,7 +212,8 @@ export function play(original: Plan, seed: number, options: Options) {
   const { colony } = trial.run
   const last = trial.waves.at(-1)!
   return {
-    seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, branch, forced, offersSeen, firstMiss, emptyChoices,
+    seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage,
+    branch, forced, offersSeen, firstMiss, emptyChoices,
     won: trial.phase === 'won', reef: last.reef, wave: last.wave, health: last.hpAfter,
     waves: trial.waves.length, placed: [...placed], active: [...active], roster: colony.roster,
     planted: Object.fromEntries([...planted].map(([reef, set]) => [reef, [...set]])),

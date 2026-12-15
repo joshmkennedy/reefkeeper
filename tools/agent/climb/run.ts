@@ -54,7 +54,8 @@ export function jobs(count: number, group: string, options: Options) {
     for (const opener of openers) {
       const seed = Math.floor(keyedRandom('climb|' + group + '|' + opener + '|' + i)() * 2 ** 32)
       const choices = plans.filter(p => p.opener === opener && !!p.third === focused)
-      list.push({ seed, plan: choices[i % choices.length].id, options })
+      const coverage = options.split ? Math.floor(i / choices.length) % 2 === 1 : options.coverage
+      list.push({ seed, plan: choices[i % choices.length].id, options: { ...options, coverage } })
     }
   }
   return list
@@ -64,7 +65,8 @@ async function main() {
   const { values: v } = parseArgs({ options: {
     count: { type: 'string', default: '8' }, group: { type: 'string', default: 'train' },
     jobs: { type: 'string', default: '2' }, out: { type: 'string' }, all: { type: 'boolean' },
-    draft: { type: 'boolean' }, refresh: { type: 'boolean' }, style: { type: 'string', default: 'experiment' },
+    split: { type: 'boolean' }, strength: { type: 'string' },
+    coverage: { type: 'boolean' }, draft: { type: 'boolean' }, refresh: { type: 'boolean' }, style: { type: 'string', default: 'experiment' },
     hp: { type: 'string' },
   } })
   const count = Number(v.count)
@@ -72,7 +74,15 @@ async function main() {
   check(Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(workers) && workers > 0 && workers <= 8, 'Invalid count or workers')
   const style = styles.find(s => s === v.style)
   check(style, 'Unknown play style')
-  const options: Options = { style, all: !!v.all, refresh: !!v.refresh }
+  const options: Options = { style, all: !!v.all, refresh: !!v.refresh, coverage: !!v.coverage }
+  check(!(v.coverage && v.split), 'Use either --coverage or --split.')
+  options.split = !!v.split
+  if (v.strength) {
+    const multipliers = v.strength.split(',').map(Number)
+    check(multipliers.length === 3 && multipliers.every(n => n >= 0.85 && n <= 1.15), 'Use Coral,Drum,Urchin damage factors within 15%.')
+    const [coral, drum, urchin] = multipliers
+    options.strength = { coral, drum, urchin }
+  }
   if (v.hp) {
     const [reef, hp] = v.hp.split(':')
     check(expeditionRoute.includes(reef as ReefId) && +hp >= 0.9 && +hp <= 1.1, 'Use --hp reef:factor within 10%')
@@ -93,7 +103,7 @@ async function main() {
   const path = v.out
   check(path, 'Use --out path.jsonl for resumable combat runs')
   const hash = createHash('sha256')
-  for (const file of ['run', 'play', 'plans', 'draft', '../pace', '../board', '../play']) {
+  for (const file of ['run', 'play', 'plans', 'draft', 'coverage', '../pace', '../board', '../play']) {
     hash.update(readFileSync(new URL(file + '.ts', import.meta.url)))
   }
   const manifest = JSON.stringify({ build, pilot: hash.digest('hex'), group: v.group, count, options })

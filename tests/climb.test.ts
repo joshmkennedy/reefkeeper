@@ -5,6 +5,7 @@ import { mutationInfo } from '../src/mutations.ts'
 import { plans } from '../tools/agent/climb/plans.ts'
 import { draft } from '../tools/agent/climb/draft.ts'
 import { interval, jobs } from '../tools/agent/climb/run.ts'
+import { report, compare } from '../tools/agent/climb/report.ts'
 import { play } from '../tools/agent/climb/play.ts'
 
 test('six focused plans and twelve wider plans have eligible signature cards', () => {
@@ -52,9 +53,28 @@ test('a missing partner cannot count as a completed build even with refreshes', 
 })
 
 test('a forced recruit never changes the focused planting policy', () => {
-  const r = play(plans[14], 1735273155, { style: 'focused' })
+  const r = play(plans[14], 2252602329, { style: 'focused', combatVersion: 10 })
+  assert.deepEqual(r.forced, ['kelp'])
+  assert.deepEqual(r.roster, ['drum', 'anemone', 'spore', 'clam'])
+  assert.deepEqual(r.placed, ['drum', 'clam'])
+  const result = report([r])
+  assert.equal(result.benched[2]?.total, 1)
+  assert.equal(result.planted[2]?.total, 1)
+  assert.equal(result.targets.route.at(-1)?.measured?.total ?? 0, Number(r.reef === 'crown'))
+  assert.equal(result.primarySampleReached, false)
+  assert.throws(() => compare([r], [{ ...r, coverage: true }]), /Incompatible/)
   assert.ok(r.placed.every(k => k === 'drum' || k === 'clam'))
   assert.ok(r.active.every(k => r.placed.includes(k)))
   assert.ok(Object.values(r.planted).every(team => team.length <= 2))
   assert.ok(r.waves > 0 && r.waves <= 50)
+})
+
+test('both placement pilots run every build and a draw stays matched across offline probes', () => {
+  const control = jobs(16, 'paired', { style: 'experiment', split: true })
+  const altered = jobs(16, 'paired', { style: 'experiment', split: true, tune: { reef: 'crown', hp: 0.98 } })
+  assert.deepEqual(control.map(r => [r.plan, r.seed, r.options.coverage]), altered.map(r => [r.plan, r.seed, r.options.coverage]))
+  for (const p of plans.slice(0, 12)) {
+    const count = control.filter(r => r.plan === p.id && r.options.coverage).length
+    assert.equal(count, 2)
+  }
 })

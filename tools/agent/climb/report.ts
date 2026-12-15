@@ -3,6 +3,7 @@ import { openers, recruits } from '../../../src/species.ts'
 import { expeditionRoute } from '../../../src/expeditionTypes.ts'
 import { check } from '../play.ts'
 import { interval, summarize } from './run.ts'
+import { targets } from './targets.ts'
 import type { Run } from './play.ts'
 
 type Pair = Run & { alternative?: Run }
@@ -25,7 +26,7 @@ export function compare(before: Run[], after: Run[]) {
     if (!match) {
       continue
     }
-    check(match.plan === row.plan && match.all === row.all, 'Incompatible comparison')
+    check(match.plan === row.plan && match.all === row.all && match.style === row.style && !!match.coverage === !!row.coverage, 'Incompatible comparison')
     gained += Number(row.won && !match.won)
     lost += Number(!row.won && match.won)
     healthDelta += row.health - match.health
@@ -46,7 +47,8 @@ export function report(rows: Pair[]) {
   const rates = openers.map(k => summary.byOpener[k]?.pct).filter(p => p !== undefined)
   const spread = rates.length === 3 ? Math.max(...rates) - Math.min(...rates) : null
   return {
-    ...summary, spread, // Species planted and effective actions can differ.
+    ...summary, spread, targets: targets(rows), // Species planted and effective actions can differ.
+    benched: groups(rows, r => String(r.roster.filter(k => !r.placed.includes(k)).length)),
     active: groups(rows, r => String(r.active.length)),
     recruits: Object.fromEntries(recruits.map(k => [k, sample(wins, r => r.active.includes(k))])),
     bought: sample(wins, r => r.decisions.some(action => action.includes('/buy '))),
@@ -63,6 +65,7 @@ if (import.meta.main) {
   const delta = before ? compare(before.rows, rows) : undefined
   if (before) {
     check(before.manifest.pilot === manifest.pilot && before.manifest.group === manifest.group &&
+      before.manifest.options.refresh === manifest.options.refresh &&
       delta?.paired === rows.length && rows.length === before.rows.length, 'Incomplete or mismatched batches')
   }
   console.log(JSON.stringify({ manifest, summary: report(rows), delta }, null, 2))
