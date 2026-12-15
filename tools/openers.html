@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reefkeeper · Opening species</title>
+  <style>
+    @import '@fontsource-variable/manrope';
+    @import '@fontsource-variable/cinzel';
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #031422;
+      color: #e6f7ef;
+      font:
+        600 14px 'Manrope Variable',
+        sans-serif;
+    }
+    canvas {
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 22px 3vw;
+      flex-wrap: wrap;
+    }
+    header {
+      top: 0;
+      background: linear-gradient(#011322ed, transparent);
+    }
+    footer {
+      bottom: 0;
+      background: linear-gradient(transparent, #011322ee);
+      padding-top: 54px;
+    }
+    h1 {
+      font:
+        700 20px 'Cinzel Variable',
+        serif;
+      letter-spacing: 0.07em;
+      margin: 0 auto 0 0;
+      color: #faebcd;
+    }
+    nav {
+      display: flex;
+      gap: 5px;
+    }
+    select,
+    button {
+      border: 1px solid #406779;
+      border-radius: 6px;
+      color: inherit;
+      background: #031724da;
+      cursor: pointer;
+      padding: 9px 14px;
+      font: inherit;
+    }
+    button:hover {
+      background: #19404e;
+    }
+    button[aria-pressed='true'] {
+      color: #ffdf99;
+      border-color: #e3ae57;
+      background: #332719dd;
+    }
+    select {
+      max-width: 172px;
+    }
+    [hidden] {
+      display: none;
+    }
+    #versions {
+      position: fixed;
+      bottom: 14%;
+      left: 0;
+      width: 100%;
+      pointer-events: none;
+      font-size: 13px;
+      color: #d6fbf6;
+      text-shadow: 0 1px 5px #001521;
+    }
+    #versions span {
+      position: absolute;
+      transform: translateX(-50%);
+    }
+    #play {
+      min-width: 85px;
+    }
+    input {
+      min-width: 80px;
+      flex: 1;
+      accent-color: #8deddc;
+    }
+    output {
+      min-width: 42px;
+      font-variant-numeric: tabular-nums;
+    }
+    aside {
+      position: fixed;
+      top: 15%;
+      left: 3vw;
+      pointer-events: none;
+      text-shadow: 0 1px 6px #000;
+    }
+    h2 {
+      font:
+        600 28px 'Cinzel Variable',
+        serif;
+      margin: 0;
+    }
+    p {
+      color: #91ccce;
+      margin: 4px 0;
+    }
+  </style>
+  <canvas></canvas>
+  <header>
+    <h1>Reefkeeper</h1>
+    <nav id="which">
+      <button>Trio</button><button>Staghorn</button><button>Tide Drum</button><button>Comet</button>
+    </nav>
+    <select aria-label="Recruit model">
+      <option value="">Recruits</option>
+      <option value="roster">Full roster</option>
+    </select>
+    <nav id="level"><button>Lv 1</button><button>Lv 2</button><button>Lv 3</button></nav>
+    <nav id="tint"><button>Sapphire</button><button>Violet</button></nav>
+    <button id="compare" hidden>Compare</button>
+  </header>
+  <aside>
+    <h2></h2>
+    <p></p>
+  </aside>
+  <div id="versions" hidden><span>In game</span><span>Revised</span></div>
+  <footer>
+    <button id="play">Pause</button>
+    <button id="volley">Attack</button>
+    <button id="slow">½ speed</button>
+    <input type="range" min="0" max="5.4" step=".001" aria-label="Attack time" />
+    <output></output>
+    <button id="reef">Reef view</button><button id="reset">Reset camera</button>
+  </footer>
+  <script type="module" src="./openers.ts"></script>
+</html>

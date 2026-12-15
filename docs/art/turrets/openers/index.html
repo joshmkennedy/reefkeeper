@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opening species · Reefkeeper</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color-scheme: dark }
+  body {
+    margin: 0;
+    background: radial-gradient(ellipse at top, #103441, #041821 51%, #020e14) fixed;
+    color: #f4efdd;
+    font: 15px/1.45 system-ui, sans-serif;
+  }
+  main { width: min(95%, max(906px, 150svh - 240px), 1650px); margin: auto; padding: 22px 0 }
+  header, footer, nav { display: flex; align-items: center; gap: 10px }
+  header { justify-content: space-between; margin: 0 0 16px }
+  h1, h2, p { margin: 0 }
+  h1, h2 { font: 400 32px/1.15 Georgia, serif }
+  small, b { font: 600 11px/1.8 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .17em; color: #90c9c6 }
+  .grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px }
+  section { display: grid; gap: 10px; align-content: start }
+  h2 { font-size: 22px; color: var(--light); padding-bottom: 6px; border-bottom: 1px solid #4378806b }
+  a, button {
+    display: inline-block;
+    text-decoration: none;
+    background: #0b2831;
+    cursor: pointer;
+    border: 1px solid #355560;
+    color: #e5f4ee;
+    border-radius: 7px;
+    padding: 8px 14px;
+    font: 500 14px system-ui, sans-serif;
+  }
+  :is(button,a):hover { background: #184550; color: white }
+  :focus-visible { outline: 2px solid #a0e8df; outline-offset: 3px }
+  .tile { position: relative; display: block; padding: 0; border: 0; overflow: hidden; background: #011117 }
+  .tile:hover { outline: 2px solid var(--light) }
+  .tile img { width: 100%; aspect-ratio: 3/2; display: block; object-fit: contain }
+  .tile b {
+    position: absolute; left: 0; bottom: 0; padding: 4px 10px;
+    background: #041117df; border-top-right-radius: 8px; color: var(--light);
+  }
+  dialog {
+    border: 0; background: #051c24; padding: 0; border-radius: 10px;
+    width: min(96vw, 150dvh - 210px); max-height: 97dvh; max-width: 1536px;
+    color: inherit; box-shadow: 0 12px 65px #0007
+  }
+  dialog::backdrop { background: #000b10eb }
+  dialog img { display: block; width: 100%; object-fit: contain }
+  footer { padding: 14px 18px; justify-content: space-between }
+  footer p { color: #c0d4d7; max-width: 70ch; font-size: 14px }
+  footer nav { flex-shrink: 0 }
+  body:has(dialog[open]) { overflow: hidden }
+  @media(max-width: 920px) {
+    main { width: 94% }
+    footer { flex-wrap: wrap }
+    .grid { gap: 9px }
+  }
+  @media(max-width: 700px) {
+    .grid { grid-template-columns: 1fr; gap: 25px }
+    header, nav { flex-wrap: wrap }
+    h1 { font-size: 25px }
+    dialog { width: 96vw }
+  }
+</style>
+<main>
+  <header>
+    <div><small>Reefkeeper &nbsp; / &nbsp; Motion studies</small><h1>Opening species</h1></div>
+    <a class="sheet" href="lineup.png" data-name="The first trio" data-note="Staghorn, Ribbon Fan and Trident share the same water here for scale and color comparison. An expedition would start with just one.">View lineup</a>
+  </header>
+  <div class="grid">
+    <section style="--light:#ffc387">
+      <h2>Arc Coral</h2>
+      <a class="tile sheet" href="arc-a.png" data-name="Arc Coral A · Staghorn" data-note="Only the outer forks flex. The trunk stays rooted and the amber tips light in sequence. On the third hit against the same swimmer, the fans spring apart."><img src="arc-a.png" alt="Staghorn"><b>A</b></a>
+      <a class="tile sheet" href="arc-b.png" data-name="Arc Coral B · Storm Sail" data-note="The lace folds along its ribs. A traveling glow crosses the pleats, then the leading corner flicks the arc outward. The edge stays lit in repose."><img src="arc-b.png" alt="Storm Sail"><b>B</b></a>
+      <a class="tile sheet" href="arc-c.png" data-name="Arc Coral C · Thunderhead" data-note="Charge climbs the shelves. Each rim tips toward the one above it until the gap sparks. The highest plate casts the strike over the water."><img src="arc-c.png" alt="Thunderhead"><b>C</b></a>
+    </section>
+    <section style="--light:#74e0c8">
+      <h2>Drum Kelp</h2>
+      <a class="tile sheet" href="kelp-a.png" data-name="Drum Kelp A · Ribbon Fan" data-note="A single paddle scoops back and flicks. Each new beat starts on the next blade, so the plant can accelerate without vibrating as a whole."><img src="kelp-a.png" alt="Ribbon Fan"><b>A</b></a>
+      <a class="tile sheet" href="kelp-b.png" data-name="Drum Kelp B · Tide Drum" data-note="A folded blade taps the air sac. Each dimple sends a narrow jet toward one swimmer. At full speed you see a traveling rhythm around the rim."><img src="kelp-b.png" alt="Tide Drum"><b>B</b></a>
+      <a class="tile sheet" href="kelp-c.png" data-name="Drum Kelp C · Fiddleheads" data-note="Each spiral unrolls like a breaking wave. The next curl is already opening while the first rolls back up. A pause lets all six wind tight."><img src="kelp-c.png" alt="Fiddleheads"><b>C</b></a>
+    </section>
+    <section style="--light:#c9b4ff">
+      <h2>Glass Urchin</h2>
+      <a class="tile sheet" href="urchin-a.png" data-name="Glass Urchin A · Trident" data-note="One glass spine lights for each of the first two distant hits. On the third, both guide the center needle into line. The small spines part as it leaves."><img src="urchin-a.png" alt="Trident"><b>A</b></a>
+      <a class="tile sheet" href="urchin-b.png" data-name="Glass Urchin B · Eclipse" data-note="A ring of short spines turns inward. Two luminous sectors close around a pale point, then the iris opens just enough to let one needle slip through."><img src="urchin-b.png" alt="Eclipse"><b>B</b></a>
+      <a class="tile sheet" href="urchin-c.png" data-name="Glass Urchin C · Comet" data-note="The plume sweeps over the shell. Fine strands gather around one opal needle, sling it forward, then trail back with the current."><img src="urchin-c.png" alt="Comet"><b>C</b></a>
+    </section>
+  </div>
+</main>
+<dialog aria-labelledby="title">
+  <img id="art" alt="">
+  <footer>
+    <div><b id="title"></b><p id="note"></p></div>
+    <nav aria-label="Artwork">
+      <button id="prev" aria-label="Previous sheet">←</button>
+      <button id="next" aria-label="Next sheet">→</button>
+      <a id="full" target="_blank" rel="noopener">Full size</a>
+      <button id="close">Close</button>
+    </nav>
+  </footer>
+</dialog>
+<script>
+  const sheets = Array.from(document.querySelectorAll('.sheet'))
+  const viewer = document.querySelector('dialog')
+  const art = document.querySelector('#art')
+  let index = 0
+
+  function show(i) {
+    index = (i + sheets.length) % sheets.length
+    const sheet = sheets[index]
+    art.src = sheet.href
+    art.alt = sheet.dataset.name
+    document.querySelector('#title').textContent = sheet.dataset.name
+    document.querySelector('#note').textContent = sheet.dataset.note
+    document.querySelector('#full').href = sheet.href
+    if (!viewer.open) {
+      viewer.showModal()
+    }
+  }
+
+  sheets.forEach((sheet, i) => sheet.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return
+    }
+
+    event.preventDefault()
+    show(i)
+  }))
+
+  document.querySelector('#prev').onclick = () => show(index - 1)
+  document.querySelector('#next').onclick = () => show(index + 1)
+  document.querySelector('#close').onclick = () => viewer.close()
+  viewer.addEventListener('keydown', event => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      show(index + (event.key === 'ArrowRight' ? 1 : -1))
+    }
+  })
+  viewer.addEventListener('click', event => {
+    if (event.target === viewer) {
+      viewer.close()
+    }
+  })
+</script>
+</html>

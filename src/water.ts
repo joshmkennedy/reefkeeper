@@ -7,7 +7,13 @@ import { turretLight } from './turretLight.ts'
 
 // Sample in linear space. Only the brightest pigments feed the bloom pyramid.
 // The game interface stays outside the color grade.
-export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, initialBounds = bounds) {
+export function water(
+  renderer: T.WebGLRenderer,
+  scene: T.Scene,
+  camera: T.PerspectiveCamera,
+  initialBounds = bounds,
+  bloom: 'wide' | 'compact' = 'wide',
+) {
   const shelf = sceneryBounds(initialBounds)
   const hdr = renderer.extensions.has('EXT_color_buffer_float')
   const type = hdr ? T.HalfFloatType : T.UnsignedByteType
@@ -52,6 +58,11 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
       }`,
   })
   let lights = turretLight(initialBounds)
+  // The specimen viewer favors the tightest two blur levels so neighboring
+  // teeth and vents keep a dark gap. The live reef keeps its original mix.
+  const [near, small, medium, large, far] = bloom === 'compact'
+    ? [0.27, 0.28, 0.19, 0.12, 0.08]
+    : [0.14, 0.23, 0.34, 0.47, 0.62]
   const compose = new T.ShaderMaterial({
     uniforms: {
       irradiance: { value: lights.texture },
@@ -85,8 +96,8 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
           vec3 vertical=max(textureLod(source,vUv+vec2(0.,d.y),0.).rgb,textureLod(source,vUv-vec2(0.,d.y),0.).rgb);
           c=min(c,max(horizontal,vertical)+.04);
         }
-        vec3 bloom=.14*textureLod(blur0,vUv,0.).rgb+.23*textureLod(blur1,vUv,0.).rgb+
-          .34*textureLod(blur2,vUv,0.).rgb+.47*textureLod(blur3,vUv,0.).rgb+.62*textureLod(blur4,vUv,0.).rgb;
+        vec3 bloom=${near}*textureLod(blur0,vUv,0.).rgb+${small}*textureLod(blur1,vUv,0.).rgb+
+          ${medium}*textureLod(blur2,vUv,0.).rgb+${large}*textureLod(blur3,vUv,0.).rgb+${far}*textureLod(blur4,vUv,0.).rgb;
         c+=bloom*${hdr ? '.36' : '.6'};
         normal*=inversesqrt(max(dot(normal,normal),1e-14));
         vec2 uv=.5+.5*(world.xz+.45*normal.xz)/extent;

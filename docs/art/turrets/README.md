@@ -1,5 +1,9 @@
 # Reefkeeper · turret concept-art review
 
+[Opening species in 3D](openers/models.md) · Staghorn, Tide Drum and Comet have interactive three-stage studies. See the attack poses, review results and remaining work before integration.
+
+**December 15 · Opening species** — [Compare the nine designs](openers/index.html) or [view the contact sheet](openers/overview.png). Each column shows three alternatives for a single species. The small poses describe motion during an attack. See the [design study](../../research/core-starters.md) and [image prompts](openers/prompts.json).
+
 **Complete draft art package · December 13, 2026 · awaiting Josh's visual review.** Ten selected generated concept sheets: one roster overview, eight individual new-turret sheets, and one Arc Coral rework sheet. Every new turret has a base model concept and two proposed upgrade appearances, model-reference views, poses, overhead studies and construction notes. Images are concept art, not completed 3D models or implemented gameplay.
 
 [Open the offline visual gallery](index.html) · [Roster overview](00-roster-overview-v1.png) · [Generation prompts](prompts.json) · [Refinement prompts](refinement-prompts.json) · [Image manifest](manifest.json)
