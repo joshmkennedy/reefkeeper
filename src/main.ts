@@ -379,8 +379,8 @@ function newExpedition() {
 async function restart() {
   const message = practice ? `Restart practice on ${game.map.name}?`
     : 'Return to Sunken Temple with a fresh roster and budget. Your Lineage and Catalysts carry over.'
-  const answer = await notice('Start over?', message, ['Keep playing', 'Start over'])
-  if (answer === 1 && !blocked) {
+  const answer = await notice('Start over?', message, ['Start over', 'Keep playing'])
+  if (answer === 0 && !blocked) {
     action('expedition-again')
   }
 }
