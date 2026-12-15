@@ -10,15 +10,16 @@ type Conditions = {
   plants: Species[]
 }
 
-type ReefCase = Conditions & {
+export type ReefCase = Conditions & {
   reef: ReefId
   pearls?: number
   health?: number
   mutations?: MutationId[]
   skipBuying?: number[]
   spending?: Spending
+  upgradeFirst?: { wave: number; plantId: number }
   target?: [Species, Target]
-  opening?: [Species, number, number][]
+  opening?: [Species, number, number, (1 | 2 | 3)?][]
 }
 
 type ExpeditionCase = Conditions & {

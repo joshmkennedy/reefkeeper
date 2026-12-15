@@ -18,6 +18,7 @@ From the repo root with Node 24. All commands here run offline, with zero Cataly
 | What if the player saves? | `npm run balance -- --reef=expedition` | Nine end-to-end attempts including the actual draws and shop prices |
 | Does placement matter across draws? | `npm run balance -- --case=ember-original --sweep=placements` | Four formations on each schedule |
 | Should I upgrade or plant? | `npm run balance -- --case=crown-original-106 --sweep=upgrades` | Four spending orders on each schedule |
+| Is Crown's strongest cluster specific to these species or sites? | `npm run balance -- --cluster --check` | [19 matched comparisons](research/crown-cluster.md) across all 32 schedules. Separate from the regular check. |
 | Where can players wait? | `npm run arena -- pace --reef=kelp` | [Matched branches](research/reef-pacing.md) with waiting, spending and different blessings |
 | Did anything in the reference move? | `npm run balance -- --check` | All courses and all named cases. Exits nonzero for a difference. |
 | What is the agreed reference? | `npm run --silent balance -- --matrix` | Markdown from the saved results, without rerunning combat |

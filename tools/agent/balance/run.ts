@@ -1,8 +1,9 @@
-import { parseArgs } from 'node:util'
-import { writeFileSync } from 'node:fs'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { revision } from '../../revision.ts'
 import { check } from '../play.ts'
 import { scenarios } from './cases.ts'
+import { clusterIds, clusterReference, clusterStudy, formatClusterReference } from './cluster.ts'
 import { compare, compareLanes, describe, readBaseline, saveBaseline } from './compare.ts'
 import { laneReport } from './lane.ts'
 import { matrix } from './matrix.ts'
@@ -13,8 +14,39 @@ const flag = { type: 'boolean' } as const
 function main() {
   const { values } = parseArgs({ options: {
     case: { type: 'string' }, reef: { type: 'string' }, sweep: { type: 'string' },
-    json: flag, list: flag, accept: flag, check: flag, lanes: flag, team: { type: 'string' }, matrix: flag,
+    json: flag, list: flag, accept: flag, check: flag, lanes: flag, team: { type: 'string' }, matrix: flag, cluster: flag,
   } })
+  if (values.cluster) {
+    check(Object.keys(values).every(k => ['cluster', 'case', 'json', 'check', 'accept'].includes(k)),
+      'Use --cluster separately, optionally with --case=ID, --json or --check.')
+    check(!values.accept || Object.keys(values).length === 2, 'Use --cluster --accept to record the full Crown study.')
+    const file = new URL('./cluster-reference.json', import.meta.url)
+    const ids = values.case === undefined ? clusterIds : [values.case]
+    const study = clusterStudy(ids)
+    const reference = clusterReference(study)
+    if (values.accept) {
+      writeFileSync(file, formatClusterReference(reference))
+      console.log('Recorded', ids.length, 'Crown cluster comparisons.')
+      return
+    }
+    const previous: typeof reference = JSON.parse(readFileSync(file, 'utf8'))
+    const sameDraws = isDeepStrictEqual(previous.seeds, study.seeds) && isDeepStrictEqual(previous.schedules, study.schedules)
+    const compared = values.case ? ids : new Set([...ids, ...Object.keys(previous.cases)])
+    const changed = [...compared].filter(id => !sameDraws || !isDeepStrictEqual(previous.cases[id], reference.cases[id]))
+    if (values.json) {
+      console.log(JSON.stringify({ build: revision(), changed, ...study }))
+    } else {
+      console.log('Crown · no Catalysts ·', study.seeds.length, 'schedules per setup')
+      console.table(study.results.map(({ id, pearls, spent, wins, clean }) => ({
+        id, pearls, spent, wins, clean, priorWins: previous.cases[id]?.wins,
+      })))
+      console.log(changed.length ? 'Changed · ' + changed.join(', ') : 'All selected results match.')
+    }
+    if (values.check && changed.length) {
+      process.exitCode = 1
+    }
+    return
+  }
   if (values.matrix) {
     check(Object.keys(values).length === 1, 'Use --matrix alone to read the reviewed baseline.')
     process.stdout.write(matrix())

@@ -4,6 +4,7 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
+- [Why is the Crown cluster so reliable?](crown-cluster.md) tests moving the formation, replacing one species at a time, changing the budget and deferring a purchase.
 - [Balance matrix](balance-matrix.md) lists each test course, reef case, expedition and recorded outcome. The [balance guide](../balance.md) includes the placement and upgrade results across draws.
 - [Which waves change a decision?](reef-pacing.md) compares waiting, buying and choosing a site or blessing from the same board, with a repeatable test for future reefs.
 - [Ten waves and enemy speed](ten-wave-balance.md) compares recorded expeditions, matched five- and ten-wave attempts, late purchases and the effect of speed on placement.

@@ -26,10 +26,19 @@ function reinforce(trial: Trial, scenario: Scenario) {
     return
   }
   if (game.wave === 1 && scenario.opening) {
-    for (const [kind, x, z] of scenario.opening) {
+    for (const [kind, x, z, level = 1] of scenario.opening) {
       trial.act(`plant ${kind} ${x} ${z}`)
+      for (let n = 1; n < level; n++) {
+        trial.act('upgrade ' + game.turrets.at(-1)!.id)
+      }
     }
   } else if (!scenario.skipBuying?.includes(game.wave)) {
+    if (scenario.upgradeFirst?.wave === game.wave) {
+      const { plantId } = scenario.upgradeFirst
+      const plant = game.turrets.find(t => t.plantId === plantId)
+      check(plant, 'Missing plant for priority upgrade.')
+      trial.act('upgrade ' + plant.id)
+    }
     invest(trial, scenario.layout, scenario.plants, scenario.spending)
   }
   if (scenario.target) {
