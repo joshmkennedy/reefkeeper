@@ -6,6 +6,31 @@ Internal playtest · December 15, 2026 · [Design study](core-starters.md) · [R
 
 In the original Crown test, Glass Urchin cleared eight of eight attempts alone on a generous budget. All three openers lost alone on the leaner budget. Their strongest placements also differed.
 
+## What made a starter appealing?
+
+December 15, 2026 · combat version 10 · game commit `061823c`
+
+Two OpenAI players, GPT-6.3 Astra and GPT-6.1 Terra at low effort, chose a starter in fresh sessions. Each saw all six card orders once per condition. They knew they would protect the seed for five reefs, could recruit later and could never take a second starter. They received no suggested strategy, images, map, enemy forecast or prior results.
+
+| Information shown | Arc Coral | Drum Kelp | Glass Urchin |
+| --- | ---: | ---: | ---: |
+| Current picker text | 12 | 0 | 0 |
+| Level-one range, damage, interval and special attack rules | 6 | 3 | 3 |
+
+Both players described chain hits as reliable against groups. Both still chose Coral with detailed stats in the game's usual order. The second condition replaced the text with numbers and explained more mechanics, so it cannot isolate which detail helped. These are repeated choices by two models. They do not estimate player preferences or starter power.
+
+Only the two normal-order, current-text choices continued into play. Both used fresh expedition draws without Catalysts, through the first wave of Kelp. Terra (284706565) took Patient Hunter over Maw and Clam, then bought haste and reach. Astra (681698467) recruited Spore Pod over Snapreed and Long Arc, then bought Giant Bloom and reach. Their offers differed.
+
+Both cleared Kelp wave one with ten health using only Coral. Astra spent two shop choices on a plan that included Pod, yet opened Kelp with two upgraded Corals. Track recruitment, first planting and first effective attack separately. The test ended before we could see when Astra would plant Pod.
+
+### A useful decision on Temple wave nine
+
+Both players had 77 pearls before the same school. Terra spent 60 to upgrade the Coral at (12, 3) and cleared cleanly. Replaying that board without the upgrade cost two health. Astra saved all 77 after clearing wave eight cleanly, lost four health to two crabs, then chose healing over power or haste. Replaying Astra's board with two additional Corals at (−15, −3) and (−7, 5) cost 60 and prevented both leaks. These are examples found with hindsight.
+
+A separate Temple practice run began with 500 pearls and Urchin, Tide and Pod. Its three Urchins stayed isolated. The first level-one Pod alone dealt 29.8% of all damage. Replaying the same choices reproduced all ten wave times and kill counts. Moving the first Urchin's level-two upgrade from wave ten to before wave nine prevented the only leak, a large crab. In a second control, the same roster with 60 starting pearls could field both Urchins first and complete the original five placements by wave three. That test still grants two recruits unavailable at the start of a normal expedition.
+
+**Next experiment.** Give each opener a short placement example showing what makes it useful. Test the actual card order and record the first two placements. Check whether the player used the advantage they expected. Keep the existing wave-nine pressure as a test of saving versus spending.
+
 ## Change only the opening species
 
 Each cell counts ten-wave clears in 16 attempts. The script pairs four draws with four placement policies. Every isolated reef starts with ten health and the listed pearl budget, without Catalysts, mutations or shop supports. Rotations after Temple use the opener alone, the opener with Tide Anemone and Spore Pod, or the opener with Cradle Clam and Snapreed. Later reefs start fresh even when the same plan lost earlier.
