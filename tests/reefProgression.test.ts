@@ -39,7 +39,9 @@ test('ten-wave reefs preserve the opening draws and extend the fixed route', () 
 
   for (const map of reefMaps) {
     const plan = reefEncounters(map.id, run.seed)
-    assert.deepEqual(plan.slice(0, 5), reefEncounters(map.id, run.seed, 3))
+    const opening = wavePlans[map.id]
+    assert.ok(opening.every((options, i) => options.includes(plan[i])))
+    assert.deepEqual(reefEncounters(map.id, run.seed, 4).slice(0, 5), reefEncounters(map.id, run.seed, 3))
     assert.deepEqual(plan.slice(5), lateWaves[map.id])
     assert.equal(new Set(plan).size, 10)
     for (const [index, id] of plan.slice(5).entries()) {
@@ -53,13 +55,31 @@ test('ten-wave reefs preserve the opening draws and extend the fixed route', () 
   }
 })
 
-test('Kelp introduces the shorter cut a few swimmers at a time', () => {
+test('Kelp introduces the cut gradually before the main school uses it on wave five', () => {
   const [basin, cut] = battleMap('kelp').routes
   assert.ok(cut.length < basin.length)
   const cutCounts = wavePlans.kelp.map(options =>
     options.map(id => planWave(id, 2).filter(spawn => spawn.routeIndex === 1).length),
   )
-  assert.deepEqual(cutCounts, [[2, 2], [3, 3], [5, 5], [7, 8], [8, 8]])
+  assert.deepEqual(cutCounts, [[2, 2], [3, 3], [5, 5], [7, 8], [14, 19]])
+})
+
+test('revised waves keep the same budgets and leave older ten-wave expeditions intact', () => {
+  for (const map of reefMaps) {
+    for (const seed of [106, 2147483754]) {
+      const previous = reefEncounters(map.id, seed, 4)
+      const current = reefEncounters(map.id, seed)
+      const changed = current.flatMap((id, i) => id === previous[i] ? [] : [i + 1])
+      assert.deepEqual(changed, map.id === 'temple' ? [7, 8, 9] : map.id === 'kelp' ? [5, 6, 7, 8, 9, 10] : [])
+      for (const wave of changed) {
+        const counts = (id: number) => {
+          const arrivals = planWave(id, map.routes.length)
+          return [arrivals.length, arrivals.reduce((sum, enemy) => sum + killPearls[enemy.variant], 0)]
+        }
+        assert.deepEqual(counts(current[wave - 1]), counts(previous[wave - 1]))
+      }
+    }
+  }
 })
 
 test('short-route authored alternatives vary the threat without rerolling the pearl budget', () => {

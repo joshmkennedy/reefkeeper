@@ -1,6 +1,6 @@
 # Reefkeeper balance matrix
 
-Internal reference for `f4a141d.67b66e7fc8`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
+Internal reference for `71b944b.0b821b7f09`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
 
 No Catalysts. 945 short controls, 77 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
 
@@ -86,7 +86,7 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
 | `temple-coral` | 106 | 60 | Arc Coral | compact / mixed | — | won temple/10 | 10 | How much room does an ordinary Coral opening leave? |
-| `temple-wait` | 106 | 60 | Arc Coral · save W7,8,9 | compact / mixed | — | won temple/10 | 10 | Can the same board save through waves seven to nine? |
+| `temple-wait` | 106 | 60 | Arc Coral · save W7,8,9 | compact / mixed | temple/9 | won temple/10 | 6 | Can the same board save through waves seven to nine? |
 | `temple-rush` | 106 | 60 | Arc Coral | compact / rush | — | won temple/10 | 10 | Should the first Coral reach level three before buying another? |
 | `temple-even` | 106 | 60 | Arc Coral | compact / even | — | won temple/10 | 10 | Should the first Coral reach level three before buying another? |
 | `temple-wide` | 106 | 60 | Arc Coral | compact / wide | — | won temple/10 | 10 | Should the first Coral reach level three before buying another? |

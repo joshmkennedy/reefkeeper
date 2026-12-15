@@ -5,7 +5,7 @@ import { rosterLimit } from '../src/species.ts'
 
 test('access counts the first completed team, including a purchase at the last shop', () => {
   assert.equal(draftAccess(0, 'either', 'shelf').assembled, 'kelp/shop')
-  const last = draftAccess(12, 'either', 'refresh')
+  const last = draftAccess(23, 'either', 'refresh')
   assert.equal(last.assembled, 'crown/shop')
   assert.equal(last.refreshes, 3)
   assert.equal(last.spent, 5)
@@ -34,7 +34,7 @@ test('skipping fights preserves the roster cap, shell budget and target requirem
 })
 
 test('on the same draw the final recruitment agrees with playing through Mirror', () => {
-  const pair = mirrorPair(12, 'draft')
+  const pair = mirrorPair(23, 'draft')
   assert.ok(pair.reachedLast)
   const { roster } = draftAccess(pair.seed, 'either', 'refresh')
   for (const branch of [pair.buy, pair.save]) {

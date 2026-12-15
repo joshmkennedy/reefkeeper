@@ -4,6 +4,40 @@ import { Expedition } from '../src/expedition.ts'
 import { discover } from '../src/lineage.ts'
 import { species } from '../src/species.ts'
 import { openSave } from '../src/save.ts'
+import { openShop, refreshShop, type Context } from '../src/offers.ts'
+import { currentCombatVersion } from '../src/expeditionTypes.ts'
+
+test('a refreshed Kelp shelf can show any of the other six eligible recruits after each opener', () => {
+  const ctx: Context = {
+    seed: 106, index: 1, wave: 1, roster: ['coral', 'anemone'], mutations: [],
+    pearls: 135, shells: 3, coralPair: true, combatVersion: currentCombatVersion,
+  }
+  const legacy = { ...ctx, combatVersion: 4 as const }
+  assert.deepEqual(openShop(ctx), openShop(legacy))
+  const old = refreshShop({ ...legacy, shells: 2 }, openShop(legacy))
+  assert.deepEqual(old?.offers.map(c => c.id), ['deepHold', 'reed', 'conductiveTide'])
+
+  const transitions = new Map<string, Map<string, number>>()
+  for (let seed = 0; seed < 10000; seed++) {
+    const shelf = openShop({ ...ctx, seed })
+    const next = refreshShop({ ...ctx, seed, shells: 2 }, shelf)
+    const from = shelf.offers.find(c => c.type === 'recruit')!.id
+    const to = next!.offers.find(c => c.type === 'recruit')!.id
+    assert.notEqual(from, to)
+    const counts = transitions.get(from) ?? new Map<string, number>()
+    counts.set(to, (counts.get(to) ?? 0) + 1)
+    transitions.set(from, counts)
+  }
+  assert.equal(transitions.size, 7)
+  for (const [from, counts] of transitions) {
+    assert.equal(counts.size, 6)
+    const total = [...counts.values()].reduce((sum, n) => sum + n, 0)
+    for (const [to, n] of counts) {
+      // A wide margin around 1/6 catches the old 0% and 50% transitions.
+      assert.ok(n / total > 0.10 && n / total < 0.24, from + ' to ' + to)
+    }
+  }
+})
 
 function reclaimTemple(shopCurrency: 'shells' | 'pearls' = 'shells') {
   const run = new Expedition({ seed: 48, shopCurrency, combatVersion: 2 })

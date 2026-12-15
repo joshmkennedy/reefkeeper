@@ -100,11 +100,19 @@ function randomFor({ seed, index, wave, combatVersion }: Context, purpose: 'evol
   // Keep the original stream name so existing expeditions draw the same offers.
   const stream = purpose === 'evolution' ? 'growth' : purpose
   // Keep the original reef-clear draw when comparing five and ten waves.
-  const drawWave = purpose === 'evolution' && combatVersion === 4 ? 5 : wave
+  const drawWave = purpose === 'evolution' && (combatVersion ?? 0) >= 4 ? 5 : wave
   const key = `1|${seed}|${index}|${drawWave}|${stream}|${roll}`
   let hash = 2166136261
   for (const char of key) {
     hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
+  }
+  // Adjacent roll digits leave related FNV states, and the linear generator
+  // preserves their offsets. Mix the bits with MurmurHash3's fmix32 before
+  // a refresh. Opening shelves, evolutions and old saves keep their draws.
+  if (purpose === 'shop' && roll > 0 && (combatVersion ?? 0) >= 5) {
+    hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b)
+    hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35)
+    hash ^= hash >>> 16
   }
   return seeded32(hash >>> 0)
 }

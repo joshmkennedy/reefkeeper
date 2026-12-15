@@ -12,6 +12,12 @@ export const expeditionEncounters: Record<ShortReefId, number[]> = {
 
 const currents = { temple: 0, kelp: 0x72656566, ember: 0x72696d73, mirror: 0x73686f61, crown: 0x64656570 }
 
+// A saved wave includes its remaining queue. Keep previous schedules for
+// the entire voyage, including reefs the player has yet to visit.
+const previousSchools: Record<number, number> = {
+  85: 61, 86: 62, 87: 63, 88: 28, 89: 29, 90: 65, 91: 66, 92: 67, 93: 68, 94: 69,
+}
+
 export function waveCountFor(reef: ReefId, version: CombatVersion) {
   if (version < 3 && reef !== 'mirror' && reef !== 'crown') {
     return expeditionEncounters[reef].length
@@ -25,7 +31,8 @@ export function reefEncounters(reef: ReefId, seed: number, version = currentComb
   const random = seeded32(seed ^ currents[reef])
   if (version >= 3 || reef === 'mirror' || reef === 'crown') {
     const opening = wavePlans[reef].map(options => options[Math.floor(random() * options.length)])
-    return version >= 4 ? opening.concat(lateWaves[reef]) : opening
+    const plan = version >= 4 ? opening.concat(lateWaves[reef]) : opening
+    return version < 5 ? plan.map(id => previousSchools[id] ?? id) : plan
   }
 
   if (reef === 'temple') {

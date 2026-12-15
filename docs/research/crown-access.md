@@ -46,3 +46,9 @@ node tools/agent/balance/availability.ts --mirror --json
 ```
 
 The first command runs 12 recruitment comparisons on 20,000 seeds each. Use `--count=1000` for a quick screen. The Mirror command always uses all 32 schedules per row and forks only the final decision. Omit `--json` for a summary. These experiments are separate from the routine regression check.
+
+## Refresh correction in version 5
+
+The previous figures describe the original refresh sequence. Adjacent refresh numbers produced related random states. On Kelp with Coral and Anemone, seeds 0 through 9,999 showed Snapreed after Pod in 0 of 1,467 first refreshes and after Maw in 696 of 1,381. Mixing the refresh seed separately moved those counts to 233 and 203. Each opening recruit now led to all six eligible replacements in that sample. Initial shelves, free evolutions, prices and eligibility are unchanged.
+
+Repeating the 20,000-seed comparison without Catalysts, the targeted refresh policy assembled the Pod team on 14,792 draws (73.96%), the Snapreed team on 14,778 (73.89%) and either on 17,177 (85.89%). Those are recruitment opportunities assuming survival. The flexible policy with no refresh still completed 14,896 teams (74.48%). The Mirror combat comparison above remains historical.

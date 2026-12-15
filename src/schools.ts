@@ -14,7 +14,7 @@ export function school(hpScale: number, ...packs: Pack[]) {
 // The original Temple tutorial is shared with earlier expeditions.
 export const wavePlans = {
   temple: [[1], [16], [17], [18], [19]],
-  kelp: [[20, 21], [22, 23], [24, 25], [26, 27], [28, 29]],
+  kelp: [[20, 21], [22, 23], [24, 25], [26, 27], [88, 89]],
   ember: [[30, 31], [32, 33], [34, 35], [36, 37], [38, 39]],
   mirror: [[40, 41], [42, 43], [44, 45], [46, 47], [48, 49]],
   crown: [[50, 51], [52, 53], [54, 55], [56, 57], [58, 59]],
@@ -23,8 +23,8 @@ export const wavePlans = {
 // Fixed second halves keep the same landmarks and opening draws. Each
 // finale follows a different approach to the seed.
 export const lateWaves = {
-  temple: [60, 61, 62, 63, 64],
-  kelp: [65, 66, 67, 68, 69],
+  temple: [60, 85, 86, 87, 64],
+  kelp: [90, 91, 92, 93, 94],
   ember: [70, 71, 72, 73, 74],
   mirror: [75, 76, 77, 78, 79],
   crown: [80, 81, 82, 83, 84],
@@ -479,5 +479,54 @@ export const schools: Record<number, ReturnType<typeof school>> = {
     ['manta', 4, 0.86, 2, 1, 0], ['jelly', 10, 0.4, 4, 1],
     ['puffer', 10, 0.62, 4, 2, 8], ['eel', 9, 0.44, 3, 0, 10],
     ['manta', 3, 0.86, 1, 0, 15], ['dart', 8, 0.4, 3, 1], ['eel', 6, 0.44, 3, 2, 19],
+  ),
+
+  // Temple. The first escort hides a sprint. Next, the heavy swimmers
+  // leave early enough for the faster second group to catch them.
+  85: school(9.6,
+    ['manta', 4, 0.82, 1], ['jelly', 8, 0.4, 3],
+    ['crab', 4, 0.93, 2, 0, 3], ['puffer', 7, 0.55, 2, 0, 6], ['dart', 7, 0.4, 2, 0, 10],
+  ),
+  86: school(12.8,
+    ['crab', 7, 0.87, 3], ['manta', 3, 0.79, 1, 0, 4], ['jelly', 8, 0.4, 2],
+    ['puffer', 7, 0.57, 2, 0, 8], ['dart', 9, 0.4, 3, 0, 14],
+  ),
+  87: school(16.5,
+    ['crab', 7, 0.81, 3], ['manta', 3, 0.82, 1, 0, 6], ['eel', 8, 0.42, 3],
+    ['puffer', 7, 0.57, 2, 0, 8], ['manta', 3, 0.8, 1, 0, 12], ['dart', 9, 0.36, 3, 0, 15],
+  ),
+
+  // Kelp. Send the fast school around the basin. The cut carries a
+  // slower escort that meets it along the eastern hook.
+  88: school(6.3,
+    ['eel', 8, 0.47, 2, 0], ['crab', 5, 0.92, 2, 1, 1],
+    ['dart', 6, 0.46, 2, 0, 5], ['manta', 3, 0.82, 1, 1, 6], ['jelly', 6, 0.4, 3, 1, 9],
+  ),
+  89: school(6.3,
+    ['jelly', 9, 0.4, 3, 0], ['puffer', 6, 0.65, 2, 1, 3],
+    ['crab', 4, 0.9, 2, 1, 7], ['manta', 3, 0.8, 1, 1, 10], ['eel', 6, 0.45, 2, 1, 14],
+  ),
+  90: school(8.5,
+    ['crab', 6, 0.95, 2, 1], ['eel', 8, 0.48, 3, 0, 1],
+    ['manta', 3, 0.85, 1, 1, 5], ['puffer', 6, 0.57, 2, 1, 8], ['dart', 9, 0.43, 3, 1, 15],
+  ),
+  91: school(11,
+    ['jelly', 9, 0.45, 3, 0], ['crab', 6, 0.87, 2, 1, 2],
+    ['manta', 4, 0.87, 1, 1, 7], ['puffer', 8, 0.56, 3, 1, 8], ['eel', 8, 0.43, 3, 1, 15],
+  ),
+  92: school(13.8,
+    ['manta', 4, 0.9, 1, 0], ['jelly', 9, 0.4, 3, 0, 2],
+    ['crab', 7, 0.93, 3, 1, 4], ['eel', 10, 0.46, 3, 0, 9], ['dart', 9, 0.42, 3, 1, 20],
+  ),
+  // Reverse the order on the cut. The first group rushes an exposed
+  // hook, followed by an escort as the basin swimmers reach the bend.
+  93: school(17.5,
+    ['jelly', 10, 0.4, 4, 0], ['dart', 9, 0.45, 3, 1, 0],
+    ['crab', 8, 0.91, 3, 1, 4], ['manta', 5, 0.81, 2, 1, 10], ['eel', 11, 0.42, 4, 0, 11],
+  ),
+  94: school(21,
+    ['crab', 8, 0.9, 3, 1], ['manta', 4, 0.86, 2, 0, 0], ['jelly', 9, 0.4, 4, 0, 3],
+    ['puffer', 8, 0.54, 3, 1, 7], ['eel', 8, 0.45, 3, 0, 10],
+    ['manta', 3, 0.8, 1, 1, 16], ['dart', 8, 0.43, 3, 1, 21],
   ),
 }

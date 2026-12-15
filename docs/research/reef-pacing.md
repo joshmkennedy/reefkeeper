@@ -44,3 +44,23 @@ The 102 attempts simulated 2,921 wave outcomes including alternatives. Replaying
 ## Design decision
 
 Keep specialist builds free to fail. The [Veil and Anemone results](ten-wave-balance.md#venom-veil-and-tide-anemone) show that a team can reward thoughtful placement on Kelp and run into trouble on Ember. Check whether the player can tell what got through and why. Leave the pairing and Mirror unchanged for this pass. Use the same comparisons on future fixed layouts, then confirm the interesting stretches in human play.
+
+## Version 5 playtest update
+
+Fresh expeditions now use revised schools on Temple waves 7–9 and Kelp waves 5–10. Existing expeditions keep their original queues and shop rolls. The earlier tables describe version 4. Repeat the commands above for version 5.
+
+Temple's faster groups catch up with two escorts near the last turns. In the [balance matrix](balance-matrix.md), waiting from wave seven through nine now lets two crabs through on wave nine. The seed finishes at six health before recovery. The four other Temple policies still finish at ten. Both pacing attempts could protect the seed by investing, one on wave eight and the other on wave nine.
+
+Kelp's north cut now carries 14 or 19 of the 28 swimmers on wave five, up from eight. On later waves the cut and basin send overlapping groups to the eastern hook. The last two waves bring the slow swimmers forward in the release order. The number of enemies, large variants and available kill pearls on each wave stay the same. Timing, routes, composition and health scaling changed.
+
+| Kelp, 135 pearls and no Catalysts | Version 4 | Version 5 |
+| --- | ---: | ---: |
+| Attempts that could wait through both waves 5 and 6 without damage across blessing checks | 15/20 | 3/20 |
+| Waves where spending protected health | 38/180 | 61/180 |
+| Placement comparisons that changed seed health | 0 | 2 |
+| Mean simulated combat time at 1× | 11m52s | 10m26s |
+| Clears with the best immediate choice | 20/20 | 20/20 |
+
+The runner can see each outcome before choosing. Both placement differences came on wave seven, and neither decided survival. A player who reinforced early could still wait on some boards. In human play, watch whether the route forecast changes where the next plant goes and whether wave five feels fair with a single recruit.
+
+Across the 77 scripted cases the same attempts won and lost. The nine full expeditions reached the same waves and carried the same budgets to the next reef. The changes shortened those attempts by 125–145 simulated seconds. All 945 short controls matched.
