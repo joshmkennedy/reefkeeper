@@ -2,6 +2,8 @@
 
 Internal playtest notes · December 14, 2026
 
+**December 15 follow-up** — [One opener, three recruits](core-starters.md) explores replacing the automatic Coral slot. The current design direction allows only one opener species per expedition. The earlier ideas below remain here for context.
+
 ## What Josh noticed in the three-reef build
 
 - Ember went from a last-enemy loss to a win, then felt easy once the middle became the obvious place to stack. Learning to read the terrain felt earned. The concern is how little remains to discover after learning it.
