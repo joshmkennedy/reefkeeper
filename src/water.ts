@@ -7,8 +7,8 @@ import { turretLight } from './turretLight.ts'
 
 // Sample in linear space. Only the brightest pigments feed the bloom pyramid.
 // The game interface stays outside the color grade.
-export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
-  const shelf = sceneryBounds(bounds)
+export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, initialBounds = bounds) {
+  const shelf = sceneryBounds(initialBounds)
   const hdr = renderer.extensions.has('EXT_color_buffer_float')
   const type = hdr ? T.HalfFloatType : T.UnsignedByteType
   const gl = renderer.getContext() as WebGL2RenderingContext
@@ -51,7 +51,7 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
         gl_FragColor=vec4(c*.25,1.);
       }`,
   })
-  const lights = turretLight()
+  let lights = turretLight(initialBounds)
   const compose = new T.ShaderMaterial({
     uniforms: {
       irradiance: { value: lights.texture },
@@ -174,5 +174,13 @@ export function water(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Persp
     quad.material = compose
     quad.render(renderer)
   }
-  return { resize, render }
+  function setBounds(extent: typeof bounds) {
+    lights.texture.dispose()
+    lights = turretLight(extent)
+    const next = sceneryBounds(extent)
+    compose.uniforms.extent.value.set(next.x, next.z)
+    compose.uniforms.irradiance.value = lights.texture
+  }
+
+  return { resize, render, setBounds }
 }

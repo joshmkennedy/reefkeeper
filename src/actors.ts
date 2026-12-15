@@ -15,7 +15,6 @@ import { shadow } from './world.ts'
 
 // Frame each silhouette in the portrait sheet. The center shifts toward
 // trailing fins and tentacles, while health bars stay over the body.
-const reefStage = stageFor[currentReef.id]
 const views = {
   dart: [
     { x: 0, y: 0.63, zoom: 2.57, bar: 1.1 },
@@ -23,42 +22,42 @@ const views = {
     { x: -0.07, y: 0.65, zoom: 1.49, bar: 1.2 },
     { x: -0.07, y: 0.74, zoom: 1.63, bar: 1.41 },
     { x: -0.38, y: 0.66, zoom: 0.98, bar: 1.35 },
-  ][reefStage],
+  ],
   crab: [
     { x: -0.06, y: 0.17, zoom: 1.43, bar: 0.79 },
     { x: -0.07, y: 0.24, zoom: 1.23, bar: 0.96 },
     { x: -0.06, y: 0.45, zoom: 1.16, bar: 1.37 },
     { x: -0.09, y: 0.52, zoom: 0.78, bar: 1.44 },
     { x: -0.07, y: 0.42, zoom: 0.8, bar: 1.52 },
-  ][reefStage],
+  ],
   jelly: [
     { x: -0.08, y: 1.01, zoom: 2.14, bar: 1.8 },
     { x: -0.12, y: 1.19, zoom: 1.56, bar: 2.03 },
     { x: -0.23, y: 1.43, zoom: 1.51, bar: 2.48 },
     { x: -0.45, y: 1.65, zoom: 0.88, bar: 2.65 },
     { x: -0.6, y: 1.87, zoom: 0.72, bar: 3.12 },
-  ][reefStage],
+  ],
   puffer: [
     { x: -0.02, y: 0.8, zoom: 2.12, bar: 1.54 },
     { x: -0.05, y: 0.86, zoom: 1.84, bar: 1.66 },
     { x: -0.01, y: 0.85, zoom: 1.81, bar: 1.8 },
     { x: -0.09, y: 1.02, zoom: 1.49, bar: 2.05 },
     { x: -0.01, y: 0.97, zoom: 1.45, bar: 2.13 },
-  ][reefStage],
+  ],
   eel: [
     { x: -0.08, y: 0.83, zoom: 1.24, bar: 1.22 },
     { x: -0.01, y: 0.82, zoom: 0.98, bar: 1.32 },
     { x: -0.02, y: 0.88, zoom: 1.03, bar: 1.43 },
     { x: 0.01, y: 0.86, zoom: 0.99, bar: 1.4 },
     { x: -0.09, y: 0.97, zoom: 0.84, bar: 1.59 },
-  ][reefStage],
+  ],
   manta: [
     { x: -0.07, y: 1.03, zoom: 1.32, bar: 1.57 },
     { x: -0.19, y: 1.22, zoom: 1.09, bar: 1.57 },
     { x: -0.12, y: 1.25, zoom: 1.1, bar: 1.57 },
     { x: -0.13, y: 1.26, zoom: 0.94, bar: 1.57 },
     { x: -0.53, y: 1.78, zoom: 0.63, bar: 1.72 },
-  ][reefStage],
+  ],
 }
 const portraitYaw = { dart: 1.03, crab: 0.62, jelly: 0.64, puffer: 0.88, eel: 0.84, manta: 0.53 }
 const standardPortrait = { x: 0, y: 0.91, zoom: 0.97 }
@@ -68,7 +67,8 @@ const turretPortraits: Partial<Record<Species, typeof standardPortrait>> = {
   coral: { x: 0.06, y: 0.86, zoom: 0.92 },
 }
 
-export function portraits(renderer: T.WebGLRenderer) {
+export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: Record<string, string> = {}) {
+  renderer.setPixelRatio(1)
   const stage = new T.Scene()
   const key = new T.DirectionalLight(0xfff4de, 2.5)
   key.position.set(-3, 5, 2)
@@ -93,12 +93,16 @@ export function portraits(renderer: T.WebGLRenderer) {
     'manta',
   ] as const) {
     const isTurret = isSpecies(kind)
-    const view = isTurret ? turretPortraits[kind] ?? standardPortrait : views[kind]
+    // Only the swimmers change form between reefs.
+    if (isTurret && Object.hasOwn(photos, kind)) {
+      continue
+    }
+    const view = isTurret ? turretPortraits[kind] ?? standardPortrait : views[kind][stageFor[map.id]]
     for (const variant of ['standard', 'large'] as const) {
       if (isTurret && variant === 'large') {
         continue
       }
-      const model: SwimmerModel = isTurret ? createTurret(kind, 1) : createEnemy(kind, variant)
+      const model: SwimmerModel = isTurret ? createTurret(kind, 1) : createEnemy(kind, variant, map)
       const { root } = model
       const size = variantScale(variant)
       const centerX = view.x * size
@@ -129,7 +133,6 @@ export function portraits(renderer: T.WebGLRenderer) {
   const tile = document.createElement('canvas')
   tile.width = tile.height = cell
   const ctx = tile.getContext('2d', { willReadFrequently: true })!
-  const photos: Record<string, string> = {}
   names.forEach((name, index) => {
     // Most variants are only requested when Counters is opened.
     Object.defineProperty(photos, name, {
@@ -268,7 +271,7 @@ function swimmer(enemy: Enemy, map: Reef) {
   marker.position.y = 0.01
   shade.add(marker)
   const bar = healthBar(enemy.variant === 'large' ? 'hp large' : 'hp')
-  const height = views[enemy.kind].bar * variantScale(enemy.variant) * scale
+  const height = views[enemy.kind][stageFor[map.id]].bar * variantScale(enemy.variant) * scale
   actor.root.add(shade)
   return { ...actor, bar, shade, marker, scale, height, lastTime: 0 }
 }
@@ -354,11 +357,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   scene.add(tide)
 
   // Sample each lane once so shared approaches don't stack their range markers.
-  const samples = laneMarkers(currentReef)
-  const covered = new T.BufferAttribute(new Float32Array(samples.length * 3), 3)
-  const previewShot = attackPreview(scene, covered)
+  let samples: ReturnType<typeof laneMarkers> = []
+  const previewShot = attackPreview(scene)
   const markers = new T.Points(
-    new T.BufferGeometry().setAttribute('position', covered),
+    new T.BufferGeometry(),
     new T.PointsMaterial({
       map: radialTexture(16, d => 1 - T.MathUtils.smoothstep(d, 0.65, 1)),
       sizeAttenuation: false,
@@ -411,6 +413,13 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     probe?: Point,
   ) => {
     if (current !== game) {
+      if (current?.map !== game.map) {
+        samples = laneMarkers(game.map)
+        markers.geometry.dispose()
+        markers.geometry = new T.BufferGeometry().setAttribute(
+          'position', new T.BufferAttribute(new Float32Array(samples.length * 3), 3),
+        )
+      }
       // An attempt can restart on the same reef and reuse the old simulation IDs.
       turrets.forEach(remove)
       enemies.forEach(remove)
@@ -425,6 +434,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       lastX = lastZ = lastRadius = NaN
     }
 
+    const covered = markers.geometry.getAttribute('position')
     const order = game.tideOrder
     const source = order && game.turrets.find((t) => t.id === order.towerId)
     const aim = tideAim?.point ?? order?.point
@@ -506,7 +516,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         ghost.animate(time)
       }
     }
-    previewShot(game, turret, upgrading ? undefined : probe, count)
+    previewShot(game, turret, upgrading ? undefined : probe, count, covered)
     present.clear()
     for (const t of game.turrets) {
       present.add(t.id)

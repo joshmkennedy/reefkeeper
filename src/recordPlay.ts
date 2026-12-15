@@ -7,7 +7,7 @@ const round = (n: number) => Math.round(n * 100) / 100
 type Fields = Record<string, unknown>
 
 // Each batch is tied to the expedition that produced it, including across
-// page reloads between reefs. Never send account, input or browser identifiers.
+// changes of reef and manual refreshes. Never send account, input or browser identifiers.
 export type Batch = { id: string; run: string; seed: number; events: Fields[] }
 
 export function recorder(write: (batch: Batch) => void) {

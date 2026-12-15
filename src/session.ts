@@ -2,12 +2,11 @@ import { openSave, StaleSaveError, type ExpeditionSave } from './save.ts'
 import { emptyLineage, advanceLineage, discover, type Lineage } from './lineage.ts'
 import type { Expedition } from './expedition.ts'
 import { expeditionRoute } from './expeditionTypes.ts'
-import { selectScene } from './sceneReef.ts'
 
-// Read the durable record before layout, rocks and lighting select their scene.
+// Read the durable record before building the first reef.
 let saves: ExpeditionSave
 let lineage: Lineage
-export const practice = expeditionRoute.find(id => new URLSearchParams(location.search).get('practice') === id)
+export let practice = expeditionRoute.find(id => new URLSearchParams(location.search).get('practice') === id)
 export let arriving = false
 export let blocked = false
 export let changingReef = false
@@ -54,15 +53,14 @@ export function notice(title: string, message: string, choices: string[]) {
 export async function prepareScene() {
   if (practice) {
     lineage = emptyLineage()
-    const combat = new URLSearchParams(location.search).get('combat')
-    selectScene(practice, combat === '1' || combat === '2' ? 2 : 3)
     arriving = true
     return
   }
   let temporary = false
-  while (!saves) {
+  while (true) {
     try {
       saves = await openSave(temporary)
+      break
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Your browser could not read the save.'
       const guidance = temporary
@@ -75,8 +73,6 @@ export async function prepareScene() {
   }
   lineage = saves.current.profile.lineage
   const active = savedExpedition()
-  const reef = expeditionRoute[active?.index ?? 0]
-  selectScene(reef, active ? active.chartVersion ?? 1 : 3)
   const url = new URL(location.href)
   url.searchParams.delete('level')
   url.hash = ''
@@ -85,7 +81,7 @@ export async function prepareScene() {
   delete state.reefArrival
   delete state.reefRevision
   history.replaceState(state, '', url)
-  if (saves.temporary) {
+  if (saves.temporary && !document.querySelector('#temporary-expedition')) {
     const banner = document.createElement('div')
     banner.id = 'temporary-expedition'
     banner.textContent = 'Temporary expedition · Saved in this tab only'
@@ -93,10 +89,28 @@ export async function prepareScene() {
   }
 }
 
+export function setPractice(next: typeof practice) {
+  practice = next
+  const url = next ? new URL(location.href) : new URL('./', location.href)
+  if (next) {
+    url.searchParams.set('practice', next)
+  }
+  history.replaceState(history.state, '', url)
+}
+
+let restoreLatest: () => void
+export function onSaveReplaced(restore: () => void) {
+  restoreLatest = restore
+}
+
 async function recover(error: unknown) {
   if (error instanceof StaleSaveError) {
-    await notice('Another tab updated this expedition', 'Reopen the latest save to continue.', ['Reload'])
-    location.reload()
+    await notice('Another tab updated this expedition', 'Reopen the latest save to continue.', ['Open latest save'])
+    pending = undefined
+    saves.close()
+    await prepareScene()
+    restoreLatest()
+    blocked = false
     return false
   }
   await notice('Expedition paused', 'The browser could not save your progress. Retry before leaving the reef.', ['Retry save'])
@@ -124,7 +138,7 @@ async function flush() {
   }
 }
 
-export function checkpoint(expedition: Expedition, reload = false) {
+export function checkpoint(expedition: Expedition) {
   if (practice || changingReef || blocked) {
     return
   }
@@ -138,15 +152,17 @@ export function checkpoint(expedition: Expedition, reload = false) {
   writing ??= flush().finally(() => {
     writing = undefined
   })
-  if (reload) {
-    changingReef = true
-    void writing.then(() => {
-      if (blocked) {
-        return
-      }
-      history.replaceState({ ...history.state, reefArrival: expedition.id, reefRevision: saves.current.revision }, '')
-      location.reload()
-    })
+}
+
+export async function saveArrival(expedition: Expedition) {
+  checkpoint(expedition)
+  changingReef = true
+  try {
+    await writing
+    const saved = savedExpedition()
+    return !blocked && saved?.id === expedition.id && saved.index === expedition.index
+  } finally {
+    changingReef = false
   }
 }
 
@@ -183,7 +199,7 @@ export async function purchaseCatalyst(id: string): Promise<boolean> {
 }
 
 export async function verifyCurrent() {
-  if (practice) {
+  if (practice || !saves) {
     return
   }
   while (!changingReef && !blocked) {

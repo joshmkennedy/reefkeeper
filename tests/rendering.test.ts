@@ -77,3 +77,39 @@ test('water handles a missing sample list and a collapsed viewport while retaini
     assert.ok(targets.every((target) => target.width > 0 && target.height > 0))
   }
 })
+
+test('scenery replacement releases reef resources and keeps shared actors alive', async t => {
+  const { createScenery } = await import('../src/scenery.ts')
+  const { battleMap } = await import('../src/layout.ts')
+  const ctx = new Proxy({}, {
+    get: (_, property) => property === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {},
+  })
+  Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => ctx }) } })
+  t.after(() => { Reflect.deleteProperty(globalThis, 'document') })
+
+  const scene = new T.Scene()
+  const shared = new T.Mesh()
+  let released = 0
+  shared.geometry.addEventListener('dispose', () => released++)
+  scene.add(shared)
+
+  for (const id of ['temple', 'mirror'] as const) {
+    const map = battleMap(id)
+    const reef = createScenery(scene, map)
+    const light = scene.children.find(child => child instanceof T.PointLight)
+    assert.ok(light)
+    assert.equal(light.position.x, map.seed.x)
+    assert.equal(light.position.z, map.seed.z)
+    const tile = scene.getObjectByName('Living reef')
+    assert.ok(tile instanceof T.Mesh)
+    tile.geometry.addEventListener('dispose', () => released++)
+    tile.material.addEventListener('dispose', () => released++)
+    const after = new T.Group()
+    scene.add(after)
+    reef.update(0.1, 20, 0)
+    reef.dispose()
+    assert.deepEqual(scene.children, [shared, after])
+    scene.remove(after)
+  }
+  assert.equal(released, 4)
+})

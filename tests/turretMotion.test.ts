@@ -144,18 +144,18 @@ function forecast(kind: Species, mutations: string[] = []) {
   const turret = game.turrets[0]
   const point = { x: -1, z: -1 }
   const dots = new BufferAttribute(new Float32Array([point.x, 0.12, point.z]), 3)
-  const preview = attackPreview(scene, dots)
+  const preview = attackPreview(scene)
   const mesh = scene.children[0] as Mesh
   const { index, attributes, drawRange } = mesh.geometry
   const before = game.snapshot()
-  preview(game, turret, point, 1)
+  preview(game, turret, point, 1, dots)
   assert.ok(mesh.visible)
   assert.deepEqual(game.snapshot(), before)
   const vertices = Array.from({ length: drawRange.count }, (_, i) => {
     const j = index!.getX(i)
     return { x: attributes.position.getX(j) - turret.x, z: attributes.position.getZ(j) - turret.z }
   })
-  return { preview, game, turret, mesh, point, vertices }
+  return { preview, game, turret, mesh, point, vertices, dots }
 }
 
 test('shot previews match the Veil fans, Snapreed width and attack reach after mutations', () => {
@@ -178,19 +178,19 @@ test('shot previews match the Veil fans, Snapreed width and attack reach after m
 })
 
 test('a stationary preview reuses GPU data and clears on missed dots, deselection and wave start', () => {
-  const { preview, game, turret, mesh, point } = forecast('veil')
+  const { preview, game, turret, mesh, point, dots } = forecast('veil')
   const positions = mesh.geometry.attributes.position as BufferAttribute
   const version = positions.version
-  preview(game, turret, point, 1)
+  preview(game, turret, point, 1, dots)
   assert.equal(positions.version, version)
-  preview(game, turret, point, 0)
+  preview(game, turret, point, 0, dots)
   assert.equal(mesh.visible, false)
-  preview(game, turret, point, 1)
-  preview(game, undefined, point, 1)
+  preview(game, turret, point, 1, dots)
+  preview(game, undefined, point, 1, dots)
   assert.equal(mesh.visible, false)
-  preview(game, turret, point, 1)
+  preview(game, turret, point, 1, dots)
   assert.ok(game.start())
-  preview(game, turret, point, 1)
+  preview(game, turret, point, 1, dots)
   assert.equal(mesh.visible, false)
 })
 

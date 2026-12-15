@@ -22,8 +22,8 @@ async function boot() {
   } catch (error) {
     console.error(error)
     const message = error instanceof Error ? error.message : 'The reef could not load.'
-    await notice('Could not open the reef', message, ['Reload'])
-    location.reload()
+    opening.querySelector('span')!.textContent = 'Could not open the reef.'
+    await notice('Could not open the reef', message, ['Close'])
   }
 }
 

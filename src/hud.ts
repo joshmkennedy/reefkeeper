@@ -200,7 +200,7 @@ function collectionDetails(colony: Colony, game: Game) {
     <button class="return" data-action="resume">${menuIcon('back')} Back to reef</button>`
 }
 
-function preparation(tray: HTMLElement, photos: Record<string, string>) {
+function preparation(tray: HTMLElement, photos: Record<string, string>, signal: AbortSignal) {
   const stock = tray.querySelector<HTMLElement>('.stock')!
   const scroll = tray.querySelector<HTMLButtonElement>('.more-stock')!
   const list = stock.querySelector<HTMLElement>('.turrets')!
@@ -232,6 +232,7 @@ function preparation(tray: HTMLElement, photos: Record<string, string>) {
     scroll.hidden = list.offsetWidth <= stock.clientWidth + (scroll.hidden ? 0 : scroll.offsetWidth)
   }
   const observer = new ResizeObserver(checkOverflow)
+  signal.addEventListener('abort', () => observer.disconnect())
   observer.observe(stock)
   observer.observe(list)
   scroll.addEventListener('click', () => {
@@ -608,7 +609,8 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   let pearlPulse: Animation | undefined
   const waveLabel = el('.count span')
   const totalLabel = el('.count small')
-  const drawPreparation = preparation(el('#preparation'), photos)
+  const lifetime = new AbortController()
+  const drawPreparation = preparation(el('#preparation'), photos, lifetime.signal)
   const tutorial = el('.tutorial')
   const progress = el('.surge')
   const progressFill = el('.surge i')
@@ -620,12 +622,13 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   const start = el('[data-action="start"]')
   const choices = el('#choices')
   const inspect = el('#inspect')
-  new ResizeObserver(([entry]) => {
+  const inspectorSize = new ResizeObserver(([entry]) => {
     const height = entry.borderBoxSize[0]?.blockSize
     if (height) {
       document.documentElement.style.setProperty('--inspector-height', height + 'px')
     }
-  }).observe(inspect)
+  })
+  inspectorSize.observe(inspect)
   const intel = el('#intel')
   const cards = speciesIds.map((kind) => ({
     kind,
@@ -999,5 +1002,14 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     return !!button && (button === document.activeElement || button.matches(':hover'))
   }
 
-  return { draw, message, placement, hidePreview, rejectPlacement, dialog, previewUpgrade }
+  function dispose() {
+    hud.classList.remove('exploring')
+    pearlPulse?.cancel()
+    lifetime.abort()
+    inspectorSize.disconnect()
+    message('')
+    dialog.close()
+  }
+
+  return { draw, message, placement, hidePreview, rejectPlacement, dialog, previewUpgrade, dispose }
 }

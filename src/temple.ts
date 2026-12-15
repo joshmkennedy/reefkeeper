@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-import { bounds, floorDrop, landmark, currentReef, seed } from './layout.ts'
+import { floorDrop, landmarkFor, currentReef as defaultReef } from './layout.ts'
 import { seeded } from './random.ts'
 import { radialTexture } from './textures.ts'
 
@@ -214,7 +214,9 @@ function limestone() {
   })
 }
 
-export function createTemple(scene: THREE.Scene) {
+export function createTemple(scene: THREE.Scene, currentReef = defaultReef) {
+  const { bounds, seed } = currentReef
+  const landmark = landmarkFor(currentReef)
   const ruins = new THREE.Group()
   const { add, finish, luminous } = masonry(ruins)
   const gradient = radialTexture(64, (d) => (1 - d) ** 2)
@@ -223,7 +225,7 @@ export function createTemple(scene: THREE.Scene) {
 
   function base(x: number, z: number, radius: number, turn = 0) {
     const group = new THREE.Group()
-    const y = -floorDrop(x, z)
+    const y = -floorDrop(x, z, bounds)
     group.position.set(x, y, z)
     group.rotation.y = turn
     ruins.add(group)

@@ -269,5 +269,5 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
     }
   }
 
-  return { dialog, show, review }
+  return { dialog, dismiss, show, review }
 }

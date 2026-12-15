@@ -1,6 +1,5 @@
 import { previousCharts } from './previousCharts.ts'
 import type { ReefId } from './expeditionTypes.ts'
-import { sceneChart, sceneReef } from './sceneReef.ts'
 import { seeded32 } from './random.ts'
 
 export type Point = { x: number; z: number }
@@ -636,11 +635,9 @@ export function chartImage(map: Reef) {
   return `/charts/${map.previous ? 'previous/' : ''}${map.id}.webp`
 }
 
-// Boot resolves the saved expedition before any renderer imports this module.
-const selected = sceneReef ?? new URLSearchParams(globalThis.location?.search).get('level')
-export const currentReef = sceneReef
-  ? battleMap(sceneReef, sceneChart)
-  : reefMaps.find((map) => map.id === selected) ?? reefMaps[0]
+// Default for standalone studies and tests. The running game passes its map explicitly.
+const selected = new URLSearchParams(globalThis.location?.search).get('level')
+export const currentReef = reefMaps.find((map) => map.id === selected) ?? reefMaps[0]
 export const { bounds, seed, reefs } = currentReef
 export const entry = currentReef.entries[0]
 export const route = currentReef.routes[0]

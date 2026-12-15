@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { noiseGLSL, radialTexture } from './textures.ts'
-import { bounds, floorDrop, currentReef, seed, reefs, sceneryBounds } from './layout.ts'
+import { floorDrop, currentReef, sceneryBounds, type Reef } from './layout.ts'
 
 // Keep the channels easy to read against each reef's mineral deposits.
 const waters = {
@@ -10,10 +10,6 @@ const waters = {
   mirror: { fog: 0x06527a, basin: [0.98, 1.18, 1.28], sand: [1.62, 1.29, 1.14] },
   crown: { fog: 0x16265a, basin: [1.32, 0.7, 1.08], sand: [1.55, 0.81, 1.22] },
 }
-const water = waters[currentReef.id]
-const shelf = sceneryBounds(bounds)
-const sandSize = new T.Vector2(bounds.x + 6, bounds.z + 6).multiplyScalar(2)
-
 const clock = { value: 0 }
 const caustics = `
 uniform float elapsed;
@@ -45,7 +41,11 @@ export function shadow(width: number, depth: number) {
 
 // Pack channel coverage, drifting sediment and ledge shade into RGB.
 // The shelf skirts flow into one another without extra scene geometry.
-function seabed() {
+function seabed(currentReef: Reef) {
+  const { bounds, reefs } = currentReef
+  const water = waters[currentReef.id]
+  const shelf = sceneryBounds(bounds)
+  const sandSize = new T.Vector2(bounds.x + 6, bounds.z + 6).multiplyScalar(2)
   const surface = document.createElement('canvas')
   surface.width = sandSize.x * 20
   surface.height = sandSize.y * 20
@@ -160,10 +160,11 @@ function seabed() {
     `,
       )
   }
+  material.addEventListener('dispose', () => map.dispose())
   return material
 }
 
-function buildRoute(scene: T.Scene) {
+function buildRoute(scene: T.Scene, currentReef: Reef) {
   const tracks: number[] = []
   const uvs: number[] = []
   const indices: number[] = []
@@ -225,7 +226,7 @@ function buildRoute(scene: T.Scene) {
   scene.add(new T.Mesh(geometry, current))
 }
 
-function atmosphere(scene: T.Scene) {
+function atmosphere(scene: T.Scene, bounds: Reef['bounds']) {
   const width = 2 * (bounds.x + 5)
   const depth = 2 * (bounds.z + 5)
   // Grow the cloud more slowly than reef area as distant motes fade from view.
@@ -343,7 +344,10 @@ function atmosphere(scene: T.Scene) {
   scene.add(new T.Mesh(beams, shafts))
 }
 
-export function createWorld(scene: T.Scene) {
+export function createWorld(scene: T.Scene, map = currentReef) {
+  const { bounds, seed } = map
+  const shelf = sceneryBounds(bounds)
+  const water = waters[map.id]
   scene.background = new T.Color(0x020c1d)
   const sun = new T.DirectionalLight(0xb1faff, 2.12)
   const radius = Math.hypot(bounds.x, bounds.z)
@@ -377,14 +381,14 @@ export function createWorld(scene: T.Scene) {
     const x = positions.getX(i),
       z = positions.getZ(i)
     const h = Math.sin(x * 2 + z) * Math.cos(z * 1.73)
-    positions.setY(i, 0.014 * h - 0.01 - floorDrop(x, z))
+    positions.setY(i, 0.014 * h - 0.01 - floorDrop(x, z, bounds))
   }
   sand.computeVertexNormals()
-  const floor = new T.Mesh(sand, seabed())
+  const floor = new T.Mesh(sand, seabed(map))
   floor.receiveShadow = true
   scene.add(floor)
-  buildRoute(scene)
-  atmosphere(scene)
+  buildRoute(scene, map)
+  atmosphere(scene, bounds)
   const fog = new T.Fog(water.fog)
   scene.fog = fog
   return (time: number, distance: number) => {

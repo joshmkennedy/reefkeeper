@@ -894,3 +894,39 @@ test('pending blessings survive a save, apply once and expire at the reef bounda
   assert.equal(next.game.stats('coral', 1).damage, 8)
   assert.deepEqual(next.game.blessings, [])
 })
+
+test('an evolution saves the new reef in place even with the previous checkpoint in flight', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const run = new Expedition({ saved: firstEvolution() })
+  const url = 'https://example.org/'
+  const page = {
+    location: new URL(url),
+    document: { querySelector: () => ({}) },
+  }
+  Object.assign(history, { replaceState() {} })
+  Object.assign(globalThis, page)
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'location')
+    Reflect.deleteProperty(globalThis, 'document')
+  })
+  const session = await import('../src/session.ts')
+  await session.prepareScene()
+  session.checkpoint(run)
+  const offer = run.evolution!.offers[0]
+  const blocked = { x: -8, z: -5 }
+  assert.ok(run.choose(offer.id, p => p.x === blocked.x && p.z === blocked.z))
+  const arrival = session.saveArrival(run)
+  assert.ok(session.changingReef)
+  assert.ok(await arrival)
+  assert.equal(session.changingReef, false)
+  assert.equal(location.href, url)
+  assert.deepEqual(session.savedExpedition(), run.snapshot())
+  assert.equal(run.game.map.id, 'kelp')
+  assert.equal(run.game.placementError(blocked, 'coral'), 'Move off the rocks')
+  assert.equal(run.game.placementError({ x: 10, z: 4 }, 'coral'), null)
+  const reopened = await openSave()
+  assert.deepEqual(reopened.current.active, run.snapshot())
+  reopened.close()
+  store.close()
+})

@@ -1,15 +1,15 @@
 import { journal, local } from './playtest.ts'
-import { practiceControls, practiceRun } from './practice.ts'
+import { practiceControls, practiceRun, practiceVersion } from './practice.ts'
 import { water } from './water.ts'
 import { mobileLandscape } from './landscape.ts'
 import { frameClock } from './frameClock.ts'
-import type { ExpeditionSnapshot } from './expeditionTypes.ts'
+import { expeditionRoute, type ExpeditionSnapshot, type ReefId } from './expeditionTypes.ts'
 import { Expedition } from './expedition.ts'
 import { waveBounty } from './rewards.ts'
 import { crossingSlow } from './rooted.ts'
 import {
   arriving, practice, blocked, changingReef, checkpoint, discoverOffers, getLineage, notice,
-  purchaseCatalyst, savedExpedition, verifyCurrent,
+  purchaseCatalyst, savedExpedition, verifyCurrent, saveArrival, onSaveReplaced, prepareScene, setPractice,
 } from './session.ts'
 import { createExpeditionPanels } from './expeditionPanels.ts'
 import { createCombatReport } from './combatReport.ts'
@@ -19,10 +19,8 @@ import { enabled, remember } from './menu/preferences.ts'
 import { titleCamera, titleGarden } from './menu/backdrop.ts'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
-import { currentReef, type Point } from './layout.ts'
-import { createWorld } from './world.ts'
-import { createTemple } from './temple.ts'
-import { createGarden } from './garden.ts'
+import { battleMap, type Point, type Reef } from './layout.ts'
+import { createScenery } from './scenery.ts'
 import { cast, portraits, project } from './actors.ts'
 import { species, type Target, type Species } from './game.ts'
 import { initHud } from './hud.ts'
@@ -44,35 +42,45 @@ renderer.shadowMap.type = T.PCFShadowMap
 renderer.shadowMap.autoUpdate = false
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(35, 1, 0.1, 170)
-const photos = portraits(renderer)
+
+function mapFor(snapshot?: ExpeditionSnapshot) {
+  if (practice) {
+    const version = practiceVersion(practice, new URLSearchParams(location.search))
+    return battleMap(practice, version >= 3 ? 3 : 2)
+  }
+  return battleMap(expeditionRoute[snapshot?.index ?? 0], snapshot ? snapshot.chartVersion ?? 1 : 3)
+}
+
 const saved = savedExpedition()
 let active = !!saved
-const updateWorld = createWorld(scene)
-const updateTemple = createTemple(scene)
-const garden = createGarden(scene)
+const initialMap = mapFor(saved)
+const photos = portraits(renderer, initialMap)
+let scenery = createScenery(scene, initialMap)
 const gameplay = new T.Group()
 scene.add(gameplay)
 const actors = cast(gameplay, camera)
-const backdrop = titleCamera()
-const victory = titleCamera(true)
-const sanctuary = titleGarden()
+let backdrop = titleCamera(false, initialMap)
+let victory = titleCamera(true, initialMap)
+let sanctuary = titleGarden(initialMap)
 scene.add(sanctuary.root)
-const composite = water(renderer, scene, camera)
+const composite = water(renderer, scene, camera, initialMap.bounds)
 renderer.shadowMap.needsUpdate = true
 
 function loadExpedition(snapshot?: ExpeditionSnapshot) {
   const run = practice
-    ? practiceRun(practice, garden.onRock, new URLSearchParams(location.search))
-    : new Expedition({ saved: snapshot, onRock: garden.onRock, catalysts: getLineage().catalysts })
+    ? practiceRun(practice, scenery.onRock, new URLSearchParams(location.search))
+    : new Expedition({ saved: snapshot, onRock: scenery.onRock, catalysts: getLineage().catalysts })
   run.trackCombat()
   return run
 }
 
 const historyLog = journal()
 let expedition = loadExpedition(saved)
-if (arriving) historyLog.begin(expedition, practice ? 'new' : 'arrival', practice ? [] : getLineage().catalysts)
-const hud = initHud(photos, currentReef, () => expedition)
-const nav = navigation(canvas, camera)
+if (arriving) {
+  historyLog.begin(expedition, practice ? 'new' : 'arrival', practice ? [] : getLineage().catalysts)
+}
+let hud = initHud(photos, initialMap, () => expedition)
+let nav = navigation(canvas, camera, initialMap)
 let game = expedition.game
 let reserveId: number | undefined
 let aimingTide = false
@@ -207,14 +215,13 @@ let drag: (ScreenPoint & {
 }) | undefined
 let click: { x: number; y: number; id: number } | undefined
 
-if (practice) {
-  practiceControls(practice, newExpedition)
-}
+const practiceMenu = practice && practiceControls(practice, changePractice, leavePractice)
+onSaveReplaced(returnToTitle)
 // Every evolution reveals the next reef, even without a shop. Local replays
 // can also arrive on a planted board or paused wave and should open directly.
 const freshReef = game.phase === 'build' && game.wave === 1 && !game.turrets.length
-let awaitingEntry = arriving && !practice && (!!expedition.shop || (expedition.index > 0 && freshReef))
-if (awaitingEntry) {
+let awaitingEntry = !practice && (!!expedition.shop || (expedition.index > 0 && freshReef))
+if (arriving && awaitingEntry) {
   menu.show(sound)
   menu.showMap(true)
 } else if (arriving) {
@@ -267,30 +274,110 @@ function plant(p: Point | undefined, k: Species, event: PointerEvent) {
   redraw()
 }
 
-function newExpedition() {
-  const next = loadExpedition()
-  historyLog.begin(next, 'new', practice ? [] : getLineage().catalysts)
-  if (next.game.map !== currentReef) {
-    checkpoint(next, true)
+function switchScenery(map: Reef) {
+  if (scenery.map === map) {
     return
   }
-  expedition = next
-  active = true
+
+  // Keep the HUD root, canvas, audio and animation loop for the whole session.
+  nav.dispose()
+  hud.dispose()
+  sanctuary.root.removeFromParent()
+  scenery.dispose()
+  scenery = createScenery(scene, map)
+  backdrop = titleCamera(false, map)
+  victory = titleCamera(true, map)
+  sanctuary = titleGarden(map)
+  scene.add(sanctuary.root)
+  composite.setBounds(map.bounds)
+  portraits(renderer, map, photos)
+  hud = initHud(photos, map, () => expedition)
+  nav = navigation(canvas, camera, map)
+  renderer.shadowMap.needsUpdate = true
+  resize()
+}
+
+function openBoard(snapshot?: ExpeditionSnapshot) {
+  deselect()
+  panels.close()
+  switchScenery(mapFor(snapshot))
+  expedition = loadExpedition(snapshot)
+  active = !!snapshot
+  resetBattle()
+}
+
+function resetBattle() {
   game = expedition.game
   shopOpen = false
-  modal = ''
-  speed = 1
+  modal = 'menu'
   combatTime = 0
   lastNote = 0
+  finishEffectUntil = 0
+  nextSave = 0
+  awaitingEntry = active && game.phase === 'build' && game.wave === 1 && !game.turrets.length
+  frames.reset()
+}
+
+async function arriveAtMap(next: Expedition) {
   deselect()
-  awaitingEntry = false
+  panels.close()
+  resetBattle()
+  historyLog.begin(next, 'arrival', getLineage().catalysts)
+  menu.show(sound)
+  menu.showMap(true)
+
+  // Paint the map before generating the next reef. Hold interaction until both
+  // the save and the matching placement boundaries are ready.
+  menu.setBusy(true)
+  try {
+    const painted = new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+    const [stored] = await Promise.all([saveArrival(next), painted])
+    if (stored && next === expedition) {
+      switchScenery(game.map)
+      redraw()
+    }
+  } finally {
+    menu.setBusy(false)
+  }
+}
+
+function returnToTitle() {
+  landscape.leave()
+  report.dismiss()
+  openBoard(savedExpedition())
+  menu.show(sound)
+  redraw()
+}
+
+function changePractice(reef: ReefId) {
+  historyLog.flush()
+  setPractice(reef)
+  newExpedition()
+}
+
+async function leavePractice() {
+  historyLog.flush()
+  practiceMenu?.remove()
+  modal = 'menu'
+  deselect()
+  setPractice(undefined)
+  await prepareScene()
+  returnToTitle()
+}
+
+function newExpedition() {
+  openBoard()
+  historyLog.begin(expedition, 'new', practice ? [] : getLineage().catalysts)
+  active = true
+  speed = 1
+  modal = ''
   nav.arrive()
   checkpoint(expedition)
   redraw()
 }
 
 async function restart() {
-  const message = practice ? `Restart practice on ${currentReef.name}?`
+  const message = practice ? `Restart practice on ${game.map.name}?`
     : 'Return to Sunken Temple with a fresh roster and budget. Your Lineage and Catalysts carry over.'
   const answer = await notice('Start over?', message, ['Keep playing', 'Start over'])
   if (answer === 1 && !blocked) {
@@ -366,7 +453,7 @@ async function practiceResult() {
     if (choice === 0) {
       newExpedition()
     } else {
-      location.assign('./')
+      void leavePractice()
     }
     return
   }
@@ -390,7 +477,7 @@ function action(id: string) {
   hud.message('')
   if (practice && (id === 'menu' || id === 'restart')) {
     if (id === 'menu') {
-      location.assign('./')
+      void leavePractice()
     } else {
       newExpedition()
     }
@@ -421,7 +508,7 @@ function action(id: string) {
       expedition.enterReef()
       checkpoint(expedition)
     }
-    if (awaitingEntry && freshReef) {
+    if (awaitingEntry && game.phase === 'build') {
       nav.arrive()
     }
     awaitingEntry = false
@@ -437,10 +524,15 @@ function action(id: string) {
       chime(523, 659, 784)
     }
   } else if (id.startsWith('expedition-choose-') && expedition.evolution) {
-    if (expedition.choose(id.slice('expedition-choose-'.length))) {
+    // The new board will query the next garden only after its map has opened.
+    if (expedition.choose(id.slice('expedition-choose-'.length), point => scenery.onRock(point))) {
       historyLog.action('choose', { choice: id.slice('expedition-choose-'.length) })
-      panels.close()
-      checkpoint(expedition, true)
+      if (expedition.result) {
+        checkpoint(expedition)
+        redraw()
+      } else {
+        void arriveAtMap(expedition)
+      }
     }
     return
   } else if (id === 'visit-shop' && modal === 'menu' && menu.onMap && expedition.shop) {
@@ -640,9 +732,9 @@ deck.addEventListener('lostpointercapture', (e) => {
 })
 
 function nearestRoute(point: Point) {
-  let best = currentReef.routes[0][0]
+  let best = game.map.routes[0][0]
   let distance = Infinity
-  for (const route of currentReef.routes) {
+  for (const route of game.map.routes) {
     for (const p of route) {
       const d = (point.x - p.x) ** 2 + (point.z - p.z) ** 2
       if (d < distance) {
@@ -718,14 +810,14 @@ canvas.addEventListener('pointerup', (e) => {
   }
   redraw()
 })
-hud.dialog.addEventListener('cancel', (e) => {
+deck.addEventListener('cancel', (e) => {
   e.preventDefault()
   if (blocked || changingReef) {
     return
   }
   modal = ''
   redraw()
-})
+}, true)
 document.addEventListener('keydown', (e) => {
   if (blocked || changingReef || report.dialog.open || landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
     return
@@ -846,9 +938,7 @@ renderer.setAnimationLoop((ms) => {
   if (modal === 'menu') {
     time += dt
     sanctuary.update(time)
-    updateWorld(time, backdrop.update(menu.drift ? dt : 0))
-    updateTemple(time)
-    garden.update(time, 1)
+    scenery.update(time, backdrop.update(menu.drift ? dt : 0), 1)
     composite.render(time, null, backdrop.camera)
     return
   }
@@ -916,10 +1006,8 @@ renderer.setAnimationLoop((ms) => {
     nav.move(edge(cursor.x, innerWidth) * dt * 11, edge(cursor.y, innerHeight) * dt * 11)
   }
   const distance = nav.update(dt, game, panning, modal !== 'explore')
-  updateWorld(time, distance)
-  updateTemple(time)
-  garden.update(
-    time,
+  scenery.update(
+    time, distance,
     game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.turrets.length * 0.06),
   )
   const point = kind && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
@@ -951,7 +1039,7 @@ renderer.setAnimationLoop((ms) => {
     sanctuary.root.visible = game.phase === 'won'
     sanctuary.update(time)
     const ending = game.phase === 'won' ? victory : backdrop
-    updateWorld(time, ending.update(0))
+    scenery.world(time, ending.update(0))
     composite.render(time, game.turrets, ending.camera)
   } else {
     composite.render(time, game.turrets)

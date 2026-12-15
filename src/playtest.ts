@@ -4,7 +4,6 @@ import { practice } from './session.ts'
 const build = document.querySelector<HTMLMetaElement>('meta[name=reef-build]')?.content ?? 'local'
 export const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 const query = new URLSearchParams(location.search)
-const mode = query.has('check') ? 'check' : practice ? 'practice' : 'campaign'
 const headers = { 'Content-Type': 'application/json', 'X-Reefkeeper': '1' }
 const prefix = 'reefkeeper.pending.'
 const pending = new Map<string, string>()
@@ -58,9 +57,10 @@ async function deliver() {
 export function journal() {
   const log = recorder(batch => {
     const key = prefix + batch.id
+    const mode = query.has('check') ? 'check' : practice ? 'practice' : 'campaign'
     const body = JSON.stringify({ schema: 1, build, mode, ...batch })
-    // A scene change reloads the page. Keep unacknowledged batches across
-    // reloads and deduplicate their UUIDs when reading the local journal.
+    // Keep unacknowledged batches across manual refreshes and
+    // deduplicate their UUIDs when reading the local journal.
     try {
       localStorage.setItem(key, body)
     } catch {

@@ -24,9 +24,13 @@ function practiceRoster(value: string | null) {
 }
 
 // Internal replay links skip the campaign save and keep the same school on retry.
+export function practiceVersion(reef: ReefId, options: URLSearchParams) {
+  return combatVersions.find(v => String(v) === options.get('combat') && routeFor(v).includes(reef)) ?? currentCombatVersion
+}
+
 export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, options = new URLSearchParams()) {
   const seed = numberOption(options.get('seed'), 80, 0, 0xffffffff)
-  const combatVersion = combatVersions.find(v => String(v) === options.get('combat') && routeFor(v).includes(reef)) ?? currentCombatVersion
+  const combatVersion = practiceVersion(reef, options)
   const run = new Expedition({ seed, combatVersion })
   run.index = expeditionRoute.indexOf(reef)
   const colony = run.colony
@@ -44,22 +48,20 @@ export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, opt
   return run
 }
 
-export function practiceControls(reef: ReefId, reset: () => void) {
+export function practiceControls(reef: ReefId, reset: (reef: ReefId) => void, exit: () => void) {
   const controls = document.createElement('nav')
   controls.id = 'practice'
   controls.setAttribute('aria-label', 'Practice')
   controls.innerHTML = `<span>Practice</span>
     <select aria-label="Practice reef">${expeditionRoute.map(id =>
       `<option value="${id}">${battleMap(id).name}</option>`).join('')}</select>
-    <button>Reset</button><a href="./">Exit</a>`
+    <button>Reset</button><button>Exit</button>`
   const select = controls.querySelector('select')!
   select.value = reef
-  select.onchange = () => {
-    const url = new URL(location.href)
-    url.searchParams.set('practice', select.value)
-    location.assign(url)
-  }
-  controls.querySelector('button')!.onclick = reset
+  select.onchange = () => reset(select.value as ReefId)
+  const [retry, leave] = controls.querySelectorAll('button')
+  retry.onclick = () => reset(select.value as ReefId)
+  leave.onclick = exit
   document.body.append(controls)
   return controls
 }

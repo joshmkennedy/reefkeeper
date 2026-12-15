@@ -73,20 +73,26 @@ function ring(sides: number, vertex: (angle: number, index: number) => number) {
 
 // One translucent mesh, fading from the footprint of each rock and plant.
 class Contacts {
+  private bounds: Point
+
+  constructor(bounds: Point) {
+    this.bounds = bounds
+  }
+
   private positions: number[] = []
   private colors: number[] = []
   private indices: number[] = []
 
   add(p: V, radius: number) {
     const center = this.positions.length / 3
-    this.positions.push(p.x, 0.019 - floorDrop(p.x, p.z), p.z)
+    this.positions.push(p.x, 0.019 - floorDrop(p.x, p.z, this.bounds), p.z)
     this.colors.push(0.003, 0.015, 0.032, 0.88)
 
     for (let i = 0; i < 10; i++) {
       const angle = (tau * i) / 10
       const x = p.x + radius * (cos(angle) + 0.06)
       const z = p.z + radius * (0.8 * sin(angle) + 0.1)
-      this.positions.push(x, 0.019 - floorDrop(x, z), z)
+      this.positions.push(x, 0.019 - floorDrop(x, z, this.bounds), z)
       this.colors.push(0.003, 0.015, 0.032, 0)
       this.indices.push(center, center + 1 + ((i + 1) % 10), center + 1 + i)
     }
@@ -1157,7 +1163,7 @@ function limestone() {
   return map
 }
 
-export function createGarden(scene: THREE.Scene) {
+export function createGarden(scene: THREE.Scene, map = currentReef) {
   const time = { value: 0 }
   const growth = { value: 0 }
   const minerals = limestone()
@@ -1260,9 +1266,9 @@ export function createGarden(scene: THREE.Scene) {
         'vec3 transformed = colony.w < 0. ? position : colony.xyz;',
       )
   }
-  const contacts = new Contacts()
+  const contacts = new Contacts(map.bounds)
   const rocks = rockFootprints()
-  for (const geometry of populate(currentReef, contacts, rocks)) {
+  for (const geometry of populate(map, contacts, rocks)) {
     const grows = geometry.hasAttribute('colony')
     const garden = new THREE.Mesh(geometry, grows ? growing : material)
     garden.name = 'Living reef'
@@ -1272,7 +1278,7 @@ export function createGarden(scene: THREE.Scene) {
       garden.customDepthMaterial = depth
     }
     geometry.computeBoundingSphere()
-    geometry.boundingSphere!.radius += currentReef.id === 'temple' ? 0.65 : 0.8
+    geometry.boundingSphere!.radius += map.id === 'temple' ? 0.65 : 0.8
     scene.add(garden)
   }
   scene.add(contacts.mesh())
@@ -1282,5 +1288,5 @@ export function createGarden(scene: THREE.Scene) {
     time.value = timeSeconds
     growth.value = THREE.MathUtils.damp(growth.value, progress, 2.3, dt)
   }
-  return { update, onRock: rocks.contains }
+  return { update, onRock: rocks.contains, dispose: () => minerals.dispose() }
 }

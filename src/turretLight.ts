@@ -18,11 +18,11 @@ const pigment = {
 
 // Linear filtering gives the smooth 6.8-unit pools a 27-texel diameter.
 const resolution = 4
-const width = bounds.x * 2 * resolution
-const height = bounds.z * 2 * resolution
 const radius = 3.4 * resolution
 
-export function turretLight() {
+export function turretLight(extent = bounds) {
+  const width = extent.x * 2 * resolution
+  const height = extent.z * 2 * resolution
   const pixels = new Uint8ClampedArray(width * height * 4)
   const texture = new DataTexture(new Uint8Array(pixels.buffer), width, height)
   texture.minFilter = texture.magFilter = LinearFilter
@@ -31,8 +31,8 @@ export function turretLight() {
   let settling = false
 
   function paint(turret: Turret, strength: number) {
-    const cx = (turret.x + bounds.x) * resolution - 0.5
-    const cy = (turret.z + bounds.z) * resolution - 0.5
+    const cx = (turret.x + extent.x) * resolution - 0.5
+    const cy = (turret.z + extent.z) * resolution - 0.5
     const [r, g, b] = pigment[turret.kind]
     for (let y = Math.max(0, Math.ceil(cy - radius)); y <= Math.min(height - 1, cy + radius); y++) {
       for (let x = Math.max(0, Math.ceil(cx - radius)); x <= Math.min(width - 1, cx + radius); x++) {

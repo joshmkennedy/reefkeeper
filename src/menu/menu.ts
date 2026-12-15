@@ -145,6 +145,9 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     button.textContent = 'Saving…'
     try {
       const success = await actions.unlockCatalyst(id).catch(() => false)
+      if (!button.isConnected) {
+        return
+      }
       const scrollTop = content.querySelector('.lineage-scroll')!.scrollTop
       content.innerHTML = lineageView(actions.getLineage(), photos, !!actions.getExpedition())
       selectLineagePage(content.querySelector('.lineage')!, 'catalysts')
@@ -177,7 +180,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   }
 
   dialog.addEventListener('click', (event) => {
-    if (purchasing || !(event.target instanceof Element)) {
+    if (dialog.inert || purchasing || !(event.target instanceof Element)) {
       return
     }
     const button = event.target.closest('button')
@@ -245,7 +248,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
 
   function cancel(event: Event) {
     event.preventDefault()
-    if (!purchasing && !panel.hidden) {
+    if (!dialog.inert && !purchasing && !panel.hidden) {
       back()
     }
   }
@@ -300,6 +303,12 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   return {
     show,
     showMap,
+    setBusy(busy: boolean) {
+      dialog.inert = busy
+      if (!busy && dialog.open && onMap()) {
+        panel.querySelector<HTMLButtonElement>('.briefing .primary')?.focus({ preventScroll: true })
+      }
+    },
     leaveShop() {
       selectCurrent(mapExpedition)
     },

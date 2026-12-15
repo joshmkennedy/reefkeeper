@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { chartImage, currentReef, sceneryBounds, seed, type Point } from './layout.ts'
+import { chartImage, currentReef as defaultReef, sceneryBounds, type Reef, type Point } from './layout.ts'
 import {
   cameraBounds,
   chartFrame,
@@ -13,7 +13,10 @@ import {
 } from './cameraBounds.ts'
 import type { Game } from './game.ts'
 
-export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera) {
+export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera, currentReef = defaultReef) {
+  const { seed } = currentReef
+  const events = new AbortController()
+  const { signal } = events
   const controls = new OrbitControls(camera, canvas)
   controls.mouseButtons.LEFT = T.MOUSE.PAN
   controls.mouseButtons.RIGHT = T.MOUSE.ROTATE
@@ -39,7 +42,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   const currents = overlay.querySelector('path')!
   const focusRoute = overlay.querySelector<SVGPathElement>('.focus-route')!
   let lastGate: number | undefined
-  const { drawChart, pointAt, halfX, halfZ, gateRadius } = chart(map)
+  const { drawChart, pointAt, halfX, halfZ, gateRadius } = chart(map, currentReef)
   const edge = sceneryBounds(currentReef.bounds)
 
   function unproject(x: number, y: number, point: Point = { x: 0, z: 0 }): Point | undefined {
@@ -74,13 +77,13 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       wavePanel.classList.remove('touring')
     }
   }
-  window.addEventListener('pointerdown', interrupt, true)
-  window.addEventListener('click', interrupt, true)
-  window.addEventListener('keydown', interrupt, true)
-  window.addEventListener('wheel', interrupt, { capture: true, passive: true })
+  window.addEventListener('pointerdown', interrupt, { capture: true, signal })
+  window.addEventListener('click', interrupt, { capture: true, signal })
+  window.addEventListener('keydown', interrupt, { capture: true, signal })
+  window.addEventListener('wheel', interrupt, { capture: true, passive: true, signal })
   canvas.addEventListener('wheel', event => {
     wheelOut = event.deltaY > 0
-  }, { passive: true })
+  }, { passive: true, signal })
 
   // Read the current controls only when framing a wide view. The forecast
   // may have one, two or three rows, and the inspector replaces the deck.
@@ -176,14 +179,14 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
         return
       }
       const { top, bottom } = insets(20)
-      overview = framedOverview(camera.aspect, camera.fov, top, bottom)
+      overview = framedOverview(camera.aspect, camera.fov, top, bottom, currentReef)
       camera.far = overview.distance + 160
       camera.updateProjectionMatrix()
       frame(overview.target, overview.distance, overheadTilt, overview.yaw)
     } else {
       overview = undefined
       lastGate = undefined
-      const { target, distance, tilt } = openingPose(camera.aspect, camera.fov)
+      const { target, distance, tilt } = openingPose(camera.aspect, camera.fov, currentReef)
       frame(target, distance, tilt)
     }
   }
@@ -195,7 +198,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     overview = undefined
     lastGate = undefined
     elapsed = 0
-    intro = reefIntro(camera.aspect, camera.fov)
+    intro = reefIntro(camera.aspect, camera.fov, currentReef)
     // The forecast would cover Crown's middle gate during the sweep.
     wavePanel.classList.add('touring')
     frame(intro.at(0), intro.distance, intro.tilt)
@@ -223,14 +226,14 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     }
     hudSpace = undefined
     camera.aspect = innerWidth / innerHeight
-    camera.far = overviewPose(camera.aspect, camera.fov).distance + 160
+    camera.far = overviewPose(camera.aspect, camera.fov, currentReef.bounds).distance + 160
     camera.updateProjectionMatrix()
     if (overview) {
       reset(true)
     } else if (intro) {
       // Entering fullscreen can resize the viewport just after launch.
       const progress = elapsed / intro.duration
-      intro = reefIntro(camera.aspect, camera.fov)
+      intro = reefIntro(camera.aspect, camera.fov, currentReef)
       elapsed = progress * intro.duration
       frame(intro.at(elapsed), intro.distance, intro.tilt)
     } else {
@@ -258,7 +261,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     }
     if (overview) {
       overview = undefined
-      const { distance, tilt } = openingPose(camera.aspect, camera.fov)
+      const { distance, tilt } = openingPose(camera.aspect, camera.fov, currentReef)
       frame(p, distance, tilt)
     } else {
       center(p)
@@ -267,26 +270,27 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   map.addEventListener('pointerdown', (e) => {
     map.setPointerCapture(e.pointerId)
     seek(e)
-  })
+  }, { signal })
   map.addEventListener('pointermove', (e) => {
     if (map.hasPointerCapture(e.pointerId)) {
       seek(e)
     }
-  })
+  }, { signal })
   map.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault()
       zoom(Math.exp(e.deltaY * 0.0015))
     },
-    { passive: false },
+    { passive: false, signal },
   )
   resize()
   reset()
 
   // The forecast and deck can change size between waves without a window resize.
+  let observer: ResizeObserver | undefined
   if (window.ResizeObserver) {
-    const observer = new ResizeObserver(() => {
+    observer = new ResizeObserver(() => {
       hudSpace = undefined
       if (atPullback || overview) {
         resize()
@@ -306,9 +310,9 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     if (!document.querySelector('dialog[open]')) {
       keys.add(key)
     }
-  })
-  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
-  window.addEventListener('blur', () => keys.clear())
+  }, { signal })
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal })
+  window.addEventListener('blur', () => keys.clear(), { signal })
   const pressed = (key: string, alt: string) => Number(keys.has(key) || keys.has(alt))
   const panning = () => keys.size > 0 && !document.querySelector('dialog[open]')
 
@@ -411,19 +415,26 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   }
   return {
     update, reset, arrive, resize, zoom, locate, locateSeed, locateEntry, move, unproject, panning,
+    dispose() {
+      events.abort()
+      observer?.disconnect()
+      controls.dispose()
+      keys.clear()
+    },
     get touring() {
       return !!intro
     },
   }
 }
 
-function chart(canvas: HTMLCanvasElement) {
+function chart(canvas: HTMLCanvasElement, currentReef: Reef) {
+  const { seed } = currentReef
   const ctx = canvas.getContext('2d')!
   const base = document.createElement('canvas')
   base.width = canvas.width = 560
   base.height = canvas.height = 340
   const bg = base.getContext('2d')!
-  const frame = chartFrame(canvas.width, canvas.height)
+  const frame = chartFrame(canvas.width, canvas.height, currentReef.bounds)
   const { halfX, halfZ, scale } = frame
   const unit = 10 / scale
   const numbered = currentReef.entries.length > 1

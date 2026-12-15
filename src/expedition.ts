@@ -234,7 +234,7 @@ export class Expedition {
     }
   }
 
-  choose(id: string) {
+  choose(id: string, onRock?: RockCheck) {
     const offer = this.evolution?.offers.find(item => item.id === id)
     if (!this.evolution || !offer || !validOffer(offer, 'evolution') || !isEligibleEvolution(this.context(), id)) {
       return false
@@ -255,9 +255,8 @@ export class Expedition {
     colony.destroyed = []
     colony.supports = []
     this.index++
-    // Map-specific rock collision is injected again on scene load.
     const history = this.game.report?.waves
-    this.game = board(this.evolution.next, colony, this.seed, this.combatVersion)
+    this.game = board(this.evolution.next, colony, this.seed, this.combatVersion, onRock)
     if (history) {
       this.game.report = new CombatStats(this.evolution.next, this.game, history)
     }

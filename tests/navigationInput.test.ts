@@ -272,3 +272,23 @@ test('a stationary view leaves bounds and matrices alone until camera input', as
   nav.update(0, game)
   assert.ok(camera.position.x < 200)
 })
+
+test('replacing the reef detaches the previous camera and follows the new map', async t => {
+  const { nav, camera, canvas, key, game } = await setup(t)
+  const { battleMap } = await import('../src/layout.ts')
+  const { navigation } = await import('../src/navigation.ts')
+  const { openingPose } = await import('../src/cameraBounds.ts')
+  const next = battleMap('kelp')
+  assert.notEqual(game.map, next)
+  nav.dispose()
+
+  const current = navigation(canvas as unknown as HTMLCanvasElement, camera, next)
+  const { distance, tilt, target } = openingPose(camera.aspect, camera.fov, next)
+  const start = new Vector3().setFromSphericalCoords(distance, tilt, 0).add(new Vector3(target.x, 0, target.z))
+  assert.ok(camera.position.distanceTo(start) < 1e-5)
+  key('keydown', 'w')
+  assert.equal(current.panning(), true)
+  assert.equal(nav.panning(), false)
+  current.dispose()
+  assert.equal(current.panning(), false)
+})

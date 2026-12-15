@@ -27,7 +27,7 @@ Run `npm run arena -- bench` for a fast offline Ember comparison. Use `npm run a
 
 ### How an expedition works
 
-Each reef keeps its landmarks. From Kelp onward, the incoming schools vary by expedition. Check the portraits and counts for each route before starting a wave.
+The game saves each evolution and opens the next map in the same browser page. Each reef keeps its landmarks. From Kelp onward, the incoming schools vary by expedition. Check the portraits and counts for each route before starting a wave.
 
 | Reef | Swimmer routes | Bounty after wave 5 | Next stop |
 | --- | --- | --- | --- |

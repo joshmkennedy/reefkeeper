@@ -14,7 +14,7 @@ const { PI, sin, cos } = Math
 
 // Only dots already lit by this turret can be used as a hypothetical target.
 // Drawing a shot never changes who the turret will actually target.
-export function attackPreview(scene: T.Object3D, dots: T.BufferAttribute) {
+export function attackPreview(scene: T.Object3D) {
   // Four 96-segment rings for Giant Bloom plus the 24-segment aim marker.
   const wake = attackWake(scene, 4 * 2 * 97 + 2 * 25)
   const lip = new T.Vector3()
@@ -93,7 +93,10 @@ export function attackPreview(scene: T.Object3D, dots: T.BufferAttribute) {
     wake.flush()
   }
 
-  return (game: Game, turret: Turret | undefined, cursor: Point | undefined, count: number) => {
+  return (
+    game: Game, turret: Turret | undefined, cursor: Point | undefined, count: number,
+    dots: T.BufferAttribute | T.InterleavedBufferAttribute,
+  ) => {
     const kind = turret?.kind
     if (turret && cursor && game.phase === 'build' &&
         (kind === 'veil' || kind === 'reed' || kind === 'spore' || kind === 'coral')) {
