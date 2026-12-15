@@ -4,6 +4,7 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
+- [How often can players assemble the Crown opening?](crown-access.md) compares recruitment choices on 20,000 seeds and the cost of saving on Mirror.
 - [Does Tide Anemone make the Crown cluster too forgiving?](anemone-balance.md) compares slow strength and refresh rules across budgets, formations and specialist teams.
 - [Why is the Crown cluster so reliable?](crown-cluster.md) tests moving the formation, replacing one species at a time, changing the budget and deferring a purchase.
 - [Balance matrix](balance-matrix.md) lists each test course, reef case, expedition and recorded outcome. The [balance guide](../balance.md) includes the placement and upgrade results across draws.
