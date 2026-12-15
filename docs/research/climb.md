@@ -1,0 +1,33 @@
+# Expedition tuning
+
+Internal experiment. The [18 plans](mutation-playtests.md) define what each player wants before seeing the draw. Default to no Catalysts, no extra global mutations, no guaranteed cards and no selling at the end of a reef. Keep global spending, the four-slot cap and forced offers in the game. Measure late sales as a separate economy stress test.
+
+## Approved goals
+
+- Simulated expedition win rates by strategy — learning 10–20%, experimental 35–45%, adaptive 55–65%, specialized 70–80%, exceptional 90–98%. These players are proxies. Validate the feel with humans.
+- Conditional reef clears in order — 97%, 92%, 84%, 80%, 66%. Compare losses at each reef and wave, including failed attempts before the build formed.
+- Each opener 35–45% in the experimental group with at most five points between them. Aim for three competitive families per opener. Each recruit should contribute in winning plans with at least two openers and appear in 10–60% of wins on natural draws.
+- Conditional access through Crown — functional 95–100%, recognizable synergy 75–90%, strong 40–55%, exact plan 10–20% without refreshes or 20–35% with refreshes, exceptional 2–5%. Track the first twelve plans separately from focused teams. Do not classify missing implementation as bad luck.
+- Matched late-game wins — solo 0–10%, Coral alone on Crown 0–5%, poor coordination 10–25%, mismatched mutations 25–40%, complementary 50–65%, specialists 65–80%, exceptional 90–98%. Seek a 15–25 point paired improvement from taking complementary cards.
+- Decision quality — two useful options on 85% or more of evolutions, beneficial pivot in 35–55% of expeditions, win 30–45% after missing the signature card, meaningful purchase in 75–95% of wins. One universal strategy should account for at most 20% of wins. One formation should work unchanged across all five reefs in at most 10% of expeditions. A purchase, eligible card or trigger alone cannot prove usefulness.
+
+## Reproduce a round
+
+Run from the repository root using Node 24. Choose a fresh directory outside the checkout. Standard output is JSON. Progress goes to standard error.
+
+```sh
+out=$(mktemp -d)
+npm run --silent climb -- --draft --count 1024 > "$out/draws.json"
+npm run --silent climb -- --draft --count 1024 --refresh > "$out/refresh.json"
+npm run --silent climb -- --count 16 --out "$out/base.jsonl"
+npm run --silent climb -- --count 16 --hp crown:0.98 --out "$out/alternate.jsonl"
+node tools/agent/climb/report.ts "$out/alternate.jsonl" "$out/base.jsonl"
+npm run --silent climb -- --style focused --count 12 --out "$out/pairs.jsonl"
+node tools/agent/climb/report.ts "$out/pairs.jsonl"
+```
+
+Combat count is per opener. Draft count is per plan. Use the same group and policy across comparisons. Run the same command again to resume an unchanged build. Two workers by default. The JSONL header records the game revision, source fingerprint, pilot fingerprint, policy and group. Every subsequent row is a real expedition. The HP option is an offline sensitivity check. Never score it as a shipped change.
+
+The focused pilot plants only the planned opener and partner. Count attempts that never found the partner, and distinguish active species, species planted, and roster members. When the planned third recruit and an eligible mutation are both for sale, replay the identical seed up to that decision, spend two shells on the third recruit instead and compare both finishes. The draft-only sample estimates availability assuming survival. The combat sample measures access earned through play.
+
+Freeze the policy before comparisons. Report wins gained and lost on the same seeds. Reject changes that only teach the script a better placement. After selecting a candidate, run a fresh group with 1,000 expeditions per opener, then another independent group, plus a separate --all run with Catalysts. Retire each validation group after use. Report Wilson 95% intervals. An interval touching a boundary is uncertain. Human acceptance and decision quality require separate evidence.

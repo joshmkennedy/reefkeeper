@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "arena": "node --experimental-strip-types tools/agent/arena.ts",
+    "climb": "node --experimental-strip-types tools/agent/climb/run.ts",
     "balance": "node --experimental-strip-types tools/agent/balance/run.ts"
   },
   "dependencies": {

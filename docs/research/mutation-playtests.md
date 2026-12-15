@@ -37,9 +37,9 @@ Keep Mirage Orchid and Venom Veil on a returning Kelp bend. Change the opener an
 11. **Feed across the gap · Drum Kelp, Sunwell Sponge, Cradle Clam · Amber Pearl + Twin Suns.** Keep Drum near the feeding site and Sponge around the distant pin. If the second mark use goes to Drum, check whether the cutting still helps. Without Sponge, use nearby kills to feed Clam. Excess feeding can make the timer refund worthless.
 12. **Catch the crossing · Glass Urchin, Snapreed, Mirage Orchid · Wide Wake + Splinter.** On Mirror, shoot across a gathered pair. Keep Urchin behind the 4.8-unit boundary. Move Reed if it keeps targeting the wrong swimmer. If Orchid misses, use an ordinary line down the channel. On separate routes there may be no legal pair.
 
-## Can two species go further by buying mutations?
+## Can a focused two-species defense go further by buying mutations?
 
-Plans 13–18 are proposed tests awaiting approval. Each keeps one opener and one recruit. The named cards are priorities when offered. Use other eligible mutations when they miss. The comparison column identifies a third species that can cover a weakness of the pair.
+Plans 13–18 plant only the opener and one recruit. Count distinct species planted across the expedition and on each reef, including defeats. Record species that actually attack separately. A forced recruit stays on the bench. Its cards can compete for later offers. Keep that disadvantage. The named cards are priorities when offered. Use other eligible mutations when they miss. The comparison column identifies a third species that can cover a weakness of the pair.
 
 | Plan | Pair | Mutation priorities | What to watch | Third species |
 | --- | --- | --- | --- | --- |
@@ -50,9 +50,9 @@ Plans 13–18 are proposed tests awaiting approval. Each keeps one opener and on
 | 17 · Split light | Glass Urchin + Sunwell Sponge | Refraction, Prism Strike, Splinter | Can distant criticals finish marked swimmers without a close defender? | Reef Maw |
 | 18 · Two sightlines | Glass Urchin + Snapreed | Patient Aim, Rising Crest, Undertow | Can a piercing line and an isolated backstop handle two routes without gathering the school? | Mirage Orchid |
 
-**Compare the next two shells.** Start both branches from the same save with the pair on the roster, two spendable shells and a real choice between a mutation and the third recruit. Spend two shells on the mutation in one branch and the recruit in the other. Keep both roster sizes fixed thereafter. Use actual prices, free evolutions and subsequent legal draws. Allow planting and upgrades to adapt to the team. Track the pearls used to put the extra species into play. Report how often that shop choice actually exists.
+**Compare the next two shells.** Start both branches from the same save with the pair on the roster, two spendable shells and a real choice between a mutation and the third recruit. Spend two shells on the mutation in one branch and the recruit in the other. Keep the two planting plans fixed thereafter, even when a free draft forces extra recruits. Use actual prices, free evolutions and subsequent legal draws. Allow planting and upgrades to adapt to the team. Track the pearls used to put the extra species into play. Report how often that shop choice actually exists.
 
-**Also play from Temple.** Pursue each pair on natural draws, prioritize mutations after the first recruit and bank shells when the shelf misses. Apply the same refresh rule to both strategies. Report runs where the pair never formed or a free draft forced another recruit separately, and keep those attempts in the overall strategy result. Record actual mutation purchases, useful triggers, unspent shells, wave of defeat and clear rate. Compare with the three-species plan on the same seeds. Separate the value of spending differently from the effect of having fewer eligible mutations.
+**Also play from Temple.** Pursue each pair on natural draws, prioritize mutations after the first recruit and bank shells when the shelf misses. Apply the same refresh rule to both strategies. Record when the pair never formed or a free draft forced another recruit. Keep both in the overall strategy result. Record actual mutation purchases, useful triggers, unspent shells, wave of defeat and clear rate. Compare with the three-species plan on the same seeds. Separate the value of spending differently from the effect of having fewer eligible mutations.
 
 ## How often could a player assemble plans 1–12?
 

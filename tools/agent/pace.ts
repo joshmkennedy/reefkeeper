@@ -58,7 +58,7 @@ export type Spending = 'mixed' | 'rush' | 'even' | 'wide'
 
 export function invest(
   trial: Trial, layout: Formation, rotation = trial.run.colony.roster, spending: Spending = 'mixed',
-  prefer?: (point: Point, kind: Species) => boolean,
+  prefer?: (point: Point, kind: Species) => boolean, reserve = 0,
 ) {
   const { game } = trial.run
   const sites = banks(game)
@@ -69,8 +69,9 @@ export function invest(
     const kind = rotation[game.turrets.length % rotation.length]
     const upgrade = game.turrets.filter(t => t.level < 3).sort((a, b) => a.level - b.level)[0]
     const levels = game.turrets.reduce((total, t) => total + t.level, 0)
-    const add = sites.length && game.pearls >= species[kind].cost
-    const improve = upgrade && game.pearls >= game.upgradeCost(upgrade)
+    const budget = game.pearls - reserve
+    const add = sites.length && budget >= species[kind].cost
+    const improve = upgrade && budget >= game.upgradeCost(upgrade)
     const planting = spending === 'mixed'
       ? add && (game.turrets.length < 2 || levels % 3 === 2 || !improve)
       : sites.length && (!upgrade || game.turrets.length % groupSize !== 0)

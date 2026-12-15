@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { openers } from '../src/species.ts'
+import { mutationInfo } from '../src/mutations.ts'
+import { plans } from '../tools/agent/climb/plans.ts'
+import { draft } from '../tools/agent/climb/draft.ts'
+import { interval, jobs } from '../tools/agent/climb/run.ts'
+import { play } from '../tools/agent/climb/play.ts'
+
+test('six focused plans and twelve wider plans have eligible signature cards', () => {
+  for (const opener of openers) {
+    assert.equal(plans.filter(p => p.opener === opener && p.third).length, 2)
+    assert.equal(plans.filter(p => p.opener === opener && !p.third).length, 4)
+  }
+  for (const plan of plans) {
+    const team = [plan.opener, ...plan.partners]
+    assert.equal(new Set(team).size, plan.third ? 2 : 3)
+    assert.ok(!plan.third || !team.includes(plan.third))
+    for (const id of plan.cards) {
+      const mutation = mutationInfo(id)
+      if (mutation) {
+        assert.ok(mutation.requires.every(k => team.includes(k)), id)
+      }
+    }
+  }
+})
+
+test('survey draws use distinct validation seeds and count plans evenly', () => {
+  const first = jobs(1000, 'train', { style: 'experiment' })
+  const second = jobs(1000, 'validation', { style: 'experiment' })
+  assert.equal(new Set([...first, ...second].map(j => j.seed)).size, 6000)
+  assert.deepEqual(first, jobs(1000, 'train', { style: 'experiment' }))
+  for (const plan of plans.slice(0, 12)) {
+    assert.equal(first.filter(j => j.plan === plan.id).length, 250)
+  }
+  assert.equal(interval(0, 0), null)
+  assert.deepEqual(interval(40, 100), { success: 40, total: 100, pct: 40, ci: [30.9, 49.8] })
+})
+
+test('a missing partner cannot count as a completed build even with refreshes', () => {
+  for (const p of plans) {
+    for (let i = 0; i < 16; i++) {
+      const draw = draft(p, i, i % 2 === 0)
+      assert.ok(draw.shells >= 0)
+      assert.equal(draw.complete, p.partners.every(k => draw.roster.includes(k)) &&
+        p.cards.every(k => draw.mutations.includes(k)))
+      for (const id of draw.mutations) {
+        assert.ok(mutationInfo(id)?.requires.every(k => draw.roster.includes(k)))
+      }
+    }
+  }
+})
+
+test('a forced recruit never changes the focused planting policy', () => {
+  const r = play(plans[14], 1735273155, { style: 'focused' })
+  assert.ok(r.placed.every(k => k === 'drum' || k === 'clam'))
+  assert.ok(r.active.every(k => r.placed.includes(k)))
+  assert.ok(Object.values(r.planted).every(team => team.length <= 2))
+  assert.ok(r.waves > 0 && r.waves <= 50)
+})

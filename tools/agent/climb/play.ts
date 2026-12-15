@@ -1,0 +1,202 @@
+import { catalystIds } from '../../../src/lineage.ts'
+import { mutationInfo } from '../../../src/mutations.ts'
+import { keyedRandom } from '../../../src/random.ts'
+import type { Species } from '../../../src/species.ts'
+import type { Offer, ReefId } from '../../../src/expeditionTypes.ts'
+import { invest, type Formation, type Spending } from '../pace.ts'
+import { check, Trial } from '../play.ts'
+import { branchChoice, preferred } from './draft.ts'
+import type { Plan } from './plans.ts'
+
+export const styles = ['learning', 'experiment', 'adaptive', 'specialist', 'focused', 'solo'] as const
+export type Style = typeof styles[number]
+export type Options = {
+  style: Style
+  all?: boolean
+  refresh?: boolean
+  third?: boolean
+  formation?: Formation
+  spending?: Spending
+  // Probe a proportional change offline. Never change a saved expedition.
+  tune?: { reef: ReefId, hp: number }
+}
+
+function planFor(plan: Plan, style: Style) {
+  if (style === 'solo') {
+    return { ...plan, partners: [], cards: [], third: undefined }
+  }
+  return plan
+}
+
+export function play(original: Plan, seed: number, options: Options) {
+  const { style, all = false } = options
+  const plan = planFor(original, style)
+  const trial = new Trial({ seed, opener: plan.opener, catalysts: all ? [...catalystIds] : [] })
+  const locked = style === 'focused' || style === 'solo'
+  const skilled = style === 'adaptive' || style === 'specialist'
+  const learning = style === 'learning'
+  const placed = new Set<Species>()
+  const active = new Set<Species>()
+  const planted = new Map<ReefId, Set<Species>>()
+  const triggers: Record<string, number> = {}
+  const spend: Record<string, number> = {}
+  const damage: Record<string, number> = {}
+  const decisions: string[] = []
+  const arrivals: number[] = []
+  const rng = keyedRandom('pilot|' + seed)
+  const spending = options.spending ?? (learning ? 'rush' : rng() < 0.25 ? 'even' : 'mixed')
+  // Cross formation with every opener. The preferred plan still gets half the trials.
+  const layout = options.formation ?? (learning ? 'gate' : rng() < 0.5 ? plan.layout :
+    (['spread', 'compact', 'pairs'] as const)[Math.floor(rng() * 3)])
+  const allow: Species[] = [plan.opener, ...plan.partners]
+  let branch = ''
+  const forced: string[] = []
+  const offersSeen: string[][] = []
+  let firstMiss = false
+  let emptyChoices = 0
+  let mutationBuys = 0
+
+  function relevant(card: Offer) {
+    if (card.type === 'mutation') {
+      return !locked || mutationInfo(card.id)!.requires.every(k => allow.includes(k))
+    }
+    return card.type === 'recruit' && (!locked || allow.includes(card.kind!))
+  }
+
+  function tactical(cards: Offer[]) {
+    const useful = cards.filter(relevant)
+    const main = preferred(plan, useful)
+    const mutation = useful.find(c => c.type === 'mutation')
+    const recruit = !locked && trial.run.colony.roster.length < 3 ? useful.find(c => c.type === 'recruit') : undefined
+    return main ?? (recruit || mutation)?.id
+  }
+
+  trial.onEvent = (event, fields) => {
+    if (event === 'fire' && fields.primary) {
+      active.add(fields.kind as Species)
+    }
+    if (event === 'hit') {
+      const k = String(fields.kind)
+      damage[k] = (damage[k] ?? 0) + Number(fields.damage) + Number(fields.shared)
+    }
+  }
+
+  function act(action: string) {
+    decisions.push(trial.run.game.map.id + '/' + action)
+    trial.act(action)
+  }
+
+  while (trial.phase !== 'won' && trial.phase !== 'lost') {
+    const run = trial.run
+    const { game, colony } = run
+    if (run.evolution) {
+      const offers = run.evolution.offers
+      offersSeen.push(offers.map(o => o.id))
+      if (offers.filter(relevant).length < 2) {
+        emptyChoices++
+      }
+      if (locked && offers.every(o => o.type === 'recruit' && !allow.includes(o.kind!))) {
+        forced.push(game.map.id)
+      }
+      const choice = (learning ? undefined : tactical(offers)) ?? offers[0].id
+      if (run.index === 0 && !plan.partners.some(kind => kind === choice)) {
+        firstMiss = true
+      }
+      act('evolve ' + choice)
+      continue
+    }
+    if (run.shop) {
+      while (true) {
+        const cards = run.shop.offers.filter(o => !run.buyError(o.id))
+        const pair = locked && !branch && branchChoice(run, plan)
+        let pick: string | undefined
+        if (pair) {
+          branch = game.map.id + '/' + pair.mutation
+          if (options.third) {
+            allow.push(pair.recruit)
+          }
+          pick = options.third ? pair.recruit : pair.mutation
+        } else if (learning) {
+          pick = cards[0]?.id
+        } else {
+          const support = cards.find(c => ['power', 'haste', 'reach'].includes(c.id))
+          pick = skilled && game.map.id === 'crown' && support ? support.id : tactical(cards)
+          if (!pick && options.refresh && !run.shop.roll && colony.shells! >= 2 + run.refreshPrice && !run.refreshError()) {
+            act('refresh')
+            continue
+          }
+          if (!pick && (!locked || game.map.id === 'crown')) {
+            pick = support?.id
+          }
+        }
+        if (!pick) {
+          break
+        }
+        mutationBuys += Number(!!mutationInfo(pick))
+        act('buy ' + pick)
+      }
+      act('enter')
+      continue
+    }
+    if (trial.phase === 'reward') {
+      const priority = game.health <= 6 && skilled ? ['restore', 'haste', 'power', 'reach'] : ['haste', 'power', 'reach']
+      const gift = learning ? game.rewards[0].id : priority.find(id => game.rewards.some(r => r.id === id))
+      act('bless ' + gift)
+      continue
+    }
+    check(trial.phase === 'build', 'Expected a build')
+    const reef = game.map.id
+    if (game.wave === 1) {
+      arrivals.push(game.pearls)
+      planted.set(reef, new Set())
+      if (options.tune?.reef === reef) {
+        const stats = game.enemyStats.bind(game)
+        const factor = options.tune.hp
+        game.enemyStats = (...args) => {
+          const base = stats(...args)
+          return { ...base, hp: base.hp * factor }
+        }
+      }
+    }
+    const team = colony.roster.filter(k => !locked || allow.includes(k))
+    const rotation = team.flatMap((kind, i) => i && kind !== 'reed' && kind !== 'spore' ? [kind, plan.opener] : [kind])
+    const formation = options.formation ?? (skilled && reef === 'crown'
+      ? plan.opener === 'urchin' ? 'spread' : 'compact' : layout)
+    const isolated = !learning && plan.opener === 'urchin'
+    const before = game.pearls
+    const budget = before + game.turrets.reduce((n, t) => n + (t.paid ?? 0), 0)
+    const fraction = [0.22, 0.18, 0.13, 0.08, 0][run.index]
+    const reserve = learning || game.health < 6 || !game.turrets.length && game.wave > 1
+      ? 0 : Math.floor(budget * fraction * (skilled ? 1.2 : 1))
+    const prefer = (p: { x: number, z: number }, kind: Species) => {
+      if (style === 'specialist' && reef === 'crown' && game.turrets.length < 4) {
+        return Math.hypot(p.x - 1, p.z - 21) < 6 && (kind !== 'urchin' || !!game.solitude(p))
+      }
+      if (isolated) {
+        return kind === 'urchin' ? !!game.solitude(p) : !game.turrets.some(t =>
+          t.kind === 'urchin' && Math.hypot(p.x - t.x, p.z - t.z) <= 4.8)
+      }
+      return reef === 'crown' && formation === 'compact' && Math.hypot(p.x - 1, p.z - 21) < 6
+    }
+    invest(trial, formation, rotation, spending, isolated || reef === 'crown' ? prefer : undefined, reserve)
+    spend[reef] = (spend[reef] ?? 0) + before - game.pearls
+    for (const t of game.turrets) {
+      placed.add(t.kind)
+      planted.get(reef)!.add(t.kind)
+    }
+    trial.act('go')
+    for (const [key, hits] of Object.entries(trial.waves.at(-1)!.triggers)) {
+      triggers[key] = (triggers[key] ?? 0) + hits
+    }
+  }
+  const { colony } = trial.run
+  const last = trial.waves.at(-1)!
+  return {
+    seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, branch, forced, offersSeen, firstMiss, emptyChoices,
+    won: trial.phase === 'won', reef: last.reef, wave: last.wave, health: last.hpAfter,
+    waves: trial.waves.length, placed: [...placed], active: [...active], roster: colony.roster,
+    planted: Object.fromEntries([...planted].map(([reef, set]) => [reef, [...set]])),
+    mutations: colony.mutations, mutationBuys, triggers, damage, shells: colony.shells, spend, arrivals, decisions,
+  }
+}
+export type Run = ReturnType<typeof play>
