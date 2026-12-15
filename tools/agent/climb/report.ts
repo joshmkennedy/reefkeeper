@@ -44,6 +44,16 @@ export function compare(before: Run[], after: Run[], contrast: Contrast = 'match
   return { paired, gained, lost, healthDelta: paired ? healthDelta / paired : null }
 }
 
+// Secondary measure of progress. A tied defeat can still move a player
+// into the next wave. Two health lets the seed survive another heavy leak
+// when the weaker finish already cleared with at least one health left.
+export function improvedFinish(a: Pick<Run, 'won' | 'waves' | 'health'>, b: Pick<Run, 'won' | 'waves' | 'health'>) {
+  if (a.won !== b.won) {
+    return a.won
+  }
+  return a.won ? a.health >= b.health + 2 : a.waves > b.waves
+}
+
 // Present effects in the direction of using the ordinary policy. Keep the
 // denominator of all assigned attempts beside the subset facing a choice.
 export function decisionStudy(ordinary: Run[], controls: Run[]) {
@@ -71,9 +81,13 @@ export function decisionStudy(ordinary: Run[], controls: Run[]) {
   return {
     kind, attempts: ordinary.length, wins, controlWins: controls.filter(r => r.won).length,
     percentOfAttemptsSaved: interval(delta.gained, ordinary.length),
+    betterFinish: interval(ordinary.filter(r => improvedFinish(r, bySeed.get(r.seed)!)).length, ordinary.length),
+    worseFinish: interval(ordinary.filter(r => improvedFinish(bySeed.get(r.seed)!, r)).length, ordinary.length),
     percentOfWinsSaved: interval(delta.gained, wins),
     exposed: { ...effect, wins: exposed.filter(r => r.won).length, controlWins: observed.filter(r => r.won).length },
     recovered: kind === 'alternate-card' ? recovered : undefined,
+    plannedTriggered: kind === 'alternate-card' ? exposed.filter(r => r.triggers[bySeed.get(r.seed)!.passed!.wanted]).length : undefined,
+    alternateTriggered: kind === 'alternate-card' ? observed.filter(r => r.triggers[r.passed!.taken]).length : undefined,
   }
 }
 

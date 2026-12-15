@@ -184,3 +184,17 @@ On the first 96 cross2 draws this combination won 31 times. Replaying all 70 Cro
 Of 96 solo attempts on soloChannelC, 95 reached Ember, 87 reached Mirror, 23 reached Crown and none won. The 95% Wilson interval for winning once there spans 0–14.3%, still wider than the ten-point goal. Of the 23 entrants, only four used Coral. Report this separately from the fixed-budget late-game tests.
 
 The 91-case reference comparison changed 45 traces. The 250 changed short-course measurements all came from 57 Urchin controls. Enemy health changes were confined to the large Mirror visitors and the two sizes of Crown Stormcoil. No fixed scenario crossed from a clear to a loss or vice versa. Four losing scenarios survived longer and one ended sooner, the skip-shop voyage on seed 80. Early spending on that seed lost its one Stowaway trigger. The compact Stormcoil voyage lost three Storm Relay triggers. Both changed their opening Crown spending, from 220 to 255 and 230 to 272 respectively. Those abilities retain dedicated mechanic coverage. The latest local playtest logs predate this build.
+
+## Version 14 decisions
+
+All four arms of choicesA used the same 96 fresh opener, plan and draw assignments with a balanced split of buyers. Ordinary play won 26 times, including 13 Coral, six Drum and seven Urchin victories. Of 67 teams reaching Crown, 26 cleared it. These 96 attempts are now training data.
+
+| Restoring the ordinary decision | Opportunities | Control wins | Ordinary wins | Wins gained / lost | Better / worse finishes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Shop instead of passing | 90 | 16 | 26 | 15 / 5 | 53 / 19 |
+| Plant off-plan recruits instead of benching them | 76 | 22 | 26 | 9 / 5 | 44 / 19 |
+| Take the first planned mutation over an equally priced alternative | 32 | 26 | 26 | 0 / 0 | 5 / 5 |
+
+Each win column counts all 96 assignments. In the 32 actual card choices, both arms won 16 times. All 32 intended cards triggered and 29 alternatives did. Seven pilots found the intended card later. On the remaining 25 draws all 25 intended cards still triggered, and none changed who won. The planned card carried three teams farther into a losing expedition and ended two sooner. Avoid treating a busy effect counter as proof that an ability decides a battle.
+
+A beneficial pivot defined solely by turning a defeat into a victory cannot exceed the overall win rate. At a 40% win rate the proposed 55% upper value is unreachable under that definition. Counting an extra wave reached or two extra seed health on a win gives a broader secondary measure of progress. It places fallback planting at 44 of 96. This definition came after seeing these outcomes. Test both measures on another group. Do not claim validation from this one.

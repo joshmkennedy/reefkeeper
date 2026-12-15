@@ -6,7 +6,7 @@ import { plans } from '../tools/agent/climb/plans.ts'
 import { draft } from '../tools/agent/climb/draft.ts'
 import { interval, jobs } from '../tools/agent/climb/run.ts'
 import { access } from '../tools/agent/climb/access.ts'
-import { buyerStudy, report, compare, decisionStudy } from '../tools/agent/climb/report.ts'
+import { buyerStudy, report, compare, decisionStudy, improvedFinish } from '../tools/agent/climb/report.ts'
 import { play } from '../tools/agent/climb/play.ts'
 
 test('six focused plans and twelve wider plans have eligible signature cards', () => {
@@ -90,6 +90,16 @@ test('a forced recruit never changes the focused planting policy', () => {
   assert.ok(r.active.every(k => r.placed.includes(k)))
   assert.ok(Object.values(r.planted).every(team => team.length <= 2))
   assert.ok(r.waves > 0 && r.waves <= 50)
+})
+
+test('a better finish needs another wave, a win or enough health to absorb an extra heavy swimmer', () => {
+  const loss = { won: false, waves: 50, health: 0 }
+  const win = { ...loss, won: true, health: 1 }
+  assert.equal(improvedFinish(loss, win), false)
+  assert.ok(improvedFinish(win, loss))
+  assert.ok(improvedFinish(loss, { ...loss, waves: 49 }))
+  assert.equal(improvedFinish({ ...win, health: 2 }, win), false)
+  assert.ok(improvedFinish({ ...win, health: 3 }, win))
 })
 
 test('both placement pilots run every build and a draw stays matched across offline probes', () => {

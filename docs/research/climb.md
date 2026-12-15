@@ -108,3 +108,5 @@ Read the decisions section in the direction of returning to ordinary play. The g
 - Pass up the first planned mutation when a legal off-plan mutation costs the same on that screen. Report how often the intended card is recovered later. An alternative can be strong in its own right. Neither its absence from the written plan nor a loss alone establishes poor coordination.
 
 Every scheduled draw stays in the full denominator. The exposed subset counts just draws with an actual purchase, fallback planting or eligible alternate card, respectively. Do not reward a strategy for opportunities the player never had.
+
+For decision comparisons keep the win flip as the primary result. Also report a better finish when a defeat moves at least one wave later or a victory retains at least two more seed health, enough to absorb one more heavy swimmer. Report worse finishes by the same rule. We defined this broader criterion after inspecting choicesA. It needs replication on untouched draws. A purchase can improve one encounter without affecting the finish.
