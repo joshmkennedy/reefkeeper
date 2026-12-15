@@ -1,5 +1,7 @@
 # Reefkeeper · State of play
 
+> Historical three-reef build. See the [desktop roadmap](roadmap.md) for current priorities and the [expedition rules](expedition-rules.md) for the five-reef game.
+
 **December 13, 2026 · Internal brief**
 
 Playable baseline `093f610` · Design and art `fbd26ea`

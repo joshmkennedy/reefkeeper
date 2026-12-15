@@ -177,7 +177,7 @@ Spend Essence between expeditions to unlock Catalysts. The player can view Linea
 | Regenerative Bloom | 16 | Recover up to 3 health between reefs. Shop repairs still restore at most 2. |
 | Adaptive Radiation | 20 | See up to four distinct free evolution options when eligible. Choose one. |
 
-Unlocking all five costs 72 Essence. Completing the expanded Lineage leaves 72 Essence after those purchases. Acquiring every current Catalyst completes the game. Players can continue exploring builds voluntarily. Selectable Catalysts remain a possible later experiment.
+Unlocking all five costs 72 Essence. Completing the expanded Lineage leaves 96 Essence after those purchases. Acquiring every current Catalyst completes the game. Players can continue exploring builds voluntarily. Selectable Catalysts remain a possible later experiment.
 
 ## Achievements
 

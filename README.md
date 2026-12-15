@@ -50,7 +50,7 @@ The game saves each evolution and opens the next map in the same browser page. E
 - **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. During the next preparation you can restore a destroyed turret for half its current replacement price, rounded up. Place it from reserve or sell it for the restoration cost.
 - **Move a turret.** Sell and plant again. Before a wave, you get back 95% of the price paid, including upgrades, rounded to the nearest pearl with a minimum cost of 1 pearl. During a wave you get back 70%. Hover over **Sell** to check the exact return.
 - **Compare upgrades.** Each opener costs 30 to plant, 24 to reach level 2 and 42 to reach level 3. If two turrets of the same species already meet or exceed the target level, the next upgrade to that level costs 18 extra pearls. Levels 2 and 3 count separately. The upgrade button includes the extra cost.
-- **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef or shop. A resumed battle opens paused. The browser saves commands, wave transitions and periodic combat checkpoints locally. Closing the browser abruptly can lose progress since the last checkpoint. **New expedition** always opens the map at Temple. Back keeps your existing save until you choose **Defend reef**.
+- **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef or shop. A resumed battle opens paused. The browser saves commands, wave transitions and periodic combat checkpoints locally. Closing the browser abruptly can lose progress since the last checkpoint. **New expedition** opens the species picker, then the map at Temple. Back keeps your existing save until you choose **Defend reef**.
 
 **Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Ongoing 25-wave expeditions keep five waves per reef. Earlier 50-wave saves keep their original nine blessing choices per reef and enemy health. Start a new expedition to play with the new draws. See [expedition rules](docs/expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
 
@@ -82,6 +82,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 
 ## Research and build notes
 
+- [Desktop roadmap · gameplay gaps, polish and finish checks](docs/roadmap.md)
 - [State of play · December 13, 2026](docs/state-of-play.md) and [turret attributes](docs/turret-attributes.md)
 - [Shared vocabulary](CONTEXT.md) and [expedition rules and design decisions](docs/expedition-rules.md)
 - [Enemies and waves · design decisions](docs/enemies-and-waves.md) and [current enemy attributes](docs/enemy-attributes.md)
