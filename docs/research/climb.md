@@ -6,6 +6,12 @@ Internal experiment. The [18 plans](mutation-playtests.md) define what each play
 
 Keep [base speed](../enemy-attributes.md#base-swim-speed) fixed by species and variant in every study. Change reef geography, enemy count, species and variant mix, or which lane a group takes. Retire any experiment that scales speed for a particular reef, lane or wave. Existing health progression stays in the baseline.
 
+## What a good draft should reward
+
+Keep powerful combinations, unsuccessful experiments and the occasional extraordinary draw. A player should have reasons to abandon a favorite plan when the right recruits or mutations fail to appear. Use the goals below to check the population of expeditions. An individual pairing can fail consistently. Before strengthening it, ask whether players have credible ways to pivot using the offers they actually saw.
+
+Measure three things. Does the same strategy dominate across different draws? Can a player improve a bad hand by changing direction? When a difficult combination comes together, does its payoff justify the risk? A full-health win is useful context. It can follow healing, and its frequency has no target.
+
 ## Approved goals
 
 - Simulated expedition win rates by strategy — learning 10–20%, experimental 35–45%, adaptive 55–65%, specialized 70–80%, exceptional 90–98%. These players are proxies. Validate the feel with humans.
@@ -116,11 +122,11 @@ Compare tactics on independent groups before attributing outcomes to the game. A
 
 ## What did a decision change?
 
-Run the ordinary experimental group and three controls on the same build with the same draws and buyers. Use a count divisible by eight. The controls are offline player decisions. No changes to the game or chances of drawing a specific card.
+Run the ordinary experimental group and six controls on the same build with the same starting seeds and buyers. Use a count divisible by eight. These controls change offline player decisions. The game generates every offer from the actual roster, remaining budget and seed.
 
 ```sh
 node tools/agent/climb/run.ts --group choicesA --count 32 --split --out "$out/ordinary.jsonl"
-for control in skip-shops bench-fallbacks alternate-card; do
+for control in skip-shops bench-fallbacks alternate-card random-draft role-recruits role-draft; do
   node tools/agent/climb/run.ts --group choicesA --count 32 --split --control "$control" --out "$out/$control.jsonl"
   node tools/agent/climb/report.ts "$out/$control.jsonl" "$out/ordinary.jsonl" > "$out/$control.json"
 done
@@ -132,6 +138,12 @@ Read the decisions section in the direction of returning to ordinary play. The g
 - Bench every off-plan recruit to measure the value of actually planting fallback choices. The control still accepts forced drafts. A team can benefit from changing its plan even when both arms win. The estimate counts only changes that decide the outcome.
 - Pass up the first planned mutation when a legal off-plan mutation costs the same on that screen. Report how often the intended card is recovered later. An alternative can be strong in its own right. Neither its absence from the written plan nor a loss alone establishes poor coordination.
 
-Every scheduled draw stays in the full denominator. The exposed subset counts just draws with an actual purchase, fallback planting or eligible alternate card, respectively. Do not reward a strategy for opportunities the player never had.
+- Random draft samples uniformly among affordable recruits and mutations whenever that choice arises. A separate seeded draw leaves the game's random streams intact.
+- Role recruits looks for missing area damage (Spore Pod, then Snapreed), then missing control (Tide Anemone, then Cradle Clam). An existing Mirage Orchid counts as control. Otherwise it follows the ordinary plan.
+- Role draft uses the same recruit priorities, then prefers a mutation linking two species before returning to the ordinary plan. Compare with role recruits to test that extra preference.
+
+All three draft controls also support `--style adaptive`. Pass the same style to the ordinary run. The placement, spending, support and blessing rules stay fixed. Actual decisions can diverge after a pick. Use `summary.finishes` to distinguish full health, full health after damage, no leaks in the expedition and no leaks on Crown.
+
+Every scheduled draw stays in the full denominator. The exposed subset counts draws with an actual purchase, fallback planting, eligible alternate card or changed evolution and shopping decisions, respectively.
 
 For decision comparisons keep the win flip as the primary result. Also report a better finish when a defeat moves at least one wave later or a victory retains at least two more seed health, enough to absorb one more heavy swimmer. Report worse finishes by the same rule. We defined this broader criterion after inspecting choicesA. It needs replication on untouched draws. A purchase can improve one encounter without affecting the finish.

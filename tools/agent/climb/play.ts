@@ -11,7 +11,17 @@ import type { Plan } from './plans.ts'
 
 export const styles = ['learning', 'experiment', 'adaptive', 'specialist', 'exceptional', 'focused', 'solo'] as const
 export type Style = typeof styles[number]
-export const controls = ['skip-shops', 'bench-fallbacks', 'alternate-card'] as const
+
+export function changesFormation(style: Style) {
+  return style === 'adaptive' || style === 'specialist' || style === 'exceptional'
+}
+
+export const controls = ['skip-shops', 'bench-fallbacks', 'alternate-card', 'random-draft', 'role-draft', 'role-recruits'] as const
+
+export function isDraftControl(control: Options['control']) {
+  return control === 'random-draft' || control === 'role-draft' || control === 'role-recruits'
+}
+
 export type Options = {
   control?: typeof controls[number]
   style: Style
@@ -56,7 +66,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
   const locked = style === 'focused' || style === 'solo'
   const expert = style === 'exceptional'
   const specialist = style === 'specialist' || expert
-  const skilled = style === 'adaptive' || specialist
+  const skilled = changesFormation(style)
   const routeSites = !!options.routeSites || (specialist && plan.opener === 'urchin' && !options.coverage)
   const learning = style === 'learning'
   const placed = new Set<Species>()
@@ -92,16 +102,30 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
 
   function tactical(cards: Offer[]) {
     const useful = cards.filter(relevant)
+    // Change only the recruit or mutation pick. Never consume the game's RNG.
+    if (options.control === 'random-draft' && useful.length) {
+      const draw = keyedRandom('blind|' + seed + '|' + decisions.length)()
+      return useful[Math.floor(draw * useful.length)].id
+    }
     const main = preferred(plan, useful)
     const mutation = useful.find(c => c.type === 'mutation')
     const recruit = !locked && trial.run.colony.roster.length < 3 ? useful.find(c => c.type === 'recruit') : undefined
-    if (expert) {
+    if (expert || options.control === 'role-draft' || options.control === 'role-recruits') {
       // Look for a missing role before filling a slot with an off-plan pick.
       const pool = trial.run.colony.roster
       const needArea = !pool.includes('spore') && !pool.includes('reed')
       const needControl = !pool.some(k => k === 'anemone' || k === 'clam' || k === 'orchid')
       const alternatives = [...(needArea ? ['spore', 'reed'] : []), ...(needControl ? ['anemone', 'clam'] : [])]
-      return main ?? alternatives.find(id => useful.some(c => c.id === id)) ?? mutation?.id
+      const missing = alternatives.find(id => useful.some(c => c.id === id))
+      if (options.control === 'role-recruits') {
+        return missing ?? main ?? (recruit || mutation)?.id
+      }
+      if (options.control === 'role-draft') {
+        // Fill an open role, then look for a mutation linking two species.
+        const link = useful.find(c => c.type === 'mutation' && mutationInfo(c.id)!.requires.length > 1)
+        return missing ?? link?.id ?? main ?? (recruit || mutation)?.id
+      }
+      return main ?? missing ?? mutation?.id
     }
     return main ?? (recruit || mutation)?.id
   }
@@ -276,6 +300,7 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
   const last = trial.waves.at(-1)!
   return {
     seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage, routeSites,
+    ...(options.formation && { formationOverride: options.formation }),
     control: options.control, passed, branch, forced, offersSeen, firstMiss, emptyChoices, entryHealth, entrySupports,
     leaks: trial.waves.filter(w => w.hpAfter < w.hpBefore).map(w => ({
       reef: w.reef, wave: w.wave, lost: w.hpBefore - w.hpAfter, causes: w.leaks,

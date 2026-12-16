@@ -72,7 +72,7 @@ export class Expedition {
     shopCurrency = combatVersion === 1 ? 'pearls' : 'shells',
   }: ExpeditionOptions = {}) {
     const state = saved ? structuredClone(saved) : undefined
-    this.effects = catalystEffects(catalysts)
+    this.effects = catalystEffects(catalysts, combatVersion)
     this.combatVersion = combatVersion
     this.route = routeFor(combatVersion)
     this.freeRefreshShop = state?.freeRefreshShop

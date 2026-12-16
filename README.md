@@ -41,7 +41,8 @@ The game saves each evolution and opens the next map in the same browser page. E
 | Mirror Shoals | Two gates feed a shared channel | 185 pearls, 2 shells | Shop before Crown |
 | Crown Trench | Three gates converge at the seed | 100 pearls | Victory |
 
-- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive each of waves 1–9 for 30 more. Wave 10 pays the reef bounty above. Between reefs the connected seeds recover up to 2 shared health.
+- **Earn pearls.** Standard swimmers drop 1 pearl. Large swimmers drop 2. Survive each of waves 1–9 for 30 more. Wave 10 pays the reef bounty above.
+- **Protect the seed.** Damage carries between reefs. Choose New Bloom or buy a repair to regain health. The Regenerative Bloom Catalyst automatically restores up to 3 health between reefs.
 - **Choose one of three random blessings after waves 1, 3, 5, 7 and 9.** The same blessing can return on later waves. Resuming preserves the choices. Long Fronds adds 3 range on Ember and 1.3 elsewhere. Damage, range and attack speed bonuses last until this reef ends. Pearls and healing take effect immediately.
 - **Choose one free evolution after each of the first four reefs.** Recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Your opener takes the first slot. The other two openers stay out of shops and evolution offers. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.

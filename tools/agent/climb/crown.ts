@@ -6,7 +6,7 @@ import { supportInfo } from '../../../src/mutations.ts'
 import { lateWaves, schools } from '../../../src/schools.ts'
 import { check } from '../play.ts'
 import { plans } from './plans.ts'
-import { play, type Run, type CrownEntry } from './play.ts'
+import { changesFormation, play, type Run, type CrownEntry } from './play.ts'
 import { interval } from './run.ts'
 
 export function replayCrown(row: Run, change?: Partial<CrownEntry>) {
@@ -17,8 +17,11 @@ export function replayCrown(row: Run, change?: Partial<CrownEntry>) {
     roster: row.roster, mutations: row.mutations, supports: row.entrySupports ?? receipts,
     health: row.entryHealth[4], pearls: row.arrivals[4], ...change,
   }
+  // Let adaptive pilots switch on Crown unless the study forced a layout.
+  const formation = row.formationOverride ?? (changesFormation(row.style) ? undefined : row.layout)
   return play(plans[row.plan - 1], row.seed, {
-    all: row.all, style: row.style, coverage: row.coverage, formation: row.layout, spending: row.spending,
+    all: row.all, style: row.style, coverage: row.coverage, formation,
+    routeSites: row.routeSites, spending: row.spending,
   }, entry)
 }
 

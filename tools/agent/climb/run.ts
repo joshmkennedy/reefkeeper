@@ -9,7 +9,7 @@ import { revision } from '../../revision.ts'
 import { check } from '../play.ts'
 import { plans } from './plans.ts'
 import { draft } from './draft.ts'
-import { controls, play, styles, type Options, type Run } from './play.ts'
+import { controls, isDraftControl, play, styles, type Options, type Run } from './play.ts'
 
 export function interval(success: number, total: number) {
   if (!total) {
@@ -80,8 +80,9 @@ async function main() {
   options.split = !!v.split
   if (v.control !== undefined) {
     const control = controls.find(c => c === v.control)
-    check(control && style === 'experiment' && !v.draft && !v['support-first'] && !v.hp && !v.strength,
-      'Use one experimental combat control: ' + controls.join(', '))
+    const supported = style === 'experiment' || (style === 'adaptive' && isDraftControl(control))
+    check(control && supported && !v.draft && !v['support-first'] && !v.hp && !v.strength,
+      'Use one experimental combat control (adaptive supports draft controls only): ' + controls.join(', '))
     options.control = control
   }
   if (v['support-first']) {

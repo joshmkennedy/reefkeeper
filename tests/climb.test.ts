@@ -8,6 +8,7 @@ import { interval, jobs } from '../tools/agent/climb/run.ts'
 import { access } from '../tools/agent/climb/access.ts'
 import { buyerStudy, report, compare, decisionStudy, improvedFinish } from '../tools/agent/climb/report.ts'
 import { play } from '../tools/agent/climb/play.ts'
+import { assertReplay, replayCrown } from '../tools/agent/climb/crown.ts'
 
 test('six focused plans and twelve wider plans have eligible signature cards', () => {
   for (const opener of openers) {
@@ -100,6 +101,38 @@ test('a better finish needs another wave, a win or enough health to absorb an ex
   assert.ok(improvedFinish(loss, { ...loss, waves: 49 }))
   assert.equal(improvedFinish({ ...win, health: 2 }, win), false)
   assert.ok(improvedFinish({ ...win, health: 3 }, win))
+})
+
+test('draft controls see the same first hand and change only the decision policy', () => {
+  const opts = { style: 'adaptive', combatVersion: 18, coverage: true } as const
+  const plan = plans[5]
+  const seed = 4187289140
+  const normal = play(plan, seed, opts)
+  const random = play(plan, seed, { ...opts, control: 'random-draft' })
+  const roles = play(plan, seed, { ...opts, control: 'role-draft' })
+
+  for (const row of [normal, random, roles]) {
+    assert.deepEqual(row.offersSeen[0], ['clam', 'reed', 'splinter'])
+    assert.equal(row.spending, normal.spending)
+    assert.equal(row.layout, normal.layout)
+    assert.equal(row.coverage, normal.coverage)
+  }
+  assert.ok(normal.decisions.includes('temple/evolve clam'))
+  assert.ok(random.decisions.includes('temple/evolve splinter'))
+  assert.ok(roles.decisions.includes('temple/evolve reed'))
+  assert.equal(decisionStudy([normal], [roles]).exposed.paired, 1)
+  assert.equal(decisionStudy([normal], [{ ...normal, control: 'random-draft' }]).exposed.paired, 0)
+})
+
+test('Crown replay respects an adaptive formation switch and distinguishes healing from flawless wins', () => {
+  const row = play(plans[9], 2556486351, { style: 'adaptive', combatVersion: 18 })
+  assert.equal(row.layout, 'pairs')
+  assertReplay(row, replayCrown(row))
+  assert.ok(row.won && row.leaks.length > 0)
+  const finishes = report([row]).finishes
+  assert.equal(finishes.fullHealth?.success, 1)
+  assert.equal(finishes.fullAfterDamage?.success, 1)
+  assert.equal(finishes.untouched?.success, 0)
 })
 
 test('both placement pilots run every build and a draw stays matched across offline probes', () => {

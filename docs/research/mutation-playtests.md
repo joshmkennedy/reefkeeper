@@ -102,6 +102,54 @@ A separate combat probe watched ordinary unmodified Temple attacks. Each layout 
 
 This is why Overdrive starts on hit six. The original hit-three rule qualified on 50–65% of all Drum shots. Splinter had frequent opportunities, but a neighbor might die before a shard matters. Recheck after the first real draft on Kelp and in later reefs. New damage can change every subsequent target.
 
+## Should Arc Coral trade base damage or range for a stronger mutation?
+
+Simulator study on combat v18 (`010f0bf`). The browser rules stayed unchanged. The test asks whether a card can help a marginal team clear without costing good teams their runs when the draft misses.
+
+- **Damage trial.** Cut every Coral hit by 3%. Patient Hunter raises the third consecutive hit on one primary target from 2× to 2.25× the new damage. The three primary hits together gain about 3% over today's Patient Hunter before other effects. Shorter streaks and chain hits lose 3%.
+- **Range trial.** Cut Coral’s base targeting radius from 6.8 to 6.6. Long Arc restores 0.2 in one trial and grants 0.4 in another, for 6.8 or 7.0 before multipliers. Both retain the card’s existing +4% colony range and +1 jump distance. The extra flat reach applies only to Coral.
+- **Controls.** Hold enemy stats, schedules and starting resources fixed within each comparison. No Catalysts. Temple starts with 60 pearls. Gate, compact, spread and paired placements all cleared with the same ending health under either cut (8, 10, 10, 10 respectively).
+
+### Two-species defenses on Ember
+
+Each cell shows **clears / clears at full health** across 16 schedules. [Scenario](../../tools/agent/climb/match.ts) used the even-indexed entries of `seedsForSchools(18, 'ember')`, 300 pearls, compact placement, mixed spending and one partner. Only the last two columns include a mutation.
+
+| Arc Coral partner | Current 6.8 | −3% damage | 6.7 | 6.6 | 6.6 + Long Arc restoring 6.8 | 6.6 + Long Arc reaching 7.0 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tide Anemone | 16 / 16 | 16 / 16 | 16 / 16 | 16 / 16 | 16 / 16 | 16 / 16 |
+| Mirage Orchid | 16 / 11 | 14 / 5 | 16 / 0 | 15 / 0 | 16 / 11 | 16 / 12 |
+| Cradle Clam | 16 / 0 | 12 / 0 | 15 / 0 | 11 / 0 | 16 / 11 | 16 / 15 |
+
+Restoring 6.8 with Long Arc exactly reproduces today's card. Comparing 6.6 without the card against restored 6.8 includes both the existing bonuses and the restored range. Only the last two columns isolate the extra 0.2 on the card.
+
+### Crown stress test
+
+From the historical `chartHold15A` and `chartHold16A` scripted games, 267 Crown entrants fielded Coral and had Patient Hunter. Sort them by seed and take the midpoint of each of 96 equal bins, rounding down. [Replay only Crown](../../tools/agent/climb/crown.ts) under v18 with the saved seed, roster, supports, pearls, health, placement and spending policies. Each bot can choose new positions and purchases as play changes. These teams already reached Crown and favored one card. These figures measure sensitivity within those teams. Estimating expedition win rates and draft odds requires sampling from the start.
+
+| Mutation setup | Current clears | With change | Newly won | Newly lost |
+| --- | ---: | ---: | ---: | ---: |
+| No mutations, −3% damage | 53 | 50 | 0 | 3 |
+| No mutations, 6.6 radius | 53 | 57 | 6 | 2 |
+| No mutations, plan at 6.8 and fight at 6.6 | 53 | 53 | 1 | 1 |
+| Recorded cards, −3% damage and stronger Patient Hunter | 66 | 65 | 0 | 1 |
+| Recorded cards, 6.6 and Long Arc restores 6.8 | 66 | 62 | 2 | 6 |
+| Recorded cards, 6.6 and Long Arc reaches 7.0 | 66 | 63 | 4 | 7 |
+
+Only 32 of 96 teams drafted Long Arc. Raising its effective base radius to 7.0 took those teams from 24 to 25 wins. The other 64 went from 42 to 38. In a separate comparison with Long Arc forced onto every team, 6.8 to 7.0 gained six wins and lost five. A larger circle can change both placement and target selection.
+
+**Interpretation.** Neither cut disrupted the reliable Anemone pairing on Ember. Shorter range also changed which sites the bot picked. Keep the current values while comparing how players adapt to [actual offers](climb-results.md#version-19-draft-decisions). A weak pairing alone is no reason to add a rescue mutation.
+
+**Placement check.** The [site chooser](../../tools/agent/pace.ts) scores the path within targeting range. A new radius can move the first Coral and shift its neighbors. For Crown seeds `2295369390` and `2377643431`, all mutations removed, the compact policy opened at (−1, 17) with 6.8 and (1, 16) with 6.6. Separating the radius used during building from the one used during combat gave these results.
+
+| Planning radius | Combat radius | Coral, Sponge and Clam opening | Coral, Snapreed and Clam opening |
+| ---: | ---: | --- | --- |
+| 6.8 | 6.8 | Lost wave 7 | Lost wave 8 |
+| 6.8 | 6.6 | Lost wave 7 | Lost wave 7 |
+| 6.6 | 6.8 | Won with 10 health | Won with 4 health |
+| 6.6 | 6.6 | Won with 10 health | Won with 6 health |
+
+These are two examples selected because their outcomes flipped. The planning change alone was sufficient to win both. Later spending and placements could still respond to combat.
+
 ## Repeating the checks
 
 - **Pool.** Use the [live catalog](../../src/mutations.ts) at `ab50e8c`. In a fresh Node process per pool, add the proposed entries to the in-memory mutations object before importing [Expedition](../../src/expedition.ts), since [offers](../../src/offers.ts) sorts the keys on load. Use the proposed names in lower camel case, owner as kind, and owner plus any partner as prerequisites. Use the game's species IDs. Only eligibility and identity matter here. No ability code or player saves change.

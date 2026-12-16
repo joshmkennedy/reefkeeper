@@ -5,7 +5,7 @@ Use the [glossary](../CONTEXT.md) for terminology and [Play locally](../README.m
 ## Agreed expedition flow
 
 1. **New expedition** opens the species picker, including after a win, defeat or restart. Choose Arc Coral, Drum Kelp or Glass Urchin to see Sunken Temple on the Reef Map. Back on this first map returns to the picker. **Defend reef** locks the chosen opener for all five reefs. The other two cannot join this expedition. Previous saves keep their original opener. Leaving before **Defend reef** preserves any active expedition. **Continue** opens the saved route.
-2. Protect the local seed through ten waves. Each reef has its own seed, and they share one life force. The seeds recover some health between reefs. Any remaining damage carries forward. Zero seed health ends the expedition in defeat.
+2. Protect the local seed through ten waves. Each reef has its own seed, and they share one life force. Damage carries forward. Only Regenerative Bloom grants automatic recovery between reefs. Zero seed health ends the expedition in defeat.
 3. Reclaim the reef when its seed has survived every wave. Earn a reef bounty in addition to pearls from defeated enemies. Reclaiming the final reef wins the expedition.
 4. After each of the first four reefs, choose one free evolution from a random selection. Recruit a species or mutate one already on the roster. The next wave’s forecast stays hidden during this choice.
 5. The ink retreats on the map, revealing the route to the next reef. Visit the shop if the map shows a stop, then defend the reef.
@@ -50,7 +50,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 18. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 19. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 **Glass Urchin · Solitude.** Base range is 10.2 units. An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 
@@ -87,7 +87,7 @@ On entry the camera sweeps from the gate or gates to the seed, then centers at h
 | Blessing | Choose one of three distinct random cards after waves 1, 3, 5, 7 and 9 on each reef. Cards can return on later draws. Damage or attack speed increases by 20%. Repeated bonuses multiply. Long Fronds adds 3 range on Ember and 1.3 elsewhere. These bonuses last for the rest of the reef. Instant choices grant 30 pearls or 20 pearls plus up to 4 health. |
 | Sale | Preparation refunds 95% of the investment, with at least 1 pearl lost. Combat refunds 70%. Both round to the nearest pearl. Short expeditions retain full preparation refunds. |
 | Repeat upgrades | If two turrets of that species are already at or above the target level on this reef, reaching it costs 18 extra pearls. Count planted turrets and restored reserves. Selling or losing one removes it from the count. The price never increases further. Planting always costs the base price. |
-| Recovery | Recover up to 2 shared health between reefs, capped at 10. |
+| Recovery | Seed health carries forward unchanged. New Bloom restores up to 4 health and a shop repair restores up to 2. |
 | Evolution | Choose after Temple, Kelp, Ember and Mirror. The roster and owned mutations influence the offers. Eleven species, 51 mutations and four temporary supports are playable. |
 | Shop timing | The map selects an open shop first. Select the reef to skip the shop, or return to the same stock until entering the reef. Kelp leads straight to Ember. |
 | Shop budget | Saving every shell brings 3 to the first stop, 6 to the second and 8 to the last. The shop cannot use or convert planting pearls. |
@@ -134,6 +134,8 @@ Every mutation requires its listed species. Of the 51 cards, 31 have only the pr
 - Each chance uses the expedition seed, reef, wave, shot, victim and mutation. Resuming preserves the result. Earlier expeditions keep their draft pools, prices, card text and poison damage rules.
 
 ### Older expeditions
+
+Versions through 18 recover up to 2 health between reefs by default. Regenerative Bloom restores up to 3 total in both old and new expeditions.
 
 Versions through 16 allow combat sales during the final wave for 70% of the investment.
 

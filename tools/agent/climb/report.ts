@@ -6,7 +6,7 @@ import { interval, summarize } from './run.ts'
 import { plans } from './plans.ts'
 import { access } from './access.ts'
 import { targets } from './targets.ts'
-import type { Run } from './play.ts'
+import { isDraftControl, type Run } from './play.ts'
 
 type Pair = Run & { alternative?: Run }
 export function read(path: string) {
@@ -70,6 +70,10 @@ export function decisionStudy(ordinary: Run[], controls: Run[]) {
     }
     if (kind === 'skip-shops') {
       return r.decisions.some(d => d.includes('/buy '))
+    }
+    if (isDraftControl(kind)) {
+      const choices = (row: Run) => row.decisions.filter(d => /\/(evolve|buy) /.test(d))
+      return choices(r).join('|') !== choices(bySeed.get(r.seed)!).join('|')
     }
     const plan = plans[r.plan - 1]
     return r.placed.some(k => k !== plan.opener && !plan.partners.some(p => p === k))
@@ -138,8 +142,16 @@ export function report(rows: Pair[]) {
   const summary = summarize(rows)
   const rates = openers.map(k => summary.byOpener[k]?.pct).filter(p => p !== undefined)
   const spread = rates.length === 3 ? Math.max(...rates) - Math.min(...rates) : null
+  const full = (r: Run) => r.health === (r.entryHealth?.[0] ?? (r.all ? 11 : 10))
   return {
     ...summary, spread, targets: targets(rows), // Species planted and effective actions can differ.
+    // Recovery, repairs and New Bloom can erase earlier leaks.
+    finishes: {
+      fullHealth: sample(wins, full),
+      fullAfterDamage: sample(wins, r => full(r) && r.leaks.length > 0),
+      untouched: sample(wins, r => !r.leaks.length),
+      cleanCrown: sample(wins, r => !r.leaks.some(l => l.reef === 'crown')),
+    },
     benched: groups(rows, r => String(r.roster.filter(k => !r.placed.includes(k)).length)),
     active: groups(rows, r => String(r.active.length)),
     recruits: Object.fromEntries(recruits.map(k => [k, sample(wins, r => r.active.includes(k))])),

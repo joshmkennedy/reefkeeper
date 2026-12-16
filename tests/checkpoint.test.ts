@@ -78,6 +78,40 @@ function arrival(reef: ReefId, version: CombatVersion = 3) {
   return new Expedition({ saved: active })
 }
 
+test('seed damage carries across reefs unless a Catalyst or an older save grants recovery', async t => {
+  const saves = await temporary(t)
+  for (const [version, bloom, health, expected] of [
+    [18, false, 5, 7], [19, false, 5, 5], [19, true, 5, 8], [19, true, 9, 10],
+  ] as const) {
+    const catalysts = bloom ? ['regenerativeBloom'] as const : []
+    const end = new Expedition({ seed: 106, combatVersion: version, catalysts }).snapshot()!
+    end.colony.health = health
+    end.game.wave = 10
+    end.game.blessings = Array.from({ length: 5 }, (_, i) => blessingChoices(end.seed, 'temple', version, i)[0].id)
+    end.game.phase = 'wave'
+    end.game.elapsed = 60
+    const run = new Expedition({ saved: end, catalysts })
+    assert.ok(run.update(1 / 30))
+    assert.equal(run.evolution?.healed, expected - health)
+    assert.equal(run.colony.health, expected)
+
+    const saved = run.snapshot()!
+    if (!bloom) {
+      await saves.write(saved)
+      if (version === 19) {
+        const invalid = structuredClone(saved)
+        invalid.growth!.healed = 1
+        await assert.rejects(saves.write(invalid), /incomplete data/)
+      }
+    }
+    const restored = new Expedition({ saved, catalysts })
+    assert.ok(restored.choose(restored.evolution!.offers[0].id))
+    assert.equal(restored.colony.health, expected)
+    assert.equal(restored.repair(), expected < 10)
+    assert.equal(restored.colony.health, Math.min(10, expected + 2))
+  }
+})
+
 test('Crown preserves the original east swim and map for expeditions begun before version 16', async t => {
   const saves = await temporary(t)
   const original = battleMap('crown', 3)

@@ -1,4 +1,5 @@
 import { mutations, type MutationId } from './mutations.ts'
+import { currentCombatVersion } from './expeditionTypes.ts'
 import { speciesIds, type Species } from './species.ts'
 
 export type EntryId = Species | MutationId
@@ -33,12 +34,12 @@ export const catalysts = {
 export type CatalystId = keyof typeof catalysts
 export const catalystIds = Object.keys(catalysts) as CatalystId[]
 
-export function catalystEffects(ids: readonly CatalystId[]) {
+export function catalystEffects(ids: readonly CatalystId[], version = currentCombatVersion) {
   return {
     freeRefresh: ids.includes('tidalShift'),
     startingPearls: ids.includes('nutrientUpwelling') ? 70 : 60,
     maxHealth: ids.includes('resilience') ? 11 : 10,
-    recovery: ids.includes('regenerativeBloom') ? 3 : 2,
+    recovery: ids.includes('regenerativeBloom') ? 3 : version < 19 ? 2 : 0,
     evolutionChoices: ids.includes('adaptiveRadiation') ? 4 : 3,
   }
 }

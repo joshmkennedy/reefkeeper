@@ -379,3 +379,24 @@ Paused chartHold16A on build `dcb6ceb.013fbbade5` at the player's request. The r
 The experimental scripts won 266 of 624 (42.6%). Coral won 99 of 208 (47.6%), Drum 100 (48.1%) and Urchin 67 (32.2%). The 15.9-point starter spread remains high. The lowest Crown wallet was 268 pearls. The isolated 227-pearl threshold again lies below every arrival.
 
 These are interim observations on fresh draws. The older version 15 percentages come from different draws. The comparison cannot isolate a causal effect. Full validation, replication, Catalyst and focused-team checks remain outstanding. Retire this group from confirmation if any of its results guide further changes.
+
+### Version 19 draft decisions
+
+**Question.** Given the same skill at placing and upgrading turrets, does changing direction when the draft misses help? Keep bad combinations in the sample. Treat full seed health as a diagnostic, with no target.
+
+Group `pivot01` used [adaptive play](climb.md#what-did-a-decision-change), 16 starts per opener, split placement policies, no Catalysts and the same 48 expedition seeds per policy. Each run began at Temple with the real offers and shop budget. The policy could react to damage and later offers could change with the roster. Six runs per policy ended before the first draft. These are exploratory comparisons on one set of seeds.
+
+| Draft choice | Expedition wins | Reached Crown | Coral wins | Drum wins | Urchin wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Random legal recruit or mutation | 24/48 | 28 | 8 | 11 | 5 |
+| Pursue the starting plan with normal fallbacks | 24/48 | 28 | 9 | 11 | 4 |
+| Fill missing roles, then follow the plan | 33/48 | 38 | 10 | 12 | 11 |
+| Fill missing roles, then prefer two-species mutations | 31/48 | 37 | 10 | 11 | 10 |
+
+Filling roles gained 14 wins and lost five against random choices. It gained 11 and lost two against the ordinary plan. Adding the preference for linked mutations changed 18 decision histories, gained zero wins and lost two. Picks and later purchases can diverge. This comparison cannot establish the strength of an individual mutation.
+
+On seed `4187289140`, the Urchin opener saw Cradle Clam, Snapreed and Splinter. Pursuing the original plan took Clam and lost on Ember wave two. Random drafting took Splinter and lost on Kelp wave nine. Both policies that took Snapreed first won with Orchid and Sponge. They chose different mutations on the way.
+
+**Watch area damage.** Spore Pod or Snapreed fired in 30 of the 33 wins for the role-based recruit policy. The policy explicitly favors those species. Compare alternative ways to handle schools under the same budget before attributing that concentration to individual turret strength. A promising follow-up is a choice between two affordable mutations after the same recruits are already planted.
+
+**Recovery.** Version 18 gave two health back automatically between reefs. On these same draws without Catalysts, the ordinary plan won 28 times, random won 27 and role draft with linked mutations won 34. Version 19 carries damage between reefs unless Regenerative Bloom is unlocked. It still recovers up to three. The 100 fixed regression scenarios kept their outcomes. Five expedition histories first changed at Mirror wave one with two less health. Three losing runs ended one wave earlier and one winning run finished at eight health instead of ten. All 1,071 short-course measurements stayed the same.

@@ -676,7 +676,7 @@ function validateSave(input: Save | LegacySave): Save {
     usable(integer(saved.revision) && integer(saved.profile.legacyDefended, 0, 5))
     const { lineage } = saved.profile
     usable(validLineage(lineage))
-    const effects = catalystEffects(lineage.catalysts)
+    const effects = catalystEffects(lineage.catalysts, saved.active?.game.combatVersion ?? 1)
     if (saved.active !== null) {
       checkExpedition(saved.active, effects)
     }
