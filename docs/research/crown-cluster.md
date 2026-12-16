@@ -56,3 +56,13 @@ Each of 19 openings faces the same 32 legal Crown schedules once, covering both 
 - Run `npm run balance -- --cluster --check` for the 608 attempts. The check compares opening purchases, spending, outcomes and health at each wave for each seed. It's separate from the usual one-minute gameplay comparison.
 - For a single comparison use `npm run balance -- --cluster --case=upgrade-278`. Other IDs include `control`, `budget-278`, `save-278`, `upstream`, `spread` and `reed-for-spore`. Add `--json` for the opening commands, schedules and first leaks.
 - After reviewing an intentional change, `npm run balance -- --cluster --accept` reruns the full study and replaces only the Crown reference. Check the diff before committing it. The tables here record the original study.
+
+## Version 16 reference
+
+The tables above describe the earlier experiment. The [current reference](../../tools/agent/balance/cluster-reference.json) follows the revised east trench. The buyer now opens at (−1, 17), (1, 16), (−2, 13), (3, 20) and (2, 21), with the same species order and levels. The previous reference is available at `1a09504`.
+
+At 294 pearls the fixed trio and each of the four translations cleared 32 of 32 schedules. The fixed defense kept full health on 16. Maw replacing both Corals kept full health on all 32 and spent 23 fewer pearls up front. Sponge replacing both Anemones won 21 with one clean finish. Snapreed replacing Pod won 32 with 16 clean finishes. Spreading the original trio won 20 with none clean.
+
+At 278 pearls all three policies won 32. The sixth plant followed by ordinary purchases kept full health on 18, saving the pearls on 16 and prioritizing the Coral upgrade on nine. The test checks the actual second-wave purchases on draw 106 because all three policies now keep full health on that draw.
+
+The largest discontinuity was from 223 pearls (zero clears) to 227 (32 clears). Four more pearls made a fifth plant affordable. None of the 2,285 Crown entrants in the previous full expedition sample had fewer than 268 pearls. The 223-pearl case is a low-budget stress test. It cannot explain those expedition losses.

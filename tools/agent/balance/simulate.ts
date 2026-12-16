@@ -162,6 +162,7 @@ export function reefOutcome(scenario: Scenario) {
     seed, won: status === 'won', health: last.health, waves: waves.length,
     firstLeak: leak ? Number(leak.at.split('/')[1]) : null,
     leaks: leak?.leaks ?? {}, opening: waves[0].purchases, spent: waves[0].spent,
+    secondWavePurchases: waves[1]?.purchases ?? [],
     healthByWave: waves.map(w => w.health),
   }
 }

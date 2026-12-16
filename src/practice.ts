@@ -1,6 +1,6 @@
 import { reefEncounters } from './encounters.ts'
 import { Expedition } from './expedition.ts'
-import { combatVersions, routeFor, type ReefId, expeditionRoute } from './expeditionTypes.ts'
+import { chartVersionFor, combatVersions, routeFor, type ReefId, expeditionRoute } from './expeditionTypes.ts'
 import { currentCombatVersion, Game } from './game.ts'
 import { battleMap, type Point } from './layout.ts'
 import { mutationInfo, supportInfo } from './mutations.ts'
@@ -60,7 +60,7 @@ export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, opt
   if (supports.every(id => supportInfo(id)?.requires.every(kind => colony.roster.includes(kind)))) {
     colony.supports = [...new Set(supports)]
   }
-  run.game = new Game(battleMap(reef, combatVersion >= 3 ? 3 : 2), onRock, {
+  run.game = new Game(battleMap(reef, chartVersionFor(combatVersion)), onRock, {
     seed, colony, encounters: reefEncounters(reef, run.seed, combatVersion), combatVersion,
   })
   return run

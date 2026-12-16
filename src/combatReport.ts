@@ -103,7 +103,7 @@ function metrics(kind: Species, row: Totals, total: number) {
 
 // The chart image has a two-unit border, just like the pause chart.
 function placement(plant: PlantSummary, live: boolean) {
-  const map = battleMap(plant.reef, plant.previous ? 1 : plant.forked ? 3 : 2)
+  const map = battleMap(plant.reef, plant.chartVersion ?? (plant.previous ? 1 : plant.forked ? 3 : 2))
   const left = 50 + 50 * plant.x / (map.bounds.x + 2)
   const top = 50 + 50 * plant.z / (map.bounds.z + 2)
   const label = `${species[plant.kind].name} ${plant.number}`

@@ -3,6 +3,7 @@ import { test, type TestContext } from 'node:test'
 import { expeditionEncounters, reefEncounters } from '../src/encounters.ts'
 import { Expedition } from '../src/expedition.ts'
 import { combatVersions, expeditionRoute, routeFor, type CombatVersion, type ReefId } from '../src/expeditionTypes.ts'
+import { battleMap, chartImage } from '../src/layout.ts'
 import { advanceLineage, emptyLineage } from '../src/lineage.ts'
 import { openShop } from '../src/offers.ts'
 import { blessingChoices, reefReward, shellReward } from '../src/rewards.ts'
@@ -76,6 +77,33 @@ function arrival(reef: ReefId, version: CombatVersion = 3) {
   }
   return new Expedition({ saved: active })
 }
+
+test('Crown preserves the original east swim and map for expeditions begun before version 16', async t => {
+  const saves = await temporary(t)
+  const original = battleMap('crown', 3)
+  const current = battleMap('crown')
+  assert.deepEqual(current.routes.slice(0, 2), original.routes.slice(0, 2))
+  assert.deepEqual(current.entries, original.entries)
+  assert.deepEqual(current.seed, original.seed)
+  assert.notDeepEqual(current.routes[2], original.routes[2])
+  assert.equal(chartImage(original), '/charts/crown.webp')
+  assert.equal(chartImage(current), '/charts/crown-east.webp')
+
+  for (const version of [15, 16] as const) {
+    const run = arrival('crown', version)
+    const map = version === 15 ? original : current
+    assert.equal(run.game.map, map)
+    assert.ok(run.game.plant(map.routes[2][40], 'coral'))
+    assert.ok(run.start())
+    run.update(1)
+    const state = run.snapshot()!
+    await saves.write(state)
+    const restored = new Expedition({ saved: (await openSave()).current.active })
+    assert.equal(restored.game.map, map)
+    assert.deepEqual(restored.game.snapshot(), run.game.snapshot())
+    await assert.rejects(saves.write({ ...state, chartVersion: version === 15 ? 4 : 3 }))
+  }
+})
 
 test('current and legacy checkpoint bounds match every playable reef route', async t => {
   const saves = await temporary(t)

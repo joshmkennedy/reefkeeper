@@ -50,7 +50,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 13. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 16. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 **Glass Urchin · Solitude.** Base range is 10.2 units. An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 
@@ -61,6 +61,10 @@ New expeditions use combat version 13. A full victory spans 50 waves, 25 blessin
 | Ember Atoll | One gate, North rim and South rim, late merge | 19, 23, 28, 32, 37, 41, 45, 49, 53, 57 | 130 pearls, 2 shells | Before Mirror |
 | Mirror Shoals | West and East gates feed a shared channel | 22, 26, 30, 34, 39, 43, 47, 51, 55, 59 | 185 pearls, 2 shells | Before Crown |
 | Crown Trench | West, Center and East gates converge at the seed | 22, 27, 31, 36, 42, 46, 50, 54, 58, 62 | 100 pearls | Victory |
+
+On Kelp waves nine and ten, crabs take the Basin in place of jellies and Mantas take the North cut in place of darts. Release times, sizes and potential pearl earnings stay the same. Expeditions through version 15 keep the earlier schools.
+
+For expeditions beginning with version 16, the east trench on Crown bends slightly closer to the center just before the seed. Earlier expeditions use the original route, rock positions and minimap, even if they have yet to reach Crown.
 
 On Crown wave seven, two standard crabs and the last large crab enter through the center gate. The other seven crabs take the east route. Expeditions through version 14 keep the original ten on the east route. The same swimmers keep their [base speed](enemy-attributes.md#base-swim-speed) and their release times.
 

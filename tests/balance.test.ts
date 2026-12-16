@@ -87,6 +87,8 @@ test('a swimmer health change is visible from its first wave even if both defens
 
 test('new and removed cases, new conditions, changed timing and shorter runs are distinct', () => {
   const base = readBaseline()
+  // Exercise status changes even when the latest Kelp defense lost.
+  base.results['kelp-coral'].status = 'won'
   const candidate = structuredClone(base)
   const result = candidate.results['kelp-coral']
   result.status = 'lost'

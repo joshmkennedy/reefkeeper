@@ -44,5 +44,10 @@ test('the 278-pearl comparison isolates a single extra Pod before the first wave
   assert.equal(spend.healthByWave[0], save.healthByWave[0])
   assert.deepEqual(prioritize.opening, spend.opening)
   assert.equal(prioritize.healthByWave[0], spend.healthByWave[0])
-  assert.ok(prioritize.healthByWave[1] > spend.healthByWave[1])
+  // The revised east bend lets both openings clear wave two cleanly.
+  // Check which purchase actually happened even when the outcomes tie.
+  assert.deepEqual(spend.secondWavePurchases, ['plant coral 0 15', 'upgrade 6'])
+  assert.deepEqual(prioritize.secondWavePurchases, ['upgrade 1'])
+  assert.equal(spend.healthByWave[1], 10)
+  assert.equal(prioritize.healthByWave[1], 10)
 })

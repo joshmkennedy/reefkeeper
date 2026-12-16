@@ -379,7 +379,7 @@ function mirrorCourse(): Course {
   }
 }
 
-function crownCourse(): Course {
+function crownCourse(original = false): Course {
   // Three approaches, no common lane. The crown tips meet only at the seed.
   const westTrench = lane([
     [-36, -23],
@@ -440,8 +440,9 @@ function crownCourse(): Course {
     [19, 12],
     [23, 17],
     [20, 23],
-    [12, 26],
-    [5, 24],
+    // Keep the old swimming distances and collision shelves for saved runs.
+    original ? [12, 26] : [12, 25.5],
+    original ? [5, 24] : [5.75, 23],
     [0, 23],
   ])
   const crownLanes = [westTrench, heartTrench, eastTrench]
@@ -480,6 +481,33 @@ const kelpShelves: [number, number, number][] = [
   [1, 24, 2.1],
 ]
 const singleKelp = defineReef(kelpInfo, singleKelpCourse, kelpShelves, 7304)
+
+function crownMap(original: boolean) {
+  return defineReef(
+    {
+      id: 'crown',
+      name: 'Crown Trench',
+      accent: '#c8a5ff',
+      description: 'Three winding currents meet only at the seed.',
+      bounds: { x: 42, z: 33 },
+    },
+    () => crownCourse(original),
+    [
+      [-29, -12, 2.1],
+      [-17, 12, 2.7],
+      [-33, 14, 3.1],
+      [12, -5, 2.2],
+      [28, -3, 3.1],
+      [18, 7, 2.1],
+      [15, 19, 2.7],
+      [32, 19, 3.2],
+    ],
+    8091,
+  )
+}
+
+const originalCrown = crownMap(true)
+const crown = crownMap(false)
 
 export const reefMaps: Reef[] = [
   defineReef(
@@ -577,37 +605,20 @@ export const reefMaps: Reef[] = [
     ],
     4199,
   ),
-  defineReef(
-    {
-      id: 'crown',
-      name: 'Crown Trench',
-      accent: '#c8a5ff',
-      description: 'Three winding currents meet only at the seed.',
-      bounds: { x: 42, z: 33 },
-    },
-    crownCourse,
-    [
-      [-29, -12, 2.1],
-      [-17, 12, 2.7],
-      [-33, 14, 3.1],
-      [12, -5, 2.2],
-      [28, -3, 3.1],
-      [18, 7, 2.1],
-      [15, 19, 2.7],
-      [32, 19, 3.2],
-    ],
-    8091,
-  ),
+  crown,
 ]
 
 const archived = new Map<ReefId, Reef>()
 
-export function battleMap(id: ReefId, chartVersion: 1 | 2 | 3 = 3) {
+export function battleMap(id: ReefId, chartVersion: 1 | 2 | 3 | 4 = 4) {
+  if (id === 'crown') {
+    return chartVersion < 4 ? originalCrown : crown
+  }
   const map = reefMaps.find(reef => reef.id === id)!
   if (chartVersion === 2 && id === 'kelp') {
     return singleKelp
   }
-  if (chartVersion !== 1 || id === 'mirror' || id === 'crown') {
+  if (chartVersion !== 1 || id === 'mirror') {
     return map
   }
 
@@ -629,6 +640,9 @@ export function battleMap(id: ReefId, chartVersion: 1 | 2 | 3 = 3) {
 }
 
 export function chartImage(map: Reef) {
+  if (map === crown) {
+    return '/charts/crown-east.webp'
+  }
   if (map.id === 'kelp' && map.routes.length > 1) {
     return '/charts/kelp-fork.webp'
   }

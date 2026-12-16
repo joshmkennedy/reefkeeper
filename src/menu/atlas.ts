@@ -2,10 +2,54 @@ import { icon } from '../ui.ts'
 import { waveCountFor } from '../encounters.ts'
 import { battleMap, chartImage, type Reef, type Point } from '../layout.ts'
 import type { Expedition } from '../expedition.ts'
-import { currentCombatVersion, expeditionRoute, hasShop } from '../expeditionTypes.ts'
+import { chartVersionFor, currentCombatVersion, expeditionRoute, hasShop } from '../expeditionTypes.ts'
 
 export const route = expeditionRoute.map(id => battleMap(id))
 const inkTexture = new URL('./current.webp', import.meta.url).href
+const reef1x = new URL('./reefs.webp', import.meta.url).href
+const reef2x = new URL('./reefs-2x.webp', import.meta.url).href
+const reef4x = new URL('./reefs-4x.webp', import.meta.url).href
+const decodedImages = new Map<string, HTMLImageElement>()
+
+function atlasBackdropUrl(short: boolean) {
+  if (typeof window === 'undefined' || !window.matchMedia) {
+    return reef2x
+  }
+  const wants4x = short
+    ? matchMedia('(min-width: 1100px) and (min-resolution: 1.5dppx), (min-width: 2200px)').matches
+    : matchMedia('(min-width: 1800px) and (min-resolution: 1.5dppx), (min-width: 3550px)').matches
+  if (wants4x) {
+    return reef4x
+  }
+  if (matchMedia('(min-width: 1000px)').matches || (window.devicePixelRatio ?? 1) >= 1.5) {
+    return reef2x
+  }
+  return reef1x
+}
+
+function retainDecoded(url: string) {
+  if (typeof Image === 'undefined' || decodedImages.has(url)) {
+    return Promise.resolve()
+  }
+
+  const image = new Image()
+  image.decoding = 'async'
+  image.src = url
+  decodedImages.set(url, image)
+  return image.decode().catch(() => {
+    decodedImages.delete(url)
+  })
+}
+
+// Pre-decode the active atlas painting and current overlay during idle frames,
+// keeping references alive so repeated map opens don't re-decode on main thread.
+export function warmAtlas(map?: Reef, short = false) {
+  const urls = [atlasBackdropUrl(short), inkTexture]
+  if (map) {
+    urls.push(chartImage(map))
+  }
+  return Promise.all(urls.map(retainDecoded))
+}
 
 function course(points: Point[]) {
   return points
@@ -210,7 +254,7 @@ export function stopBriefing(stop: Reef | 'shop', expedition: Expedition | null)
   const index = expeditionRoute.indexOf(stop.id)
   const active = expedition?.index ?? 0
   const version = expedition?.game.combatVersion ?? currentCombatVersion
-  const chartVersion = expedition?.game.map.previous ? 1 : version < 3 ? 2 : 3
+  const chartVersion = expedition?.game.map.previous ? 1 : chartVersionFor(version)
   const map = index === active && expedition ? expedition.game.map : battleMap(stop.id, chartVersion)
   const status = index > active ? 'Up next' : index < active || expedition?.evolution ? 'Reclaimed' : 'Current'
   const shopping = !!expedition?.shop && active > 0

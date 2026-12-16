@@ -7,7 +7,7 @@ import {
   reconcileRosterOffers, refreshCost, refreshShop, shellPrices, shopWave, validOffer, type Context,
 } from './offers.ts'
 import {
-  hasOneOpener, hasShop, routeFor, type Colony, type Evolution, type ReefId, type ExpeditionResult,
+  chartVersionFor, hasOneOpener, hasShop, routeFor, type Colony, type Evolution, type ReefId, type ExpeditionResult,
   type ExpeditionSnapshot, type ShopCurrency, type Visit,
 } from './expeditionTypes.ts'
 import { reefReward, shellReward } from './rewards.ts'
@@ -43,7 +43,7 @@ function newColony({ startingPearls, maxHealth }: ReturnType<typeof catalystEffe
 }
 
 function board(reef: ReefId, colony: Colony, seed: number, combatVersion: CombatVersion, onRock?: RockCheck, saved?: ExpeditionSnapshot) {
-  const chart = saved ? saved.chartVersion ?? 1 : combatVersion >= 3 ? 3 : 2
+  const chart = saved ? saved.chartVersion ?? 1 : chartVersionFor(combatVersion)
   const encounters = chart === 1 && reef !== 'mirror' && reef !== 'crown'
     ? expeditionEncounters[reef] : reefEncounters(reef, seed, combatVersion)
   return new Game(battleMap(reef, chart), onRock, { seed, colony, encounters, combatVersion }, saved?.game)
@@ -68,7 +68,7 @@ export class Expedition {
 
   constructor({
     saved, seed, onRock, catalysts = [],
-    combatVersion = saved ? (saved.chartVersion === 3 ? saved.game.combatVersion ?? 3 : 2) : currentCombatVersion,
+    combatVersion = saved ? ((saved.chartVersion ?? 1) >= 3 ? saved.game.combatVersion ?? 3 : 2) : currentCombatVersion,
     shopCurrency = combatVersion === 1 ? 'pearls' : 'shells',
   }: ExpeditionOptions = {}) {
     const state = saved ? structuredClone(saved) : undefined
@@ -107,7 +107,7 @@ export class Expedition {
     }
 
     return {
-      chartVersion: this.game.map.previous ? undefined : this.combatVersion >= 3 ? 3 : 2,
+      chartVersion: this.game.map.previous ? undefined : chartVersionFor(this.combatVersion),
       id: this.id,
       seed: this.seed,
       index: this.index,

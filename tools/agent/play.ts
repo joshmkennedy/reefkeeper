@@ -1,5 +1,5 @@
 import { Expedition } from '../../src/expedition.ts'
-import { expeditionRoute, hasOneOpener, hasShop, isCombatVersion, type ReefId, type ExpeditionSnapshot, type ShopCurrency } from '../../src/expeditionTypes.ts'
+import { chartVersionFor, expeditionRoute, hasOneOpener, hasShop, isCombatVersion, type ReefId, type ExpeditionSnapshot, type ShopCurrency } from '../../src/expeditionTypes.ts'
 import { reefEncounters, stormcoilWarning } from '../../src/encounters.ts'
 import { Game, counters, currentCombatVersion, type CombatVersion, type Target } from '../../src/game.ts'
 import { gardenCollision } from '../../src/garden.ts'
@@ -48,7 +48,7 @@ function collision(reef: Reef) {
 function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
   const reef = saved ? expeditionRoute[saved.index] : setup.reef ?? expeditionRoute[0]
   const combatVersion = setup.combatVersion ?? currentCombatVersion
-  const chart = saved ? saved.chartVersion ?? 1 : combatVersion >= 3 ? 3 : 2
+  const chart = saved ? saved.chartVersion ?? 1 : chartVersionFor(combatVersion)
   return new Expedition({
     seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(battleMap(reef, chart)),
     combatVersion, shopCurrency: setup.shopCurrency,

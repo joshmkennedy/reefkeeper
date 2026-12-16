@@ -23,9 +23,17 @@ export type ShopCurrency = 'shells' | 'pearls'
 // Version 13 rotates recruit offers and weights eligible partner cards.
 // Version 14 extends Urchin reach and lets recruits break Stormcoil shields for all starters.
 // Version 15 moves three Crown crabs to the center lane on wave seven.
-export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const
+// Version 16 changes the last two Kelp schools and bends the east trench on Crown.
+export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
+
+export function chartVersionFor(version: CombatVersion) {
+  if (version < 3) {
+    return 2
+  }
+  return version < 16 ? 3 : 4
+}
 
 export function isCombatVersion(value: unknown): value is CombatVersion {
   return combatVersions.some(version => version === value)
@@ -111,7 +119,7 @@ export type ExpeditionResult = {
 }
 
 export type ExpeditionSnapshot = {
-  chartVersion?: 2 | 3
+  chartVersion?: ReturnType<typeof chartVersionFor>
   id: string
   seed: number
   index: number

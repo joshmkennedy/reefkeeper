@@ -64,6 +64,26 @@ test('Kelp introduces the cut gradually before the main school uses it on wave f
   assert.deepEqual(cutCounts, [[2, 2], [3, 3], [5, 5], [7, 8], [14, 19]])
 })
 
+test('Kelp swaps only the final two schools and keeps the schedule, routes and pearl budget', () => {
+  const current = reefEncounters('kelp', 106)
+  const prior = reefEncounters('kelp', 106, 15)
+  assert.deepEqual(current.slice(0, 8), prior.slice(0, 8))
+  assert.deepEqual(current.slice(-2), [98, 99])
+  assert.deepEqual(reefEncounters('kelp', 106, 4).slice(-2), [68, 69])
+
+  for (const version of [5, 7, 14, 15] as const) {
+    assert.deepEqual(reefEncounters('kelp', 106, version).slice(-2), [93, 94])
+  }
+  for (const wave of [8, 9]) {
+    const original = planWave(prior[wave], 2)
+    const expected = original.map(spawn => ({
+      ...spawn, kind: spawn.kind === 'dart' ? 'manta' : spawn.kind === 'jelly' ? 'crab' : spawn.kind,
+    }))
+    assert.equal(encounter(current[wave]).hpScale, encounter(prior[wave]).hpScale)
+    assert.deepEqual(planWave(current[wave], 2), expected)
+  }
+})
+
 test('Crown wave seven reroutes three crabs without changing their size, strength or release time', () => {
   const previous = reefEncounters('crown', 106, 14)
   const current = reefEncounters('crown', 106, 15)

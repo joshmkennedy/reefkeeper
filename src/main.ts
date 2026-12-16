@@ -3,7 +3,7 @@ import { practiceControls, practiceRun, practiceVersion } from './practice.ts'
 import { water } from './water.ts'
 import { mobileLandscape } from './landscape.ts'
 import { frameClock } from './frameClock.ts'
-import { expeditionRoute, type ExpeditionSnapshot, type ReefId } from './expeditionTypes.ts'
+import { chartVersionFor, expeditionRoute, type ExpeditionSnapshot, type ReefId } from './expeditionTypes.ts'
 import { Expedition } from './expedition.ts'
 import { waveBounty } from './rewards.ts'
 import { crossingSlow } from './rooted.ts'
@@ -46,9 +46,9 @@ const camera = new T.PerspectiveCamera(35, 1, 0.1, 170)
 function mapFor(snapshot?: ExpeditionSnapshot) {
   if (practice) {
     const version = practiceVersion(practice, new URLSearchParams(location.search))
-    return battleMap(practice, version >= 3 ? 3 : 2)
+    return battleMap(practice, chartVersionFor(version))
   }
-  return battleMap(expeditionRoute[snapshot?.index ?? 0], snapshot ? snapshot.chartVersion ?? 1 : 3)
+  return battleMap(expeditionRoute[snapshot?.index ?? 0], snapshot ? snapshot.chartVersion ?? 1 : undefined)
 }
 
 const saved = savedExpedition()

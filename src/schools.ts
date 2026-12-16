@@ -25,7 +25,7 @@ export const wavePlans = {
 // finale follows a different approach to the seed.
 export const lateWaves = {
   temple: [60, 85, 86, 87, 64],
-  kelp: [90, 91, 92, 93, 94],
+  kelp: [90, 91, 92, 98, 99],
   ember: [70, 71, 95, 73, 74],
   mirror: [75, 76, 96, 78, 79],
   crown: [80, 97, 82, 83, 84],
@@ -541,6 +541,18 @@ export const schools: Record<number, ReturnType<typeof school> & { largeEelStage
     ['crab', 8, 0.9, 3, 1], ['manta', 4, 0.86, 2, 0, 0], ['jelly', 9, 0.4, 4, 0, 3],
     ['puffer', 8, 0.54, 3, 1, 7], ['eel', 8, 0.45, 3, 0, 10],
     ['manta', 3, 0.8, 1, 1, 16], ['dart', 8, 0.43, 3, 1, 21],
+  ),
+
+  // Kelp ends with a heavy Basin school while Mantas crowd the North cut.
+  // Keep the same release times, sizes and pearl budget as 93 and 94.
+  98: school(17.5,
+    ['crab', 10, 0.4, 4, 0], ['manta', 9, 0.45, 3, 1, 0],
+    ['crab', 8, 0.91, 3, 1, 4], ['manta', 5, 0.81, 2, 1, 10], ['eel', 11, 0.42, 4, 0, 11],
+  ),
+  99: school(21,
+    ['crab', 8, 0.9, 3, 1], ['manta', 4, 0.86, 2, 0, 0], ['crab', 9, 0.4, 4, 0, 3],
+    ['puffer', 8, 0.54, 3, 1, 7], ['eel', 8, 0.45, 3, 0, 10],
+    ['manta', 3, 0.8, 1, 1, 16], ['manta', 8, 0.43, 3, 1, 21],
   ),
 
   // Ember wave 8. South darts catch the jellies as the north rim fills.

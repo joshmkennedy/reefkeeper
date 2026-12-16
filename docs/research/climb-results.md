@@ -287,3 +287,79 @@ The routeRepeat15B group shared no seeds with chartHold15A. Use the same game so
 | Urchin | 96 | 55 | 31 | 30 | 0 / 1 |
 
 Reject the combined five-school change. It raised clears from 92 to 106, or 49.3% of Crown entrants, while the full expedition gap between starters widened from 7.3 to 15.6 percentage points. The apparent Urchin benefit in the first sample disappeared. Keep version 15 in the game. Both groups are now retired for tuning.
+
+## Version 15 decisions
+
+The user prioritized large misses over one- or two-point differences. Keep the approved ranges as references. The choices15B group used 96 new starts on version 15 with no Catalysts. As in choicesA, use the ordinary experimental buyer as the reference. Each row measures the effect of returning from the control to ordinary play.
+
+| Decision | Offered or used | Ordinary wins | Control wins | Wins gained / lost | Better / worse finish |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Use the shop | 91 | 29 | 25 | 9 / 5 | 48 / 20 |
+| Plant fallback recruits | 84 | 29 | 23 | 15 / 9 | 48 / 26 |
+| Take a planned mutation over a legal equal-price alternative | 35 | 29 | 29 | 0 / 0 | 3 / 2 |
+
+The broader pivot measure replicated at 50% of attempts. Counting only reversals from loss to win gave 15.6%. Of 29 ordinary wins, nine depended on shopping and 12 had a better finish with shopping. These measure the entire shop policy. They leave the impact of individual purchases unresolved.
+
+Thirteen of the 35 actual mutation choices won with either card. Ten recovered the passed card later. Across choicesA and choices15B, none of 67 eligible swaps changed who won. This test concerns the first swap the policy could make. It does not compare finished complementary builds against mismatched builds. The two samples used different game versions.
+
+In chartHold15A, among Crown entrants with Reef Perfume and both owners active, 20 of 98 triggered it at least once. The median among those 20 was two activations. Deep Saturation triggered on 192 of 196 entrants with Veil active and that card. The median there was 996 ticks. The two abilities count different events. Diagnose why the first seldom finds a target before changing its numbers.
+
+### Reef Perfume diagnosis
+
+Replayed Crown for the 98 entrants above and checked the stored results. Nine activated Reef Perfume during Crown. Only 60 had a recorded Orchid meeting attempt there. Having both species active earlier in an expedition does not establish that the player planted them together on Crown.
+
+Of 703 meeting attempts, four failed to meet with both swimmers alive, 590 met with neither poisoned, 97 with both poisoned and 12 with one poisoned. All 12 eligible meetings transferred a dose. In the 590 undosed meetings, no uncopied source was within three units at that instant. The rare event is getting exactly one swimmer coated. Increasing the damage of the copy would leave 691 of 703 attempts unchanged. Check whether coordinated planting and a different choice of partner can change the frequency before adding an effect.
+
+### Crown composition
+
+Replayed the 104 Crown entrants among the first 48 draws per starter from routeRepeat15B. Each arm preserved route, variant, release time and count while changing species. Replace the last three east crabs with Puffers on waves seven and nine, or the last two east Mantas with Puffers in schools 54, 57 and 82, or the last two east eels with Darts in schools 50, 53, 56 and 58. The original won 48 times. The three changes alone won 48, 49 and 48 times respectively. Together they won 50. Keep the current species mix. Nine altered schools for two additional wins gives little relief where the difficulty jumps.
+
+### Geography comparisons
+
+Crown's final east approach runs along the bottom edge far from the two other lanes. Move the two bends at (12, 26) and (5, 24) to (12, 25) and (6, 22). Keep every wave intact. The route goes from 1,353 to 1,355 sampled points. The three lanes still meet only at the seed. Each map rebuilds shelves normally. This measures the playable terrain including changes in legal planting positions.
+
+| Crown entrants | Original | New bends | Other comparison |
+| --- | ---: | ---: | ---: |
+| routeRepeat15B, first 48 starts per opener | 48 / 104 | 71 / 104 | A deeper curve cleared 77 / 104 |
+| choices15B, separate ordinary draws | 29 / 74 | 49 / 74 | Half the bend change cleared 33 / 74 |
+
+On Kelp, move the point where the North cut rejoins the Basin from 82 shared units before the seed to 31 or 19. Both versions cleared 91 of 93 Kelp entries versus all 93 originally. The original economy gives a median of 299 pearls on arrival with each starter in chartHold15A. Of 2,896 arrivals, 1,838 had exactly 299. This may help explain why moving the junction has little effect.
+
+Compare the 31-unit Kelp outlet and new Crown bends together, using indices 256–351 per starter in chartHold15A. These draws were already in the main report. They are a matched screen for the interaction between changes. Earlier results and entry money on Kelp reproduced on every start.
+
+| Measure | Original | Both changes | Target |
+| --- | ---: | ---: | ---: |
+| Expedition | 110 / 288 | 158 / 288 | 35–45% |
+| Coral | 49 / 96 | 64 / 96 | 35–45% |
+| Drum | 30 / 96 | 58 / 96 | 35–45% |
+| Urchin | 31 / 96 | 36 / 96 | 35–45% |
+| Kelp conditional | 284 / 284 | 281 / 284 | 92% |
+| Crown conditional | 110 / 227 | 158 / 225 | 66% |
+
+Reject the combination. The 50 gains and two losses produced a 54.9% expedition win rate. The 29.2-point opener spread is much too wide. A favorable single-reef result can still make the campaign less balanced.
+
+## Version 16 candidate
+
+Keep Kelp's layout. Change the species mix in waves nine and ten while preserving every release time, size, lane and potential pearl. In the same first 32 starts per opener of routeRepeat15B, 93 teams reached Kelp and all originally cleared. Replacing just the fast groups in waves seven through ten with Mantas left 89 clears. Replacing the Basin jellies with crabs and the North cut darts with Mantas on waves nine and ten left 85 of 93 clears. Replacing the eels on those two waves with even more Mantas dropped clears to 78. Select the middle option, with eels still present.
+
+On indices 512–575 per starter from chartHold15A, the selected composition cleared 176 of 188 Kelp entries (93.6%), compared with 188 of 188 previously. The 12 defeats included six Coral, two Drum and four Urchin. These two sets use natural draws and the same buyers. They were used for selection and do not confirm a release.
+
+Test that composition with the east approach at (12, 25.25) and (5.75, 22.5). Crown cleared 91 of 139 entries (65.5%) instead of 71 of 144. Expedition wins rose from 71 of 192 to 91 of 192. With 64 attempts each, Coral won 30, Drum 38 and Urchin 23. Recheck Crown using the same post-Kelp entrants to isolate the effect of the bend.
+
+### Selected Crown approach
+
+Keep all 139 Crown entry states fixed. First reproduce their encounters with the candidate bend. Compare endings against the same post-Kelp entrants with the original bend and three other choices. The full sample includes 53 earlier defeats. Only the two final bends of the east trench change.
+
+| East bend coordinates | Coral wins | Drum wins | Urchin wins | Crown clears |
+| --- | ---: | ---: | ---: | ---: |
+| (12, 26), (5, 24), original | 26 | 23 | 21 | 70 / 139 |
+| (12, 25.5), (5.5, 23) | 30 | 27 | 23 | 80 / 139 |
+| (12, 25.5), (5.75, 23) | 30 | 30 | 23 | 83 / 139 |
+| (11, 25), (5, 22.5) | 32 | 32 | 23 | 87 / 139 |
+| (12, 25.25), (5.75, 22.5) | 30 | 38 | 23 | 91 / 139 |
+
+Select the third row as a candidate. This puts 83 of 192 expeditions through (43.2%) and 59.7% through Crown. The 10.9-point starter spread remains too high. Run a separate split sample from the actual version 16 build before judging it. The 91 fixed scenarios showed two previous Kelp wins becoming losses (Coral and hold), four Crown losses becoming wins and one full expedition changing to a win. No short controls changed and every previously triggered mutation still activated at least once in its scenario.
+
+### Human evidence from the older game
+
+The December 15 Drum expedition ending at 20:24 Eastern used combat version 10 with all five Catalysts. It cleared all 50 waves. Sunwell Sponge joined after Temple. Echo Beat followed Kelp and Twin Suns followed Ember. Venom Veil joined for Crown. The player arrived at Crown with 11 health, leaked an east crab on each of waves seven and ten, and finished with nine health, 114 pearls and four shells. Drum spent all 7,843 consumed marks. The combat report credited about 206,290 additional damage to Sponge, including 53,405 on Crown. Twin Suns activated 1,222 times on Mirror and 1,315 times on Crown. This is direct evidence of a player making the pair work on that version. It cannot confirm the new layout, Stormcoil rules or ordinary no-Catalyst difficulty.

@@ -5,10 +5,10 @@ import { check } from '../play.ts'
 import type { ReefCase } from './cases.ts'
 import { reefOutcome } from './simulate.ts'
 
-// Crown's original mixed-spending opening at 294 pearls. Fix the sites and
+// Crown's version 16 mixed-spending opening at 294 pearls. Fix the sites and
 // levels when changing the position or species. Later waves can reinvest.
 const sites = [
-  [0, 1, 16, 3], [1, 3, 20, 2], [2, -1, 17, 2], [0, -2, 13, 2], [1, 3, 15, 2],
+  [0, -1, 17, 3], [1, 1, 16, 2], [2, -2, 13, 2], [0, 3, 20, 2], [1, 2, 21, 2],
 ] as const
 const original: Species[] = ['coral', 'anemone', 'spore']
 

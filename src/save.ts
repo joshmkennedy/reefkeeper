@@ -1,7 +1,7 @@
 // This module is used before loading a reef. Its runtime dependencies must be scene-independent.
 import type { Expedition } from './expedition.ts'
 import {
-  currentCombatVersion, expeditionRoute, hasOneOpener, hasShop, isCombatVersion, routeFor, shortRoute,
+  chartVersionFor, currentCombatVersion, expeditionRoute, hasOneOpener, hasShop, isCombatVersion, routeFor, shortRoute,
   type ExpeditionResult, type ExpeditionSnapshot, type Offer, type ReefId, type TurretRecord,
 } from './expeditionTypes.ts'
 import { expeditionEncounters, planWave, reefEncounters, startsShielded, swimmerStage, waveCountFor } from './encounters.ts'
@@ -308,7 +308,7 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   const version = game.combatVersion === undefined ? 1 : game.combatVersion
   usable(isCombatVersion(version))
   usable((expedition.chartVersion === undefined && version === 1) ||
-    (expedition.chartVersion === 2 && version < 3) || (expedition.chartVersion === 3 && version >= 3))
+    expedition.chartVersion === chartVersionFor(version))
   const route = routeFor(version)
   usable(integer(index, 0, route.length - 1))
   const reef = route[index]
