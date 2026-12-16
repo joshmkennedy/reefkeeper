@@ -363,3 +363,19 @@ Select the third row as a candidate. This puts 83 of 192 expeditions through (43
 ### Human evidence from the older game
 
 The December 15 Drum expedition ending at 20:24 Eastern used combat version 10 with all five Catalysts. It cleared all 50 waves. Sunwell Sponge joined after Temple. Echo Beat followed Kelp and Twin Suns followed Ember. Venom Veil joined for Crown. The player arrived at Crown with 11 health, leaked an east crab on each of waves seven and ten, and finished with nine health, 114 pearls and four shells. Drum spent all 7,843 consumed marks. The combat report credited about 206,290 additional damage to Sponge, including 53,405 on Crown. Twin Suns activated 1,222 times on Mirror and 1,315 times on Crown. This is direct evidence of a player making the pair work on that version. It cannot confirm the new layout, Stormcoil rules or ordinary no-Catalyst difficulty.
+
+### Version 16 stopping point
+
+Paused chartHold16A on build `dcb6ceb.013fbbade5` at the player's request. The resumable archive contains 630 complete rows. The table uses only assignments 0–207 per starter, the last complete block with equal plans and equal placement policies. Six additional finishes remain in the archive. The earlier interrupted checkout with concurrent edits contributed no rows. No Catalysts or forced offers were added.
+
+| Reef | Cleared / reached | Conditional clear | Goal |
+| --- | ---: | ---: | ---: |
+| Temple | 607 / 624 | 97.3% | 97% |
+| Kelp | 565 / 607 | 93.1% | 92% |
+| Ember | 510 / 565 | 90.3% | 84% |
+| Mirror | 464 / 510 | 91.0% | 80% |
+| Crown | 266 / 464 | 57.3% | 66% |
+
+The experimental scripts won 266 of 624 (42.6%). Coral won 99 of 208 (47.6%), Drum 100 (48.1%) and Urchin 67 (32.2%). The 15.9-point starter spread remains high. The lowest Crown wallet was 268 pearls. The isolated 227-pearl threshold again lies below every arrival.
+
+These are interim observations on fresh draws. The older version 15 percentages come from different draws. The comparison cannot isolate a causal effect. Full validation, replication, Catalyst and focused-team checks remain outstanding. Retire this group from confirmation if any of its results guide further changes.
