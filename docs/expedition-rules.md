@@ -96,7 +96,9 @@ On entry the camera sweeps from the gate or gates to the seed, then centers at h
 
 ### Planting and upgrades
 
-All prices are in pearls. Upgrade columns show the price of that step before any repeat fee.
+All prices are in pearls. Upgrade columns show the price of that step before mutation discounts and repeat fees.
+
+**First mutation per species.** Starting with combat version 20, each species named on a mutation costs 6 fewer pearls to upgrade at either step for the rest of the expedition. A pair can cover both species at once. If one already has the discount, only the other gains it. Further mutations keep their listed effects. Planting prices stay fixed. A saved expedition keeps the prices from its original version. See the [mutation economy study](research/mutation-economy.md).
 
 | Species | Plant at level 1 | Upgrade to level 2 | Upgrade to level 3 |
 | --- | ---: | ---: | ---: |
@@ -128,7 +130,7 @@ Every mutation requires its listed species. Of the 51 cards, 31 have only the pr
 
 - Add matching damage percentages at impact. Measure distance from the live turret to each victim. Close means at most 4 units and distant means at least 7. Held includes Clam pins, Maw bites and Orchid pulls. Check for marks before a direct hit spends one.
 - Add range percentages after flat bonuses. Add attack speed percentages together, including the firing Coral’s Overcharge, before applying the usual blessing and support multipliers. Overcharge lasts 2 seconds, with 6 seconds between starts per Coral. A new wave resets it.
-- Forked Discharge and Spare Pearl each subtract 2 pearls from every upgrade. They stack. Repeat surcharges still apply. Sales use the amount paid. Restoration uses half the current replacement cost rounded up.
+- Forked Discharge and Spare Pearl each subtract 2 pearls from every upgrade. Both stack with the species discount. Repeat surcharges still apply. Sales use the amount paid. Restoration uses half the current replacement cost rounded up.
 - Roll Burning Spore once per Pod blast. Each patch lasts 2 seconds and deals 10% of the blast’s base damage inside 2 units every half second. It stays at impact, can overlap another patch and does not apply poison.
 - A fresh direct Veil dose with Fever Tide gets one 25% roll after the entire fan resolves. It can copy the dose onto one unpoisoned neighbor within 2.5 units. Refreshes and copies cannot spread. With Deep Saturation, renewing a direct dose from the same Veil refreshes the duration with up to two extra half seconds. All turrets deal 10% more damage to poisoned swimmers.
 - Each chance uses the expedition seed, reef, wave, shot, victim and mutation. Resuming preserves the result. Earlier expeditions keep their draft pools, prices, card text and poison damage rules.

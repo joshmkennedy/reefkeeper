@@ -1,5 +1,6 @@
 import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type ShopCurrency } from './expeditionTypes.ts'
 import { repeatUpgradeFee, rosterLimit, species, type Species } from './species.ts'
+import { mutationSavings } from './mutations.ts'
 import { crossingDuration, crossingSlow } from './rooted.ts'
 import { relicArt } from './relics.ts'
 import { waveCountFor } from './encounters.ts'
@@ -171,8 +172,11 @@ export function howToPlay(photos: Record<string, string>, options: GuideOptions 
     : version >= 6 ? 'Choose one of three random blessings after waves 1, 3, 5, 7 and 9.' : 'Choose one after each wave except the last.'
   const refund = preparationRefundPercent(version)
   const finalWave = version >= 17 ? ' Sales close when the final wave starts.' : ''
+  const savings = version >= 20
+    ? ` A species’ first mutation cuts each upgrade by ${mutationSavings} pearls for the expedition. A shared mutation counts for both species.`
+    : ''
   const fieldNotes = `<p class="notes"><b>Pearls</b> Defeat swimmers and clear waves to earn pearls. Select a turret to upgrade, change targets or sell. Sales refund ${refund}% before a wave and 70% during combat. ${refund < 100 ? 'Moving costs at least 1 pearl.' : ''}${finalWave}</p>
-    ${shopCurrency === 'shells' ? `<p class="notes"><b>Upgrades</b> Once two turrets of the same species reach a level, each additional one costs ${repeatUpgradeFee} extra pearls to reach it. Level 2 and level 3 count separately.</p>` : ''}
+    ${shopCurrency === 'shells' ? `<p class="notes"><b>Upgrades</b>${savings} Once two turrets of the same species reach a level, each additional one costs ${repeatUpgradeFee} extra pearls to reach it. Level 2 and level 3 count separately.</p>` : ''}
     <p class="notes"><b>Blessings</b> ${blessings} Combat bonuses last until the reef ends.</p>
     <p class="notes"><b>Between waves</b> Surviving turrets heal. Restore lost turrets for half their cost, including upgrades, before the next wave.</p>
     <p class="notes"><b>Between reefs</b> Your roster, mutations and pearls carry over. Buy new turrets and upgrades on each reef.</p>

@@ -6,6 +6,8 @@ Use the cheapest test that can answer the question. **A changed result is a reas
 
 ## Mutation expansion
 
+The [mutation economy study](research/mutation-economy.md) compares actual competing draft picks across nine rosters and checks the new upgrade prices against full expeditions.
+
 Use the [choice study](research/choice-study.md) to separate a mutation’s effect on a fixed board from the cost of its partner and the buyer’s later decisions. Run `npm run choices` to repeat the short comparison.
 
 [Expedition tuning](research/climb.md) follows 18 proposed builds with natural draws, recording deployed and active species separately. The version 12 reference includes six changed expedition decisions due to new mutation offers. All 89 cases retained their original outcome and final wave. The six decisions changed at Kelp, Mirror or Crown. Two losses differed by two pearls. The lane checks were unchanged. The desktop comparison scenes replay their recorded version 10 offers.

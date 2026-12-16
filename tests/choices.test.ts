@@ -1,12 +1,45 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { currentCombatVersion } from '../src/expeditionTypes.ts'
+import { mutations } from '../src/mutations.ts'
 import { blessingChoices } from '../src/rewards.ts'
 import { compare, names, reefRun, summarize, waveRuns } from '../tools/agent/balance/choices.ts'
 import { survey } from '../tools/agent/balance/choiceStudy.ts'
 import { branch, purchasePlan, screen } from '../tools/agent/studies/bloomStudy.ts'
+import { matchups } from '../tools/agent/studies/mutationChoice.ts'
 
 const setup = { reef: 'crown', opener: 'coral', layout: 'compact', seed: 106, pearls: 400 } as const
+
+test('each mutation comparison offers one pair and one single for an earned roster', () => {
+  assert.equal(new Set(matchups.map(m => m.cards[0])).size, matchups.length)
+  for (const { opener, recruits, cards } of matchups) {
+    const roster = new Set([opener, ...recruits])
+    assert.equal(roster.size, 3)
+    assert.deepEqual(cards.map(id => mutations[id].requires.length), [2, 1])
+    for (const id of cards) {
+      assert.ok(mutations[id].requires.every(kind => roster.has(kind)))
+    }
+  }
+})
+
+test('a real Kelp draft can change the Ember result without changing the starting budget', () => {
+  const pair = matchups.find(m => m.cards[0] === 'brittleShell')!
+  const args = [pair.opener, 2533090654, 'compact', 'mixed', purchasePlan(false, '5'), pair] as const
+  const before = branch(...args, 19)
+  const after = branch(...args, 20)
+  assert.ok(before.results && after.results)
+  assert.equal(before.pearls, after.pearls)
+  assert.equal(before.health, after.health)
+  assert.deepEqual(before.offers, after.offers)
+  assert.deepEqual(before.results.map(r => r.won), [false, false])
+  assert.deepEqual(after.results.map(r => r.won), [true, false])
+
+  const muted = branch(...args, 20, true)
+  assert.ok(muted.results)
+  assert.deepEqual(muted.results.map(r => r.opening), after.results.map(r => r.opening))
+  assert.deepEqual(muted.results.map(r => r.triggers), [0, 0])
+  assert.deepEqual(muted.results.map(r => r.won), [false, false])
+})
 
 test('both Bloom choices must be offered after earning the recruits and surviving Kelp', () => {
   const { seeds, offered, both } = screen('coral', 10000, 1)

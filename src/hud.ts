@@ -377,10 +377,11 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   const isolated = kind === 'urchin' ? game.solitude(turret) : undefined
   const cost = game.upgradeCost(turret)
   const extra = game.upgradeSurcharge(turret)
+  const discount = game.upgradeDiscount(kind)
   const price = `Upgrade <span class="cost">${pearl}${cost}</span>`
-  const upgradeLabel = extra
-    ? `<span>${price}</span><small>Includes +${extra} after two</small>`
-    : level === 3 ? 'Max level' : price
+  const details = [extra && `+${extra} after two`, discount && `−${discount} mutation`].filter(Boolean).join(' · ')
+  const upgradeLabel = level === 3 ? 'Max level'
+    : details ? `<span>${price}</span><small>${details}</small>` : price
   const showTally = game.combatVersion >= 2 || kind === 'coral' || kind === 'clam'
   const tally = rooted(kind) && game.colony?.mutations.includes(recruitMutation[kind]) ? kind : undefined
   const hint = matchMedia('(any-hover: hover)').matches &&

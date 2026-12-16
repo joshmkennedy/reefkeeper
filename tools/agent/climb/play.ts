@@ -299,7 +299,8 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
   const { colony } = trial.run
   const last = trial.waves.at(-1)!
   return {
-    seed, plan: plan.id, opener: plan.opener, style, all, layout, spending, coverage: !!options.coverage, routeSites,
+    seed, combatVersion: trial.run.game.combatVersion, plan: plan.id, opener: plan.opener,
+    style, all, layout, spending, coverage: !!options.coverage, routeSites,
     ...(options.formation && { formationOverride: options.formation }),
     control: options.control, passed, branch, forced, offersSeen, firstMiss, emptyChoices, entryHealth, entrySupports,
     leaks: trial.waves.filter(w => w.hpAfter < w.hpBefore).map(w => ({

@@ -20,7 +20,8 @@ export function replayCrown(row: Run, change?: Partial<CrownEntry>) {
   // Let adaptive pilots switch on Crown unless the study forced a layout.
   const formation = row.formationOverride ?? (changesFormation(row.style) ? undefined : row.layout)
   return play(plans[row.plan - 1], row.seed, {
-    all: row.all, style: row.style, coverage: row.coverage, formation,
+    // Older records predate the species upgrade discount.
+    combatVersion: row.combatVersion ?? 19, all: row.all, style: row.style, coverage: row.coverage, formation,
     routeSites: row.routeSites, spending: row.spending,
   }, entry)
 }

@@ -305,6 +305,7 @@ export class Trial {
         ...base, next: evolution.next, shopBeforeNextReef: hasShop(run.index + 1, game.combatVersion),
         free: evolution.offers.map(card => ({
           ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
+          newUpgradeSavings: game.newUpgradeSavings(card.id),
         })),
       }
     }
@@ -335,6 +336,7 @@ export class Trial {
         ...(colony.shells !== undefined && { shellRewardAfterClear: shellReward(run.route[run.index], game.combatVersion) }),
         offers: shop.offers.map(card => ({
           ...card, plantCost: isSpecies(card.id) ? species[card.id].cost : undefined,
+          newUpgradeSavings: game.newUpgradeSavings(card.id),
           blocked: shop.sold.includes(card.id) ? 'Sold' : run.buyError(card.id),
         })),
         repair: { cost: run.repairPrice, healthRestored: run.repairHP, blocked: run.repairError() },

@@ -80,6 +80,17 @@ function effectText(offer: Offer, game: Game) {
     const notes = game.combatVersion === 1 ? originalNotes : recruitNotes
     return highlightValues(notes[offer.kind])
   }
+  const effect = primaryEffect(offer, game)
+  const saving = game.newUpgradeSavings(offer.id)
+  if (!saving) {
+    return effect
+  }
+  const names = saving.kinds.map(kind => species[kind].name).join(' &amp; ')
+  const amount = `−${saving.pearlsPerUpgrade}&nbsp;<i class="pearl" role="img" aria-label="pearls"></i>`
+  return effect + `<span class="colony-bonus">${names} upgrades ${amount}</span>`
+}
+
+function primaryEffect(offer: Offer, game: Game) {
   // Keep the original description in serialized offers for existing expeditions.
   if (offer.id === 'stormRelay') {
     return highlightValues('Each charged strike by your first Coral adds +50% base damage to the second’s next direct hit within 6s.')

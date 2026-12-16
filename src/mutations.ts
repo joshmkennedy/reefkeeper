@@ -279,6 +279,8 @@ export const supports = {
 export type MutationId = keyof typeof mutations
 export type SupportId = keyof typeof supports
 
+export const mutationSavings = 6
+
 // Bonuses add within a category. The same definitions drive
 // combat, the draft, the shop, Lineage and the agent's view of a card.
 const bonusText = {

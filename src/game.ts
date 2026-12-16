@@ -8,7 +8,7 @@ import {
 } from './rooted.ts'
 import { isOpener, originalNotes, repeatUpgradeFee, rooted, species, speciesNotes, type Species } from './species.ts'
 import { keyedRandom } from './random.ts'
-import { colonyStats, type MutationId, type SupportId } from './mutations.ts'
+import { colonyStats, mutationInfo, mutationSavings, type MutationId, type SupportId } from './mutations.ts'
 import type { CombatStats } from './combatStats.ts'
 
 export { species, type Species } from './species.ts'
@@ -603,9 +603,29 @@ export class Game {
     return copies >= 2 ? repeatUpgradeFee : 0
   }
 
+  // Each named species qualifies once, even when two cards share a partner.
+  // Read the current roster so the shop can immediately update its other offers.
+  private hasSpeciesDiscount(kind: Species) {
+    return this.combatVersion >= 20 && this.colony?.mutations.some(id => mutationInfo(id)?.requires.includes(kind))
+  }
+
+  newUpgradeSavings(id: string) {
+    if (this.combatVersion < 20) {
+      return
+    }
+    const kinds = mutationInfo(id)?.requires.filter(kind => !this.hasSpeciesDiscount(kind))
+    if (kinds?.length) {
+      return { kinds, pearlsPerUpgrade: mutationSavings }
+    }
+  }
+
+  upgradeDiscount(kind: Species) {
+    return this.bonus.discount + (this.hasSpeciesDiscount(kind) ? mutationSavings : 0)
+  }
+
   upgradeCost(turret: Pick<Turret, 'kind' | 'level'>) {
     const { kind, level } = turret
-    const extra = this.upgradeSurcharge(turret) - this.bonus.discount
+    const extra = this.upgradeSurcharge(turret) - this.upgradeDiscount(kind)
     // Three levels deliver 3.2 times the base damage for 3.2 times the
     // planting price. A first upgrade is cheaper than a second plant.
     if (isOpener(kind) && this.colony?.shells !== undefined) {
