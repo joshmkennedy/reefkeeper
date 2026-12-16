@@ -3,6 +3,7 @@ import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { attackEffects } from './attackEffects.ts'
+import { ImpactTiming } from './impactTiming.ts'
 import { attackPreview } from './attackPreview.ts'
 import { turretMotion } from './turretMotion.ts'
 import { glowTime } from './openers/bioluminescence.ts'
@@ -387,6 +388,7 @@ export function laneMarkers(map: Reef) {
 
 export function cast(scene: T.Object3D, camera: T.Camera) {
   const bursts = pearlBursts(scene)
+  const impacts = new ImpactTiming()
   const turrets = new Map<
     number,
     Living & {
@@ -521,6 +523,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       turrets.clear()
       enemies.clear()
       bursts.clear()
+      impacts.reset()
       current = game
       lastX = lastZ = lastRadius = NaN
     }
@@ -686,13 +689,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       sinking[falling++] = plant
     }
     sinking.length = falling
-    for (const location of game.kills) {
-      bursts.emit(location, time)
-    }
-    game.kills.length = 0
+    impacts.update(game, combatTime, enemy => bursts.emit(enemy, time))
     bursts.animate(time)
     present.clear()
-    for (const e of game.enemies) {
+    function drawSwimmer(e: Enemy) {
       present.add(e.id)
       let actor = enemies.get(e.id)
       if (!actor) {
@@ -715,10 +715,12 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       actor.marker.visible = showMarkers
       actor.root.rotation.y = e.heading
       actor.animate(time)
-      actor.bar.update(e, rise + actor.height, camera, e.hp / e.maxHp)
+      actor.bar.update(e, rise + actor.height, camera, impacts.health(e) / e.maxHp)
       actor.bar.node.classList.toggle('slow', e.slow > 0)
       actor.bar.node.classList.toggle('boosted', speedBoosted(e))
     }
+    game.enemies.forEach(drawSwimmer)
+    impacts.dying.forEach(drawSwimmer)
     for (const [id, actor] of enemies) {
       if (!present.has(id)) {
         remove(actor)
@@ -726,7 +728,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       }
     }
     attacks(game, combatTime, turrets, enemies)
-    return { covers: markers.visible, exposed: range.visible && exposed, error, breaksSolitude }
+    return { covers: markers.visible, exposed: range.visible && exposed, error, breaksSolitude, dying: impacts.dying }
   }
 }
 

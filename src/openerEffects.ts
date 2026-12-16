@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { attackWake } from './attackWake.ts'
+import { needleContact, sprayContact } from './impactTiming.ts'
 
 const { sin, cos, PI } = Math
 const seafoam = new T.Color(0x27ffdc)
@@ -28,7 +29,7 @@ export function openerEffects(wake: ReturnType<typeof attackWake>, segment: Segm
   }
 
   function spray(from: T.Vector3, to: T.Vector3, u: number, charged: boolean) {
-    const head = Math.min(1, u * 1.89)
+    const head = Math.min(1, u / sprayContact)
     const tail = Math.max(0, (u - 0.48) * 1.92)
     const fade = 1 - u ** 3
     side.set(from.z - to.z, 0, to.x - from.x).normalize()
@@ -57,11 +58,11 @@ export function openerEffects(wake: ReturnType<typeof attackWake>, segment: Segm
         mote(rim, (0.016 + 0.009 * cos(phase)) * fade, seafoam, 2.1)
       }
     }
-    impact(to, (u - 0.53) / 0.47, seafoam, charged)
+    impact(to, (u - sprayContact) / (1 - sprayContact), seafoam, charged)
   }
 
   function needle(from: T.Vector3, to: T.Vector3, u: number, charged: boolean) {
-    const head = Math.min(1, u * 1.68)
+    const head = Math.min(1, u / needleContact)
     const length = Math.min(head, charged ? 0.43 : 0.34)
     const fade = 1 - u ** 3
     // A thicker, longer crystal and white ridge distinguish a critical hit.
@@ -75,7 +76,7 @@ export function openerEffects(wake: ReturnType<typeof attackWake>, segment: Segm
       rim.y += width * 0.88
       segment(point, rim, white, width * 0.24)
     }
-    impact(to, (u - 0.595) / 0.405, glass, charged)
+    impact(to, (u - needleContact) / (1 - needleContact), glass, charged)
   }
 
   return { spray, needle }

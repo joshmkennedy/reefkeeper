@@ -6,6 +6,7 @@ import * as T from 'three'
 import { burnRadius, burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
 import type { turretMotion } from './turretMotion.ts'
 import { attackWake } from './attackWake.ts'
+import { contactAge, dischargeStart, needleContact } from './impactTiming.ts'
 
 type Motion = ReturnType<typeof turretMotion>
 type TurretActor = { motion: Motion }
@@ -18,6 +19,7 @@ type Strike = {
   origin: T.Vector3
   target: T.Vector3
   hop: number
+  contact: number
   releasedAt?: number
 }
 
@@ -292,7 +294,7 @@ export function attackEffects(scene: T.Object3D) {
       }
     } else {
       openers.needle(origin, target, u, !!shot.charged)
-      if (shot.charged && u > 0.595) {
+      if (shot.charged && u > needleContact) {
         glint(target, electric, 1.8, (1 - u) * 2)
       }
     }
@@ -390,7 +392,7 @@ export function attackEffects(scene: T.Object3D) {
   function discharge(strike: Strike, age: number, swimmers: Map<number, Swimmer>, relay: Game['relay']) {
     const { shot, motion, origin, target, tips, hop } = strike
     const tide = shot.kind === 'anemone'
-    const onset = tide ? 0.108 : hop * 0.038
+    const onset = dischargeStart(shot, hop)
     const u = (age - onset) / shot.duration
     const power = smooth(u, 0, 0.28) * (1 - smooth(u, 0.44, 1))
     follow(target, swimmers.get(shot.toId))
@@ -567,6 +569,7 @@ export function attackEffects(scene: T.Object3D) {
       motion,
       tips,
       hop,
+      contact: contactAge(shot, hop),
       origin,
       target: new T.Vector3(shot.to.x, 0.67, shot.to.z),
     })
@@ -633,8 +636,14 @@ export function attackEffects(scene: T.Object3D) {
 
     let active = 0
     for (const strike of strikes) {
-      const age = time - strike.start
+      let age = time - strike.start
       const { shot } = strike
+      // At double speed a long frame can jump past the entire hit.
+      // Sample contact at least once before dropping the effect.
+      if (strike.contact && age >= strike.contact) {
+        age = Math.min(age, strike.contact + 0.025)
+        strike.contact = 0
+      }
       if (shot.kind === 'drum' || shot.kind === 'urchin') {
         if (!shot.cancelled && age < shot.duration) {
           projectile(strike, age, swimmers)

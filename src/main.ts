@@ -3,6 +3,7 @@ import { practiceControls, practiceRun, practiceVersion } from './practice.ts'
 import { water } from './water.ts'
 import { mobileLandscape } from './landscape.ts'
 import { frameClock } from './frameClock.ts'
+import { guardWaveInput, WaveTransition } from './waveTransition.ts'
 import { chartVersionFor, expeditionRoute, type ExpeditionSnapshot, type ReefId } from './expeditionTypes.ts'
 import { Expedition } from './expedition.ts'
 import { waveBounty } from './rewards.ts'
@@ -85,6 +86,8 @@ if (arriving) {
 let hud = initHud(photos, initialMap, () => expedition)
 let nav = navigation(canvas, camera, initialMap)
 let game = expedition.game
+const transition = new WaveTransition()
+let dying: ReturnType<typeof actors>['dying'] | undefined
 let reserveId: number | undefined
 let aimingTide = false
 let shopOpen = false
@@ -189,6 +192,7 @@ function resize() {
   composite.resize()
 }
 let contextLost = false
+guardWaveInput(transition, () => !blocked && !changingReef && !contextLost && !landscape.waiting)
 const graphicsNotice = document.createElement('div')
 graphicsNotice.id = 'graphics-notice'
 graphicsNotice.popover = 'manual'
@@ -268,10 +272,10 @@ function deselect() {
   hud.hidePreview()
 }
 function redraw() {
-  if (changingReef) {
+  if (changingReef || transition.finishing) {
     return
   }
-  hud.draw(game, selected, kind, speed, sound, modal, info, reserveId, aimingTide)
+  hud.draw(game, selected, kind, speed, sound, modal, info, reserveId, aimingTide, dying)
   if ((modal && !shopOpen) || landscape.waiting || (practice && (expedition.result || expedition.evolution))) {
     panels.close()
   } else {
@@ -440,7 +444,8 @@ function resetBattle() {
   modal = 'menu'
   combatTime = 0
   lastNote = 0
-  finishEffectUntil = 0
+  transition.reset()
+  dying = undefined
   nextSave = 0
   awaitingEntry = active && game.phase === 'build' && game.wave === 1 && !game.turrets.length
   frames.reset()
@@ -668,7 +673,7 @@ async function practiceResult() {
 }
 
 function action(id: string, starter?: Opener) {
-  if (blocked || changingReef) {
+  if (blocked || changingReef || transition.locked(performance.now())) {
     return
   }
   if (id === 'report' || id === 'expedition-report') {
@@ -819,6 +824,7 @@ function action(id: string, starter?: Opener) {
       } else {
         deselect()
         if (expedition.start()) {
+          transition.reset()
           historyLog.start()
           checkpoint(expedition)
         }
@@ -1020,7 +1026,7 @@ deck.addEventListener('cancel', (e) => {
   redraw()
 }, true)
 document.addEventListener('keydown', (e) => {
-  if (blocked || changingReef || report.dialog.open || landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
+  if (transition.locked(performance.now()) || blocked || changingReef || report.dialog.open || landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
     return
   }
   if (e.key.toLowerCase() === 't' && (!modal || modal === 'pause')) {
@@ -1098,7 +1104,6 @@ let time = 0
 let combatTime = 0
 let lastNote = 0
 let interactiveUntil = 0
-let finishEffectUntil = 0
 function wakeCamera() {
   interactiveUntil = performance.now() + 300
 }
@@ -1117,14 +1122,13 @@ renderer.setAnimationLoop((ms) => {
 
   const panning = (!modal || modal === 'explore') && nav.panning()
   const active =
-    (!modal && game.phase === 'wave') ||
+    (!modal && (game.phase === 'wave' || transition.finishing)) ||
     ms < interactiveUntil ||
     nav.touring || panning || !!drag?.moving
-  // Let the final volley finish behind the reward dialog before suspending rendering.
   const still =
     (modal === 'menu' && menu.onMap) ||
     landscape.waiting ||
-    ((hud.dialog.open || panels.dialog.open) && (modal !== '' || ms >= finishEffectUntil))
+    hud.dialog.open || panels.dialog.open
   const dt = frames.tick(ms, still ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
     return
@@ -1157,10 +1161,22 @@ renderer.setAnimationLoop((ms) => {
   }
   if (!modal && !landscape.waiting) {
     combatTime += dt * speed
-    if (game.phase !== 'wave' && (game.fired.length || game.kills.length)) {
+    if (transition.finishing) {
       expedition.update(0)
     }
   }
+  // Hold the battlefield and the current camera until the last swimmer's
+  // impact frame and a full second of visible, unscaled time have passed.
+  const reveal = !modal && !landscape.waiting && !dying?.size && transition.advance(dt)
+  if (reveal) {
+    if (game.phase === 'build') {
+      hud.message(`Wave ${game.wave - 1} cleared · +${waveBounty} pearls`)
+    }
+    if (practice && (expedition.result || expedition.evolution)) {
+      void practiceResult()
+    }
+  }
+  let settledThisFrame = false
   if (!modal && !landscape.waiting && game.phase === 'wave') {
     const health = game.health
     const turretCount = game.turrets.length
@@ -1194,18 +1210,11 @@ renderer.setAnimationLoop((ms) => {
       chime(196, 147)
     }
     if (settled) {
+      settledThisFrame = true
       deselect()
-      if (expedition.game.phase === 'build') {
-        hud.message(`Wave ${game.wave - 1} cleared · +${waveBounty} pearls`)
-      }
-      if (practice && (expedition.result || expedition.evolution)) {
-        void practiceResult()
-      }
+      transition.begin()
       if (expedition.result?.outcome === 'lost') {
         chime(330, 294, 220, 147)
-      } else {
-        finishEffectUntil = ms + 1000 / speed
-        chime(523, 659, 784, 1047)
       }
     }
   }
@@ -1225,9 +1234,18 @@ renderer.setAnimationLoop((ms) => {
   const tideAim = aim && source ? { point: nearestRoute(aim), radius: game.range('anemone', source.level) } : undefined
   const probe = selected >= 0 && !modal && !aimingTide && !kind && game.phase === 'build' && cursor
     ? nav.unproject(cursor.x, cursor.y) : undefined
-  const { covers, exposed, error, breaksSolitude } = actors(
+  const lastKills = dying?.size
+  const drawn = actors(
     game, time, combatTime, selected, menu.markers, kind, point, !modal && hud.previewUpgrade(), reserveId, tideAim, probe,
   )
+  const { covers, exposed, error, breaksSolitude } = drawn
+  dying = drawn.dying
+  if (transition.finishing && !dying.size && (lastKills || settledThisFrame)) {
+    hud.finishWave(expedition.result?.reason === 'seed')
+    if (expedition.result?.outcome !== 'lost') {
+      chime(523, 659, 784, 1047)
+    }
+  }
   if (point && cursor && kind) {
     const warning = exposed
       ? game.crossingDrag
@@ -1243,9 +1261,12 @@ renderer.setAnimationLoop((ms) => {
     hud.hidePreview()
   }
   redraw()
+  if (reveal) {
+    transition.reveal(performance.now(), game.phase !== 'build')
+  }
   // Use the shrine camera for the closing scene without moving the player's
   // view. Exploring the completed reef returns to the last combat position.
-  if (!modal && (game.phase === 'won' || expedition.result)) {
+  if (!modal && !transition.finishing && (game.phase === 'won' || expedition.result)) {
     gameplay.visible = !expedition.result
     sanctuary.root.visible = game.phase === 'won'
     sanctuary.update(time)

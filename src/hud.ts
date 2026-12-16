@@ -15,6 +15,7 @@ import {
   surgeDuration,
   urchinThreshold,
   type EnemyKind,
+  type Enemy,
   type Game,
   type Species,
   type Turret,
@@ -794,6 +795,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     info?: Species,
     reserveId?: number,
     aimingTide = false,
+    dying?: ReadonlySet<Enemy>,
   ) {
     const expedition = getExpedition()
     const { colony } = expedition
@@ -869,6 +871,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         waveSize = game.preview.reduce((sum, pack) => sum + pack.count, 0)
       }
       start.hidden = active
+      start.closest('.wave')?.classList.toggle('preparing', !active)
     }
     const nextIncomingKey = `${game.map.id}:${game.wave}:${active}`
     if (waveChanged || phaseChanged || (modal !== 'menu' && incomingKey !== nextIncomingKey)) {
@@ -904,8 +907,9 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         }
       }
     }
-    if (active && count !== game.remaining) {
-      count = game.remaining
+    const visibleRemaining = game.remaining + (dying?.size ?? 0)
+    if (active && count !== visibleRemaining) {
+      count = visibleRemaining
       incoming.setAttribute('role', 'img')
       progressFill.style.transform = `scaleX(${count / waveSize})`
       remaining.data = count + ' remaining'
@@ -923,8 +927,14 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       soundButton.setAttribute('aria-pressed', String(sound))
     }
 
-    if (rosterChanged || balance !== game.pearls) {
-      balance = game.pearls
+    let visiblePearls = game.pearls
+    if (dying?.size) {
+      for (const enemy of dying) {
+        visiblePearls -= killPearls[enemy.variant]
+      }
+    }
+    if (rosterChanged || balance !== visiblePearls) {
+      balance = visiblePearls
       pearls.textContent = String(balance)
       if (fresh || reducedMotion.matches) {
         pearlPulse?.cancel()
@@ -1067,6 +1077,12 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     }
     dialog.scrollTop = 0
   }
+  function finishWave(lost: boolean) {
+    progressFill.style.transform = 'scaleX(0)'
+    remaining.data = lost ? 'Seed lost' : 'Wave cleared'
+    incoming.setAttribute('aria-label', remaining.data)
+  }
+
   function previewUpgrade() {
     const button = inspector?.upgrade
     return !!button && (button === document.activeElement || button.matches(':hover'))
@@ -1081,5 +1097,5 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     dialog.close()
   }
 
-  return { draw, message, placement, hidePreview, rejectPlacement, dialog, previewUpgrade, dispose }
+  return { draw, message, placement, hidePreview, rejectPlacement, dialog, previewUpgrade, finishWave, dispose }
 }

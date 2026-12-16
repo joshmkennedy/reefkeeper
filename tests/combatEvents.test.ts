@@ -68,8 +68,8 @@ test('a spore kill records the moving victim’s position and clears on the next
   assert.deepEqual(game.kills, [])
 
   game.update(0.4)
-  assert.deepEqual(game.kills, [{ x: enemy.x, z: enemy.z }])
-  assert.notDeepEqual(game.kills[0], shot.to)
+  assert.deepEqual(game.kills, [enemy])
+  assert.notDeepEqual({ x: enemy.x, z: enemy.z }, shot.to)
   game.update(step)
   assert.deepEqual(game.kills, [])
 })
