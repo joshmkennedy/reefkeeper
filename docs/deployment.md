@@ -1,6 +1,8 @@
 # Releasing Reefkeeper
 
-[Deploy Reefkeeper](https://github.com/joshmkennedy/reefkeeper/actions/workflows/deploy.yml) runs manually on `main`. Pushes never publish. Leave **Publish the tested build to Cloudflare** unchecked to run the full check without a deployment. The job installs locked dependencies on Node 24, runs the tests, builds the game and checks the static package with Wrangler. Only the final publish step receives Cloudflare credentials.
+[Deploy Reefkeeper](https://github.com/joshmkennedy/reefkeeper/actions/workflows/deploy.yml) publishes the game to the Cloudflare Worker named `reefkeeper` on pushes to `main`. Other branches and tags do not trigger deployment. There is one live site.
+
+The job installs locked dependencies on Node 24, runs the tests, builds the game and checks the static package with Wrangler. It checks the current tip of `main` before publishing so a superseded build or an old rerun skips release. Only the publish step receives Cloudflare credentials.
 
 ## Check locally
 
@@ -22,9 +24,10 @@ Follow [Cloudflare’s GitHub Actions instructions](https://developers.cloudflar
 - `CLOUDFLARE_ACCOUNT_ID` identifies the personal account that owns Reefkeeper.
 - `CLOUDFLARE_API_TOKEN` needs Workers Scripts edit access scoped to that account. Keep the token in GitHub secrets, out of source, chat and Vite variables.
 
-## Publish an approved build
+## Check or retry a release
 
-1. Verify the commit at the tip of `main` and the release decision. Open **Actions → Deploy Reefkeeper → Run workflow**.
-2. Select `main`, check **Publish the tested build to Cloudflare** and run. The final step deploys the same files the job checked to the Worker named `reefkeeper`.
-3. Record the commit and URL from the run. Smoke test a new expedition, the map, combat and resume on that URL.
-4. If the release fails after publication, roll back to the previous working deployment in the Cloudflare dashboard if available. Check save compatibility before rolling back. Revert the faulty change on `main` before the next release.
+Open **Actions → Deploy Reefkeeper → Run workflow** and select `main`. Leave **Publish the tested build to Cloudflare** unchecked for a test and dry run. Check it to redeploy the current commit, for example after fixing a missing secret.
+
+Verify that **Publish to Cloudflare** succeeded and check the URL in its log. Smoke test a new expedition, the map, combat and resume on that URL.
+
+If the release breaks play, check save compatibility and roll back to a working deployment in the Cloudflare dashboard if available. Revert the faulty change on `main` before releasing anything else. The revert itself triggers a new deployment.

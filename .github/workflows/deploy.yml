@@ -1,7 +1,9 @@
 name: Deploy Reefkeeper
-run-name: ${{ inputs.publish && 'Publish Reefkeeper' || 'Check Reefkeeper without publishing' }}
+run-name: ${{ (github.event_name == 'push' || inputs.publish) && 'Publish Reefkeeper' || 'Check Reefkeeper without publishing' }}
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       publish:
@@ -13,13 +15,12 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: reefkeeper-release
-  cancel-in-progress: false
-
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: ${{ (github.event_name == 'push' || inputs.publish) && 'reefkeeper-release' || 'reefkeeper-check' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -36,8 +37,20 @@ jobs:
       - run: npm test
       - name: Build and check static assets
         run: npm run deploy:check
+      - name: Check that this commit is still the tip of main
+        id: current
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping deployment because main has moved to $latest"
+          fi
       - name: Publish to Cloudflare
-        if: inputs.publish
+        if: steps.current.outputs.publish == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
