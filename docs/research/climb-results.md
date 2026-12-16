@@ -275,3 +275,15 @@ Two offline comparisons used retired draws. Replays had to reproduce the origina
 For the first 48 assignments per starter, 105 of 144 attempts reached Crown. Reassign the east eel pack on schools 53 and 56 to center, and the one on 58 to west. This early change alone left all 56 winners unchanged. Reassign just the east eels on schools 97 and 83 to center for a late comparison. It gained five wins and lost none. Combining the lane changes gained four Coral, one Drum and four Urchin wins with none lost. The result was 65 of 105 Crown clears, or 65 of 144 full expeditions. Each release kept its species, size and time. All three lanes still carried enemies in every changed school. Repeat this on independent draws before deciding whether it helps Drum or widens the gap.
 
 For the first 32 assignments per starter, 94 of 96 reached Kelp and all 94 originally cleared it. Replacing the North cut darts with the same number and sizes of crabs on wave nine cost one Drum win on Kelp. On wave ten alone it changed no clears. Across both waves seven teams leaked and one fell. This probe stopped after Kelp. It gives little reason to replace both fast groups with crabs.
+
+### Crown route replication
+
+The routeRepeat15B group shared no seeds with chartHold15A. Use the same game source and pilot fingerprints. All 215 Crown entrants from 288 fresh assignments reproduced their original wave, health, leaks, spending and planted species. Keep the earlier 73 defeats in all expedition totals.
+
+| Starter | Assigned | Crown entrants | Original wins | Rerouted wins | Gained / lost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Coral | 96 | 80 | 34 | 45 | 11 / 0 |
+| Drum | 96 | 80 | 27 | 31 | 4 / 0 |
+| Urchin | 96 | 55 | 31 | 30 | 0 / 1 |
+
+Reject the combined five-school change. It raised clears from 92 to 106, or 49.3% of Crown entrants, while the full expedition gap between starters widened from 7.3 to 15.6 percentage points. The apparent Urchin benefit in the first sample disappeared. Keep version 15 in the game. Both groups are now retired for tuning.
