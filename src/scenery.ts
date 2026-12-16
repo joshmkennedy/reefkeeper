@@ -1,17 +1,22 @@
 import * as T from 'three'
 import type { Reef } from './layout.ts'
 import { createWorld } from './world.ts'
-import { createTemple } from './temple.ts'
-import { createGarden } from './garden.ts'
+import { createTemple, type TempleData } from './temple.ts'
+import { createGarden, type GardenData } from './garden.ts'
+
+export type PreparedScenery = {
+  garden: GardenData
+  temple: TempleData
+}
 
 // Keep the renderer, water pass and pooled actors alive across the expedition.
 // Only these roots belong to the terrain. Actor geometry can be shared by
 // portraits, the title garden and the next battle.
-export function createScenery(scene: T.Scene, map: Reef) {
+export function createScenery(scene: T.Scene, map: Reef, prepared?: PreparedScenery) {
   const start = scene.children.length
   const world = createWorld(scene, map)
-  const temple = createTemple(scene, map)
-  const garden = createGarden(scene, map)
+  const temple = createTemple(scene, map, prepared?.temple)
+  const garden = createGarden(scene, map, prepared?.garden)
   const roots = scene.children.slice(start)
 
   function update(time: number, distance: number, growth: number) {
@@ -56,7 +61,9 @@ export function createScenery(scene: T.Scene, map: Reef) {
       geometry.dispose()
     }
     for (const texture of textures) {
-      texture.dispose()
+      if (!texture.userData?.shared) {
+        texture.dispose()
+      }
     }
     garden.dispose()
   }

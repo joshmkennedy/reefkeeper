@@ -560,7 +560,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     </div>
     <div class="wave">
       <div class="wave-controls">
-        <button data-action="scout" title="Enemy counters and stats" aria-label="Enemy counters and stats" aria-haspopup="dialog"><img src="${photos.crab}" alt="" draggable="false"></button>
+        <button data-action="scout" title="Enemy counters and stats" aria-label="Enemy counters and stats" aria-haspopup="dialog"><img alt="" draggable="false"></button>
         <div class="count"><span></span> <small></small></div>
         <button data-action="speed" title="Toggle game speed" aria-label="Double game speed">1×</button>
       </div>
@@ -600,7 +600,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
        (k) => `
     <div class="specimen ${k}">
      <button class="card" data-action="${k}" data-kind="${k}" aria-label="Plant ${species[k].name}, ${roles[k]}, ${species[k].cost} pearls">
-       <span class="portrait"><img draggable="false" alt="" src="${photos[k]}"></span>
+       <span class="portrait"><img draggable="false" alt=""></span>
        <span class="copy"><b>${species[k].name}</b><small>${roles[k]}</small><strong>${pearl}${species[k].cost}</strong></span>
      </button>
      ${button('info-' + k, 'About ' + species[k].name, icon('info'))}
@@ -666,14 +666,17 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   })
   inspectorSize.observe(inspect)
   const intel = el('#intel')
+  const scoutImg = el('[data-action="scout"] img') as HTMLImageElement
   const cards = speciesIds.map((kind) => ({
     kind,
     item: el(`.specimen.${kind}`),
     card: el(`[data-action="${kind}"]`) as HTMLButtonElement,
+    img: el(`.specimen.${kind} .portrait img`) as HTMLImageElement,
     about: el(`[data-action="info-${kind}"]`),
   }))
   const tip = el('#tip')
   const drop = el('#drop')
+  let incomingKey = ''
   let modalKey = ''
   let hp: number | undefined
   let maxHp: number | undefined
@@ -801,6 +804,17 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         choices.append(cards.find((card) => card.kind === kind)!.item)
       }
     }
+    if (modal !== 'menu') {
+      if (!scoutImg.getAttribute('src')) {
+        scoutImg.src = photos.crab
+      }
+      for (const kind of colony.roster) {
+        const entry = cards.find((card) => card.kind === kind)
+        if (entry && !entry.img.getAttribute('src')) {
+          entry.img.src = photos[kind]
+        }
+      }
+    }
     drawPreparation(expedition, reserveId)
 
     const effectsChanged = fresh || lastBlessings !== game.blessings.length ||
@@ -844,34 +858,38 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       }
       start.hidden = active
     }
-    if (waveChanged || phaseChanged) {
+    const nextIncomingKey = `${game.map.id}:${game.wave}:${active}`
+    if (waveChanged || phaseChanged || (modal !== 'menu' && incomingKey !== nextIncomingKey)) {
       running = active
-      const preview = game.preview
-      incoming.classList.toggle('compact', !active && preview.length >= 3)
-      incoming.replaceChildren(remaining)
-      count = undefined
-      const split = !active && game.map.routes.length > 1
-      incoming.classList.toggle('split', split)
-      if (split) {
-        incoming.removeAttribute('role')
-        incoming.removeAttribute('aria-label')
-        incoming.innerHTML = routeForecast(game, photos)
-      } else if (!active) {
-        incoming.setAttribute('role', 'img')
-        remaining.data = ''
-        incoming.insertAdjacentHTML(
-          'afterbegin',
-          preview
-            .map(
-              (p) =>
-                `<span title="${p.count} ${enemyNames[p.kind]}"><img alt="" src="${photos[p.kind]}">${p.count} <b>${enemyNames[p.kind]}</b></span>`,
-            )
-            .join(''),
-        )
-        incoming.setAttribute(
-          'aria-label',
-          'Incoming · ' + preview.map((p) => p.count + ' ' + enemyNames[p.kind]).join(', '),
-        )
+      if (modal !== 'menu') {
+        incomingKey = nextIncomingKey
+        const preview = game.preview
+        incoming.classList.toggle('compact', !active && preview.length >= 3)
+        incoming.replaceChildren(remaining)
+        count = undefined
+        const split = !active && game.map.routes.length > 1
+        incoming.classList.toggle('split', split)
+        if (split) {
+          incoming.removeAttribute('role')
+          incoming.removeAttribute('aria-label')
+          incoming.innerHTML = routeForecast(game, photos)
+        } else if (!active) {
+          incoming.setAttribute('role', 'img')
+          remaining.data = ''
+          incoming.insertAdjacentHTML(
+            'afterbegin',
+            preview
+              .map(
+                (p) =>
+                  `<span title="${p.count} ${enemyNames[p.kind]}"><img alt="" src="${photos[p.kind]}">${p.count} <b>${enemyNames[p.kind]}</b></span>`,
+              )
+              .join(''),
+          )
+          incoming.setAttribute(
+            'aria-label',
+            'Incoming · ' + preview.map((p) => p.count + ' ' + enemyNames[p.kind]).join(', '),
+          )
+        }
       }
     }
     if (active && count !== game.remaining) {

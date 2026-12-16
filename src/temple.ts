@@ -21,20 +21,42 @@ function mergeAndRelease(shapes: THREE.BufferGeometry[]) {
   return geometry
 }
 
+type MasonryBatch = {
+  position: Float32Array
+  normal: Float32Array
+  color: Float32Array
+  uv: Float32Array
+}
+
+export type TempleData = {
+  rock?: MasonryBatch
+  luminous?: MasonryBatch
+  shadows: {
+    position: Float32Array
+    normal: Float32Array
+    uv: Float32Array
+    index: Uint16Array | Uint32Array
+  }
+  portals: { x: number; y: number; z: number; tilt: number; turn: number }[]
+  shrine: { x: number; y: number; z: number }
+}
+
 // Bake transforms and tints for the whole colonnade into one draw per finish.
 function masonry(root: THREE.Group) {
-  const rock = limestone()
-  const luminous = new THREE.MeshBasicMaterial({ vertexColors: true })
-  const batches = new Map<THREE.Material, THREE.BufferGeometry[]>()
+  const rock = 'rock' as const
+  const luminous = 'luminous' as const
+  type Finish = typeof rock | typeof luminous
+  const batches = new Map<Finish, THREE.BufferGeometry[]>()
 
   function add(
     parent: THREE.Object3D,
     shape: THREE.BufferGeometry,
     color: number,
-    material: THREE.Material = rock,
+    finish: Finish = rock,
   ) {
-    const mesh = new THREE.Mesh(shape, material)
+    const mesh = new THREE.Mesh(shape)
     mesh.userData.tint = color
+    mesh.userData.finish = finish
     parent.add(mesh)
     return mesh
   }
@@ -47,6 +69,7 @@ function masonry(root: THREE.Group) {
         return
       }
 
+      const kind = mesh.userData.finish as Finish
       let geo = mesh.geometry
       if (geo.index) {
         geo = mesh.geometry.toNonIndexed()
@@ -60,7 +83,7 @@ function masonry(root: THREE.Group) {
       const uvs = new Float32Array(positions.count * 2)
       for (let i = 0; i < positions.count; i++) {
         const { x, y, z } = v.fromBufferAttribute(positions, i)
-        if (mesh.material === rock) {
+        if (kind === rock) {
           // Project each triangle onto its dominant plane before batching.
           const first = i - (i % 3)
           const nx = Math.abs(normals.getX(first))
@@ -82,18 +105,29 @@ function masonry(root: THREE.Group) {
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
       geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
 
-      const group = batches.get(mesh.material) ?? []
+      const group = batches.get(kind) ?? []
       group.push(geo)
-      batches.set(mesh.material, group)
+      batches.set(kind, group)
     })
     root.clear()
 
-    for (const [material, shapes] of batches) {
+    const pack = (kind: Finish): MasonryBatch | undefined => {
+      const shapes = batches.get(kind)
+      if (!shapes?.length) {
+        return
+      }
       const geometry = mergeAndRelease(shapes)
-      const mesh = new THREE.Mesh(geometry, material)
-      mesh.castShadow = material !== luminous
-      mesh.receiveShadow = material === rock
-      root.add(mesh)
+      return {
+        position: geometry.getAttribute('position').array as Float32Array,
+        normal: geometry.getAttribute('normal').array as Float32Array,
+        color: geometry.getAttribute('color').array as Float32Array,
+        uv: geometry.getAttribute('uv').array as Float32Array,
+      }
+    }
+
+    return {
+      rock: pack(rock),
+      luminous: pack(luminous),
     }
   }
 
@@ -156,70 +190,76 @@ function vortex() {
   return new THREE.Mesh(new THREE.CircleGeometry(1.59, 72), material)
 }
 
+let sharedLimestone: { map: THREE.DataTexture; bumpMap: THREE.DataTexture } | undefined
+
 // Tileable mineral bands, hairline fractures and scattered algal colonies.
-// Bake once into color and height maps so shading stays inexpensive while panning.
+// Bake once per session into color and height maps so reef switches stay fast.
 function limestone() {
-  const size = 256
-  const relief = new Uint8Array(size * size)
-  const color = new Uint8Array(size * size * 4)
-  const field = new Float32Array(size * size)
-  const random = seeded(193347)
+  if (!sharedLimestone) {
+    const size = 256
+    const relief = new Uint8Array(size * size)
+    const color = new Uint8Array(size * size * 4)
+    const field = new Float32Array(size * size)
+    const random = seeded(193347)
 
-  for (let n = 4; n <= size; n *= 2) {
-    const samples = Float32Array.from({ length: n * n }, random)
-    const amplitude = (4 / n) ** 0.61
-    for (let i = 0; i < field.length; i++) {
-      const x = ((i % size) * n) / size,
-        y = (Math.floor(i / size) * n) / size
-      const a = Math.floor(x),
-        b = Math.floor(y)
-      const s = x - a,
-        t = y - b
-      const left = samples[a + n * b] * (1 - t) + samples[a + n * ((b + 1) % n)] * t
-      const right =
-        samples[((a + 1) % n) + n * b] * (1 - t) + samples[((a + 1) % n) + n * ((b + 1) % n)] * t
-      field[i] += ((1 - s) * left + s * right - 0.5) * amplitude
+    for (let n = 4; n <= size; n *= 2) {
+      const samples = Float32Array.from({ length: n * n }, random)
+      const amplitude = (4 / n) ** 0.61
+      for (let i = 0; i < field.length; i++) {
+        const x = ((i % size) * n) / size,
+          y = (Math.floor(i / size) * n) / size
+        const a = Math.floor(x),
+          b = Math.floor(y)
+        const s = x - a,
+          t = y - b
+        const left = samples[a + n * b] * (1 - t) + samples[a + n * ((b + 1) % n)] * t
+        const right =
+          samples[((a + 1) % n) + n * b] * (1 - t) + samples[((a + 1) % n) + n * ((b + 1) % n)] * t
+        field[i] += ((1 - s) * left + s * right - 0.5) * amplitude
+      }
     }
-  }
 
-  for (let i = 0; i < field.length; i++) {
-    const v = field[i]
-    const moss = THREE.MathUtils.smoothstep(v, 0.12, 0.44)
-    const grain = random()
-    const gap = Math.abs(v + 0.16) < 0.021 ? 0.46 : 0
-    const shade = Math.max(0.08, 0.7 + grain * 0.23 + 0.26 * v - gap)
-    relief[i] = Math.min(255, shade * 205)
-    color[i * 4] = 210 * shade * (1 - 0.73 * moss)
-    color[i * 4 + 1] = 226 * shade * (1 - 0.32 * moss)
-    color[i * 4 + 2] = 206 * shade * (1 - 0.68 * moss)
-    color[i * 4 + 3] = 255
-  }
+    for (let i = 0; i < field.length; i++) {
+      const v = field[i]
+      const moss = THREE.MathUtils.smoothstep(v, 0.12, 0.44)
+      const grain = random()
+      const gap = Math.abs(v + 0.16) < 0.021 ? 0.46 : 0
+      const shade = Math.max(0.08, 0.7 + grain * 0.23 + 0.26 * v - gap)
+      relief[i] = Math.min(255, shade * 205)
+      color[i * 4] = 210 * shade * (1 - 0.73 * moss)
+      color[i * 4 + 1] = 226 * shade * (1 - 0.32 * moss)
+      color[i * 4 + 2] = 206 * shade * (1 - 0.68 * moss)
+      color[i * 4 + 3] = 255
+    }
 
-  const map = new THREE.DataTexture(color, size, size)
-  const bumpMap = new THREE.DataTexture(relief, size, size, THREE.RedFormat)
-  for (const texture of [map, bumpMap]) {
-    texture.generateMipmaps = true
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-    texture.magFilter = THREE.LinearFilter
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.needsUpdate = true
+    const map = new THREE.DataTexture(color, size, size)
+    const bumpMap = new THREE.DataTexture(relief, size, size, THREE.RedFormat)
+    for (const texture of [map, bumpMap]) {
+      texture.generateMipmaps = true
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+      texture.magFilter = THREE.LinearFilter
+      texture.minFilter = THREE.LinearMipmapLinearFilter
+      texture.userData.shared = true
+      texture.needsUpdate = true
+    }
+
+    sharedLimestone = { map, bumpMap }
   }
 
   return new THREE.MeshStandardMaterial({
-    map,
-    bumpMap,
+    map: sharedLimestone.map,
+    bumpMap: sharedLimestone.bumpMap,
     bumpScale: 0.032,
     roughness: 1,
     vertexColors: true,
   })
 }
 
-export function createTemple(scene: THREE.Scene, currentReef = defaultReef) {
+export function buildTempleData(currentReef = defaultReef): TempleData {
   const { bounds, seed } = currentReef
   const landmark = landmarkFor(currentReef)
   const ruins = new THREE.Group()
   const { add, finish, luminous } = masonry(ruins)
-  const gradient = radialTexture(64, (d) => (1 - d) ** 2)
   const shadows: THREE.BufferGeometry[] = []
   const random = seeded(5995)
 
@@ -477,7 +517,7 @@ export function createTemple(scene: THREE.Scene, currentReef = defaultReef) {
     monument(landmark.x, landmark.z)
   }
 
-  const gate = vortex()
+  const portals: TempleData['portals'] = []
   for (const entry of currentReef.entries) {
     const path = currentReef.routes.find(([p]) => p?.x === entry.x && p.z === entry.z)
     const exit = path?.[12] ?? path?.at(-1) ?? entry
@@ -519,13 +559,13 @@ export function createTemple(scene: THREE.Scene, currentReef = defaultReef) {
       }
     }
 
-    // Clones share geometry and the same animated material.
-    const portal = gate.clone()
-    portal.position.copy(entrance.position)
-    portal.position.y += 1.29
-    portal.rotation.set(tilt, turn, 0, 'YXZ')
-    portal.translateZ(0.28)
-    scene.add(portal)
+    portals.push({
+      x: entrance.position.x,
+      y: entrance.position.y + 1.29,
+      z: entrance.position.z,
+      tilt,
+      turn,
+    })
   }
 
   const shrine = base(seed.x, seed.z, 1.95)
@@ -574,11 +614,69 @@ export function createTemple(scene: THREE.Scene, currentReef = defaultReef) {
     }
   }
 
-  finish()
+  const baked = finish()
+  const shadowGeo = mergeAndRelease(shadows)
+  return {
+    rock: baked.rock,
+    luminous: baked.luminous,
+    shadows: {
+      position: shadowGeo.getAttribute('position').array as Float32Array,
+      normal: shadowGeo.getAttribute('normal').array as Float32Array,
+      uv: shadowGeo.getAttribute('uv').array as Float32Array,
+      index: shadowGeo.getIndex()!.array as Uint16Array | Uint32Array,
+    },
+    portals,
+    shrine: { x: shrine.position.x, y: shrine.position.y, z: shrine.position.z },
+  }
+}
+
+function batchGeometry(batch: MasonryBatch) {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(batch.position, 3))
+  geometry.setAttribute('normal', new THREE.BufferAttribute(batch.normal, 3))
+  geometry.setAttribute('color', new THREE.BufferAttribute(batch.color, 3))
+  geometry.setAttribute('uv', new THREE.BufferAttribute(batch.uv, 2))
+  return geometry
+}
+
+export function createTemple(scene: THREE.Scene, currentReef = defaultReef, prebuilt?: TempleData) {
+  const { seed } = currentReef
+  const data = prebuilt ?? buildTempleData(currentReef)
+  const gradient = radialTexture(64, (d) => (1 - d) ** 2)
+  const gate = vortex()
+
+  for (const entry of data.portals) {
+    // Clones share geometry and the same animated material.
+    const portal = gate.clone()
+    portal.position.set(entry.x, entry.y, entry.z)
+    portal.rotation.set(entry.tilt, entry.turn, 0, 'YXZ')
+    portal.translateZ(0.28)
+    scene.add(portal)
+  }
+
+  const ruins = new THREE.Group()
+  if (data.rock) {
+    const mesh = new THREE.Mesh(batchGeometry(data.rock), limestone())
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    ruins.add(mesh)
+  }
+  if (data.luminous) {
+    const mesh = new THREE.Mesh(batchGeometry(data.luminous), new THREE.MeshBasicMaterial({ vertexColors: true }))
+    mesh.castShadow = false
+    mesh.receiveShadow = false
+    ruins.add(mesh)
+  }
   scene.add(ruins)
+
+  const shadowGeometry = new THREE.BufferGeometry()
+  shadowGeometry.setAttribute('position', new THREE.BufferAttribute(data.shadows.position, 3))
+  shadowGeometry.setAttribute('normal', new THREE.BufferAttribute(data.shadows.normal, 3))
+  shadowGeometry.setAttribute('uv', new THREE.BufferAttribute(data.shadows.uv, 2))
+  shadowGeometry.setIndex(new THREE.BufferAttribute(data.shadows.index, 1))
   scene.add(
     new THREE.Mesh(
-      mergeAndRelease(shadows),
+      shadowGeometry,
       new THREE.MeshBasicMaterial({
         color: 0x001623,
         map: gradient,
@@ -655,7 +753,7 @@ export function createTemple(scene: THREE.Scene, currentReef = defaultReef) {
       depthWrite: false,
     }),
   )
-  sparks.position.copy(shrine.position)
+  sparks.position.set(data.shrine.x, data.shrine.y, data.shrine.z)
   sparks.frustumCulled = false
   scene.add(sparks)
 

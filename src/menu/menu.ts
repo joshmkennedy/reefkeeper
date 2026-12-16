@@ -15,6 +15,7 @@ import './atlas.css'
 
 type MenuActions = {
   enter: (action: 'new-expedition' | 'continue-expedition' | 'visit-shop', starter?: Opener) => void
+  onPrepareNew?: () => void
   getExpedition: () => Expedition | null
   getLineage: () => Lineage
   unlockCatalyst: (id: string) => Promise<boolean>
@@ -111,6 +112,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   }
 
   function showPicker(previous?: Opener) {
+    actions.onPrepareNew?.()
     open(actions.getExpedition() ? newExpedition : play, openingChoice(photos))
     if (previous) {
       panel.querySelector<HTMLButtonElement>(`[data-starter="${previous}"]`)?.focus()
@@ -227,7 +229,6 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
         showMap(false, starter)
       }
     } else if (id === 'launch' && map) {
-      dialog.close()
       actions.enter(map.expedition ? 'continue-expedition' : 'new-expedition', map.starter)
     } else if (id === 'back') {
       back()
@@ -330,6 +331,11 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
 
   return {
     show,
+    close() {
+      if (dialog.open) {
+        dialog.close()
+      }
+    },
     showMap,
     showPicker,
     setBusy(busy: boolean) {

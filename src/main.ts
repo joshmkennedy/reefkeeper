@@ -15,13 +15,15 @@ import { createExpeditionPanels } from './expeditionPanels.ts'
 import { createCombatReport } from './combatReport.ts'
 import './encounters.css'
 import { createMenu } from './menu/menu.ts'
+import { warmAtlas } from './menu/atlas.ts'
 import { enabled, remember } from './menu/preferences.ts'
 import { titleCamera, titleGarden } from './menu/backdrop.ts'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
 import { battleMap, type Point, type Reef } from './layout.ts'
 import { createScenery } from './scenery.ts'
-import { cast, portraits, project } from './actors.ts'
+import { sceneryPreparer } from './sceneryPrep.ts'
+import { cast, portraitReady, portraits, project } from './actors.ts'
 import { species, type Target, type Species } from './game.ts'
 import { initHud } from './hud.ts'
 import { openers, speciesIds, type Opener } from './species.ts'
@@ -54,6 +56,7 @@ function mapFor(snapshot?: ExpeditionSnapshot) {
 const saved = savedExpedition()
 let active = !!saved
 const initialMap = mapFor(saved)
+const preparer = sceneryPreparer()
 const photos = portraits(renderer, initialMap)
 let scenery = createScenery(scene, initialMap)
 const gameplay = new T.Group()
@@ -157,6 +160,12 @@ const panels = createExpeditionPanels(photos, action, offers => {
 })
 const menu = createMenu(photos, {
   enter: action,
+  onPrepareNew: () => {
+    const startMap = mapFor()
+    if (scenery.map !== startMap) {
+      void preparer.prepare(startMap)
+    }
+  },
   getLineage,
   unlockCatalyst: purchaseCatalyst,
   getExpedition: () => active && !expedition.result ? expedition : null,
@@ -228,6 +237,10 @@ let awaitingEntry = !practice && (!!expedition.shop || (expedition.index > 0 && 
 if (arriving && awaitingEntry) {
   menu.show(sound)
   menu.showMap(true)
+  requestAnimationFrame(() => {
+    void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
+    scheduleWarmup(60)
+  })
 } else if (arriving) {
   void landscape.enter(true)
   modal = game.phase === 'wave' ? 'pause' : ''
@@ -237,6 +250,10 @@ if (arriving && awaitingEntry) {
   redraw()
 } else {
   menu.show(sound)
+  requestAnimationFrame(() => {
+    void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
+    scheduleWarmup(60)
+  })
 }
 
 function deselect() {
@@ -278,17 +295,118 @@ function plant(p: Point | undefined, k: Species, event: PointerEvent) {
   redraw()
 }
 
+let compiledGameplay = false
+let bakedShadow = true
+let compiling = false
+let warmupTimer = 0
+let launching = false
+
+function cancelWarmup() {
+  if (!warmupTimer) {
+    return
+  }
+  const cancelIdle = window.cancelIdleCallback as ((handle: number) => void) | undefined
+  if (cancelIdle) {
+    cancelIdle(warmupTimer)
+  } else {
+    window.clearTimeout(warmupTimer)
+  }
+  warmupTimer = 0
+}
+
+function nextPortraitToWarm() {
+  const offered = [...(expedition.evolution?.offers ?? []), ...(expedition.shop?.offers ?? [])]
+    .flatMap((offer) => (offer.kind ? [offer.kind] : []))
+  const candidates = new Set<string>([
+    ...openers,
+    'crab',
+    ...game.preview.map((pack) => pack.kind),
+    ...expedition.colony.roster,
+    ...offered,
+  ])
+  for (const name of candidates) {
+    if (Object.hasOwn(photos, name) && !portraitReady(photos, name)) {
+      return name
+    }
+  }
+  return undefined
+}
+
+function scheduleWarmup(delay = 60) {
+  if (warmupTimer || compiling || document.hidden || contextLost || blocked || changingReef) {
+    return
+  }
+  if (!modal && game.phase === 'wave') {
+    return
+  }
+
+  const run = () => {
+    warmupTimer = 0
+    if (compiling || document.hidden || contextLost || blocked || changingReef || (!modal && game.phase === 'wave')) {
+      return
+    }
+
+    if (modal === 'menu') {
+      void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
+    }
+
+    if (!compiledGameplay && modal === 'menu') {
+      compiledGameplay = true
+      compiling = true
+      actors(game, time, combatTime, -1, menu.markers)
+      void renderer.compileAsync(scene, camera)
+        .catch(() => {})
+        .finally(() => {
+          compiling = false
+          if (modal === 'menu') {
+            scheduleWarmup(48)
+          }
+        })
+      return
+    }
+
+    // Bake the new reef's static shadow map and upload its tile buffers while
+    // still on the opaque Reef Map, so Defend reef starts without a GPU stall.
+    if (!bakedShadow && modal === 'menu' && menu.onMap) {
+      bakedShadow = true
+      gameplay.visible = false
+      sanctuary.root.visible = true
+      scenery.update(time, backdrop.update(0), 1)
+      composite.render(time, null, backdrop.camera)
+      scheduleWarmup(64)
+      return
+    }
+
+    const portrait = nextPortraitToWarm()
+    if (portrait) {
+      void photos[portrait]
+      scheduleWarmup(80)
+    }
+  }
+
+  const requestIdle = window.requestIdleCallback as
+    | ((cb: () => void, options?: { timeout?: number }) => number)
+    | undefined
+  if (requestIdle) {
+    warmupTimer = requestIdle(run, { timeout: Math.max(120, delay) })
+  } else {
+    warmupTimer = window.setTimeout(run, delay)
+  }
+}
+
 function switchScenery(map: Reef) {
   if (scenery.map === map) {
     return
   }
+
+  const data = preparer.take(map)
 
   // Keep the HUD root, canvas, audio and animation loop for the whole session.
   nav.dispose()
   hud.dispose()
   sanctuary.root.removeFromParent()
   scenery.dispose()
-  scenery = createScenery(scene, map)
+  scenery = createScenery(scene, map, data)
   backdrop = titleCamera(false, map)
   victory = titleCamera(true, map)
   sanctuary = titleGarden(map)
@@ -298,7 +416,13 @@ function switchScenery(map: Reef) {
   hud = initHud(photos, map, () => expedition)
   nav = navigation(canvas, camera, map)
   renderer.shadowMap.needsUpdate = true
-  resize()
+  compiledGameplay = false
+  bakedShadow = false
+  if (innerWidth && innerHeight && !contextLost) {
+    backdrop.resize(innerWidth, innerHeight)
+    victory.resize(innerWidth, innerHeight)
+  }
+  frames.reset()
 }
 
 function openBoard(snapshot?: ExpeditionSnapshot) {
@@ -330,18 +454,28 @@ async function arriveAtMap(next: Expedition) {
   menu.show(sound)
   menu.showMap(true)
 
-  // Paint the map before generating the next reef. Hold interaction until both
-  // the save and the matching placement boundaries are ready.
+  // Hold interaction briefly for the arrival save, then build the next reef's
+  // terrain in the background worker so the map reveal and shop stay responsive.
   menu.setBusy(true)
+  let stored = false
   try {
-    const painted = new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
-    const [stored] = await Promise.all([saveArrival(next), painted])
-    if (stored && next === expedition) {
-      switchScenery(game.map)
-      redraw()
-    }
+    stored = await saveArrival(next)
   } finally {
     menu.setBusy(false)
+  }
+  if (!stored || next !== expedition) {
+    return
+  }
+
+  const targetMap = game.map
+  await preparer.prepare(targetMap)
+  if (next !== expedition || game.map !== targetMap || scenery.map === targetMap) {
+    return
+  }
+  switchScenery(targetMap)
+  redraw()
+  if (modal === 'menu') {
+    scheduleWarmup(32)
   }
 }
 
@@ -351,12 +485,13 @@ function returnToTitle() {
   openBoard(savedExpedition())
   menu.show(sound)
   redraw()
+  scheduleWarmup(80)
 }
 
 function changePractice(reef: ReefId) {
   historyLog.flush()
   setPractice(reef)
-  newExpedition()
+  void startNewExpedition()
 }
 
 async function leavePractice() {
@@ -369,7 +504,8 @@ async function leavePractice() {
   returnToTitle()
 }
 
-function newExpedition(starter: Opener = 'coral') {
+function finishNewExpedition(starter: Opener) {
+  menu.close()
   openBoard()
   if (!practice) {
     expedition.chooseOpener(starter)
@@ -381,6 +517,71 @@ function newExpedition(starter: Opener = 'coral') {
   nav.arrive()
   checkpoint(expedition, openers)
   redraw()
+}
+
+async function startNewExpedition(starter: Opener = 'coral') {
+  if (launching) {
+    return
+  }
+  const targetMap = mapFor()
+  if (scenery.map === targetMap || practice) {
+    finishNewExpedition(starter)
+    return
+  }
+
+  launching = true
+  menu.setBusy(true)
+  try {
+    await preparer.prepare(targetMap)
+    if (blocked || changingReef) {
+      return
+    }
+    finishNewExpedition(starter)
+  } finally {
+    launching = false
+    menu.setBusy(false)
+  }
+}
+
+function finishContinueExpedition() {
+  menu.close()
+  if (expedition.shop) {
+    expedition.enterReef()
+    checkpoint(expedition)
+  }
+  if (awaitingEntry && game.phase === 'build') {
+    nav.arrive()
+  }
+  awaitingEntry = false
+  historyLog.begin(expedition, 'resume', practice ? [] : getLineage().catalysts)
+  modal = game.phase === 'wave' ? 'pause' : ''
+  frames.reset()
+  redraw()
+}
+
+async function continueExpedition() {
+  if (launching) {
+    return
+  }
+  const targetMap = game.map
+  if (scenery.map === targetMap) {
+    finishContinueExpedition()
+    return
+  }
+
+  launching = true
+  menu.setBusy(true)
+  try {
+    await preparer.prepare(targetMap)
+    if (blocked || changingReef || game.map !== targetMap) {
+      return
+    }
+    switchScenery(targetMap)
+    finishContinueExpedition()
+  } finally {
+    launching = false
+    menu.setBusy(false)
+  }
 }
 
 async function restart() {
@@ -458,7 +659,7 @@ async function practiceResult() {
       continue
     }
     if (choice === 0) {
-      newExpedition()
+      void startNewExpedition()
     } else {
       void leavePractice()
     }
@@ -486,13 +687,14 @@ function action(id: string, starter?: Opener) {
     if (id === 'menu') {
       void leavePractice()
     } else {
-      newExpedition()
+      void startNewExpedition()
     }
     return
   }
   if (id === 'menu' || id === 'expedition-menu' || id === 'expedition-lineage' || id === 'expedition-again') {
+    const alreadyPaused = modal === 'pause'
     historyLog.action('menu')
-    if (active && !expedition.result) {
+    if (active && !expedition.result && !alreadyPaused) {
       checkpoint(expedition)
     }
     landscape.leave()
@@ -506,22 +708,14 @@ function action(id: string, starter?: Opener) {
     } else if (id === 'expedition-lineage') {
       menu.showLineage()
     }
+    scheduleWarmup(80)
     return
   } else if (id === 'new-expedition') {
-    newExpedition(starter)
+    void startNewExpedition(starter)
     return
   } else if (id === 'continue-expedition' && active) {
-    if (expedition.shop) {
-      expedition.enterReef()
-      checkpoint(expedition)
-    }
-    if (awaitingEntry && game.phase === 'build') {
-      nav.arrive()
-    }
-    awaitingEntry = false
-    historyLog.begin(expedition, 'resume', practice ? [] : getLineage().catalysts)
-    modal = game.phase === 'wave' ? 'pause' : ''
-    frames.reset()
+    void continueExpedition()
+    return
   } else if (id.startsWith('gift-') && !modal && game.phase === 'reward') {
     const index = Number(id.slice(5))
     const gift = game.rewards[index]
@@ -883,10 +1077,14 @@ function suspend() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    cancelWarmup()
     suspend()
   } else {
     frames.reset()
     void verifyCurrent()
+    if (modal === 'menu') {
+      scheduleWarmup(120)
+    }
   }
 })
 window.addEventListener('pagehide', suspend)
@@ -943,6 +1141,10 @@ renderer.setAnimationLoop((ms) => {
   gameplay.visible = modal !== 'menu'
   sanctuary.root.visible = !gameplay.visible
   if (modal === 'menu') {
+    // The Reef Map completely covers the viewport; avoid an extra WebGL frame on entry.
+    if (menu.onMap) {
+      return
+    }
     time += dt
     sanctuary.update(time)
     scenery.update(time, backdrop.update(menu.drift ? dt : 0), 1)

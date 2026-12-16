@@ -98,14 +98,17 @@ class Contacts {
     }
   }
 
-  mesh() {
+  geometry() {
     const geo = new THREE.BufferGeometry()
     geo.setIndex(this.indices)
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 4))
+    return geo
+  }
 
+  mesh() {
     return new THREE.Mesh(
-      geo,
+      this.geometry(),
       new THREE.MeshBasicMaterial({
         transparent: true,
         vertexColors: true,
@@ -1115,9 +1118,15 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
   return Array.from(tiles.values(), (batch) => batch.geometry())
 }
 
-// Seamless mineral deposits, fissures and fine pitting. Generate once,
-// then sample with mipmaps so distant rock faces stay stable while panning.
+let sharedMinerals: THREE.DataTexture | undefined
+
+// Seamless mineral deposits, fissures and fine pitting. Generate once per
+// session, then sample with mipmaps so distant rock faces stay stable.
 function limestone() {
+  if (sharedMinerals) {
+    return sharedMinerals
+  }
+
   const side = 256
   const pixels = new Uint8Array(side * side * 4)
   const grid = new Float32Array(side * side)
@@ -1159,11 +1168,68 @@ function limestone() {
   map.generateMipmaps = true
   map.minFilter = THREE.LinearMipmapLinearFilter
   map.magFilter = THREE.LinearFilter
+  map.userData.shared = true
   map.needsUpdate = true
+  sharedMinerals = map
   return map
 }
 
-export function createGarden(scene: THREE.Scene, map = currentReef) {
+export type GardenTileData = {
+  index: Uint16Array | Uint32Array
+  position: Float32Array
+  normal: Float32Array
+  color: Float32Array
+  current: Float32Array
+  colony?: Float32Array
+  sphereCenter: [number, number, number]
+  sphereRadius: number
+}
+
+export type GardenData = {
+  tiles: GardenTileData[]
+  contacts: {
+    index: Uint16Array | Uint32Array
+    position: Float32Array
+    color: Float32Array
+  }
+  rockRims: Point[][]
+}
+
+export function buildGardenData(map = currentReef): GardenData {
+  const contacts = new Contacts(map.bounds)
+  const rocks = rockFootprints()
+  const pad = map.id === 'temple' ? 0.65 : 0.8
+  const tiles = populate(map, contacts, rocks).map((geometry) => {
+    geometry.computeBoundingSphere()
+    const sphere = geometry.boundingSphere!
+    const tile: GardenTileData = {
+      index: geometry.getIndex()!.array as Uint16Array | Uint32Array,
+      position: geometry.getAttribute('position').array as Float32Array,
+      normal: geometry.getAttribute('normal').array as Float32Array,
+      color: geometry.getAttribute('color').array as Float32Array,
+      current: geometry.getAttribute('current').array as Float32Array,
+      sphereCenter: [sphere.center.x, sphere.center.y, sphere.center.z],
+      sphereRadius: sphere.radius + pad,
+    }
+    const colony = geometry.getAttribute('colony')
+    if (colony) {
+      tile.colony = colony.array as Float32Array
+    }
+    return tile
+  })
+  const contactGeo = contacts.geometry()
+  return {
+    tiles,
+    contacts: {
+      index: contactGeo.getIndex()!.array as Uint16Array | Uint32Array,
+      position: contactGeo.getAttribute('position').array as Float32Array,
+      color: contactGeo.getAttribute('color').array as Float32Array,
+    },
+    rockRims: rocks.exportRims(),
+  }
+}
+
+export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: GardenData) {
   const time = { value: 0 }
   const growth = { value: 0 }
   const minerals = limestone()
@@ -1266,27 +1332,71 @@ export function createGarden(scene: THREE.Scene, map = currentReef) {
         'vec3 transformed = colony.w < 0. ? position : colony.xyz;',
       )
   }
-  const contacts = new Contacts(map.bounds)
-  const rocks = rockFootprints()
-  for (const geometry of populate(map, contacts, rocks)) {
-    const grows = geometry.hasAttribute('colony')
-    const garden = new THREE.Mesh(geometry, grows ? growing : material)
-    garden.name = 'Living reef'
-    garden.receiveShadow = true
-    garden.castShadow = true
-    if (grows) {
-      garden.customDepthMaterial = depth
+  let rocks: ReturnType<typeof rockFootprints>
+  if (prebuilt) {
+    rocks = rockFootprints(prebuilt.rockRims)
+    for (const tile of prebuilt.tiles) {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setIndex(new THREE.BufferAttribute(tile.index, 1))
+      geometry.setAttribute('position', new THREE.BufferAttribute(tile.position, 3))
+      geometry.setAttribute('normal', new THREE.BufferAttribute(tile.normal, 3))
+      geometry.setAttribute('color', new THREE.BufferAttribute(tile.color, 3))
+      geometry.setAttribute('current', new THREE.BufferAttribute(tile.current, 2))
+      if (tile.colony) {
+        geometry.setAttribute('colony', new THREE.BufferAttribute(tile.colony, 4))
+      }
+      geometry.boundingSphere = new THREE.Sphere(
+        new THREE.Vector3(...tile.sphereCenter),
+        tile.sphereRadius,
+      )
+      const grows = !!tile.colony
+      const garden = new THREE.Mesh(geometry, grows ? growing : material)
+      garden.name = 'Living reef'
+      garden.receiveShadow = true
+      garden.castShadow = true
+      if (grows) {
+        garden.customDepthMaterial = depth
+      }
+      scene.add(garden)
     }
-    geometry.computeBoundingSphere()
-    geometry.boundingSphere!.radius += map.id === 'temple' ? 0.65 : 0.8
-    scene.add(garden)
+
+    const contactGeo = new THREE.BufferGeometry()
+    contactGeo.setIndex(new THREE.BufferAttribute(prebuilt.contacts.index, 1))
+    contactGeo.setAttribute('position', new THREE.BufferAttribute(prebuilt.contacts.position, 3))
+    contactGeo.setAttribute('color', new THREE.BufferAttribute(prebuilt.contacts.color, 4))
+    scene.add(
+      new THREE.Mesh(
+        contactGeo,
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          vertexColors: true,
+          depthWrite: false,
+        }),
+      ),
+    )
+  } else {
+    const contacts = new Contacts(map.bounds)
+    rocks = rockFootprints()
+    for (const geometry of populate(map, contacts, rocks)) {
+      const grows = geometry.hasAttribute('colony')
+      const garden = new THREE.Mesh(geometry, grows ? growing : material)
+      garden.name = 'Living reef'
+      garden.receiveShadow = true
+      garden.castShadow = true
+      if (grows) {
+        garden.customDepthMaterial = depth
+      }
+      geometry.computeBoundingSphere()
+      geometry.boundingSphere!.radius += map.id === 'temple' ? 0.65 : 0.8
+      scene.add(garden)
+    }
+    scene.add(contacts.mesh())
   }
-  scene.add(contacts.mesh())
 
   function update(timeSeconds: number, progress: number) {
     const dt = Math.max(0, timeSeconds - time.value)
     time.value = timeSeconds
     growth.value = THREE.MathUtils.damp(growth.value, progress, 2.3, dt)
   }
-  return { update, onRock: rocks.contains, dispose: () => minerals.dispose() }
+  return { update, onRock: rocks.contains, dispose: () => {} }
 }

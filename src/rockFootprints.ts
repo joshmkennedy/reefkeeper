@@ -2,7 +2,7 @@ import type { Point } from './layout.ts'
 
 // Store only the low rim of each solid ledge. Ground cover, shadows and
 // overhanging plants don't occupy space on the seabed.
-export function rockFootprints() {
+export function rockFootprints(initialRims?: Point[][]) {
   const rocks: { rim: Point[]; left: number; right: number; back: number; front: number }[] = []
 
   function add(rim: Point[]) {
@@ -15,6 +15,12 @@ export function rockFootprints() {
       back: Math.min(...z),
       front: Math.max(...z),
     })
+  }
+
+  if (initialRims) {
+    for (const rim of initialRims) {
+      add(rim)
+    }
   }
 
   function contains({ x, z }: Point) {
@@ -39,5 +45,9 @@ export function rockFootprints() {
     return false
   }
 
-  return { add, contains }
+  function exportRims() {
+    return rocks.map((rock) => rock.rim)
+  }
+
+  return { add, contains, exportRims }
 }

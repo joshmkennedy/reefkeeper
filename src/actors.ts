@@ -1,5 +1,6 @@
 import { isSpecies, speciesIds } from './species.ts'
 import * as T from 'three'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { attackEffects } from './attackEffects.ts'
 import { attackPreview } from './attackPreview.ts'
@@ -77,22 +78,125 @@ const turretPortraits: Record<Species, { x: number; y: number; zoom: number }> =
   orchid: { x: 0.03, y: 0.86, zoom: 0.88 },
 }
 
-export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: Record<string, string> = {}) {
-  renderer.setPixelRatio(1)
+const portraitCell = 256
+
+type PortraitStudio = {
+  render: (
+    portrait: Species | 'dart' | 'crab' | 'jelly' | 'puffer' | 'eel' | 'manta' | 'stormcoil',
+    variant: 'standard' | 'large',
+    map: Reef,
+  ) => string
+}
+
+const studios = new WeakMap<T.WebGLRenderer, PortraitStudio>()
+
+function getPortraitStudio(renderer: T.WebGLRenderer): PortraitStudio {
+  const existing = studios.get(renderer)
+  if (existing) {
+    return existing
+  }
+
   const stage = new T.Scene()
   const key = new T.DirectionalLight(0xfff4de, 2.5)
   key.position.set(-3, 5, 2)
   stage.add(new T.HemisphereLight(0xe5faff, 0x766797, 1.8), key)
   const cam = new T.OrthographicCamera(-1.08, 1.08, 1.08, -1.08, 0.1, 20)
-  // Keep full-resolution portraits for the large reward illustrations.
-  // Render the entire sheet before the single GPU readback.
-  const cell = 256
-  const columns = 5
-  const side = cell * columns
-  const names: string[] = []
-  renderer.setSize(side, side, false)
-  renderer.setClearColor(0, 0)
-  renderer.setScissorTest(true)
+
+  const hdr = renderer.extensions.has('EXT_color_buffer_float')
+  const rtLinear = new T.WebGLRenderTarget(portraitCell, portraitCell, {
+    type: hdr ? T.HalfFloatType : T.UnsignedByteType,
+  })
+  const rtSrgb = new T.WebGLRenderTarget(portraitCell, portraitCell, {
+    depthBuffer: false,
+  })
+  const copyMaterial = new T.ShaderMaterial({
+    uniforms: { source: { value: rtLinear.texture } },
+    depthTest: false,
+    depthWrite: false,
+    blending: T.NoBlending,
+    vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform sampler2D source;
+      void main() {
+        vec4 c = texture2D(source, vec2(vUv.x, 1.0 - vUv.y));
+        vec3 rgb = c.a > 0.0001 ? clamp(c.rgb / c.a, 0.0, 1.0) : vec3(0.0);
+        gl_FragColor = sRGBTransferOETF(vec4(rgb, clamp(c.a, 0.0, 1.0)));
+      }
+    `,
+  })
+  const quad = new FullScreenQuad(copyMaterial)
+  const pixels = new Uint8Array(portraitCell * portraitCell * 4)
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = portraitCell
+  const ctx = tile.getContext('2d')!
+  const imageData = ctx.createImageData(portraitCell, portraitCell)
+  const savedClear = new T.Color()
+
+  const studio: PortraitStudio = {
+    render(portrait, variant, map) {
+      const visiting = portrait === 'stormcoil'
+      const kind = visiting ? 'eel' : portrait
+      const formStage = visiting ? stormcoilStage : stageFor[map.id]
+      const isTurret = isSpecies(kind)
+      const view = isTurret ? turretPortraits[kind] : views[kind][formStage]
+
+      const model: SwimmerModel = isTurret
+        ? createTurret(kind, 1)
+        : createEnemy(kind, variant, map, undefined, formStage)
+      const { root } = model
+      const size = variantScale(variant)
+      const centerX = view.x * size
+      const y = view.y * size
+      cam.position.set(centerX, y + (kind === 'manta' ? 5 : 2.1), kind === 'manta' ? 3.5 : 5)
+      cam.lookAt(centerX, y, 0)
+      cam.zoom = view.zoom / size
+      cam.updateProjectionMatrix()
+      root.rotation.y = isTurret ? 0.3 : portraitYaw[kind]
+      stage.add(root)
+
+      const prevTarget = renderer.getRenderTarget()
+      const prevScissor = renderer.getScissorTest()
+      const prevShadows = renderer.shadowMap.enabled
+      const prevAutoClear = renderer.autoClear
+      renderer.getClearColor(savedClear)
+      const prevAlpha = renderer.getClearAlpha()
+
+      renderer.shadowMap.enabled = false
+      renderer.setScissorTest(false)
+      renderer.setClearColor(0, 0)
+      renderer.autoClear = true
+      renderer.setRenderTarget(rtLinear)
+      renderer.clear()
+      renderer.render(stage, cam)
+      renderer.setRenderTarget(rtSrgb)
+      quad.render(renderer)
+      renderer.readRenderTargetPixels(rtSrgb, 0, 0, portraitCell, portraitCell, pixels)
+
+      renderer.setRenderTarget(prevTarget)
+      renderer.setClearColor(savedClear, prevAlpha)
+      renderer.setScissorTest(prevScissor)
+      renderer.shadowMap.enabled = prevShadows
+      renderer.autoClear = prevAutoClear
+
+      stage.remove(root)
+      model.dispose?.()
+
+      imageData.data.set(pixels)
+      ctx.putImageData(imageData, 0, 0)
+      return tile.toDataURL('image/webp', 0.92)
+    },
+  }
+  studios.set(renderer, studio)
+  return studio
+}
+
+export function portraitReady(photos: Record<string, string>, name: string) {
+  return typeof Object.getOwnPropertyDescriptor(photos, name)?.value === 'string'
+}
+
+export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: Record<string, string> = {}) {
+  const studio = getPortraitStudio(renderer)
   for (const portrait of [
     ...speciesIds,
     'dart',
@@ -105,64 +209,31 @@ export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: 
   ] as const) {
     const visiting = portrait === 'stormcoil'
     if (visiting && !stormcoilVisit(map.id)) {
+      delete photos[portrait + '-large']
       continue
     }
     const kind = visiting ? 'eel' : portrait
-    const formStage = visiting ? stormcoilStage : stageFor[map.id]
     const isTurret = isSpecies(kind)
     // Only the swimmers change form between reefs.
     if (isTurret && Object.hasOwn(photos, kind)) {
       continue
     }
-    const view = isTurret ? turretPortraits[kind] : views[kind][formStage]
     for (const variant of ['standard', 'large'] as const) {
       if ((isTurret && variant === 'large') || (visiting && variant === 'standard')) {
         continue
       }
-      const model: SwimmerModel = isTurret ? createTurret(kind, 1) : createEnemy(kind, variant, map, undefined, formStage)
-      const { root } = model
-      const size = variantScale(variant)
-      const centerX = view.x * size
-      const y = view.y * size
-      cam.position.set(centerX, y + (kind === 'manta' ? 5 : 2.1), kind === 'manta' ? 3.5 : 5)
-      cam.lookAt(centerX, y, 0)
-      cam.zoom = view.zoom / size
-      cam.updateProjectionMatrix()
-      root.rotation.y = isTurret ? 0.3 : portraitYaw[kind]
-      stage.add(root)
-      const x = (names.length % columns) * cell
-      const bottom = side - (Math.floor(names.length / columns) + 1) * cell
-      renderer.setViewport(x, bottom, cell, cell)
-      renderer.setScissor(x, bottom, cell, cell)
-      renderer.render(stage, cam)
-      names.push(variant === 'large' ? portrait + '-large' : portrait)
-      stage.remove(root)
-      model.dispose?.()
+      const name = variant === 'large' ? portrait + '-large' : portrait
+      Object.defineProperty(photos, name, {
+        configurable: true,
+        enumerable: true,
+        get() {
+          const src = studio.render(portrait, variant, map)
+          Object.defineProperty(photos, name, { value: src, configurable: true, enumerable: true })
+          return src
+        },
+      })
     }
   }
-  renderer.setScissorTest(false)
-  renderer.setViewport(0, 0, side, side)
-  const sheet = document.createElement('canvas')
-  sheet.width = sheet.height = side
-  sheet
-    .getContext('2d', { willReadFrequently: true })!
-    .drawImage(renderer.domElement, 0, 0, sheet.width, sheet.height)
-  const tile = document.createElement('canvas')
-  tile.width = tile.height = cell
-  const ctx = tile.getContext('2d', { willReadFrequently: true })!
-  names.forEach((name, index) => {
-    // Most variants are only requested when Counters is opened.
-    Object.defineProperty(photos, name, {
-      configurable: true,
-      get() {
-        ctx.clearRect(0, 0, cell, cell)
-        ctx.drawImage(sheet, -(index % columns) * cell, -Math.floor(index / columns) * cell)
-        const src = tile.toDataURL()
-        Object.defineProperty(photos, name, { value: src })
-        return src
-      },
-    })
-  })
   return photos
 }
 

@@ -76,11 +76,14 @@
 }
 @media (min-width: 1000px) {
   .waters {
-    background-image: image-set(url('./reefs-2x.webp') 1x, url('./reefs-4x.webp') 2x);
+    background-image: url('./reefs-2x.webp');
   }
 }
-@media (min-width: 1920px) {
+@media (min-width: 1800px) and (min-resolution: 1.5dppx), (min-width: 3550px) {
   .waters { background-image: url('./reefs-4x.webp') }
+}
+@media (min-width: 1100px) and (min-resolution: 1.5dppx), (min-width: 2200px) {
+  .campaign.short .waters { background-image: url('./reefs-4x.webp') }
 }
 .waters::before {
   position: absolute;
