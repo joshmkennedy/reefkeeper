@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "deploy:check": "npm run build && wrangler deploy --dry-run",
+    "preview:static": "wrangler dev --local --ip 127.0.0.1 --port 8787",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "arena": "node --experimental-strip-types tools/agent/arena.ts",
     "climb": "node --experimental-strip-types tools/agent/climb/run.ts",
@@ -24,6 +26,7 @@
     "@types/node": "^24.19.5",
     "@types/three": "^0.187.0",
     "typescript": "~5.9.3",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "wrangler": "4.175.0"
   }
 }
