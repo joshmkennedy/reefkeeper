@@ -1,0 +1,50 @@
+# Where does the next purchase matter?
+
+December 16, 2026 · Step 2 · gameplay build `bf601ec.6592a1f79f`, combat 21, chart 4
+
+**Check the long holds on Kelp with a different roster.** Six of twelve starts needed no purchase or seed health from wave seven through ten. On Crown even the better of two new placements could lose the run. Leave both observations in context. These are isolated, scripted boards with hindsight.
+
+## Paired decisions
+
+Every row starts 12 times, four per opener. Health means shared seed health before any recovery. Wait compares saving everything against the better of two affordable purchase plans. Sites compares identical orders with different coordinates. The two counts in the last columns favor compact and spread respectively.
+
+| Reef · opening pearls | Clears Coral / Drum / Urchin | Clean waits | Buying saved health | Buying averted defeat | Sites changed health | Sites averted defeat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Temple · 60 | 4 / 4 / 4 | 62/108 | 46/108 | 5/108 | 0+0/110 | 0+0/110 |
+| Kelp · 135 | 4 / 4 / 4 | 90/108 | 18/108 | 5/108 | 0+0/117 | 0+0/117 |
+| Ember · 165 | 4 / 4 / 4 | 77/108 | 31/108 | 5/108 | 5+0/105 | 0+0/105 |
+| Mirror · 196 | 4 / 4 / 4 | 72/108 | 36/108 | 7/108 | 2+2/107 | 0+0/107 |
+| Crown · 223 | 0 / 4 / 2 | 34/74 | 31/74 | 10/74 | 11+10/81 | 0+1/81 |
+
+No wait beat both purchases on health. Nine Crown waits tied despite damage. Crown entrants by wave were 12, 12, 10, 10, 10, 7, 7, 6, 6, 6. Every other wave had 12. On draw 2147483754, Urchin with compact tie preference reached Crown wave nine. The same 96 pearls left one health spread and zero compact. On draw 106 both Urchin paths lost, on waves seven and five. A placement advantage here gives no estimate of recruit access or the wallet a real expedition brings.
+
+## Time and saving
+
+All 566 selected waves fired. Seconds run at 1× from wave start to the first simulation fire event, excluding decisions, animation and transition holds. Median uses the upper middle observation. A quiet stretch here means at least two consecutive clean waits with a purchase available. The last column counts stretches where the next selected purchase exceeded all income since the stretch began. This demonstrates use of existing savings, without establishing player intent. A final stretch can still fund the next reef.
+
+| Reef | Median / longest first fire (s) | Waited ≥10 s for fire | Longest clean stretch · waves / seconds | Used prior savings / stretches |
+| --- | ---: | ---: | ---: | ---: |
+| Temple | 10.55 / 25.38 | 60/120 | 4–6 / 157 | 9/14 |
+| Kelp | 19.92 / 33.90 | 73/120 | 6–10 / 335 | 18/26 |
+| Ember | 11.80 / 40.62 | 64/120 | 5–10 / 408 | 11/20 |
+| Mirror | 23.28 / 32.95 | 80/120 | 6–10 / 395 | 11/18 |
+| Crown | 6.78 / 35.07 | 29/86 | 8–10 / 214 | 5/7 |
+
+On Temple 106, spread Drum banked 68 before wave four, held three waves and paid 228 on seven. Temple 106 Coral wave one kept ten health either way, yet fired at 14.72 s compact and 1.23 s spread. On Kelp 106 compact Urchin fired after 19.83–28.08 s on each of the last five waves and held all five cleanly. Yet spending protected health on Kelp wave nine in 4/12 starts. A long swim can reflect a chosen site, and a clean hold can be a reward for a previous investment.
+
+## Reproduce
+
+Run from the root on Node 24. The JSONL form includes each selected action tape, wave, encounter, purchases, leak counts by route and enemy, times and alternatives. The same Trial observer receives the fire and leak events used by the local journal. No journal files or player data are read.
+
+```sh
+node tools/agent/studies/preflight.ts --jsonl > /tmp/reef-pace-21.jsonl
+node tools/agent/studies/preflight.ts
+node --test tests/pace.test.ts
+node_modules/.bin/tsc --noEmit
+```
+
+The first command took 55 s in one process. The second prints aggregate and per-wave tables instead. Four pace tests and type checking passed. No gameplay or reference change.
+
+- Cross seeds 106 and 2147483754 with all three openers and both tie preferences. Temple schools are fixed. Later reefs cover the complementary early draws and the same fixed back half. These are repeated policies on two seeds. They can share entire histories.
+- Start with ten health and no Catalysts, mutations or support. Use only the opener at Temple. Force Tide Anemone and Spore Pod alongside it thereafter. These [pace budgets](reef-pacing.md) omit shops and carried damage. The older study also checked alternate blessings. Here every branch takes the same offered pick in haste, power, reach order. No pick experiments.
+- Branch from the same preparation using arena mixed investment, default targeting and no mid-wave actions. Compare saving only with an existing plant. Carry the best health forward, preferring saving then the assigned tie policy. This overstates foresight and misses retargeting, selling, alternate spending and placements. [Previous timing work](ten-wave-balance.md) and [choice studies](choice-study.md) used different rules and populations. No human response was measured.

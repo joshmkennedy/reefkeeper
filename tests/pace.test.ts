@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { catalystIds } from '../src/lineage.ts'
 import { replay } from '../tools/agent/experiments.ts'
-import { paceReport } from '../tools/agent/pace.ts'
+import { measurePace, paceReport, summarizePace } from '../tools/agent/pace.ts'
 import { Trial } from '../tools/agent/play.ts'
 
 test('an arena branch keeps the original forecast, purchases and blessing prompt untouched', () => {
@@ -71,4 +71,13 @@ test('pacing can opt into the unlocked Temple opening', () => {
     assert.equal(attempt.rows[0].pearls, 70)
     assert.equal(attempt.rows[0].compact.hpBefore, 11)
   }
+})
+
+test('fixed picks measure first fire independently of clear time and never imply alternate picks were tested', () => {
+  const attempt = measurePace({ seed: 106, reef: 'temple', catalysts: [], combatVersion: 21 }, 'compact', false)
+  const { compact, spread } = attempt.rows[0]
+  assert.equal(compact.firstFire, 14.72)
+  assert.equal(spread.firstFire, 1.23)
+  assert.ok(attempt.rows.every(r => !r.otherGifts.length))
+  assert.throws(() => summarizePace([attempt]), /alternate offers/)
 })

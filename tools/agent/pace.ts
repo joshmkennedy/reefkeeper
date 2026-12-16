@@ -101,12 +101,18 @@ function fight(start: Trial, plan: Layout | 'wait') {
   const { game } = trial.run
   const purchases = trial.actions.slice(start.actions.length)
   const spend = start.run.game.pearls - game.pearls
+  let firstFire: number | null = null
+  trial.onEvent = event => {
+    if (event === 'fire' && firstFire === null) {
+      firstFire = Math.round(game.waveSeconds * 100) / 100
+    }
+  }
   trial.act('go')
   const { hpBefore, hpAfter, leaks, seconds, status } = trial.waves.at(-1)!
-  return { trial, plan, outcome: { spend, purchases, hpBefore, hpAfter, leaks, seconds, status } }
+  return { trial, plan, outcome: { firstFire, spend, purchases, hpBefore, hpAfter, leaks, seconds, status } }
 }
 
-export function measurePace(setup: Setup & { reef: ReefId }, tie: Layout) {
+export function measurePace(setup: Setup & { reef: ReefId }, tie: Layout, compareGifts = true) {
   let trial = new Trial(setup)
   const rows = []
   while (trial.phase === 'build' || trial.phase === 'reward') {
@@ -124,7 +130,7 @@ export function measurePace(setup: Setup & { reef: ReefId }, tie: Layout) {
     // A clean hold can still depend on the last blessing. Change just that
     // choice and count leaks before any between-reef recovery.
     const otherGifts = []
-    if (wait && wait.outcome.hpAfter === wait.outcome.hpBefore && gift) {
+    if (compareGifts && wait && wait.outcome.hpAfter === wait.outcome.hpBefore && gift) {
       for (const { id } of offers) {
         if (id === gift) {
           continue
@@ -155,12 +161,13 @@ export function measurePace(setup: Setup & { reef: ReefId }, tie: Layout) {
     trial = selected.trial
   }
   check(trial.phase === 'won' || trial.phase === 'lost', 'Incomplete pace trial.')
-  return { setup: trial.setup, tie, won: trial.phase === 'won', actions: trial.actions, rows }
+  return { setup: trial.setup, compareGifts, tie, won: trial.phase === 'won', actions: trial.actions, rows }
 }
 
 type Attempt = ReturnType<typeof measurePace>
 
 export function summarizePace(attempts: Attempt[]) {
+  check(attempts.every(a => a.compareGifts), 'Quiet requires testing the alternate offers.')
   const rows = attempts.flatMap(attempt => attempt.rows)
   return Array.from(new Set(rows.map(row => row.wave))).map(wave => {
     const at = rows.filter(row => row.wave === wave)
