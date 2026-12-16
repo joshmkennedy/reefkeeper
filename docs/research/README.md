@@ -4,6 +4,8 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
+[Browse all 48 mutations](mutation-table.html) by required species, effect and numerical change. The table includes a separate section for temporary reef supports.
+
 - [Mutation catalog](mutation-catalog.md) describes four or five mutations per species. [Mutation builds and draft experiments](mutation-playtests.md) covers twelve draft studies and six focused two-species comparisons. [Expedition tuning](climb.md) tracks the targets and reproducible experiments.
 - [How often can players assemble the Crown opening?](crown-access.md) compares recruitment choices on 20,000 seeds and the cost of saving on Mirror.
 - [Does Tide Anemone make the Crown cluster too forgiving?](anemone-balance.md) compares slow strength and refresh rules across budgets, formations and specialist teams.
