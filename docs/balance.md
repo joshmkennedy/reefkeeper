@@ -81,7 +81,7 @@ From the repo root with Node 24. All commands here run offline, with zero Cataly
 | Question | Command | Evidence |
 | --- | --- | --- |
 | Did the ability itself change? | `npm run balance -- --lanes --team=clam+reed` | 63 short fights for a pair, across seven shapes, three levels and three schools |
-| Which species changed? | `npm run balance -- --lanes` | All 945 short fights, including six pairs |
+| Which species changed? | `npm run balance -- --lanes` | 1,071 short fights across eleven species and six pairs |
 | Which cases do we already have? | `npm run balance -- --list` | IDs and questions without running combat |
 | Which builds changed on this reef? | `npm run balance -- --reef=ember` | Same budgets, rotations, seeds and policies as the reference |
 | What changed first? | `npm run balance -- --case=ember-bite` | Wave results and every changed field with its old and new value |
@@ -114,7 +114,7 @@ Use `npm run --silent balance -- --json` for the complete comparison. Add `--jso
 
 ## Short geography controls
 
-Every course is one wave, 40 units per swimmer and 20 units to the firing line. The same lineup faces the same departure times. A solo plant sits at (0, 2) and a partner at (0, −2). Use all nine individuals plus Coral/Sponge, Maw/Sponge, Anemone/Pod, Clam/Snapreed, Orchid/Veil and Veil/Anemone. Both members have the same level. The game charges the actual costs. Unlimited practical health and a 1,000-pearl test wallet let every school finish. Compare damage, effects, costs and leaks. There is no campaign victory in these controls.
+Every course is one wave, 40 units per swimmer and 20 units to the firing line. The same lineup faces the same departure times. A solo plant sits at (0, 2) and a partner at (0, −2). Use all eleven individuals plus Coral/Sponge, Maw/Sponge, Anemone/Pod, Clam/Snapreed, Orchid/Veil and Veil/Anemone. Both members have the same level. The game charges the actual costs. Unlimited practical health and a 1,000-pearl test wallet let every school finish. Compare damage, effects, costs and leaks. There is no campaign victory in these controls.
 
 | Shape | What changes |
 | --- | --- |

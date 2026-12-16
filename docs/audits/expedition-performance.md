@@ -1,5 +1,7 @@
 # Expedition performance audit follow-up
 
+Historical snapshot of the three-reef build. Reef changes have stayed on the same page since `de37580`. See [performance history](../performance.md) for current transition and cleanup checks.
+
 Checked against `24300b0` using Node 24 and a desktop WebGL 2 preview. This pass preserves the mesh detail, animation poses, wave balance, save cadence and player-facing effects. The results measure work submitted and data sizes. Frame time, GPU residency and battery life still need device profiling.
 
 ## Matched browser comparison

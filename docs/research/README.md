@@ -1,5 +1,7 @@
 # Reefkeeper research
 
+The [developer handbook](../handbook.md) explains which decisions carried forward. See the [tool index](../tooling.md) to reproduce a comparison and [performance history](../performance.md) for browser measurements.
+
 Start with the [geography decisions](../geography.md), [answered workbook](geography-workbook.md) and [expedition rules](../expedition-rules.md). The [reef playtests](reef-playtests.md) compare the earlier fork, final layouts and enemy schools. Earlier hatch, cache and campaign pitches below are historical explorations.
 
 ## Internal design notes

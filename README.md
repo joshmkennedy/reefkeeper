@@ -2,6 +2,8 @@
 
 A beautiful 3D underwater tower defense game, playable in a web browser. The project is an opportunity to explore GPT 6.3 Astra's game-building capabilities while making something worth playing.
 
+**Working on Reefkeeper?** Start with the [developer handbook](docs/handbook.md) for player goals, balance decisions and open questions. Jump to [architecture](docs/architecture.md), [tools and commands](docs/tooling.md) or [performance history](docs/performance.md).
+
 ## Play locally
 
 Protect five reefs through ten waves each. The seeds share one health pool. Keep it alive through **Crown Trench** to win the expedition. Use a WebGL 2 browser, Node.js 24 and npm.
@@ -52,7 +54,7 @@ The game saves each evolution and opens the next map in the same browser page. E
 - **Check the mutation savings.** Each species’ first mutation cuts both upgrade prices by 6 pearls for the expedition. A pair can cover two species at once. Every mutation has a primary effect. Some also improve the entire roster, including future plantings.
 - **Choose when to commit.** Recruiting early makes that species’ mutations eligible for later draws. You may never see a particular card. Passing up a recruit leaves a roster slot open and more shells for later, but the same recruit might never return.
 - **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. During the next preparation you can restore a destroyed turret for half its current replacement price, rounded up. Place it from reserve or sell it for the restoration cost.
-- **Move a turret.** Sell and plant again. Before a wave, you get back 95% of the price paid, including upgrades, rounded to the nearest pearl with a minimum cost of 1 pearl. During a wave you get back 70%. Hover over **Sell** to check the exact return.
+- **Move a turret.** Sell and plant again. Before a wave, you get back 95% of the price paid, including upgrades, rounded to the nearest pearl with a minimum cost of 1 pearl. Combat sales return 70% until the final wave begins. Selling is locked during the final wave. Hover over **Sell** to check the exact return.
 - **Compare upgrades.** Before discounts, each opener costs 30 to plant, 24 to reach level 2 and 42 to reach level 3. If two turrets of the same species already meet or exceed the target level, the next upgrade to that level costs 18 extra pearls. Levels 2 and 3 count separately. The upgrade button includes discounts and extra costs.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef or shop. A resumed battle opens paused. The browser saves commands, wave transitions and periodic combat checkpoints locally. Closing the browser abruptly can lose progress since the last checkpoint. **New expedition** opens the species picker, then the map at Temple. Back keeps your existing save until you choose **Defend reef**.
 
@@ -68,7 +70,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 
 - **Placement** — An amber base marks a turret on the route. Each swimmer damages it once and slows by 35% for 0.8 seconds. Another crossing during that time still costs the next turret health without extending the slow. Tide’s stronger slow takes precedence. Eels briefly stun turrets they cross. Surviving turrets recover between waves.
 - **Inspect a turret** — Select a plant to check its effect in combat. Downstream guides show where Cradle Clam and Mirage Orchid can catch passing swimmers. Spore Pod hits hardest near the center of its blast.
-- **Arc Coral** — Normal strikes chain for 100%, 25%, 15% and 10% damage. Every third consecutive strike on the same target delivers a visibly charged attack.
+- **Arc Coral** — Normal strikes chain for 100%, 25%, 15% and 10% damage. Every third consecutive strike on the same target is charged. Attacks by other turrets within 4.8 units also fill Living Battery. A full battery charges the next ordinary strike without interrupting the three-hit sequence.
 - **Drum Kelp** — Attack speed increases after three and six hits. It can switch targets. A gap over 0.8 seconds resets the rhythm. Echo Beat extends that window to 1.6 seconds.
 - **Glass Urchin** — Keep other turrets more than 4.8 units away for Solitude. Cyan spines mean stronger, faster shots. The inner placement ring turns amber when crowded. Every third hit in the blue band, at least 7 units away, deals double damage. Prism Strike raises this to 2.5×. Close hits preserve the charge. Both rhythm and charge reset between waves.
 - **Counters** — Select the crab beside the wave number to see enemy stats and plan your defense. Arc Coral hits crabs and puffers harder. Spore Pods hit jellies and mantas harder. Tide Anemones slow darts and eels for longer, giving nearby turrets more time to fire.
@@ -106,9 +108,11 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)
 
-The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, eleven turret species, 51 mutations and four temporary supports. Additional species remain proposals.
+## Original brief and early proposals
 
-## Confirmed direction
+The rest of this document preserves the initial design discussion. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, eleven turret species, 51 mutations and four temporary supports. See [expedition rules](docs/expedition-rules.md) for current decisions.
+
+### Confirmed direction
 
 - Browser play is essential.
 - Strong 3D art direction and visual beauty are central goals.
@@ -117,13 +121,13 @@ The original brief follows. The expanded map, free placement, draggable cards an
 - Blender may be used to design models and assets, subject to the project's tooling instructions.
 - Begin with research, planning, and exploration before implementation.
 
-## Working concept
+### Working concept
 
 You are the keeper of a small luminous organism in the ruins of a flooded temple. Plant living defenses to protect it from waves of strange sea creatures. As you survive, your defenses transform the ruins into a flourishing bioluminescent reef.
 
 Building an effective defense should also make the world more beautiful. A successful expedition ends with a reef that feels alive, shaped by your choices.
 
-### Proposed game loop
+#### Proposed game loop
 
 1. Inspect the approaching wave and the routes through the ruins.
 2. Choose organism or ability cards and spend a limited growth resource.
@@ -134,26 +138,26 @@ Building an effective defense should also make the world more beautiful. A succe
 
 The card system, randomness, progression, resource economy, and active abilities are proposals to evaluate rather than settled requirements. Explore a focused first version without forcing every genre into it.
 
-### Proposed visual identity
+#### Proposed visual identity
 
 A jewel-like underwater diorama: blue-green depths, weathered temple stone, warm luminous coral, translucent creatures, drifting particles, swaying fronds, and moving patterns of light. Preserve clear enemy silhouettes and attack readability during combat.
 
 An orbiting camera should support both strategic placement and close views of the organisms. The growing reef should provide the main visual payoff, with carefully chosen lighting and motion rather than effects everywhere.
 
-### Candidate organisms
+#### Candidate organisms
 
 - Electric coral: a branching organism that arcs energy between nearby enemies.
 - Grasping anemone: slows or holds enemies near a route.
 - Spore launcher: sends luminous projectiles into groups.
 - Drifting jellyfish: a possible later support or mobile-defense mechanic.
 
-### Candidate first playable
+#### Candidate first playable
 
 One handcrafted arena, one protected seed, three defensive organisms, three enemy types, five waves, simple between-wave choices, and a complete win/lose/restart loop. This is a starting scope for planning, not an implementation commitment.
 
 The first visual milestone should demonstrate a compelling camera view, lighting, materials, and living motion. The first gameplay milestone should prove that placement and upgrade choices matter. Both should work smoothly in a real browser.
 
-## Research and planning
+### Research and planning
 
 Investigate how people are producing impressive 3D web games with GPT 6.3 Astra: concrete examples, source code when available, prompts, asset workflows, iteration methods, and browser verification. Separate evidence from inference and promotional claims.
 
@@ -161,7 +165,7 @@ Recommend a web rendering/game stack, an asset pipeline, a practical art directi
 
 Research and planning outputs should be saved under docs/ with linked sources and explicit open decisions.
 
-### Lighting research priority
+#### Lighting research priority
 
 Lighting is a central research priority explicitly requested by the user. Investigate underwater light shafts, caustics, depth fog, bioluminescence, bloom, shadows, color grading, and translucent materials. Explain how they work together while preserving clear combat and placement feedback.
 
