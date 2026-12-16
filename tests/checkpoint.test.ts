@@ -56,6 +56,7 @@ test('a live checkpoint owns its battle, progress and result before queued I/O',
   const final = saves.checkpoint(run, saves.current.profile.lineage)
   run.result!.roster.push('maw')
   await final
+  assert.equal(saves.current.lastResult?.lastDamage?.escapes.length, 1)
   assert.deepEqual(saves.current.lastResult?.roster, ['coral'])
   assert.equal(saves.current.active, null)
   await assert.rejects(stale.checkpoint(run, stale.current.profile.lineage), StaleSaveError)

@@ -1,3 +1,4 @@
+import { escapeButton } from './escapePanel.ts'
 import {
   areaModifier,
   batteryRadius,
@@ -654,6 +655,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
 
     event.preventDefault()
     const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:enabled:not([hidden])'))
+      .filter(button => button.getClientRects().length)
     const index = buttons.findIndex((button) => button === document.activeElement)
     const delta = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1
     nextControl(buttons, index, delta)?.focus()
@@ -862,6 +864,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       maxHp = game.maxHealth
       healthTrack.classList.toggle('critical', hp <= maxHp * 0.3)
       health.textContent = hp + ' / ' + maxHp
+      health.closest('button')!.setAttribute('aria-label', `Locate seed · ${hp} of ${maxHp} health`)
       healthTrack.style.setProperty('--health', (100 * hp) / maxHp + '%')
     }
 
@@ -1050,6 +1053,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         : ''
       body = `<div id="blessings" class="reward-choices">${game.rewards.map(blessing).join('')}</div>
         ${forecast}
+        ${escapeButton(game.lastDamage)}
         ${game.openingBlessing ? '' : report}
         <button data-action="explore">${icon('view')} View reef</button>
         <button data-action="menu">${menuIcon('back')} Main menu</button>`
@@ -1068,8 +1072,9 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
           <div class="pause-chart">${chart(game.map)}</div>
           <strong>${game.map.name}</strong>
           <span>Wave ${game.wave} of ${game.waveCount}</span>
+          ${escapeButton(game.lastDamage)}
         </aside>
-        <button class="primary" data-action="resume">${icon('play')} Resume</button>
+        <button class="primary" data-action="resume" autofocus>${icon('play')} Resume</button>
         ${report}
         <button data-action="explore">${icon('chart')} Explore reef</button>
         <button data-action="sound" aria-pressed="${sound}">${icon('sound')} Sound effects</button>

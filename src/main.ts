@@ -1,3 +1,4 @@
+import { escapeSummary, showEscapes } from './escapePanel.ts'
 import { journal, local } from './playtest.ts'
 import { practiceControls, practiceRun, practiceVersion } from './practice.ts'
 import { water } from './water.ts'
@@ -656,7 +657,9 @@ async function showReport() {
 
 async function practiceResult() {
   const title = expedition.result?.outcome === 'lost' ? 'Seed lost' : 'Reef defended'
-  const text = 'Practice complete · ' + game.health + ' seed health left.'
+  const text = game.lastDamage
+    ? 'Last escapes · Wave ' + game.lastDamage.wave + ' · ' + escapeSummary(game.lastDamage)
+    : 'Practice complete · ' + game.health + ' seed health left.'
   while (true) {
     const choice = await notice(title, text, ['Try again', 'Turret report', 'Exit practice'])
     if (choice === 1) {
@@ -674,6 +677,12 @@ async function practiceResult() {
 
 function action(id: string, starter?: Opener) {
   if (blocked || changingReef || transition.locked(performance.now())) {
+    return
+  }
+  if (id === 'escapes' || id === 'expedition-escapes') {
+    if (game.lastDamage) {
+      showEscapes(game.lastDamage)
+    }
     return
   }
   if (id === 'report' || id === 'expedition-report') {
@@ -1179,6 +1188,8 @@ renderer.setAnimationLoop((ms) => {
   let settledThisFrame = false
   if (!modal && !landscape.waiting && game.phase === 'wave') {
     const health = game.health
+    const previousDamage = game.lastDamage
+    const previousCount = previousDamage?.escapes.length
     const turretCount = game.turrets.length
     const settled = expedition.update(dt * speed)
     historyLog.tick(settled)
@@ -1205,6 +1216,10 @@ renderer.setAnimationLoop((ms) => {
     if (fired && time - lastNote > (fired.kind === 'drum' ? 0.085 : 0.15)) {
       attackNote(fired.kind, fired.charged)
       lastNote = time
+    }
+    if (game.lastDamage && (game.lastDamage !== previousDamage || game.lastDamage.escapes.length !== previousCount)) {
+      const start = game.lastDamage === previousDamage ? previousCount : 0
+      hud.message(escapeSummary({ ...game.lastDamage, escapes: game.lastDamage.escapes.slice(start) }))
     }
     if (game.health < health) {
       chime(196, 147)

@@ -1,7 +1,8 @@
 import { blessingChoices, blessingsBefore, emberFronds, gifts, offersBlessingAfter, waveBounty, type Reward } from './rewards.ts'
 import { allEncounters, stormcoilResistance, encounter, schoolHealth, planWave, previewEncounter, startsShielded, swimmerStage, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
-import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
+import { readableDamage, type DamageWave } from './escapes.ts'
+import { chartVersionFor, currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
 import {
   advanceEffects, clamRegrowth, crestLimit, crestSpeed, crossingDuration, crossingSlow, directDamage, downstreamOffset, eligible, gatherPair,
   harvestRadius, hold, markBonus, nearestProgress, pierce, pullDistance, pulse, rootedAttacks, tickPoison, type Effects,
@@ -110,6 +111,8 @@ type ExpeditionBattle = { seed?: number; colony: Colony; encounters: readonly nu
 
 // Preserve the v1 keys towers, towerId and fromTower for saved battles.
 export type GameSnapshot = {
+  lastDamage?: DamageWave
+  trackingEscapes?: boolean
   phase: Phase
   wave: number
   combatVersion?: CombatVersion
@@ -291,6 +294,8 @@ export class Game {
   readonly map: Reef
   private readonly onRock?: (point: Point) => boolean
   private readonly routeLengths: number[]
+  lastDamage?: DamageWave
+  private trackingEscapes = true
   phase: Phase = 'build'
   wave = 1
   turrets: Turret[] = []
@@ -392,6 +397,8 @@ export class Game {
   snapshot(): GameSnapshot {
     return structuredClone({
       phase: this.phase,
+      ...(this.lastDamage && { lastDamage: this.lastDamage }),
+      ...(this.phase === 'wave' && { trackingEscapes: this.trackingEscapes }),
       wave: this.wave,
       ...(this.combatVersion !== 1 && { combatVersion: this.combatVersion }),
       ...(this.crossingDrag && { crossingDrag: true as const }),
@@ -430,6 +437,8 @@ export class Game {
     }
 
     this.phase = saved.phase
+    this.lastDamage = readableDamage(saved.lastDamage) ? saved.lastDamage : undefined
+    this.trackingEscapes = saved.trackingEscapes === true
     this.wave = saved.wave
     for (const id of saved.blessings ?? []) {
       this.applyBlessing(this.blessing(id))
@@ -889,6 +898,7 @@ export class Game {
       this.colony.destroyed.length = 0
     }
     this.phase = 'wave'
+    this.trackingEscapes = true
     this.report?.start(this)
     this.elapsed = 0
     this.remainder = 0
@@ -1521,7 +1531,18 @@ export class Game {
     enemy.distance = advanceEffects(enemy, step, step * speed * (1 - drag))
     enemy.slow = Math.max(0, enemy.slow - step)
     if (this.distanceToSeed(enemy) <= 0) {
-      this.observe?.('leak', { enemy: enemy.kind, victim: enemy.id, route: enemy.routeIndex, harm: stats.harm, hp: enemy.hp })
+      // Record before the lethal clamp or any between-reef recovery. Only
+      // swimmers that actually reach the seed enter the recap.
+      if (this.lastDamage?.reef !== this.map.id || this.lastDamage.wave !== this.wave) {
+        this.lastDamage = {
+          reef: this.map.id, chart: this.map.previous ? 1 : chartVersionFor(this.combatVersion),
+          wave: this.wave, escapes: [], ...(!this.trackingEscapes && { partial: true }),
+        }
+      }
+      const { kind, variant, hp, routeIndex: route } = enemy
+      const lost = Math.min(this.health, stats.harm)
+      this.lastDamage.escapes.push({ kind, variant, hp, route, stage: this.stageOf(kind, variant), harm: stats.harm, lost })
+      this.observe?.('leak', { enemy: kind, victim: enemy.id, route, harm: stats.harm, hp, variant, lost })
       this.health -= stats.harm
       return
     }

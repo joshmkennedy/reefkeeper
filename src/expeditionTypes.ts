@@ -1,3 +1,4 @@
+import type { DamageWave } from './escapes.ts'
 import type { GameSnapshot, Species, Target } from './game.ts'
 import type { WaveReport } from './combatStats.ts'
 import { isOpener, recruits } from './species.ts'
@@ -113,6 +114,7 @@ export type Evolution = {
 }
 
 export type ExpeditionResult = {
+  lastDamage?: DamageWave
   outcome: 'won' | 'lost'
   reason: 'victory' | 'seed' | 'stranded'
   index: number
