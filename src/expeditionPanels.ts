@@ -1,3 +1,4 @@
+import { escapeButton } from './escapePanel.ts'
 import './expeditionPanels.css'
 import './victory.css'
 import crest from './menu/crest.svg'
@@ -253,6 +254,7 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
       <span><b>${pearl}${result.pearls}</b>Pearls${bounty ? ` <small title="Final reef bounty included">(+${bounty})</small>` : ''}</span>
     </div>
     ${result.reason === 'stranded' ? '<p>You have no turrets left and too few pearls to restore or plant one.</p>' : ''}
+    ${result.reason === 'seed' ? escapeButton(result.lastDamage, 'data-expedition') : ''}
     ${won ? `<div class="trophies">${trophies(expedition.game.blessings, 'final-')}</div>` : ''}
     ${recapTeam(result, photos)}
     <p class="lineage-progress"></p>
@@ -260,6 +262,7 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
     <div class="ending-buttons">
       ${menuButton}
       ${reportButton}
+      <button data-expedition="feedback" class="expedition-menu" aria-haspopup="dialog">Feedback</button>
       <button data-expedition="lineage" class="expedition-menu">${icon('flower')} Lineage</button>
       ${won ? exploreButton : ''}
     </div>`

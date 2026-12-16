@@ -1,8 +1,12 @@
 import { recorder } from './recordPlay.ts'
 import { practice } from './session.ts'
 
-const build = document.querySelector<HTMLMetaElement>('meta[name=reef-build]')?.content ?? 'local'
-export const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+export const build = document.querySelector<HTMLMetaElement>('meta[name=reef-build]')?.content ?? 'local'
+// Static files can also be served on loopback. Only the development and
+// preview servers provide a journal. Never probe for it with a player's data.
+const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+const journalAvailable = import.meta.env.DEV || navigation?.serverTiming?.some(entry => entry.name === 'reef-journal')
+export const local = !!journalAvailable && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 const query = new URLSearchParams(location.search)
 const headers = { 'Content-Type': 'application/json', 'X-Reefkeeper': '1' }
 const prefix = 'reefkeeper.pending.'

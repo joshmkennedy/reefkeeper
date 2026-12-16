@@ -27,6 +27,8 @@ The five reefs now use all five [growth stages](enemy-attributes.md#growth-stage
 | Eel | Briefly stuns a turret it crosses. | **Chain Shock** jumps from that turret to nearby turrets. Each successive stun is shorter. Spacing can break the chain. | 5 · Stormcoil |
 | Manta | **Protective Canopy** transfers some damage from swimmers beneath its wings to the manta. | **Schooling Instinct** gathers nearby swimmers under its wings. They adjust their speed to join it and stay together, then resume independent movement when it dies. | 5 · Night Choir |
 
+**Practice experiment.** [Large Ember Crown discharge](research/2026-12-16-preflight.md#step-7--large-ember-crown) tests a narrower variant of the proposal. It requires an explicit practice link. Ordinary battles retain the current rules.
+
 **Manta protection replaces the speed boost at every stage.** A swimmer can enter or leave the canopy. Only swimmers under the wings share damage, and protection ends when the manta dies. Speed matching belongs to Schooling Instinct alone. Area attacks can put the manta at risk by hitting several sheltered swimmers together.
 
 **Crossings.** Each swimmer damages each exposed turret once, even if a pull takes it back across the same spot. In new battles the swimmer loses 35% of its speed for 0.8 seconds, even if the turret breaks. Another crossing during that interval still damages the second plant but gives no extra delay. Tide's stronger slow takes precedence. Only Tide activates its damage mutations. A reef already in progress keeps its saved movement rules. Species-specific delays and local detours remain open for testing.

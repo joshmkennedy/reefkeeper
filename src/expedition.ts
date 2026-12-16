@@ -243,6 +243,7 @@ export class Expedition {
     this.shop = null
     this.evolution = null
     this.result = {
+      ...(this.game.lastDamage && { lastDamage: this.game.lastDamage }),
       outcome: reason === 'victory' ? 'won' : 'lost',
       reason,
       index: this.index,
@@ -275,8 +276,10 @@ export class Expedition {
     colony.destroyed = []
     colony.supports = []
     this.index++
+    const { lastDamage } = this.game
     const history = this.game.report?.waves
     this.game = board(this.evolution.next, colony, this.seed, this.combatVersion, onRock)
+    this.game.lastDamage = lastDamage
     if (history) {
       this.game.report = new CombatStats(this.evolution.next, this.game, history)
     }

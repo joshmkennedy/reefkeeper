@@ -1,3 +1,5 @@
+import { showFeedback } from './feedbackPanel.ts'
+import { escapeButton, showEscapes } from './escapePanel.ts'
 import { combatCsv, effectNames, outcomes, summarizeCombat, type PlantSummary, type SpeciesSummary, type Totals, type WaveReport } from './combatStats.ts'
 import type { Expedition } from './expedition.ts'
 import { expeditionRoute, type ReefId } from './expeditionTypes.ts'
@@ -194,6 +196,7 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
     focused?: Species
     live: ReadonlySet<number>
     finished: boolean
+    run: Expedition
   }) {
     const visited = expeditionRoute.filter(id => id === current || waves.some(w => w.reef === id))
     const { selected = -1, live = new Set<number>(), focused, finished = true } = battle ?? {}
@@ -231,6 +234,7 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
           </div>
         </div>
         <div class="report-scopes">${scopes}${picker}</div>
+        ${escapeButton(battle?.run.game.lastDamage, 'data-report')}
         <div class="report-list">${rows ? `
           <div class="report-row report-head">
             <span>Species</span><span>Damage</span><span>Kills</span><span>Attacks</span>
@@ -239,6 +243,7 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
           ${rows}` : '<p>Start a wave to see how your turrets perform.</p>'}
         </div>
         <footer><span data-default="${rows ? help : ''}">${rows ? help : ''}</span>
+          ${battle ? '<button data-feedback aria-haspopup="dialog">Feedback</button>' : ''}
           ${allowExport && rows ? `<button data-export title="Download one row per turret per wave">${icon('download')} Save CSV</button>` : ''}
           <button data-close autofocus>${menuIcon('back')} Back</button></footer>`
     }
@@ -260,6 +265,14 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
       }
       const button = event.target instanceof Element && event.target.closest('button')
       if (!button) {
+        return
+      }
+      if (button.hasAttribute('data-feedback') && battle) {
+        showFeedback(battle.run)
+        return
+      }
+      if (button.dataset.report === 'escapes' && battle?.run.game.lastDamage) {
+        showEscapes(battle.run.game.lastDamage)
         return
       }
       if (button.hasAttribute('data-export')) {
@@ -300,7 +313,7 @@ export function createCombatReport(photos: Record<string, string>, allowExport: 
       selected,
       focused: game.turrets.find(t => t.id === selected)?.kind,
       live: new Set(canLocate ? game.turrets.map(t => t.id) : []),
-      finished: !!expedition.result,
+      finished: !!expedition.result, run: expedition,
     })
   }
 

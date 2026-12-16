@@ -1,3 +1,4 @@
+import { escapeButton } from './escapePanel.ts'
 import {
   areaModifier,
   batteryRadius,
@@ -185,7 +186,7 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
         <span class="versus"><i>vs</i></span>
         <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${effect}</strong></div>
       </div>
-      <p>${traits[kind]}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId, roster) : ''}</p>
+      <p>${traits[kind]}${kind === 'jelly' && game.discharge ? ' Large Ember Crowns leave a warning on death. After 1.6 s, turrets within 3.2 units pause for 0.65 s, then resist pulses for 4 s.' : ''}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId, roster) : ''}</p>
       <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}${bonus}
       <p>Speed is in units per second. Hit is damage per crossing. Standard swimmers drop ${killPearls.standard} pearl. Large swimmers have pale markings and drop ${killPearls.large} pearls.</p></details>
     </section>`
@@ -610,6 +611,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       ${button('reset', 'Center camera (R)', icon('homeView'))}
     </div>
   </div>
+  <output id="discharge-cue" hidden></output>
   <section id="deck">
    <div id="tip" role="status"></div>
    <div id="intel" hidden></div>
@@ -654,6 +656,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
 
     event.preventDefault()
     const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:enabled:not([hidden])'))
+      .filter(button => button.getClientRects().length)
     const index = buttons.findIndex((button) => button === document.activeElement)
     const delta = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1
     nextControl(buttons, index, delta)?.focus()
@@ -697,6 +700,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     img: el(`.specimen.${kind} .portrait img`) as HTMLImageElement,
     about: el(`[data-action="info-${kind}"]`),
   }))
+  const dischargeCue = el('#discharge-cue')
   const tip = el('#tip')
   const drop = el('#drop')
   let incomingKey = ''
@@ -811,6 +815,16 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     const { colony } = expedition
     const fresh = previousGame !== game
     previousGame = game
+    if (game.discharge || fresh) {
+      const pulses = game.discharge?.pulses
+      const cue = !pulses?.length ? '' : pulses.some(p => !p.fired)
+        ? 'Ember Crown · Turrets inside amber rings will pause'
+        : 'Discharge · Check for paused turrets'
+      if (dischargeCue.textContent !== cue) {
+        dischargeCue.textContent = cue
+        dischargeCue.hidden = !cue
+      }
+    }
     const rosterChanged = fresh || !sameIds(lastRoster, colony.roster)
     if (rosterChanged) {
       lastRoster = colony.roster.slice()
@@ -862,6 +876,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       maxHp = game.maxHealth
       healthTrack.classList.toggle('critical', hp <= maxHp * 0.3)
       health.textContent = hp + ' / ' + maxHp
+      health.closest('button')!.setAttribute('aria-label', `Locate seed · ${hp} of ${maxHp} health`)
       healthTrack.style.setProperty('--health', (100 * hp) / maxHp + '%')
     }
 
@@ -1050,6 +1065,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         : ''
       body = `<div id="blessings" class="reward-choices">${game.rewards.map(blessing).join('')}</div>
         ${forecast}
+        ${escapeButton(game.lastDamage)}
         ${game.openingBlessing ? '' : report}
         <button data-action="explore">${icon('view')} View reef</button>
         <button data-action="menu">${menuIcon('back')} Main menu</button>`
@@ -1068,8 +1084,9 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
           <div class="pause-chart">${chart(game.map)}</div>
           <strong>${game.map.name}</strong>
           <span>Wave ${game.wave} of ${game.waveCount}</span>
+          ${escapeButton(game.lastDamage)}
         </aside>
-        <button class="primary" data-action="resume">${icon('play')} Resume</button>
+        <button class="primary" data-action="resume" autofocus>${icon('play')} Resume</button>
         ${report}
         <button data-action="explore">${icon('chart')} Explore reef</button>
         <button data-action="sound" aria-pressed="${sound}">${icon('sound')} Sound effects</button>

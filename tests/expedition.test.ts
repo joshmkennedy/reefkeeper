@@ -502,6 +502,7 @@ test('a wave funds replanting and an instant blessing can still rescue a legacy 
 
     assert.ok(expedition.chooseBlessing(0))
     assert.equal(expedition.result?.reason, 'stranded')
+    assert.deepEqual(expedition.result?.lastDamage, game.lastDamage)
     assert.equal(expedition.result?.health, health)
     assert.equal(expedition.result?.pearls, 29)
     assert.equal(expedition.snapshot(), null)

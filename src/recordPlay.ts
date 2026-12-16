@@ -69,6 +69,11 @@ export function recorder(write: (batch: Batch) => void) {
     if (run && run.id !== expedition.id && !run.result) action('restart')
     if (run) game.observe = undefined
     flush()
+    // Never label practice-only experimental actions as a combat 21 replay.
+    if (expedition.game.discharge) {
+      run = undefined
+      return
+    }
     run = expedition
     game = expedition.game
     elapsed = game.phase === 'build' ? 0 : game.waveSeconds

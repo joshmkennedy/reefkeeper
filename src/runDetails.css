@@ -1,0 +1,110 @@
+#hud dialog .escape-link,
+#combat-report .escape-link,
+#expedition-panel .escape-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  padding: 8px 16px;
+  margin: 4px auto 10px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--cream);
+  font: 720 14px/1.45 var(--body);
+  background: var(--glaze);
+  border: 1px solid transparent;
+  border-image: var(--slate);
+  clip-path: var(--notches);
+}
+.escape-link:is(:focus-visible,:hover) { filter: brightness(1.4) }
+.escape-link i { color: var(--mint); font: 800 19px/1 var(--body) }
+#hud dialog .escape-link span, .escape-link span {
+  font: 770 12px/1.4 var(--body);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--mint);
+}
+#hud dialog[data-view="reward"] > button.escape-link:not(.primary) {
+  position: fixed;
+  top: calc(3vh + 50px);
+  left: 3vw;
+  max-width: min(30vw, 360px);
+  font: 700 14px/1.4 var(--body);
+}
+.run-details {
+  width: min(94vw, 780px);
+  max-height: 90dvh;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--gold);
+  border-image: url('./menu/bronze.svg') 90 / clamp(38px, 7vh, 70px);
+  background: var(--enamel);
+  color: var(--mint);
+  text-align: center;
+  font: 720 15px/1.5 var(--body);
+  overscroll-behavior: contain;
+  scrollbar-color: #588680 transparent;
+}
+.run-details::backdrop { background: #00101ecc; backdrop-filter: blur(5px) }
+.run-details h2 {
+  font: 720 clamp(24px, 3vw, 34px)/1.2 var(--display);
+  color: var(--cream);
+  margin: 6px 0 20px;
+}
+.run-details button {
+  min-height: 42px;
+  padding: 6px 18px;
+  background: var(--glaze);
+  border: 1px solid #75baba82;
+  border-radius: 10px 3px;
+  font: 710 15px var(--body);
+  color: var(--cream);
+}
+.run-details button:hover, .run-details [aria-pressed="true"] { background: #176763; border-color: var(--mint) }
+.escape-routes { display: flex; justify-content: center; gap: 8px }
+.escape-log {
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  gap: 20px;
+  align-items: center;
+  text-align: left;
+  color: var(--cream);
+  margin: 18px 0;
+}
+.escape-log svg { width: 100%; height: auto; max-height: 38vh; background: #031321 }
+.escape-log polyline { fill: none; stroke: #ffd488; stroke-width: .72; stroke-linecap: round; stroke-linejoin: round }
+.escape-log [hidden] { display: none }
+.escape-log section { padding: 10px 0; border-bottom: 1px solid var(--line) }
+.escape-log b { color: #ffb69a; float: right; font-size: 14px }
+.escape-log small { display: block; clear: both; color: #c0e9e8; font-size: 14px }
+@media (max-width: 760px) {
+  .escape-log { grid-template-columns: 1fr }
+  #hud dialog[data-view="reward"] > button.escape-link:not(.primary) { display: none }
+}
+
+.feedback { text-align: left; width: min(92vw, 680px) }
+.feedback h2, .feedback p { text-align: center; margin-bottom: 10px }
+.feedback p, .feedback [role=status] { color: #c2e2e4; font-size: 14px }
+.feedback textarea, .feedback pre {
+  display: block;
+  margin: 6px 0 14px;
+  padding: 12px 16px;
+  width: 100%;
+  max-height: 24vh;
+  overflow: auto;
+  user-select: text;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--cream);
+  font: 600 15px/1.55 var(--body);
+  background: #021422cc;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  resize: vertical;
+}
+.feedback pre { max-height: 30vh }
+.feedback :is(textarea,pre):focus-visible { outline: 2px solid var(--mint) }
+.feedback textarea::placeholder { color: #9ec9ca }
+.feedback footer { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px }
+.feedback [data-cancel] { margin-right: auto }
+.feedback [data-copy] { background: #125955; min-width: 92px }

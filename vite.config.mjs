@@ -48,6 +48,7 @@ function journal(server) {
 }
 
 export default defineConfig({
+  preview: { headers: { 'Server-Timing': 'reef-journal' } },
   plugins: [{
     name: 'local-playtests',
     configureServer: journal,
