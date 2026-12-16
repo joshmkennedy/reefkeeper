@@ -1,6 +1,14 @@
 # Reefkeeper desktop roadmap
 
-December 15, 2026 · Reviewed at `1c65dcb` · Combat version 10
+## Pre-release priorities · December 16, 2026
+
+Follow the [current sequence and acceptance criteria](research/gameplay-experiments.md). First measure [where decisions matter](research/decision-density.md), make escapes understandable and prepare voluntary feedback for a static build. Investigate one readable enemy interaction separately, then use [matched evidence](balance.md#evidence-for-a-change) to decide whether a targeted adjustment is justified.
+
+The [five-person playtest](human-playtesting.md) waits for a hosted baseline. Blessing experiments are deferred. Preserve the [design commitments](design-principles.md) while investigating. A completed study and a shipped feature have different meanings.
+
+## Earlier desktop review
+
+December 15, 2026 · Reviewed at `1c65dcb` · Combat version 10. The sections below retain their historical observations and proposed checks.
 
 **Start with the moment a swimmer reaches the seed.** A player who loses a long expedition should leave with an idea for the next attempt. The game already knows which route broke, which swimmer escaped and how close it was to dying. Give that evidence to the player and let them invent the fix.
 

@@ -6,6 +6,8 @@ Start with the [geography decisions](../geography.md), [answered workbook](geogr
 
 ## Internal design notes
 
+- [Gameplay experiments](gameplay-experiments.md) tracks proposed comparisons, deferred work and decision criteria. [Decision density](decision-density.md) defines pacing measurements and their limits.
+
 [Browse all 51 mutations](mutation-table.html) by required species, effect and numerical change. Filter for colony bonuses or primary effects only. See the [combat 18 comparisons](colony-bonuses.md) for the placement, cost and chance experiments.
 
 - [Mutation catalog](mutation-catalog.md) describes four or five mutations per species. [Mutation builds and draft experiments](mutation-playtests.md) covers twelve draft studies and six focused two-species comparisons. [Expedition tuning](climb.md) tracks the targets and reproducible experiments.

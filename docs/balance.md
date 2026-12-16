@@ -4,6 +4,28 @@
 
 Use the cheapest test that can answer the question. **A changed result is a reason to inspect the game.** We deliberately keep losing builds, marginal clears and comfortable wins. Protect the rules of play. Decide whether each shift in difficulty or strategy is welcome.
 
+## Evidence for a change
+
+Start by naming the player decision at stake, an alternative worth preserving and a result that would change your mind. Use the [decision history](design-principles.md) to check why the current rule exists.
+
+| Question | Evidence to use | Common mistake |
+| --- | --- | --- |
+| Mechanical · Did the rule work? | Reproduce one eligible event and one near miss. Check timing, report attribution, reset and resume. | Treating a missing trigger as a bug before verifying an opportunity existed. |
+| Economic · Was the sacrifice meaningful? | Compare a purchase with banking from the same wallet. Track the next affordable alternative, leaks and earned arrival funds. | Assuming a large final wallet proves generosity. |
+| Strategic · Could another plan compete? | Match seed, roster and spending policy across plausible formations. Include an awkward draw, a strong specialist and a failed pivot. | Inferring natural access from a forced loadout or requiring every team to win. |
+| Experiential · Was the player engaged? | Combine [wave comparisons](research/decision-density.md) with observed waits, interventions and voluntary retries. | Counting clicks or treating every quiet wave as a defect. |
+| Perceived · Could the player explain the effect? | Ask what caused an escape or rescue before showing the report. Compare the answer with event history. | Increasing damage when a powerful contribution is hard to see. |
+
+### From a report to a decision
+
+1. **Locate the symptom.** Record build, combat version, actual settings and the first relevant checkpoint. Keep older studies dated. A historical measurement can motivate a fresh baseline.
+2. **Isolate one cause.** Recreate a legal control. Hold unrelated variables fixed. With an economy change compare identical orders where affordable, then allow buying to adapt. Record an unaffordable order separately from a defeat.
+3. **Check both directions.** Pair by seed, opener, plan and buyer. Report gains and lost wins, denominators and first divergence. Inspect cases that contradict the hypothesis. Distinguish expedition starts from survivors entering a reef. Default to no Catalysts, with unlocked profiles in their own comparison.
+4. **Confirm on fresh draws.** Keep the selected policy fixed. Record which cases selected the candidate and which were held back. A change from 25 to 27 clears in 48 tries alone is weak evidence. [Pilot targets](research/climb.md#approved-goals) describe scripted populations. Agent comments can suggest hypotheses. Leave human enjoyment and comprehension for [people to evaluate](human-playtesting.md).
+5. **Choose a disposition.** Adopt a reproducible benefit with an acceptable tradeoff. Revise a candidate that works through the wrong mechanism. Reject a regression that defeats the purpose. Hold when results are mixed or too small to justify a change. A clear mechanical bug can be fixed and regression-tested without a population study.
+
+Record the [result](research/gameplay-experiments.md#record-each-result) before [updating a reference](#reviewing-a-change). Keep implementation, measured effect and human confirmation separate. Use the [save compatibility guidance](architecture.md#change-recipes) when changing live rules.
+
 ## Mutation expansion
 
 The [mutation economy study](research/mutation-economy.md) compares actual competing draft picks across nine rosters and checks the new upgrade prices against full expeditions.
@@ -131,6 +153,8 @@ For the two-route controls each pack alternates routes. The game uses its normal
 A level-two Clam and Snapreed stopped 10 of 17 in a straight line, 14 on one bend, 13 through opposing bends, 3 on an early split and 5 on a late merge. Keep a weak straight-line result when a turret depends on geography. Confirm the effect on at least one playable reef before changing prices or damage.
 
 ## Placement and upgrade matrix
+
+**Historical comparison.** The counts below belong to the revision shown. Rerun the [placement and upgrade commands](#what-to-run) before citing a current result. The generated matrix and these extra sweeps have separate histories.
 
 Measured on gameplay source `f4a141d.67b66e7fc8`. Each fraction is a full ten-wave clear count across the 32 opening schedules on that reef. Each schedule has equal weight. The last five waves are fixed. Each row holds the available purse, starting health, species order, blessing preference and draw set constant. The original trio is Coral, Anemone and Pod. The partner rotation is Coral, Sponge, Clam and Snapreed. Each team uses the same opening purchases across its four layouts.
 
