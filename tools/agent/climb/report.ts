@@ -9,7 +9,7 @@ import { targets } from './targets.ts'
 import type { Run } from './play.ts'
 
 type Pair = Run & { alternative?: Run }
-function read(path: string) {
+export function read(path: string) {
   const [header, ...lines] = readFileSync(path, 'utf8').trimEnd().split('\n')
   const manifest = JSON.parse(header)
   const rows: Pair[] = lines.map(line => JSON.parse(line))

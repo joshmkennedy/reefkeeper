@@ -220,3 +220,58 @@ All 299 Crown entrants reproduced their original outcomes, spending, leaks, heal
 Use the center gate in version 15. Existing expeditions keep their original wave. The selection sample yields 34.9% overall with a 13.3-point gap between starters. The route change preserved every earlier win but widened that gap. This group is retired. Test opener parity, the low Kelp loss rate and the Crown difficulty jump on independent draws.
 
 Nine of 91 fixed scenarios changed, each beginning at Crown wave seven. No short controls changed and no previous win was lost. The base and Arc variants of the piercing plan each prevented a crab and jelly leak in wave seven and ended with one health instead of losing wave nine. Its paired mutations still finished with three health, so this specific test no longer separates those cards by victory alone.
+
+## Version 15 validation
+
+On build `ad13dbc.bf2bf3383c`, chartHold15A provided 1,000 fresh draws per starter. The validator checked the complete schedule, alternating formation and route buyers in blocks of four. No Catalysts, bonus funds, retries or guaranteed picks. The 1,050 wins in 3,000 scripted attempts put the estimate at 35.0% with a 95% Wilson interval of 33.3–36.7%. **This candidate misses the starter and reef targets.** Retire this group for tuning and use fresh draws for the next candidate.
+
+| Starter | Wins | 95% interval | Formation, 500 attempts | Route coverage, 500 attempts |
+| --- | ---: | ---: | ---: | ---: |
+| Arc Coral | 404 | 37.4–43.5% | 46.0% | 34.8% |
+| Drum Kelp | 335 | 30.6–36.5% | 36.8% | 30.2% |
+| Glass Urchin | 311 | 28.3–34.0% | 6.8% | 55.4% |
+
+The 9.3-point Coral–Urchin difference exceeds the five-point target. Its simultaneous interval spans 4.17–14.36 points. The size of the gap remains uncertain. The two buyers saw different draws and changed both site selection and upgrade order. Urchin needs a matched placement comparison before drawing conclusions about its base strength.
+
+| Reef | Reached | Defeats | Conditional clear | Goal |
+| --- | ---: | ---: | ---: | ---: |
+| Temple | 3,000 | 104 | 96.5% | 97% |
+| Kelp | 2,896 | 5 | 99.8% | 92% |
+| Ember | 2,891 | 275 | 90.5% | 84% |
+| Mirror | 2,616 | 331 | 87.3% | 80% |
+| Crown | 2,285 | 1,235 | 46.0% | 66% |
+
+Kelp barely threatened these teams. Crown wave seven ended 118 Coral and 98 Drum attempts. Across all teams with those starters on that wave, 998 east crabs escaped. Urchin's biggest earlier losses were Mirror ten and Ember seven. Changing the routes of escorts is worth testing before changing how any starter fires. Keep all speeds fixed by species and variant.
+
+Every recruit fired in wins with all three starters. Shares ranged from 20.8% for Veil to 44.1% for Snapreed. The leading planted lineup, Coral with Tide and Spore, accounted for 53 of 1,050 wins. The weakest common intended pairing was Orchid with Veil. Its assigned win rates were 28.4%, 18.8% and 22.0% for Coral, Drum and Urchin. Just four of 99 Drum attempts with both partners firing won. That result warrants a direct comparison with different placements and affordable card choices. Surviving long enough to get both plants can itself influence these numbers.
+
+Of the 2,119 attempts missing the plan's first card, 676 won (31.9%). Restricting the denominator to the 1,479 that reached Crown raises it to 45.7%. Among all Crown entrants, functional access was 98.9%, recognizable 62.1%, strong 38.7%, exact 13.1% and exceptional 5.7%. These measure hands actually collected, including the shop decisions of these pilots. Draft access assuming survival and deliberate pursuit of a plan is a separate question.
+
+### Catalysts and focused teams
+
+The first 64 seeds per starter supplied the independent Catalyst setting check. The ordinary pilots won 72 of 192 and the same pilots with all Catalysts won 73 of 192. Twelve losses became wins and eleven wins became losses. In starter order, wins changed from 23 to 26, 29 to 26 and 20 to 21. The small net change hides real differences on individual draws. Keep these attempts out of the ordinary totals.
+
+The separate pair15A group assigned 16 draws per focused plan and allowed forced recruits on the bench. No hand forced one this time. Of 96 attempts, 25 planted only their starter and all lost. Both species fired on all 71 attempts that planted the intended pair. Thirty won, or 42.3% of actual pairs and 31.3% of all assignments.
+
+| Focused pair | Planted both | Wins |
+| --- | ---: | ---: |
+| Coral and Tide | 15 | 8 |
+| Coral and Spore | 10 | 10 |
+| Drum and Clam | 13 | 0 |
+| Drum and Veil | 10 | 0 |
+| Urchin and Sponge | 13 | 5 |
+| Urchin and Snapreed | 10 | 7 |
+
+All ten actual Drum and Veil pairs died on Mirror waves eight through ten. Eight of thirteen Drum and Clam pairs died on Mirror. The five survivors lost on Crown six or seven. In the three paired decisions where Drum and Clam could buy Snapreed for the same price as a mutation, buying and planting Snapreed changed all three defeats to victories. Across the 16 choices spanning all starters, taking a third recruit gained seven wins and cost three. All 16 third species fired. These small samples identify where to look for a weakness. They cannot establish that a focused pair is unwinnable.
+
+### Glass Urchin placement
+
+Use the first 64 Urchin assignments from the retired chartHold15A group. Swap the two buyers, then keep the formation buyer's spending and use the route buyer's sites. The same draws produced five wins with formation sites, 42 with route sites and the same spending, and 33 with route sites and early upgrades. Changing the sites gained 38 wins and cost one. Moving to early upgrades then gained three wins and cost twelve. The result repeats the direction of cross2. An Urchin buff would also benefit the stronger placement strategy. Keep its current stats while evaluating the reefs.
+
+### Fixed-speed follow-up probes
+
+Two offline comparisons used retired draws. Replays had to reproduce the original reef before evaluating changes. Neither adjustment entered the game in version 15.
+
+For the first 48 assignments per starter, 105 of 144 attempts reached Crown. Reassign the east eel pack on schools 53 and 56 to center, and the one on 58 to west. This early change alone left all 56 winners unchanged. Reassign just the east eels on schools 97 and 83 to center for a late comparison. It gained five wins and lost none. Combining the lane changes gained four Coral, one Drum and four Urchin wins with none lost. The result was 65 of 105 Crown clears, or 65 of 144 full expeditions. Each release kept its species, size and time. All three lanes still carried enemies in every changed school. Repeat this on independent draws before deciding whether it helps Drum or widens the gap.
+
+For the first 32 assignments per starter, 94 of 96 reached Kelp and all 94 originally cleared it. Replacing the North cut darts with the same number and sizes of crabs on wave nine cost one Drum win on Kelp. On wave ten alone it changed no clears. Across both waves seven teams leaked and one fell. This probe stopped after Kelp. It gives little reason to replace both fast groups with crabs.

@@ -36,6 +36,27 @@ The focused pilot plants only the planned opener and partner. Count attempts tha
 
 Freeze the policy before comparisons. Report wins gained and lost on the same seeds. Reject changes that only teach the script a better placement. After selecting a candidate, run a fresh group with 1,000 expeditions per opener, then another independent group, plus a separate --all run with Catalysts. Retire each validation group after use. Report Wilson 95% intervals. An interval touching a boundary is uncertain. Human acceptance and decision quality require separate evidence.
 
+## Verify fresh draws
+
+Choose two new group names before running a candidate. Keep the build and pilot fixed between groups. Reserve the first 64 draws per starter from the first group for a separate comparison with all Catalysts. The second group is an independent replication. Run it on a candidate still in contention. Once a result informs tuning, retire that group.
+
+```sh
+node tools/agent/climb/run.ts --split --group "$first" --count 1000 --out "$out/a.jsonl"
+node tools/agent/climb/validation.ts "$out/a.jsonl" > "$out/a.json"
+node tools/agent/climb/run.ts --split --group "$first" --count 64 --all --out "$out/catalysts.jsonl"
+node tools/agent/climb/validation.ts --catalysts "$out/a.jsonl" "$out/catalysts.jsonl"
+node tools/agent/climb/run.ts --split --group "$second" --count 1000 --out "$out/b.jsonl"
+node tools/agent/climb/validation.ts "$out/a.jsonl" "$out/b.jsonl" > "$out/replication.json"
+```
+
+The validator reconstructs the scheduled seeds, starters, plans and buyers. It rejects incomplete, duplicate or modified assignments and overlapping replication groups. Group names alone cannot establish freshness. Record which draws informed a change. The Catalyst comparison reports gained and lost victories against the same initial seeds and policies. Later decisions and rewards can diverge.
+
+Read each sample separately before the combined results. For the three starter differences use Newcombe intervals built from Wilson bounds with a Bonferroni adjustment for three comparisons. A pair is inside the five-point target only when its whole interval falls strictly between −5 and +5 percentage points. Even equal win rates of 40% at 1,000 attempts each leave that comparison uncertain. These estimates describe the scheduled mix of simulated players.
+
+The twelve broad plans represent nine distinct combinations of starter and intended partners. Report all assignments alongside the subset where both partners fired. The second group selects for teams surviving long enough to find both partners. Likewise show missing-card wins across the expedition and separately for Crown entrants. Winning lineups and plan counts describe concentration. They cannot prove that a particular tactic caused victory.
+
+For each wave and starter, the pressure table counts teams that reached the wave, teams that leaked, health actually lost, defeats and escaping swimmers by route and species. One dying team can leak several swimmers. Use those counts to choose a lane or composition to test on future training draws. Keep earlier defeats in the full expedition totals.
+
 ## How to read the results
 
 Use `--split` to assign half of each plan's seeds to the route coverage pilot and half to the formation pilot. Use a count divisible by eight per opener for the twelve plans, four for focused plans. Coverage scores each route separately, favors long shots for Glass Urchin and completes upgrades early. Formation uses compact groups, pairs or spread positions with mixed or even spending. Neither sees future draws. The assignments stay fixed across matched probes. `--strength 1.03,0.97,1.03` is an offline damage probe in Coral, Drum, Urchin order.
