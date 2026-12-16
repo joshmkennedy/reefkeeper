@@ -1,6 +1,6 @@
 # Reefkeeper · Implementing one run across reefs
 
-> The [playable expedition](../../README.md#how-an-expedition-works) now covers Temple, Kelp and Ember. The research below records the starting point and design proposals. The [controller tests](../../tests/expedition.test.ts) exercise the implemented rules.
+> The [playable expedition](../guide.md#how-an-expedition-works) now covers Temple, Kelp and Ember. The research below records the starting point and design proposals. The [controller tests](../../tests/expedition.test.ts) exercise the implemented rules.
 
 December 13, 2026 · Research and implementation plan for `ee14380` and the current working-tree design notes.
 
@@ -10,7 +10,7 @@ December 13, 2026 · Research and implementation plan for `ee14380` and the curr
 
 ## Scope and evidence
 
-**Approved direction.** Keep [browser play](../../README.md#confirmed-direction). Start with one basic turret type. Across a short sequence of reefs, accumulate choices, upgrades and mutations. Random offers between reefs let the player recruit or specialize. Pay extra money for a clear. Defeat ends the attempt and the next starts at reef one. This [run direction](run-progression.md#direction-josh-has-chosen) supersedes campaign replay as the progression model. [Coral's normal chain and visible third-hit charge](../turret-decisions.md#arc-coral) are base abilities. The [eight other designs](../turret-decisions.md#new-turret-concept-art-scope) have concept-art approval only.
+**Approved direction.** Keep [browser play](../guide.md#confirmed-direction). Start with one basic turret type. Across a short sequence of reefs, accumulate choices, upgrades and mutations. Random offers between reefs let the player recruit or specialize. Pay extra money for a clear. Defeat ends the attempt and the next starts at reef one. This [run direction](run-progression.md#direction-josh-has-chosen) supersedes campaign replay as the progression model. [Coral's normal chain and visible third-hit charge](../turret-decisions.md#arc-coral) are base abilities. The [eight other designs](../turret-decisions.md#new-turret-concept-art-scope) have concept-art approval only.
 
 **Recommended defaults.** Everything below about implementation, prices, cadence, carry rules and specific effects is a proposal unless identified as existing behavior or measurement. Use the [roster-dependent pool and paid support ideas](how-many-dudes.md#selecting-a-team-changes-later-rewards) from the reference. Its [shop research](how-many-dudes.md#the-shop-and-economy) leaves exact stock and pricing unverified. Keep permanent power constant through the first playtest. No unlock currency, starting-money ladder, branching route or forced roster size.
 

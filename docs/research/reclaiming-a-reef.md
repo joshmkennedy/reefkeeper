@@ -19,7 +19,7 @@ The important moment is the third one. The player has seen a pattern twice and k
 
 ### How it fits the game
 
-The [original brief](../../README.md#working-concept) ties beauty to the player's choices. The [garden already grows](../../src/garden.ts) with [wave number and turret count](../../src/main.ts). On a win the game cuts to a [predetermined shrine garden](../../src/menu/backdrop.ts) and opens a [choice or recap](../../src/expeditionPanels.ts). Two defenses with very different placements can leave similar closing impressions.
+The [original brief](../guide.md#working-concept) ties beauty to the player's choices. The [garden already grows](../../src/garden.ts) with [wave number and turret count](../../src/main.ts). On a win the game cuts to a [predetermined shrine garden](../../src/menu/backdrop.ts) and opens a [choice or recap](../../src/expeditionPanels.ts). Two defenses with very different placements can leave similar closing impressions.
 
 Keep the existing **Sunken Temple reclaimed** heading, evolution cards, next-reef forecast and **Explore reef** action. The extra map, portrait and caption made the mockup busy and could make a resident look like a new recruit. Leave the screen layout and timing alone for this visual comparison. The [expedition design](../geography.md) separately calls for hiding the forecast during evolution.
 

@@ -1,8 +1,8 @@
-# Reefkeeper
+# Reefkeeper play and development guide
 
 A beautiful 3D underwater tower defense game, playable in a web browser. The project is an opportunity to explore GPT 6.3 Astra's game-building capabilities while making something worth playing.
 
-**Working on Reefkeeper?** Start with the [developer handbook](docs/handbook.md) for player goals, balance decisions and open questions. Jump to [architecture](docs/architecture.md), [tools and commands](docs/tooling.md) or [performance history](docs/performance.md).
+**Working on Reefkeeper?** Start with the [developer handbook](handbook.md) for player goals, balance decisions and open questions. Jump to [architecture](architecture.md), [tools and commands](tooling.md), [performance history](performance.md) or [deployment](deployment.md).
 
 ## Play locally
 
@@ -19,19 +19,19 @@ The camera starts at half zoom, sweeps past the gates and seed, then settles ove
 
 ### Review a playtest
 
-Local development and preview builds record your games on this computer. Press **F** on the reef to flag a moment. Open **Settings → Open local play history** to review placements, decisions, leaks, wave results and mutation activations. See [playtest history](docs/playtesting.md) for reports and storage. For a fixed practice reef with Arc Coral and all eight recruits, open `/?practice=kelp`. Compare the starters at Temple with `/?practice=temple&opening=drum` or test a particular roster with `/?practice=crown&roster=urchin,clam,reed`. Practice has a separate budget.
+Local development and preview builds record your games on this computer. Press **F** on the reef to flag a moment. Open **Settings → Open local play history** to review placements, decisions, leaks, wave results and mutation activations. See [playtest history](playtesting.md) for reports and storage. For a fixed practice reef with Arc Coral and all eight recruits, open `/?practice=kelp`. Compare the starters at Temple with `/?practice=temple&opening=drum` or test a particular roster with `/?practice=crown&roster=urchin,clam,reed`. Practice has a separate budget.
 
 Select a recorded game and choose **Turret report** beside the replay slider to compare completed waves, including losses. Earlier recordings without turret counters still have their replay.
 
 ### Test balance with agents
 
-Run `npm run choices` for 648 fixed wave replays without model calls. The [choice study](docs/research/choice-study.md) compares placement, recruitment, mutations and spending, then checks full expeditions with real offers.
+Run `npm run choices` for 648 fixed wave replays without model calls. The [choice study](research/choice-study.md) compares placement, recruitment, mutations and spending, then checks full expeditions with real offers.
 
-Run `npm run balance -- --lanes` for the short geography controls, or `npm run balance -- --check` to compare all named cases with the saved results. See the [test matrix](docs/research/balance-matrix.md) and [balance guide](docs/balance.md) for the questions, measured outcomes and larger comparisons.
+Run `npm run balance -- --lanes` for the short geography controls, or `npm run balance -- --check` to compare all named cases with the saved results. See the [test matrix](research/balance-matrix.md) and [balance guide](balance.md) for the questions, measured outcomes and larger comparisons.
 
 Fresh simulations default to **no Catalysts**. For a separate comparison with every unlock, add `--catalysts=all` to `pace`, `board` or `codex` using the same seed.
 
-Use `npm run arena -- pace --reef=ember` to compare waiting, investing and covering more of the route [wave by wave](docs/agent-playtesting.md#test-the-pacing-of-an-authored-reef). Run `npm run arena -- bench` for the archived five-wave Ember comparison. Use `npm run arena -- codex --models=gpt-6.1-terra --efforts=high` for a fresh random expedition without a browser. See [agent playtesting](docs/agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
+Use `npm run arena -- pace --reef=ember` to compare waiting, investing and covering more of the route [wave by wave](agent-playtesting.md#test-the-pacing-of-an-authored-reef). Run `npm run arena -- bench` for the archived five-wave Ember comparison. Use `npm run arena -- codex --models=gpt-6.1-terra --efforts=high` for a fresh random expedition without a browser. See [agent playtesting](agent-playtesting.md) for controlled loadouts, matched seeds, replay and watching a wave in the browser.
 
 ### How an expedition works
 
@@ -58,13 +58,13 @@ The game saves each evolution and opens the next map in the same browser page. E
 - **Compare upgrades.** Before discounts, each opener costs 30 to plant, 24 to reach level 2 and 42 to reach level 3. If two turrets of the same species already meet or exceed the target level, the next upgrade to that level costs 18 extra pearls. Levels 2 and 3 count separately. The upgrade button includes discounts and extra costs.
 - **Resume or start over.** Pause to return to the main menu. **Continue** opens the map at your saved reef or shop. A resumed battle opens paused. The browser saves commands, wave transitions and periodic combat checkpoints locally. Closing the browser abruptly can lose progress since the last checkpoint. **New expedition** opens the species picker, then the map at Temple. Back keeps your existing save until you choose **Defend reef**.
 
-**Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Ongoing 25-wave expeditions keep five waves per reef. Earlier 50-wave saves keep their original nine blessing choices per reef and enemy health. Start a new expedition to play with the new draws. See [expedition rules](docs/expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
+**Older saves.** Expeditions from the three-reef build still finish at Ember after eight waves. They keep the original single route through Kelp and their shop currency. Ongoing 25-wave expeditions keep five waves per reef. Earlier 50-wave saves keep their original nine blessing choices per reef and enemy health. Start a new expedition to play with the new draws. See [expedition rules](expedition-rules.md#older-expeditions) for earlier prices and blessing schedules.
 
 ### Advance your Lineage
 
 Open **Lineage** from the main menu or the expedition recap. Each species and mutation earns Essence once at each milestone. See it offered to earn 1, recruit or acquire it for 2 more, then win with it for another 3. Starting your first expedition discovers the three openers and integrates the one you chose, earning 5 Essence. Your Lineage and unspent Essence survive defeat.
 
-Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 62 entries earns 372 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
+Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 62 entries earns 372 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
 
 ### Controls and tactics
 
@@ -88,29 +88,29 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 
 ## Research and build notes
 
-- [Desktop roadmap · gameplay gaps, polish and finish checks](docs/roadmap.md)
-- [State of play · December 13, 2026](docs/state-of-play.md) and [turret attributes](docs/turret-attributes.md)
-- [Shared vocabulary](CONTEXT.md) and [expedition rules and design decisions](docs/expedition-rules.md)
-- [Enemies and waves · design decisions](docs/enemies-and-waves.md) and [current enemy attributes](docs/enemy-attributes.md)
-- [Reef geography and replayability](docs/geography.md) and [design workbook](docs/research/geography-workbook.md)
-- [Materials and art direction](docs/art/turrets/materials.md)
-- [Opener balance study](docs/research/opener-balance.md)
-- [First playable, milestones and browser checks](docs/first-playable.md)
-- [Game design and balance](docs/game-design.md)
-- [Turret decisions and concept-art scope](docs/turret-decisions.md)
-- [What makes reclaiming a reef feel rewarding?](docs/research/reclaiming-a-reef.md)
-- [Expedition progression design draft](docs/research/run-progression.md)
-- [Expedition implementation research](docs/research/run-implementation.md)
-- [24 mutation and ability specifications](docs/research/mutation-specs.md)
-- [Interface research and design rationale](docs/ui-research.md)
-- [Desktop UI review · approved screens, capture shortcuts and judge procedure](docs/ui-review.md)
-- [Lighting study and performance targets](docs/lighting.md)
-- [Engine comparison and asset workflow](docs/technology.md)
-- [GPT-6.3 Astra game examples and source review](docs/examples.md)
+- [Desktop roadmap · gameplay gaps, polish and finish checks](roadmap.md)
+- [State of play · December 13, 2026](state-of-play.md) and [turret attributes](turret-attributes.md)
+- [Shared vocabulary](../CONTEXT.md) and [expedition rules and design decisions](expedition-rules.md)
+- [Enemies and waves · design decisions](enemies-and-waves.md) and [current enemy attributes](enemy-attributes.md)
+- [Reef geography and replayability](geography.md) and [design workbook](research/geography-workbook.md)
+- [Materials and art direction](art/turrets/materials.md)
+- [Opener balance study](research/opener-balance.md)
+- [First playable, milestones and browser checks](first-playable.md)
+- [Game design and balance](game-design.md)
+- [Turret decisions and concept-art scope](turret-decisions.md)
+- [What makes reclaiming a reef feel rewarding?](research/reclaiming-a-reef.md)
+- [Expedition progression design draft](research/run-progression.md)
+- [Expedition implementation research](research/run-implementation.md)
+- [24 mutation and ability specifications](research/mutation-specs.md)
+- [Interface research and design rationale](ui-research.md)
+- [Desktop UI review · approved screens, capture shortcuts and judge procedure](ui-review.md)
+- [Lighting study and performance targets](lighting.md)
+- [Engine comparison and asset workflow](technology.md)
+- [GPT-6.3 Astra game examples and source review](examples.md)
 
 ## Original brief and early proposals
 
-The rest of this document preserves the initial design discussion. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, eleven turret species, 51 mutations and four temporary supports. See [expedition rules](docs/expedition-rules.md) for current decisions.
+The rest of this document preserves the initial design discussion. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, eleven turret species, 51 mutations and four temporary supports. See [expedition rules](expedition-rules.md) for current decisions.
 
 ### Confirmed direction
 

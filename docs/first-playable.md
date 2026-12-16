@@ -1,6 +1,6 @@
 # Reefkeeper playtest notes
 
-> This historical milestone describes the original free-placement prototype. For current play, see the [expedition guide](../README.md#how-an-expedition-works).
+> This historical milestone describes the original free-placement prototype. For current play, see the [expedition guide](guide.md#how-an-expedition-works).
 
 ## Free-placement build
 
@@ -14,7 +14,7 @@ The ten simulation tests include a full five-wave win. Local browser checks cove
 
 The rest of this document records the earlier prototype and its measurements. The fixed-site instructions only apply to that build.
 
-The [original brief](../README.md#confirmed-direction) leaves the mechanics open. This build tests one idea. When a player chooses a good spot for a living defense, they should be able to see why it worked and enjoy the change it made to the reef.
+The [original brief](guide.md#confirmed-direction) leaves the mechanics open. This build tests one idea. When a player chooses a good spot for a living defense, they should be able to see why it worked and enjoy the change it made to the reef.
 
 ### Milestones
 

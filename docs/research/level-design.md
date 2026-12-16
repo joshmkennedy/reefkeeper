@@ -4,7 +4,7 @@
 
 **First experiment — Kelp Chasm, wave 3.** Four of the existing jellies hatch from a visible egg ribbon in the far kelp. In a simulation, replanting one Spore Pod downstream preserved four extra seed health and finished the wave faster. The player can still win the wave by keeping the original cluster. The interesting question is whether the player sees an opportunity to outsmart the hatch.
 
-This is a proposal for the [five-reef campaign](../../README.md). All experiments used the simulation at `ee14380` in memory. No changes to the playable game or human playtests are represented here.
+This is a proposal for the [five-reef campaign](../guide.md#how-an-expedition-works). All experiments used the simulation at `ee14380` in memory. No changes to the playable game or human playtests are represented here.
 
 ## What happens today
 

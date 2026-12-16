@@ -2,7 +2,7 @@
 
 ## Confirmed scope
 
-The [project brief](../README.md) calls for underwater tower defense in a web browser, with a strong 3D identity. The existing game supports mouse, touch and keyboard input. The interface needs to explain placement, keep the route visible in combat and let players inspect a defense or pick a blessing. Controller support remains an open question.
+The [project brief](guide.md#original-brief-and-early-proposals) calls for underwater tower defense in a web browser, with a strong 3D identity. The existing game supports mouse, touch and keyboard input. The interface needs to explain placement, keep the route visible in combat and let players inspect a defense or pick a blessing. Controller support remains an open question.
 
 ## Findings and proposed applications
 

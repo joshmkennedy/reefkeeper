@@ -10,7 +10,7 @@ Playable baseline `093f610` · Design and art `fbd26ea`
 
 ## What changed in the browser
 
-- **One expedition connects three reefs.** Sunken Temple, Kelp Chasm and Ember Atoll span eight waves. Seed health, pearls and surviving turrets carry forward. The shop, two free evolutions, mid-wave resume and defeat are working. Lineage tracks 12 entries and awards Essence toward five permanent Catalysts. See the [play guide](../README.md#how-an-expedition-works).
+- **One expedition connects three reefs.** Sunken Temple, Kelp Chasm and Ember Atoll span eight waves. Seed health, pearls and surviving turrets carry forward. The shop, two free evolutions, mid-wave resume and defeat are working. Lineage tracks 12 entries and awards Essence toward five permanent Catalysts. See the [play guide](guide.md#how-an-expedition-works).
 - **A build can already change during a run.** Arc Coral, Tide Anemone and Spore Pod have nine mutations between them. Four temporary supports are available. Coral rewards consecutive hits on the same swimmer. Six [enemy families](enemy-attributes.md) have standard and large variants.
 - **The maps now ask different questions.** Temple rewards covering successive courtyards. Kelp offers a return bend and a second hook. Ember splits almost immediately, with little room to recover after the merge. Kelp and Ember each draw from two authored alternatives per wave. Ember forecasts each rim separately.
 

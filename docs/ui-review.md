@@ -26,7 +26,7 @@ These are compact references from `c494263` and the approved shop and evolution 
 
 ## Start a disposable review session
 
-Use Node.js 24 with dependencies installed as in the [README](../README.md#play-locally). Leave any player preview and its browser tab alone. Run a separate Vite development server from the repo root.
+Use Node.js 24 with dependencies installed as in the [play guide](guide.md#play-locally). Leave any player preview and its browser tab alone. Run a separate Vite development server from the repo root.
 
 ```sh
 npm run dev -- --host 127.0.0.1 --port 4197 --strictPort --bypass-lock

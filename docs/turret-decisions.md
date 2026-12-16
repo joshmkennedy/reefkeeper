@@ -1,6 +1,6 @@
 # Turret decisions · December 13, 2026
 
-The [playable expedition](../README.md#how-an-expedition-works) includes the Arc Coral rework. The eight future organisms remain in concept design. This record takes precedence over conflicting suggestions in the December 12 [turret research](research/turret-pitches.md).
+The [playable expedition](guide.md#how-an-expedition-works) includes the Arc Coral rework. The eight future organisms remain in concept design. This record takes precedence over conflicting suggestions in the December 12 [turret research](research/turret-pitches.md).
 
 ## Arc Coral
 

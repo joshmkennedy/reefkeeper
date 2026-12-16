@@ -1,6 +1,6 @@
 # Reefkeeper · Build a colony across one run
 
-> The [playable expedition](../../README.md#how-an-expedition-works) now covers Temple, Kelp and Ember. See [Expedition rules](../expedition-rules.md) for current decisions and differences from this draft. The [controller tests](../../tests/expedition.test.ts) exercise the implemented rules.
+> The [playable expedition](../guide.md#how-an-expedition-works) now covers Temple, Kelp and Ember. See [Expedition rules](../expedition-rules.md) for current decisions and differences from this draft. The [controller tests](../../tests/expedition.test.ts) exercise the implemented rules.
 
 Design draft, December 13, 2026. Based on Josh's requested direction and his reference to How Many Dudes?. This outlines the longer-term design. Balance is still open. See the separate [reference-game research](how-many-dudes.md) for sourced findings.
 

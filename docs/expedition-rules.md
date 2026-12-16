@@ -1,6 +1,6 @@
 # Expedition rules
 
-Use the [glossary](../CONTEXT.md) for terminology and [Play locally](../README.md#play-locally) for controls. The rules below distinguish the agreed design from the current browser build and proposed tuning.
+Use the [glossary](../CONTEXT.md) for terminology and [Play locally](guide.md#play-locally) for controls. The rules below distinguish the agreed design from the current browser build and proposed tuning.
 
 ## Agreed expedition flow
 

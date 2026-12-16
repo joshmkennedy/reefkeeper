@@ -1,6 +1,6 @@
 # Rendering and assets
 
-**Recommendation for the first playable** — Use TypeScript, Vite and Three.js with WebGL 2. Generate original geometry in code, keep combat independent of rendering and use HTML for controls. The [project brief](../README.md) confirms browser play, a strong 3D visual identity and underwater tower defense. The stack, camera, asset sources and testing targets here are design choices. This comparison reports documented capabilities and design tradeoffs. It contains no measured performance results.
+**Recommendation for the first playable** — Use TypeScript, Vite and Three.js with WebGL 2. Generate original geometry in code, keep combat independent of rendering and use HTML for controls. The [project brief](guide.md#original-brief-and-early-proposals) confirms browser play, a strong 3D visual identity and underwater tower defense. The stack, camera, asset sources and testing targets here are design choices. This comparison reports documented capabilities and design tradeoffs. It contains no measured performance results.
 
 ## Engine choice
 
