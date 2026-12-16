@@ -4,8 +4,23 @@ import { currentCombatVersion } from '../src/expeditionTypes.ts'
 import { blessingChoices } from '../src/rewards.ts'
 import { compare, names, reefRun, summarize, waveRuns } from '../tools/agent/balance/choices.ts'
 import { survey } from '../tools/agent/balance/choiceStudy.ts'
+import { branch, screen } from '../tools/agent/studies/bloomStudy.ts'
 
 const setup = { reef: 'crown', opener: 'coral', layout: 'compact', seed: 106, pearls: 400 } as const
+
+test('both Bloom choices must be offered after earning the recruits and surviving Kelp', () => {
+  const { seeds, offered, both } = screen('coral', 10000, 1)
+  assert.ok(both > offered && offered > 0)
+  assert.equal(seeds.length, 1)
+  const run = branch('coral', seeds[0], 'compact', 'mixed', true)
+  assert.ok(run.results && run.health > 0 && run.pearls > 0)
+  assert.deepEqual(run.results.map(r => r.card), ['pressureBloom', 'giantBloom'])
+  for (const result of run.results) {
+    assert.ok(run.offers.includes(result.card))
+    assert.ok(result.wave > 0 && result.health <= run.health)
+    assert.equal(result.won, result.health > 0 && result.wave === 10)
+  }
+})
 
 test('a wave replay holds the board and prior blessing draws fixed across every choice', () => {
   const rows = waveRuns(setup, 8)

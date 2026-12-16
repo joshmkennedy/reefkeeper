@@ -75,3 +75,45 @@ The fresh group `decisionCheck01` ran 24 seeds across four [adaptive policies](.
 On the new draws, filling roles gained two and lost three against random picks. Favoring linked cards gained none and lost one against filling roles. The earlier advantage of filling roles needs more evidence. Random drafting still uses a skilled placement and spending script. It cannot stand in for random play or human difficulty.
 
 **Next decision.** Keep turret values steady. Compare a small change to the payoff for overlapping a Tide slow and a Spore blast on marginal defenses. Include a competing card, separated coverage, a different starter and a second viable spending order. Require a measurable choice between the two cards on real offers before changing the live game. Leave comfortable wins and poor fits in the sample.
+
+## 4. Does longer control make Pressure Bloom a better pick?
+
+**Recommendation for a playtest.** Keep Tide at 52% slow and Spore at 23 base damage. Try the existing Pressure Bloom effect plus a colony bonus of 10% longer slows, pins and holds. Only the simulation used this bonus. The browser still uses v19. The small gain and the spending effects below make this a candidate for player testing.
+
+### Real offers and shared starting conditions
+
+The [Bloom study](../../tools/agent/studies/bloomStudy.ts) screens 50,000 draws per opener per group. Take Tide first if possible, otherwise Spore, then buy the missing partner from Kelp's initial shop. Count draws containing both Bloom cards in the free evolution after Kelp. The first group found 134 out of 150,000 and the confirmation group found 122 out of 150,000. These figures depend on this particular early route. Players can find either card separately or later.
+
+Play the first 12 matches per opener per group from Temple without Catalysts. One lost before the draft. For each of the 71 survivors, restore the same Kelp snapshot twice, select each actual offer, and play Ember. Alternate compact and spread layouts, crossing both with mixed and even spending. Keep the same reserve rule for both branches. Stop before another evolution can change the build.
+
+```sh
+node tools/agent/studies/bloomStudy.ts
+node tools/agent/studies/bloomStudy.ts --bank
+node tools/agent/studies/bloomStudy.ts --group confirm
+node tools/agent/studies/bloomStudy.ts --group confirm --bank
+```
+
+These commands use the checked-out combat rules. Each writes one JSON record per seed and the screened seeds to stderr. To reproduce a duration treatment in an isolated copy of v19, condition it on owning Pressure Bloom. In [Game](../../src/game.ts) multiply the Tide pulse duration including Deep Hold before comparing with an existing slow, the Tide Pool slow, and the initial successful Clam and Maw hold timers by 1.10 or 1.20. Apply once per new effect. Keep the +25% Spore damage against slowed swimmers. Leave route contact, Orchid pull, hold immunity, eel stuns and slow strength unchanged. Only Tide is present in these three-species expedition branches.
+
+**Regular spending** reinvests every wave above a reserve of 13% of total investment and available pearls on Ember. Current Pressure Bloom, current Giant Bloom and +10% Pressure Bloom each cleared 71/71. **Saving** buys the opening, then reinvests only after a leak. Results count Ember clears, not expedition wins.
+
+| Mutation while saving | First group / 35 | Confirmation / 36 | Total / 71 | Compact / 35 | Spread / 36 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Giant Bloom | 19 | 22 | 41 | 27 | 14 |
+| Current Pressure Bloom | 21 | 24 | 45 | 32 | 13 |
+| Pressure Bloom +10% duration | 22 | 25 | 47 | 33 | 14 |
+| Pressure Bloom +20% duration | 21 | 24 | 45 | 31 | 14 |
+
+Against current Pressure Bloom, +10% improved ending health on 16 draws and reduced it on one. It gained two clears and lost none. +20% gained those same two and lost two others. Giant Bloom still beat +10% on two spread draws. These small differences across selected seeds cannot establish population win rates.
+
+**Replay the spending decision.** Force the buyer to spend on the same waves before crediting a card for changing a result.
+
+- Drum Kelp, seed `2295576988`, spread, even upgrades. The current card lost on wave 7. Both duration bonuses reached wave 8, allowing reinvestment and a clear with two health. Skipping that purchase lost on wave 8.
+- Glass Urchin, seed `3438147442`, compact, mixed. Longer slows caused an earlier leak, triggering a wave 7 purchase. Forced to shop on wave 7, today's card also cleared, with ten health.
+- Glass Urchin, seeds `1371451502` and `241200729`, compact, even. At +20%, preventing a wave 6 leak delayed spending until too late. All three versions won when allowed to reinforce on wave 7. The two losses do not show that +20% was intrinsically weaker.
+
+### Paired controls
+
+- **Base stats.** On the 108 fixed defenses above, lowering Tide's slow from 52% to 50% cut Pressure clears from 73 to 69, Tide + Reed from 67 to 66 and Tide + Maw from 64 to 62. Lowering Spore damage from 23 to 22 left the unmutated team at 69. Raising Pressure's bonus to 40% and Giant's extra radius to 1.5 with that cut gave 73 and 70 clears respectively. On the first saving group that combination won 18/35 with Pressure and 19/35 with Giant. Removing blast falloff for slowed targets with Pressure or large swimmers in Giant's enlarged blasts at the original stats gave 17/35 and 22/35 respectively.
+- **Duration.** Current, +10% and +20% Pressure cleared 73, 72 and 73 of the 108 fixed defenses. On the full spread Crown survey at 350 pearls, the same three versions cleared 12, 14 and 14 of 32. Both changes gained two wins and lost none. Compact Crown at 390 pearls stayed at 32/32, with ten untouched seeds for each version.
+- **Four species.** Use the same single-wave preparation and blessing priority with a rotation of Coral, Tide, Spore, then Clam or Maw. Cross all 32 draws with Ember wave 7 spread at 470 pearls and Crown wave 8 compact at 540. Run all 128 cases on each duration. All cleared. With Clam each bonus improved health on ten draws and worsened it on three. Maw health stayed identical. Measured gaps between successive holds on one swimmer stayed at least one second within fixed-step tolerance. A swimmer was pinned at most three times by Clam or held four times by Maw. These fixtures check repeated control on surviving defenses and give limited evidence about difficulty.
