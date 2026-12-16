@@ -201,6 +201,10 @@ export class Trial {
     }
   }
 
+  private get allowedCommands() {
+    return this.run.game.salesLocked ? finalWaveCommands : commands[this.phase]
+  }
+
   act(command: string) {
     const [verb, ...args] = command.trim().split(/\s+/)
     const [a, b, c] = args
@@ -208,7 +212,7 @@ export class Trial {
     const { game } = run
     const id = Number(a)
     const point = { x: Number(b), z: Number(c) }
-    const allowed = commands[phase]
+    const allowed = this.allowedCommands
     const arity = allowed.find(pattern => pattern.split(' ')[0] === verb)?.split(' ').length
     check(arity === args.length + 1, `In ${phase} use ${allowed.join(', ') || 'a new trial'}.`)
 
@@ -289,7 +293,7 @@ export class Trial {
       health: game.health, maxHealth: game.maxHealth, pearls: game.pearls, roster: colony.roster,
       ...(!this.setup.reef && { shells: colony.shells, shopCurrency: run.shopCurrency }),
       mutations: colony.mutations, supports: colony.supports, blessings: game.blessings.map(b => b.id),
-      commands: commands[phase], lastWave: this.waves.at(-1),
+      commands: this.allowedCommands, lastWave: this.waves.at(-1),
     }
     if (phase === 'lost' || phase === 'won') {
       return { ...base, health: this.summary().health, reason: run.result?.reason ?? 'reef cleared' }
@@ -351,7 +355,7 @@ export class Trial {
         ...(t.kind === 'urchin' && { charge: t.charge ?? 0 }),
         ...(t.kind !== 'coral' && game.combatVersion >= 2 && { tally: [tallyNames[t.kind], t.effectCount ?? 0] }),
         ...(t.kind === 'clam' && game.combatVersion >= 2 && { regrowth: round(game.cuttingWait(t)) }),
-        upgrade: t.level < 3 ? game.upgradeCost(t) : null, sell: game.sellValue(t),
+        upgrade: t.level < 3 ? game.upgradeCost(t) : null, sell: run.canSell(t.id) ? game.sellValue(t) : null,
       })),
       restore: colony.destroyed.map(t => ({ ...t, cost: game.restoreCost(t) })), reserve: colony.reserve,
       tide: game.tideOrder, remaining: game.remaining,
@@ -371,3 +375,4 @@ const commands = {
   won: [],
   lost: [],
 }
+const finalWaveCommands = commands.wave.filter(command => command !== 'sell ID')

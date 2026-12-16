@@ -341,7 +341,7 @@ export class Expedition {
 
   canSell(id: number) {
     const turret = this.game.turrets.find(t => t.id === id)
-    if (!turret || this.result || this.evolution) {
+    if (!turret || this.result || this.evolution || !this.game.canBuild || this.game.salesLocked) {
       return false
     }
 

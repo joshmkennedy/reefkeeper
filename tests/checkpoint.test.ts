@@ -411,3 +411,40 @@ test('banked shells cannot conceal a missing mutation or support receipt at a la
   }
   assert.deepEqual((await openSave()).current.active, run.snapshot())
 })
+
+test('sales close only during final combat on each reef, including after resume', () => {
+  for (const reef of expeditionRoute) {
+    const run = arrival(reef, 17)
+    const { game } = run
+    const site = game.map.routes[0][40]
+    game.wave = game.waveCount
+    assert.ok(game.plant(site, 'coral'))
+    assert.ok(run.canSell(1))
+    assert.ok(run.sell(1))
+    assert.ok(game.plant(site, 'coral'))
+    assert.ok(run.start())
+    run.update(1)
+
+    for (const current of [run, new Expedition({ saved: run.snapshot()! })]) {
+      const before = current.snapshot()
+      const id = current.game.turrets[0].id
+      assert.equal(current.canSell(id), false)
+      assert.equal(current.sell(id), false)
+      assert.equal(current.game.sell(id), false)
+      assert.deepEqual(current.snapshot(), before)
+    }
+  }
+})
+
+test('earlier combat and recorded version 16 finales retain the 70% sale', () => {
+  for (const version of [16, 17] as const) {
+    const run = arrival('temple', version)
+    const { game } = run
+    game.wave = game.waveCount - (version === 17 ? 1 : 0)
+    assert.ok(game.plant(game.map.routes[0][40], 'coral'))
+    assert.ok(run.start())
+    const before = game.pearls
+    assert.ok(run.sell(1))
+    assert.equal(game.pearls, before + 21)
+  }
+})

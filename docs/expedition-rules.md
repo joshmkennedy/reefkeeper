@@ -30,7 +30,7 @@ Each reef keeps its ecological theme across expeditions. The [enemy and wave des
 
 Each new reef starts with an empty board. Check the route portraits and counts, spend pearls on planting and upgrades, then start the wave. See [reef geography](geography.md) for the reasoning and first playtest.
 
-**Moving turrets.** Sell and replant to change positions. A preparation sale returns 95% of the pearls paid for that turret and its upgrades, rounded to the nearest pearl, with a minimum loss of 1 pearl. Combat sales still return 70%.
+**Moving turrets.** Sell and replant to change positions. A preparation sale returns 95% of the pearls paid for that turret and its upgrades, rounded to the nearest pearl, with a minimum loss of 1 pearl. Combat sales return 70% until the last wave begins. During the final wave of each reef, you can still plant, upgrade and retarget turrets. Selling is locked.
 
 ## What the player keeps between reefs
 
@@ -50,7 +50,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 16. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 17. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 **Glass Urchin · Solitude.** Base range is 10.2 units. An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 
@@ -123,6 +123,8 @@ Reopening a shop or reloading the page preserves offers, purchases, health repai
 When a free evolution or shop reserves a mutation slot, it draws an eligible species with equal probability, then draws one of that species’ eligible mutations. This keeps a species with one mutation in contention alongside species with several. Other open slots draw from individual cards. A shop refresh still favors unseen offers. Older combat rules retain the previous draw and the cards already on screen survive reloads.
 
 ### Older expeditions
+
+Versions through 16 allow combat sales during the final wave for 70% of the investment.
 
 Versions through 13 keep the 9.6-unit Urchin range, 155-pearl Mirror bounty on the five-reef route and the original Stormcoil health. Their shields, where present, only resist Arc Coral.
 

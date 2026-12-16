@@ -125,7 +125,8 @@ export async function playModel(trial: Trial, decide: Decide, limit: number, str
   const blessingRule = trial.run.game.combatVersion >= 6
     ? 'Choose one of three random blessings after waves 1, 3, 5, 7 and 9 on each reef.\n'
     : ''
-  const saleRule = `Sales refund ${refund}% before a wave and 70% in combat, including upgrades. ${refund < 100 ? 'Moving costs at least 1 pearl. ' : ''}Check sell for the exact return.\n`
+  const finalWave = trial.run.game.combatVersion >= 17 ? 'Sales close when the final wave of each reef starts. ' : ''
+  const saleRule = `Sales refund ${refund}% before a wave and 70% in combat, including upgrades. ${refund < 100 ? 'Moving costs at least 1 pearl. ' : ''}${finalWave}Check sell for the exact return.\n`
   const upgradeRule = trial.run.shopCurrency === 'shells'
     ? `Once two turrets of a species reach a level, further upgrades of that species to that level cost ${repeatUpgradeFee} extra pearls. Listed prices include this. L2 and L3 count separately, including reserves.\n`
     : ''

@@ -604,6 +604,10 @@ export class Game {
     return Math.ceil(this.costAtLevel(turret) / 2)
   }
 
+  get salesLocked() {
+    return this.combatVersion >= 17 && this.phase === 'wave' && this.wave === this.waveCount
+  }
+
   sellValue(turret: Turret) {
     const investment = turret.paid ?? this.costAtLevel(turret)
     if (this.phase !== 'build') {
@@ -746,7 +750,7 @@ export class Game {
 
   sell(id: number) {
     const turret = this.turrets.find((t) => t.id === id)
-    if (!this.canBuild || !turret) {
+    if (!this.canBuild || this.salesLocked || !turret) {
       return false
     }
 

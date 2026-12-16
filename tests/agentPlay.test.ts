@@ -466,3 +466,21 @@ test('the Ember defense can be watched at wave start and replayed on new schools
   assert.ok(results.some(r => !r.result.actions.includes('upgrade ' + id)))
   assert.deepEqual(results[0].result, record.result)
 })
+
+test('final wave locks sales in the agent commands and hides the refund', () => {
+  const trial = new Trial({ ...setup, pearls: 160, reef: 'temple' })
+  trial.run.game.wave = trial.run.game.waveCount
+  trial.act('plant coral -4 -1')
+  assert.ok(trial.view().commands.includes('sell ID'))
+  trial.act('start')
+  const state = trial.view()
+  assert.ok('turrets' in state)
+  assert.equal(state.turrets[0].sell, null)
+  assert.equal(state.commands.includes('sell ID'), false)
+  assert.throws(() => trial.act('sell 1'), /In wave use/)
+  trial.act('upgrade 1')
+  trial.act('target 1 last')
+  trial.act('plant coral 8 0')
+  assert.equal(trial.run.game.turrets.length, 2)
+  assert.equal(trial.run.sell(2), false)
+})

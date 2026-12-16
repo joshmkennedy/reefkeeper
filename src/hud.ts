@@ -398,7 +398,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
     </div>
     <div class="actions">${readout}
     <button class="primary" data-action="upgrade">${upgradeLabel}</button>
-    <button data-action="sell">Sell ${pearl}<span></span></button></div>
+    <button data-action="sell"></button></div>
     ${button('cancel', 'Close', icon('cross'))}`
 
   const hp = panel.querySelector('.condition span')!
@@ -512,11 +512,16 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
     const cannotSell = !expedition.canSell(turret.id)
     if (pricePhase !== game.phase || sell.disabled !== cannotSell) {
       pricePhase = game.phase
-      const refund = game.sellValue(turret)
-      sell.querySelector('span')!.textContent = '+' + refund
       sell.disabled = cannotSell
-      sell.title = cannotSell ? 'Keep your last affordable turret'
-        : turret.paid === undefined ? '' : `Returns ${refund} of ${turret.paid} pearls spent`
+      if (game.salesLocked) {
+        sell.textContent = 'Sales locked'
+        sell.title = 'Cannot sell during the final wave'
+      } else {
+        const refund = game.sellValue(turret)
+        sell.innerHTML = `Sell ${pearl}<span>+${refund}</span>`
+        sell.title = cannotSell ? 'Keep your last affordable turret'
+          : turret.paid === undefined ? '' : `Returns ${refund} of ${turret.paid} pearls spent`
+      }
     }
   }
   return { turret, level, extra, isolated, update, upgrade }
