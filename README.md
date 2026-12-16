@@ -23,6 +23,8 @@ Select a recorded game and choose **Turret report** beside the replay slider to 
 
 ### Test balance with agents
 
+Run `npm run choices` for 648 fixed wave replays without model calls. The [choice study](docs/research/choice-study.md) compares placement, recruitment, mutations and spending, then checks full expeditions with real offers.
+
 Run `npm run balance -- --lanes` for the short geography controls, or `npm run balance -- --check` to compare all named cases with the saved results. See the [test matrix](docs/research/balance-matrix.md) and [balance guide](docs/balance.md) for the questions, measured outcomes and larger comparisons.
 
 Fresh simulations default to **no Catalysts**. For a separate comparison with every unlock, add `--catalysts=all` to `pace`, `board` or `codex` using the same seed.

@@ -11,6 +11,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "arena": "node --experimental-strip-types tools/agent/arena.ts",
     "climb": "node --experimental-strip-types tools/agent/climb/run.ts",
+    "choices": "node --experimental-strip-types tools/agent/balance/choiceStudy.ts",
     "balance": "node --experimental-strip-types tools/agent/balance/run.ts"
   },
   "dependencies": {

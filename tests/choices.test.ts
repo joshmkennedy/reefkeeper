@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { currentCombatVersion } from '../src/expeditionTypes.ts'
+import { blessingChoices } from '../src/rewards.ts'
+import { compare, names, reefRun, summarize, waveRuns } from '../tools/agent/balance/choices.ts'
+import { survey } from '../tools/agent/balance/choiceStudy.ts'
+
+const setup = { reef: 'crown', opener: 'coral', layout: 'compact', seed: 106, pearls: 400 } as const
+
+test('a wave replay holds the board and prior blessing draws fixed across every choice', () => {
+  const rows = waveRuns(setup, 8)
+  assert.deepEqual(rows, waveRuns(setup, 8))
+  const original = rows[0].waves[0]
+  assert.equal(original.wave, 8)
+  assert.deepEqual(rows.map(r => r.name), names)
+
+  for (const row of rows) {
+    const [wave] = row.waves
+    assert.equal(wave.encounter, original.encounter)
+    assert.equal(row.blessings.length, 4)
+    assert.deepEqual(row.blessings, rows[0].blessings)
+    row.blessings.forEach((id, i) => {
+      assert.ok(blessingChoices(setup.seed, setup.reef, currentCombatVersion, i).some(g => g.id === id))
+    })
+    assert.deepEqual(wave.board.map(s => s.replace(/^\w+ /, '')), original.board.map(s => s.replace(/^\w+ /, '')))
+    assert.ok(wave.spent <= setup.pearls)
+    assert.ok(wave.kills > 0 && wave.closestKill !== null && wave.closestKill > 0)
+  }
+  assert.ok(rows.find(r => r.name === 'pressure')!.waves[0].triggers.pressureBloom > 0)
+  assert.ok(rows.find(r => r.name === 'giant')!.waves[0].triggers.giantBloom > 0)
+  assert.deepEqual(original.triggers, {})
+  assert.throws(() => summarize(rows.slice(1)), /Incomplete/)
+  assert.throws(() => summarize([...rows, ...rows]), /Incomplete/)
+})
+
+test('show both directions of a swap and keep never-cleared budgets distinct from ties', () => {
+  const rows = waveRuns(setup, 1)
+  const runs = [400, 500, 600].flatMap(pearls => rows.map(r => ({
+    ...r, pearls, won: (r.name === 'spore' && pearls === 400) || (r.name === 'pressure' && pearls === 500),
+  })))
+  const { contrasts, budgets } = summarize(runs.reverse())
+  const pressure = contrasts.find(c => c.change === 'pressure' && c.base === 'spore')!
+  assert.equal(pressure.gained, 1)
+  assert.equal(pressure.lost, 1)
+  assert.equal(budgets[0].spore, 400)
+  assert.equal(budgets[0].pressure, 500)
+  assert.equal(budgets[0].maw, null)
+  assert.throws(() => compare([[rows[0], { ...rows[1], seed: 107 }]]), /Mismatched/)
+})
+
+test('reserving pearls reproduces the smaller opening until the release wave', () => {
+  const base = reefRun({ ...setup, pearls: 223 }, 'maw')
+  const bank = reefRun({ ...setup, pearls: 260 }, 'maw', { pearls: 37, until: 4 })
+  assert.equal(bank.waves.length >= 4, true)
+  assert.deepEqual(bank.waves.slice(0, 3), base.waves.slice(0, 3))
+  assert.notDeepEqual(bank.waves[3].board, base.waves[3].board)
+})
+
+test('reject comparisons that would silently change the experiment', () => {
+  assert.throws(() => survey('crown', 'coral', 'compact', [400, 400]), /distinct positive/)
+  assert.throws(() => survey('crown', 'coral', 'compact', [400], 7, '37:4'), /whole reefs/)
+  assert.throws(() => survey('crown', 'coral', 'compact', [400], 11), /Invalid test wave/)
+  assert.throws(() => waveRuns({ ...setup, pearls: 60 }, 7), /first Spore Pod/)
+})

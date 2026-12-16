@@ -1,0 +1,77 @@
+# What changes a defense?
+
+Combat v19, gameplay source `0c09dfb`. These are offline observations, with no Catalysts, no model calls and no changes to game balance. The quick pass took 37–47 seconds on the development machine. A 192-attempt Crown survey at 350 pearls took 85 seconds. Runtime depends on how early defenses fail.
+
+## Run the comparisons
+
+Use Node 24. The [study](../../tools/agent/balance/choiceStudy.ts) runs the game's fixed-step combat and the [existing scripted buyers](../../tools/agent/pace.ts). Add `--json` with `npm run --silent choices --` to save individual results, including the source revision. The default commands print tables.
+
+| Question | Command |
+| --- | --- |
+| Which choices change a wave? | `npm run choices` |
+| Does a close result hold on other draws? | `npm run choices -- --reef crown --wave 8 --budgets 400` |
+| Same check with a different starter | `npm run choices -- --reef ember --wave 7 --opener drum --layout spread --budgets 360` |
+| How does a team spend through all ten waves? | `npm run choices -- --reef crown --layout compact --budgets 185,223,260,390` |
+| What if it spreads out? | `npm run choices -- --reef crown --layout spread --budgets 223,350,390` |
+| What if it holds 37 pearls until wave two? | `npm run choices -- --reef crown --budgets 260 --reserve 37:2` |
+| Do players following a draft rule win more often? | `npm run choices -- --campaign --group decisionCheck01 --count 8` |
+
+A reef survey accepts any authored reef, one opener and a comma-separated list of layouts. It defaults to Coral, compact and 390 pearls. Set a budget suitable for the reef under study. Each variable reef uses [32 seeds](../../tools/agent/experiments.ts), one per school schedule. Temple uses one. These draws do not exhaust possible blessing or combat rolls. A single wave can repeat the same school across many draws.
+
+Campaigns start at Temple. Omit `--group` for a fresh random group. Keep the printed group to replay that draw. Count is per opener per policy. The four policies share initial draws, plans and placement assignments. Different picks can change subsequent offers, resources and decisions. Use a fresh group for confirmation after tuning.
+
+## 1. Hold positions and upgrades fixed
+
+The [wave fixtures](../../tools/agent/balance/choices.ts) use the same plant slots in order, repeating opener, support, opener, third species. The reference team uses Tide Anemone and Spore Pod. The script buys on legal sites before adding prior blessings. It replays that order for every alternative and leaves any savings unspent. It starts the selected wave with 10 health and the prior combat blessings available on that seed, preferring haste, power, then reach. These are hypothetical defenses. The wave check does not require the player to survive earlier waves or draw a specific card.
+
+Three openers × four placements × three budgets × three encounters gives 108 boards per choice. Crown wave 1 uses seed 106 and 185/223/260 pearls. Ember wave 7 uses seed 963 and 360/470/580. Crown wave 8 uses seed 106 and 400/540/680. Each later budget buys a complete board from scratch. All 648 results repeated, including leak counts, trigger counts and the closest kill's remaining distance along its route.
+
+| Change to the reference | Clears / 108 | No leaks | Gained clears | Lost clears | More / less health |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tide + Spore, no card | 69 | 46 | — | — | — |
+| Add Pressure Bloom | 73 | 51 | 4 | 0 | 10 / 0 |
+| Add Giant Bloom | 72 | 48 | 3 | 0 | 6 / 0 |
+| Replace Spore with Snapreed | 67 | 41 | 0 | 2 | 1 / 16 |
+| Replace Spore with Reef Maw | 64 | 32 | 0 | 5 | 2 / 24 |
+| Replace Tide with Sunwell Sponge | 52 | 34 | 0 | 17 | 6 / 26 |
+
+Pressure Bloom activated on 60 boards and Giant Bloom on 104. Head to head, Pressure won two that Giant lost and lost one that Giant won. Count both directions. A mutation can trigger many times while leaving the outcome unchanged.
+
+For the unmutated reference, moving from compact to pairs lost 3 of 27 matched cases, spread lost 9 and gate lost 15. None gained a clear. Compact favors the Crown junction. Gate favors one entrance even on multi-gate maps. Urchin placement prefers Solitude in every layout. The sites favor the reference roster and two of the three encounters are on Crown. These are sensitivity checks, not universal species rankings.
+
+**Close cases.** At 400 pearls on Crown wave 8, compact Coral with Pressure Bloom held on one health on 2 of 32 draws. Every other treatment lost all 32. On Ember wave 7 at 360 pearls with spread Drum, either Bloom saved the same two draws and all unmutated setups lost. Both examples were chosen after seeing the quick results. Both were sensitive to blessing combinations.
+
+## 2. Let the buyer respond to prices and range
+
+Each Crown attempt starts with 10 health. It buys through ten waves or defeat with the same rotation and mixed upgrade rule. Each species uses its own reach and upgrade costs. Budgets below 377 stress scarce resources. In the new expedition group, Crown entrants carried 377–432 pearls.
+
+| Formation and pearls | Tide + Spore | Pressure | Giant | Tide + Reed | Tide + Maw | Sponge + Spore |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Compact 185 | 31 | 31 | 31 | 29 | 32 | 9 |
+| Compact 223 | 32 | 32 | 32 | 32 | 32 | 24 |
+| Compact 260 | 32 | 32 | 32 | 32 | 2 | 30 |
+| Compact 390 | 32 | 32 | 32 | 32 | 32 | 32 |
+| Spread 223 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Spread 350 | 12 | 12 | 12 | 5 | 1 | 0 |
+| Spread 390 | 32 | 32 | 32 | 1 | 7 | 1 |
+
+Each cell counts clears out of 32. The three Spore comparisons share identical purchases through every common wave. Neither card changed which of the 224 cases cleared. Pressure activated in 163, Giant in 224. The reference cleared 171. At 390 pearls, compact Snapreed finished without leaks 32 times, Spore 10, Maw twice and Sponge + Spore 31. Spore kept its advantage when the script spread out.
+
+**Spending order matters.** At 260 pearls, compact Maw lost 18 times on wave 7, 11 on wave 8 and once on wave 9. Reserving 37 pearls through wave 1 restored 32/32 clears with 28 untouched seeds. Releasing on wave 4 gave the same counts. On seed 963 the immediate buyer planted a second Tide on wave 1 and upgraded the first Coral to level 3 on wave 7. Waiting one wave funded that upgrade on wave 2 on every draw. Several later purchases also changed. This isolates the saving policy, not the contribution of any single upgrade.
+
+The JSON budget table gives the lowest **tested** clearing wallet per setup, with null for no clear. More money can change purchase order. Avoid inferring an exact price threshold or using a binary search.
+
+## 3. Check real expedition choices
+
+The fresh group `decisionCheck01` ran 24 seeds across four [adaptive policies](../../tools/agent/climb/play.ts). Five seeds per policy ended before recruitment. Compare with the earlier [48-seed group](climb-results.md#version-19-draft-decisions).
+
+| Draft policy | Earlier wins / 48 | New wins / 24 |
+| --- | ---: | ---: |
+| Follow original plan with fallbacks | 24 | 10 |
+| Random legal recruit or mutation | 24 | 14 |
+| Fill missing roles, then follow plan | 33 | 13 |
+| Fill missing roles, then favor linked mutations | 31 | 12 |
+
+On the new draws, filling roles gained two and lost three against random picks. Favoring linked cards gained none and lost one against filling roles. The earlier advantage of filling roles needs more evidence. Random drafting still uses a skilled placement and spending script. It cannot stand in for random play or human difficulty.
+
+**Next decision.** Keep turret values steady. Compare a small change to the payoff for overlapping a Tide slow and a Spore blast on marginal defenses. Include a competing card, separated coverage, a different starter and a second viable spending order. Require a measurable choice between the two cards on real offers before changing the live game. Leave comfortable wins and poor fits in the sample.
