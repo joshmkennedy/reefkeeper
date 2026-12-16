@@ -75,3 +75,37 @@ Open `/?practice=ember&experiment=discharge&seed=106&pearls=165&roster=coral,ane
 - Run `node tools/agent/studies/discharge.ts` and repeat with `--lean`. Each run compares 12 pairs on Ember wave one, seeds and rosters as above, compact or isolated (all distances over 6.4). Within each pair all actions and sites match. The two layouts can differ in coverage. At 165 pearls, seven pauses affected 4/6 compact boards and two affected 2/6 isolated. At 120 pearls, three affected 2/6 compact and one affected 1/6 isolated.
 - Only 3/24 pairs changed shot counts. Compact Coral at 165 went from 151 to 150 shots and 165 to 161. **0/24 changed health or survival.** Lean Urchin lost both layouts on 2147483754 under both rules. Isolated Urchin on 106 already lost five health at 165 without any pause. Keep the mechanic experimental. The sample covers one opening and gives no evidence that players can read the warning at speed.
 - Ran `node --test --test-concurrency=1 tests/{actorUpdates,discharge,feedback,playtest,swimSpeed}.test.ts` (25 passed) and built to a temporary directory. In a disposable instrumented Vite build on Chromium SwiftShader at 1280 × 800, reset renderer counters per frame and sample after composite. Advance to 25.8 s then render eleven 80 ms simulation steps. On all ten matching warning frames with six swimmers, two rings added one draw and 768 triangles total. Nine wall intervals during the warning had median / worst 522 / 1985 ms vs 512 / 736 ms control. Software rendering was slow and variable. This establishes draw cost only. At 27.58 s the browser reported two paused plants versus zero, with both indicators visible.
+
+## Step 8 · Keep Kelp’s Basin crabs
+
+**Hold combat 21 and school 99.** The strongest repeated signal was Kelp’s long clean holds and lack of placement differences. [Earlier Kelp work](reef-pacing.md) found a similar site result under different rules. The [composition change](climb-results.md) already split heavy swimmers across both routes. All 12 preflight boards could save on wave ten. Would bringing the last Basin crabs onto the shorter North cut force a different purchase or placement?
+
+Change only the lane of the nine crabs released from 3 s on wave ten. This puts all 17 crabs on the cut. The [study](../../tools/agent/studies/kelpFinale.ts) checks every spawn, identical outcomes through nine, and matching purchase tapes per final option. It restores the school after each pair. Run each command in order on Node 24, one process at a time.
+
+```sh
+node tools/agent/studies/kelpFinale.ts
+node tools/agent/studies/kelpFinale.ts --fresh
+node tools/agent/studies/kelpFinale.ts --controls
+```
+
+Each pace group uses 135 pearls, ten health, no Catalysts, three openers, both tie preferences and two seeds. The fresh draws 18491 and 1234567 start on different early schools from the first pair and share the same finale. Roster columns list recruits. Times are means for the selected plan, in simulated seconds. Each arrow runs from authored to candidate.
+
+| Draws and recruits | Clean saves | Saving lost the run | Mean clear time | Different plans selected |
+| --- | ---: | ---: | ---: | ---: |
+| Original · Tide and Spore | 12 → 12 | 0 → 0 | 71.0 → 63.5 | 0/12 |
+| Fresh · Tide and Spore | 11 → 11 | 0 → 1 | 71.0 → 62.4 | 0/12 |
+| Fresh · Tide and Veil | 9 → 9 | 2 → 3 | 77.6 → 68.7 | 0/12 |
+
+All 36 chosen plans finished faster. No first shot came earlier on those plans. Both purchase layouts finished with full health on every board. Buying already protected health in all four vulnerable positions. Compact Urchin with Spore on 18491 could save 466 pearls with two health left. Compact Coral with Veil on 1234567 could save 407 with four left. The lane change killed both saving branches. Compact Drum with Veil died when saving on either fresh draw under both rules.
+
+The ten fixed Kelp controls use their own planting and buying policies. Three still lost before wave ten (wait on six, gather and spread on eight). Only five of the remaining seven cleared the candidate. Coral alone and Coral with Maw and Clam on 106 both went from four health to defeat. The opposite draw with Maw and Clam dropped from ten to eight. The Veil and Tide specialists with and without Mirror Fan retained ten health. So did the original and pierce teams.
+
+Shortening the end of combat is a real benefit. It leaves the wait before first contact intact, takes away two narrow wins and adds no new purchase decision in the paired sample. Keep the split lanes. Consider another test only if players report that the final swimmers take too long after their defense is settled. These scripts neither model those reports nor price the risk of arriving at Ember with fewer pearls.
+
+### Final checks
+
+Node 24.14.0, build `8ab33d3.39ed80d623`. The final study changes only research files and tools.
+
+- `npm run balance -- --check --json` matched reference `ff0df4b.6592a1f79f` with zero case or course differences across 100 cases, 1,278 waves and 1,071 course tests. No reference replacement.
+- `npm test` passed 502/502 in 72.4 s. A temporary npm script shell placed `--test-concurrency=1` before the file glob. Equivalent direct command `node --experimental-strip-types --test --test-concurrency=1 tests/*.test.ts`.
+- `npm run build -- --outDir "$out/final"` passed type checking and bundling. Vite warned about the 1,100 kB minified main chunk. All static builds were disposable. No deployment, participant sessions or blessing experiments.
