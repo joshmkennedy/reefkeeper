@@ -46,7 +46,7 @@ const fallback: Offer = {
   price: 0,
 }
 
-function offer(id: string, stage: 'evolution' | 'shop', prices = regularPrices): Offer | undefined {
+function offer(id: string, stage: 'evolution' | 'shop', prices = regularPrices, version = currentCombatVersion): Offer | undefined {
   if (stage === 'evolution' && id === fallback.id) {
     return { ...fallback }
   }
@@ -59,7 +59,7 @@ function offer(id: string, stage: 'evolution' | 'shop', prices = regularPrices):
     }
   }
 
-  const mutation = mutationInfo(id)
+  const mutation = mutationInfo(id, version)
   const ability = mutation ?? (stage === 'shop' ? supportInfo(id, prices.currency) : undefined)
   if (!ability || (stage === 'shop' && id === 'stormRelay')) {
     return undefined
@@ -71,12 +71,12 @@ function offer(id: string, stage: 'evolution' | 'shop', prices = regularPrices):
   return { id, type, name, description, ...(kind && { kind }), price }
 }
 
-export function validOffer(value: unknown, stage: 'evolution' | 'shop', prices = regularPrices): value is Offer {
+export function validOffer(value: unknown, stage: 'evolution' | 'shop', prices = regularPrices, version = currentCombatVersion): value is Offer {
   if (!value || typeof value !== 'object' || !('id' in value) || typeof value.id !== 'string') {
     return false
   }
 
-  const expected = offer(value.id, stage, prices)
+  const expected = offer(value.id, stage, prices, version)
   const card = value as Partial<Offer>
   if (!expected || card.type !== expected.type || card.price !== expected.price ||
       card.name !== expected.name || card.kind !== expected.kind) {
@@ -222,7 +222,7 @@ export function evolutionOffers(ctx: Context, choices = 3): Offer[] {
     ids.push(next)
     remaining.splice(remaining.indexOf(next), 1)
   }
-  return ids.length ? ids.map((id) => offer(id, 'evolution')!) : [{ ...fallback }]
+  return ids.length ? ids.map((id) => offer(id, 'evolution', undefined, ctx.combatVersion)!) : [{ ...fallback }]
 }
 
 export function isEligibleEvolution(ctx: Context, id: string) {
@@ -279,7 +279,7 @@ function shopAbilities(ctx: Context, sold: string[]) {
 
 export function canBuy(ctx: Context, visit: Visit, id: string) {
   return visit.id === visitId(ctx) &&
-    visit.offers.some((card) => card.id === id && validOffer(card, 'shop', shopPrices(ctx, visit.lastReefPrices))) &&
+    visit.offers.some((card) => card.id === id && validOffer(card, 'shop', shopPrices(ctx, visit.lastReefPrices), ctx.combatVersion)) &&
     (shopRecruits(ctx, visit.sold).some(kind => kind === id) || shopAbilities(ctx, visit.sold).includes(id))
 }
 
@@ -302,7 +302,7 @@ export function reconcileRosterOffers(ctx: Context, selection: Evolution | Visit
     if (!needsReplacement(card)) {
       next.push(card)
     } else if (unused.length) {
-      next.push(offer(draw(unused, random), stage, shopPrices(ctx, visit?.lastReefPrices))!)
+      next.push(offer(draw(unused, random), stage, shopPrices(ctx, visit?.lastReefPrices), ctx.combatVersion)!)
     }
   }
   return next.length ? next : [{ ...fallback }]
@@ -371,7 +371,7 @@ function stock(ctx: Context, roll: number, sold: string[], previous: Offer[], la
     return null
   }
 
-  const cards = ids.map((id) => offer(id, 'shop', prices)!)
+  const cards = ids.map((id) => offer(id, 'shop', prices, ctx.combatVersion)!)
   if (!previous.length) {
     return cards
   }

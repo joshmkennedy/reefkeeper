@@ -24,7 +24,7 @@ test('older recruit descriptions stay valid for pending shops and free picks', (
 
 test('a saved Temple hand and next refresh are reproducible independently of the free draft', () => {
   const visit = openShop(temple)
-  assert.deepEqual(ids(visit.offers), ['longArc', 'power', 'haste'])
+  assert.deepEqual(ids(visit.offers), ['overcharge', 'power', 'haste'])
   const saved = JSON.parse(JSON.stringify(visit))
 
   const next = refreshShop(temple, visit)!
@@ -56,7 +56,7 @@ test('the opening draft draws two distinct recruits from the entire catalog and 
     assert.ok(!ids(evolutionOffers({ ...ctx, coralPair: false })).includes('stormRelay'))
   }
   assert.deepEqual(seenRecruits, new Set(recruits))
-  assert.deepEqual([...seen].sort(), ['forkedDischarge', 'longArc', 'patientHunter', 'stormRelay'])
+  assert.deepEqual([...seen].sort(), ['forkedDischarge', 'longArc', 'overcharge', 'patientHunter', 'stormRelay'])
 })
 
 test('Adaptive Radiation extends the same seeded draw with a distinct eligible fourth choice when possible', () => {
@@ -185,11 +185,13 @@ test('between-reef shops draw from the full roster and prioritize recruits the p
   }
 })
 
-test('sold slots and repair persist across refresh, and Temple reserves future Coral choices', () => {
-  const visit = openShop(temple)
+test('sold slots and repair persist across refresh in the original Temple shop', () => {
+  const original = { ...temple, combatVersion: 2 as const }
+  const visit = openShop(original)
+  assert.equal(visit.offers[0].id, 'longArc')
   visit.repaired = true
   visit.sold.push('longArc')
-  const ctx = { ...temple, mutations: ['longArc'] }
+  const ctx = { ...original, mutations: ['longArc'] }
   assert.equal(canBuy(ctx, visit, 'longArc'), false)
   assert.equal(canBuy(ctx, visit, 'patientHunter'), false)
   const next = refreshShop(ctx, visit)!
@@ -376,4 +378,22 @@ test('six reserved names rotate on an open roster and every recruit can still mi
     assert.equal(new Set(ids(fallback)).size, 3)
   }
   assert.equal(missing.size, recruits.length)
+})
+
+test('old expeditions retain the original effects and draw pool, including pending cards', () => {
+  const old = { ...temple, combatVersion: 17 as const, roster: ['coral', 'spore', 'veil'] as const }
+  const current = { ...old, combatVersion: 18 as const }
+  for (const id of ['overcharge', 'feverTide', 'burningSpore']) {
+    assert.equal(isEligibleEvolution(old, id), false)
+    assert.equal(isEligibleEvolution(current, id), true)
+  }
+
+  const pool = Object.keys(mutations).filter(id => id !== 'deepSaturation')
+  const before = evolutionOffers({ ...old, mutations: pool }).find(card => card.id === 'deepSaturation')!
+  const after = evolutionOffers({ ...current, mutations: pool }).find(card => card.id === 'deepSaturation')!
+  assert.match(before.description, /15% tick damage/)
+  assert.match(after.description, /Colony · \+10% damage to poisoned swimmers/)
+  assert.ok(validOffer(before, 'evolution', undefined, 17))
+  assert.equal(validOffer(after, 'evolution', undefined, 17), false)
+  assert.equal(validOffer(before, 'evolution', undefined, 18), false)
 })

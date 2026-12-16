@@ -30,6 +30,9 @@ const explanations: Record<Species, string> = {
 
 // Count what the mutation changed, including cases that do not deal damage.
 const mutationNotes: Record<MutationId, string> = {
+  overcharge: 'Charged strikes that started a burst of speed.',
+  feverTide: 'Healthy swimmers infected by a neighbor.',
+  burningSpore: 'Blasts that left a burning patch.',
   sunrise: 'First hits on mature marks.',
   afterglow: 'Transferred marks spent before expiry.',
   sharedFeast: 'Assists that shortened recovery.',
@@ -53,7 +56,7 @@ const mutationNotes: Record<MutationId, string> = {
   crossPollination: 'Follow-up hits on paired swimmers.',
   reefPerfume: 'Pairs that shared a dose.',
   longDrift: 'Reduced ticks delivered past three seconds.',
-  deepSaturation: 'Ticks strengthened by repeated doses.',
+  deepSaturation: 'Ticks from renewed doses.',
   afterbeat: 'Extra ticks that landed before a refresh or death.',
   pearlGuide: 'Crests that hit beyond their original reach.',
   undertow: 'New swimmers hit on the return.',
@@ -87,7 +90,7 @@ function metrics(kind: Species, row: Totals, total: number) {
   const { key, label } = outcomes[kind]
   const mutations = Object.entries(row.triggers).map(([id, hits]) => {
     const mutation = mutationInfo(id)!
-    return `<span data-note="${mutationNotes[id as MutationId]}" title="${mutation.description}">${mutation.name} <b>${hits}</b></span>`
+    return `<span data-note="${mutationNotes[id as MutationId]}" title="${mutationNotes[id as MutationId]}">${mutation.name} <b>${hits}</b></span>`
   })
 
   return `<span class="dealt" data-note="${damage(share)}% of all damage in this view. Damage excludes overkill.">

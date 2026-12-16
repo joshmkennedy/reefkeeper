@@ -53,7 +53,11 @@ export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, opt
   colony.pearls = numberOption(options.get('pearls'), budget, cheapest, Number.MAX_SAFE_INTEGER)
   colony.health = numberOption(options.get('health'), colony.maxHealth, 1, colony.maxHealth)
   const mutations = options.get('mutations')?.split(',') ?? []
-  if (mutations.every(id => mutationInfo(id)?.requires.every(kind => colony.roster.includes(kind)))) {
+  const eligible = mutations.every(id => {
+    const card = mutationInfo(id)
+    return card && (card.since ?? 1) <= combatVersion && card.requires.every(kind => colony.roster.includes(kind))
+  })
+  if (eligible) {
     colony.mutations = [...new Set(mutations)]
   }
   const supports = options.get('supports')?.split(',') ?? []

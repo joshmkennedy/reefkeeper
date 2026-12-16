@@ -1,7 +1,7 @@
 // Isolate the effect of a card swap from whether a player could find it.
 import { parseArgs } from 'node:util'
 import { keyedRandom } from '../../../src/random.ts'
-import { type ReefId } from '../../../src/expeditionTypes.ts'
+import { type CombatVersion, type ReefId } from '../../../src/expeditionTypes.ts'
 import { mutationInfo } from '../../../src/mutations.ts'
 import type { Species } from '../../../src/species.ts'
 import { invest, type Formation } from '../pace.ts'
@@ -22,11 +22,11 @@ export const alternative = [
   ['fracture', 'afterglow', 'patientAim'], ['splinter', 'fracture', 'prismStrike'],
 ]
 
-export function scenario(plan: Plan, seed: number, reef: ReefId, pearls: number, cards: string[], layout: Formation) {
+export function scenario(plan: Plan, seed: number, reef: ReefId, pearls: number, cards: string[], layout: Formation, combatVersion?: CombatVersion) {
   const team: Species[] = [plan.opener, ...plan.partners]
   const rotation = team.flatMap((k, i) => i && k !== 'reed' && k !== 'spore' ? [k, plan.opener] : [k])
   check(cards.every(id => mutationInfo(id)?.requires.every(k => team.includes(k))), 'Ineligible card on ' + plan.id)
-  const trial = new Trial({ reef, seed, pearls, roster: team, mutations: cards, catalysts: [] })
+  const trial = new Trial({ reef, seed, combatVersion, pearls, roster: team, mutations: cards, catalysts: [] })
   const { game } = trial.run
   const triggers: Record<string, number> = {}
   trial.onEvent = (event, fields) => {

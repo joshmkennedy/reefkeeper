@@ -21,70 +21,75 @@ thead th{position:sticky;top:0;background:#123644;font-size:11px;color:#c4e5eb;t
 tbody th{color:var(--gold);font-family:Georgia,serif;font-size:17px;font-weight:normal}
 tbody td:nth-child(2){color:#b4cfdb}tbody td:nth-child(4){color:var(--sea);font-variant-numeric:tabular-nums}
 tbody tr{background:#0c2430}tbody tr:nth-child(even){background:#0c202b}tbody tr:hover{background:#133644}
+.bonus{color:var(--sea);font-weight:600;margin-top:5px}
 footer{margin-top:18px;font-size:13px;color:#9ebdc6}
 @media(max-width:860px){main{padding:24px 14px}.scroll{overflow:auto}table{min-width:850px}h1{font-size:36px}}
 @media print{body,main,th,td{background:white!important;color:black!important;font-size:10pt}main{padding:0}nav{display:none}tr{break-inside:avoid}thead th{position:static}h1,h2,p,small,footer{color:#263b40}td,th{padding:5px;border-color:#ccc}}
 </style>
 <main>
-<header><small>Reefkeeper &nbsp; / &nbsp; Internal reference &nbsp; / &nbsp; Combat 17</small>
+<header><small>Reefkeeper &nbsp; / &nbsp; Internal reference &nbsp; / &nbsp; Combat 18</small>
 <h1>Mutation catalog</h1>
-<p>36 single-species mutations · 12 paired mutations · 0 global mutations</p>
+<p>39 single-species mutations · 12 paired mutations · 20 include a colony bonus</p>
 <p>Both species in a pair must be on the roster. Mutations last for the expedition. Numbers show the change before enemy modifiers, blessings and supports. L1 means level one.</p></header>
 <nav aria-label="Filter mutations">
 <input type="search" id="search" aria-label="Search mutations" placeholder="Search names, effects or numbers">
 <select id="species" aria-label="Required species"><option value="">All species</option><option value="coral">Arc Coral</option><option value="drum">Drum Kelp</option><option value="urchin">Glass Urchin</option><option value="anemone">Tide Anemone</option><option value="spore">Spore Pod</option><option value="sponge">Sunwell Sponge</option><option value="maw">Reef Maw</option><option value="veil">Venom Veil</option><option value="reed">Snapreed</option><option value="clam">Cradle Clam</option><option value="orchid">Mirage Orchid</option></select>
 <select id="scope" aria-label="Required roster"><option value="">All mutations</option><option value="1">Single species</option><option value="2">Pairs only</option></select>
-<button id="reset">Clear filters</button><output id="count" aria-live="polite">48 of 48</output></nav>
+<select id="bonus" aria-label="Effect type"><option value="">All effects</option><option value="yes">Colony bonus</option><option value="no">Primary only</option></select>
+<button id="reset">Clear filters</button><output id="count" aria-live="polite">51 of 51</output></nav>
 <div class="scroll"><table aria-label="Expedition mutations"><thead><tr><th>Mutation</th><th>Required roster</th><th>Effect</th><th>Numbers</th></tr></thead>
 <tbody id="catalog">
+<tr data-kinds="coral"><th scope="row">Overcharge</th><td>Arc Coral</td><td>A charged strike accelerates that Coral. The burst cannot refresh itself.<div class="bonus">Colony · +5% attack speed.</div></td><td>+50% speed · 2 s · 6 s between starts</td></tr>
 <tr data-kinds="coral"><th scope="row">Patient Hunter</th><td>Arc Coral</td><td>Charge hits harder on the third consecutive strike against one swimmer. Only the primary target gets the increase.</td><td>1.5× → 2× base damage</td></tr>
-<tr data-kinds="coral"><th scope="row">Forked Discharge</th><td>Arc Coral</td><td>Charged lightning can jump to one more swimmer.</td><td>4 → 5 targets · fifth takes 10% of charged damage</td></tr>
-<tr data-kinds="coral"><th scope="row">Long Arc</th><td>Arc Coral</td><td>Lightning can cross a wider gap between swimmers.</td><td>5.2 → 6.2 units per jump</td></tr>
+<tr data-kinds="coral"><th scope="row">Forked Discharge</th><td>Arc Coral</td><td>Charged lightning can jump to one more swimmer.<div class="bonus">Colony · 2 pearls off every upgrade.</div></td><td>4 → 5 targets · fifth takes 10% of charged damage</td></tr>
+<tr data-kinds="coral"><th scope="row">Long Arc</th><td>Arc Coral</td><td>Lightning can cross a wider gap between swimmers.<div class="bonus">Colony · +4% range.</div></td><td>5.2 → 6.2 units per jump</td></tr>
 <tr data-kinds="coral"><th scope="row">Storm Relay</th><td>Arc Coral</td><td>The first Coral’s charged strike empowers the second Coral’s next direct hit.</td><td>+50% of base damage · 6 s window</td></tr>
 <tr data-kinds="drum"><th scope="row">Echo Beat</th><td>Drum Kelp</td><td>Drum keeps its rhythm through longer gaps between hits.</td><td>0.8 → 1.6 s</td></tr>
 <tr data-kinds="drum"><th scope="row">Overdrive</th><td>Drum Kelp</td><td>Stay at top speed on the same swimmer. The sixth full-speed hit and each following hit get the bonus.</td><td>+15% damage from hit 6 at top speed</td></tr>
 <tr data-kinds="drum"><th scope="row">Counterpoint</th><td>Drum Kelp</td><td>Every sixth uninterrupted hit sends an extra tap to the nearest other swimmer in range.</td><td>1 extra tap · 50% damage</td></tr>
-<tr data-kinds="drum"><th scope="row">Downbeat</th><td>Drum Kelp</td><td>After a break in rhythm, resume at a faster beat. The first shot of a wave still starts at one.</td><td>Beat 1 → 3 · next interval 0.245 → 0.195 s</td></tr>
+<tr data-kinds="drum"><th scope="row">Downbeat</th><td>Drum Kelp</td><td>After a break in rhythm, resume at a faster beat. The first shot of a wave still starts at one.<div class="bonus">Colony · +10% damage within 4 units.</div></td><td>Beat 1 → 3 · next interval 0.245 → 0.195 s</td></tr>
 <tr data-kinds="urchin"><th scope="row">Prism Strike</th><td>Glass Urchin</td><td>Every third hit from at least 7 units away deals a stronger critical strike.</td><td>2× → 2.5× normal needle damage</td></tr>
 <tr data-kinds="urchin"><th scope="row">Splinter</th><td>Glass Urchin</td><td>A critical hit sends a shard into the nearest other swimmer.</td><td>40% of a normal needle · within 2.5 units</td></tr>
-<tr data-kinds="urchin"><th scope="row">Patient Aim</th><td>Glass Urchin</td><td>After a stretch without prey in reach, the next shot gains a flat share of normal needle damage.</td><td>2.5 s idle · +25% of a normal needle</td></tr>
+<tr data-kinds="urchin"><th scope="row">Patient Aim</th><td>Glass Urchin</td><td>After a stretch without prey in reach, the next shot gains a flat share of normal needle damage.<div class="bonus">Colony · +10% damage from 7+ units away.</div></td><td>2.5 s idle · +25% of a normal needle</td></tr>
 <tr data-kinds="urchin"><th scope="row">Fracture</th><td>Glass Urchin</td><td>A critical hit cracks the survivor. The next direct hit consumes the crack.</td><td>+25% of a normal needle · 2 s window</td></tr>
-<tr data-kinds="anemone"><th scope="row">Deep Hold</th><td>Tide Anemone</td><td>The slow lasts longer on large swimmers. Its strength stays the same.</td><td>+0.5 s · slow stays at 52%</td></tr>
+<tr data-kinds="anemone"><th scope="row">Deep Hold</th><td>Tide Anemone</td><td>The slow lasts longer on large swimmers. Its strength stays the same.<div class="bonus">Colony · +6% damage to slowed swimmers.</div></td><td>+0.5 s · slow stays at 52%</td></tr>
 <tr data-kinds="anemone"><th scope="row">Tide Pool</th><td>Tide Anemone</td><td>Slowing a fresh target leaves a pool. The next different, unslowed swimmer entering it is slowed.</td><td>3 s pool · radius 1.5 · 52% slow for 0.75 s</td></tr>
-<tr data-kinds="anemone"><th scope="row">Breaking Wave</th><td>Tide Anemone</td><td>The first pulse to catch each puffer during its dash hits harder.</td><td>3× pulse damage · once per puffer</td></tr>
+<tr data-kinds="anemone"><th scope="row">Breaking Wave</th><td>Tide Anemone</td><td>The first pulse to catch each puffer during its dash hits harder.<div class="bonus">Colony · +8% damage to large swimmers.</div></td><td>3× pulse damage · once per puffer</td></tr>
+<tr data-kinds="spore"><th scope="row">Burning Spore</th><td>Spore Pod</td><td>A blast can leave a burning patch at impact. Swimmers take damage while inside.</td><td>33% per blast · radius 2 · 10% every 0.5 s for 2 s</td></tr>
 <tr data-kinds="spore"><th scope="row">Giant Bloom</th><td>Spore Pod</td><td>Aiming at a large swimmer enlarges the entire blast.</td><td>Radius 3.8 → 4.8 units</td></tr>
-<tr data-kinds="spore"><th scope="row">Drifting Seed</th><td>Spore Pod</td><td>The blast tracks its original target along the route while in flight.</td><td>Up to 1.5 units over 0.35 s</td></tr>
+<tr data-kinds="spore"><th scope="row">Drifting Seed</th><td>Spore Pod</td><td>The blast tracks its original target along the route while in flight.<div class="bonus">Colony · +4% range.</div></td><td>Up to 1.5 units over 0.35 s</td></tr>
 <tr data-kinds="spore"><th scope="row">Seed Bank</th><td>Spore Pod</td><td>A blast hitting zero or one swimmer leaves a seed for a different swimmer to trigger.</td><td>40% blast damage · radius 1.5 · lasts 3 s</td></tr>
-<tr data-kinds="sponge"><th scope="row">Twin Suns</th><td>Sunwell Sponge</td><td>Each mark empowers an additional direct hit before its original expiry.</td><td>1 → 2 hits within 2.4 s</td></tr>
-<tr data-kinds="sponge"><th scope="row">Sunrise</th><td>Sunwell Sponge</td><td>Let a fresh mark age before spending it. Its first direct hit earns extra damage.</td><td>+12 damage after 1.2 s</td></tr>
-<tr data-kinds="sponge"><th scope="row">Afterglow</th><td>Sunwell Sponge</td><td>If a swimmer dies with an unused mark, pass it to the nearest unmarked swimmer. The clock keeps running.</td><td>1 transfer within 3 units</td></tr>
+<tr data-kinds="sponge"><th scope="row">Twin Suns</th><td>Sunwell Sponge</td><td>Each mark empowers an additional direct hit before its original expiry.<div class="bonus">Colony · +5% attack speed.</div></td><td>1 → 2 hits within 2.4 s</td></tr>
+<tr data-kinds="sponge"><th scope="row">Sunrise</th><td>Sunwell Sponge</td><td>Let a fresh mark age before spending it. Its first direct hit earns extra damage.<div class="bonus">Colony · +8% damage to large swimmers.</div></td><td>+12 damage after 1.2 s</td></tr>
+<tr data-kinds="sponge"><th scope="row">Afterglow</th><td>Sunwell Sponge</td><td>If a swimmer dies with an unused mark, pass it to the nearest unmarked swimmer. The clock keeps running.<div class="bonus">Colony · +12% damage to marked swimmers.</div></td><td>1 transfer within 3 units</td></tr>
 <tr data-kinds="maw"><th scope="row">Giant Bite</th><td>Reef Maw</td><td>Bites hit large swimmers harder.</td><td>+50% bite damage</td></tr>
-<tr data-kinds="maw"><th scope="row">Shared Feast</th><td>Reef Maw</td><td>If a teammate kills prey while the Maw holds it, the Maw gets the same recovery as a killing bite.</td><td>Next bite ready after ½ the usual interval</td></tr>
+<tr data-kinds="maw"><th scope="row">Shared Feast</th><td>Reef Maw</td><td>If a teammate kills prey while the Maw holds it, the Maw gets the same recovery as a killing bite.<div class="bonus">Colony · +15% damage to held or pulled swimmers.</div></td><td>Next bite ready after ½ the usual interval</td></tr>
 <tr data-kinds="maw"><th scope="row">Ambush</th><td>Reef Maw</td><td>A rested Maw reaches farther on its next bite.</td><td>After 3 s · +1.6 reach · L1 4.2 → 5.8</td></tr>
+<tr data-kinds="veil"><th scope="row">Fever Tide</th><td>Venom Veil</td><td>A fresh Veil dose can infect the nearest unpoisoned neighbor. Copies cannot spread.</td><td>25% per fresh dose · within 2.5 units</td></tr>
 <tr data-kinds="veil"><th scope="row">Mirror Fan</th><td>Venom Veil</td><td>Sweep ahead and behind at the same time. Each swimmer receives at most one dose per sweep.</td><td>1 → 2 fans of 100° each</td></tr>
 <tr data-kinds="veil"><th scope="row">Long Drift</th><td>Venom Veil</td><td>Poison ends with two weaker ticks.</td><td>3 → 4 s · 2 extra ticks at 40% each</td></tr>
-<tr data-kinds="veil"><th scope="row">Deep Saturation</th><td>Venom Veil</td><td>Refreshing an active dose with the same Veil strengthens each tick.</td><td>+15% per refresh · 2 stacks · +30% max</td></tr>
+<tr data-kinds="veil"><th scope="row">Deep Saturation</th><td>Venom Veil</td><td>Renewing an active dose with the same Veil extends the refreshed duration.<div class="bonus">Colony · +10% damage to poisoned swimmers.</div></td><td>3 → 3.5 → 4 s · 2 stacks max</td></tr>
 <tr data-kinds="reed"><th scope="row">Rising Crest</th><td>Snapreed</td><td>Each swimmer hit adds a quarter of the starting damage to the next hit.</td><td>100% → 125% → 150% → 175% → 200%</td></tr>
 <tr data-kinds="reed"><th scope="row">Undertow</th><td>Snapreed</td><td>A crest with unused hits returns and can strike only swimmers it missed on the way out.</td><td>50% return damage · 5 hits total</td></tr>
 <tr data-kinds="reed"><th scope="row">Needlepoint</th><td>Snapreed</td><td>The first outbound hit at least 7 units along the crest earns a distance bonus.</td><td>+60% of base damage · once per crest</td></tr>
 <tr data-kinds="clam"><th scope="row">Pearl Feast</th><td>Cradle Clam</td><td>A nearby kill empowers the next volley.</td><td>Kill within 6 units · 2× volley damage</td></tr>
-<tr data-kinds="clam"><th scope="row">Split Shell</th><td>Cradle Clam</td><td>Favor a different route for the second cutting. Pin both routes to speed up regrowth.</td><td>Up to 1 s off regrowth · once per volley</td></tr>
-<tr data-kinds="clam"><th scope="row">Spare Pearl</th><td>Cradle Clam</td><td>If only one swimmer is in reach, hold the other cutting for a different target.</td><td>1 spare cutting · 2 s window</td></tr>
+<tr data-kinds="clam"><th scope="row">Split Shell</th><td>Cradle Clam</td><td>Favor a different route for the second cutting. Pin both routes to speed up regrowth.<div class="bonus">Colony · +4% range.</div></td><td>Up to 1 s off regrowth · once per volley</td></tr>
+<tr data-kinds="clam"><th scope="row">Spare Pearl</th><td>Cradle Clam</td><td>If only one swimmer is in reach, hold the other cutting for a different target.<div class="bonus">Colony · 2 pearls off every upgrade.</div></td><td>1 spare cutting · 2 s window</td></tr>
 <tr data-kinds="orchid"><th scope="row">Solo Bloom</th><td>Mirage Orchid</td><td>Pulling a lone swimmer makes the strike stronger.</td><td>2.5× strike damage</td></tr>
-<tr data-kinds="orchid"><th scope="row">Long Stem</th><td>Mirage Orchid</td><td>Pull a lone target farther back in the same time, up to its gate.</td><td>+1.5 units · L1 2.8 → 4.3</td></tr>
+<tr data-kinds="orchid"><th scope="row">Long Stem</th><td>Mirage Orchid</td><td>Pull a lone target farther back in the same time, up to its gate.<div class="bonus">Colony · +10% damage within 4 units.</div></td><td>+1.5 units · L1 2.8 → 4.3</td></tr>
 <tr data-kinds="orchid"><th scope="row">Cross Pollination</th><td>Mirage Orchid</td><td>When two pulled swimmers meet, the next direct hit on each gets a bonus.</td><td>+12 per swimmer within 1.5 s · up to +24</td></tr>
 <tr data-kinds="coral anemone"><th scope="row">Conductive Tide</th><td>Arc Coral + Tide Anemone</td><td>Charged Coral strikes hit a slowed primary target harder.</td><td>+25% charged primary damage</td></tr>
 <tr data-kinds="spore anemone"><th scope="row">Pressure Bloom</th><td>Spore Pod + Tide Anemone</td><td>Pod blasts deal bonus damage to slowed swimmers.</td><td>+25% blast damage</td></tr>
 <tr data-kinds="coral spore"><th scope="row">Stowaway</th><td>Arc Coral + Spore Pod</td><td>A Pod blast leaves a bud on one survivor. A direct Coral hit bursts it around the carrier.</td><td>50% of Pod blast damage · radius 2.5</td></tr>
 <tr data-kinds="maw sponge"><th scope="row">Brittle Shell</th><td>Reef Maw + Sunwell Sponge</td><td>When a bite spends a mark, a fragment hits another swimmer behind the target on the same route.</td><td>40% bite damage · within 2.5 units</td></tr>
 <tr data-kinds="anemone maw"><th scope="row">Riptide</th><td>Tide Anemone + Reef Maw</td><td>A nonlethal Maw bite on slowed prey speeds up the next bite.</td><td>−25% bite cooldown</td></tr>
-<tr data-kinds="drum clam"><th scope="row">Shell Rhythm</th><td>Drum Kelp + Cradle Clam</td><td>Hitting prey pinned by Clam brings Drum straight to top speed.</td><td>Beat 6 · 0.145 s interval · once per pin</td></tr>
-<tr data-kinds="urchin sponge"><th scope="row">Refraction</th><td>Glass Urchin + Sunwell Sponge</td><td>At zero charge, a distant needle that spends a mark grants two charges. The next distant hit is critical.</td><td>1 → 2 charges · distance ≥7 units</td></tr>
+<tr data-kinds="drum clam"><th scope="row">Shell Rhythm</th><td>Drum Kelp + Cradle Clam</td><td>Hitting prey pinned by Clam brings Drum straight to top speed.<div class="bonus">Colony · +15% damage to held or pulled swimmers.</div></td><td>Beat 6 · 0.145 s interval · once per pin</td></tr>
+<tr data-kinds="urchin sponge"><th scope="row">Refraction</th><td>Glass Urchin + Sunwell Sponge</td><td>At zero charge, a distant needle that spends a mark grants two charges. The next distant hit is critical.<div class="bonus">Colony · +8% damage from 7+ units away.</div></td><td>1 → 2 charges · distance ≥7 units</td></tr>
 <tr data-kinds="sponge clam"><th scope="row">Amber Pearl</th><td>Sunwell Sponge + Cradle Clam</td><td>Pinning a marked swimmer speeds up Clam regrowth. Shares the same reduction limit as Split Shell.</td><td>Up to 1 s off regrowth · once per volley</td></tr>
 <tr data-kinds="orchid veil"><th scope="row">Reef Perfume</th><td>Mirage Orchid + Venom Veil</td><td>When a pulled pair meets with exactly one poisoned swimmer, copy its remaining dose to the other. Copies cannot spread again.</td><td>50% tick damage · remaining duration</td></tr>
 <tr data-kinds="veil drum"><th scope="row">Afterbeat</th><td>Venom Veil + Drum Kelp</td><td>A full-speed Drum hit extends an original Veil dose once on each swimmer.</td><td>+1 full tick · +0.5 s</td></tr>
-<tr data-kinds="clam reed"><th scope="row">Pearl Guide</th><td>Cradle Clam + Snapreed</td><td>A crest that crosses Clam-pinned prey travels farther.</td><td>+3 units · still capped at 5 hits</td></tr>
-<tr data-kinds="reed orchid"><th scope="row">Wide Wake</th><td>Snapreed + Mirage Orchid</td><td>Aiming at prey being pulled by Orchid widens the entire crest.</td><td>+0.6 per side · width 2.3 → 3.5</td></tr>
+<tr data-kinds="clam reed"><th scope="row">Pearl Guide</th><td>Cradle Clam + Snapreed</td><td>A crest that crosses Clam-pinned prey travels farther.<div class="bonus">Colony · +15% damage to held or pulled swimmers.</div></td><td>+3 units · still capped at 5 hits</td></tr>
+<tr data-kinds="reed orchid"><th scope="row">Wide Wake</th><td>Snapreed + Mirage Orchid</td><td>Aiming at prey being pulled by Orchid widens the entire crest.<div class="bonus">Colony · +4% range.</div></td><td>+0.6 per side · width 2.3 → 3.5</td></tr>
 </tbody></table></div>
 <p id="empty" hidden>No mutations match these filters.</p>
 <h2>Reef supports</h2><p>These four shop effects expire when the reef ends. They are separate from the mutation pool.</p>
@@ -99,6 +104,7 @@ footer{margin-top:18px;font-size:13px;color:#9ebdc6}
 const search = document.querySelector('#search')
 const species = document.querySelector('#species')
 const scope = document.querySelector('#scope')
+const bonus = document.querySelector('#bonus')
 const rows = [...document.querySelectorAll('#catalog tr')]
 function filter() {
   const terms = search.value.toLowerCase().trim().split(/\s+/)
@@ -106,7 +112,8 @@ function filter() {
   for (const row of rows) {
     const kinds = row.dataset.kinds.split(' ')
     const content = Array.from(row.cells, cell => cell.textContent).join(' ').toLowerCase()
-    row.hidden = (species.value && !kinds.includes(species.value)) ||
+    row.hidden = (bonus.value && (bonus.value === 'yes') !== !!row.querySelector('.bonus')) ||
+      (species.value && !kinds.includes(species.value)) ||
       (scope.value && kinds.length !== Number(scope.value)) || !terms.every(term => content.includes(term))
     if (!row.hidden) {
       shown++
@@ -117,7 +124,7 @@ function filter() {
 }
 document.querySelector('nav').addEventListener('input', filter)
 document.querySelector('#reset').addEventListener('click', () => {
-  search.value = species.value = scope.value = ''
+  search.value = species.value = scope.value = bonus.value = ''
   filter()
   search.focus()
 })

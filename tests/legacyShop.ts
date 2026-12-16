@@ -6,5 +6,5 @@ import { openShop } from '../src/offers.ts'
 export function legacyShop(run: Expedition) {
   delete run.colony.shells
   const { roster, mutations } = run.colony
-  run.shop = openShop({ seed: run.seed, index: 0, wave: 2, roster, mutations })
+  run.shop = openShop({ seed: run.seed, index: 0, wave: 2, roster, mutations, combatVersion: 2 })
 }

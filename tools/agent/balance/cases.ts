@@ -135,9 +135,31 @@ for (const reef of ['kelp', 'ember', 'mirror', 'crown'] as const) {
 // Hold the opening purse, shop supports and draw fixed within each comparison.
 const crown = { reef: 'crown', seed: 2868241835, layout: 'compact' } as const
 for (const [id, plants] of Object.entries({ alone: ['coral'], mixed: ['coral', 'coral', 'anemone'] } satisfies Record<string, Species[]>)) {
-  add('crown-stormcoil-' + id, 'Can fully mutated Coral handle the electric eels with or without a partner?', {
+  add('crown-stormcoil-' + id, 'Can the original four Coral mutations handle the electric eels with or without a partner?', {
     ...crown, plants, pearls: 363, supports: ['power', 'reach', 'haste'],
     mutations: ['patientHunter', 'longArc', 'forkedDischarge', 'stormRelay'],
+  })
+  for (const layout of ['compact', 'spread'] as const) {
+    add('crown-overcharge-' + id + '-' + layout, 'Does adding Overcharge let Coral bypass the Stormcoil shield without a recruit?', {
+      ...crown, layout, plants, pearls: 363, supports: ['power', 'reach', 'haste'],
+      mutations: ['patientHunter', 'longArc', 'forkedDischarge', 'stormRelay', 'overcharge'],
+    })
+  }
+}
+
+// The same school, purse and formation let the two new chance effects
+// compete with existing cards. One schedule is a regression check only.
+for (const [id, cards] of [
+  ['refresh', ['deepSaturation']], ['spread', ['feverTide']], ['share', ['reefPerfume']],
+] as const) {
+  add('crown-venom-' + id, 'Which poison effect reaches swimmers in a second lane?', {
+    ...crown, pearls: 380, plants: ['coral', 'orchid', 'veil'], mutations: [...cards],
+  })
+}
+
+for (const card of ['seedBank', 'burningSpore'] as const) {
+  add('crown-spore-' + card, 'Does lingering damage change the result when slowed schools cross the blast?', {
+    ...crown, pearls: 380, plants: ['coral', 'anemone', 'spore'], mutations: [card],
   })
 }
 

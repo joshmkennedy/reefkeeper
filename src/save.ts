@@ -353,7 +353,7 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
       integer(evolution.healed, 0, effects.recovery))
     usable(Array.isArray(evolution.offers) && integer(evolution.offers.length, 1, effects.evolutionChoices) &&
       unique(evolution.offers.map(offer => offer.id)) && evolution.offers.every(offer =>
-        validOffer(offer, 'evolution') && matchesRoster(offer, colony.roster) &&
+        validOffer(offer, 'evolution', undefined, version) && matchesRoster(offer, colony.roster) &&
         (offer.type !== 'recruit' || !colony.roster.includes(offer.kind!))))
   } else {
     usable(game.phase === 'build' || game.phase === 'wave' || (game.phase === 'reward' && game.wave < waves.length))
@@ -381,7 +381,7 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
           offer.description = supportInfo(offer.id)!.description
         }
       }
-      usable(validOffer(offer, 'shop', prices) && matchesRoster(offer, colony.roster))
+      usable(validOffer(offer, 'shop', prices, version) && matchesRoster(offer, colony.roster))
       const sold = shop.sold.includes(offer.id)
       if (offer.type === 'recruit') {
         usable(index > 0 && colony.roster.includes(offer.kind!) === sold)
@@ -481,6 +481,9 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
       usable(version >= 2 && rooted(turret.kind) && integer(turret.mutationHits) &&
         colony.mutations.some(id => mutationInfo(id)?.kind === turret.kind))
     }
+    if (turret.overchargedAt !== undefined) {
+      usable(version >= 18 && game.phase === 'wave' && turret.kind === 'coral' && owns('overcharge') && time(turret.overchargedAt))
+    }
     if (turret.charge !== undefined) {
       usable(integer(turret.charge, 0, 2) && (turret.kind === 'coral' ||
         (turret.kind === 'urchin' && (game.phase === 'wave' || turret.charge === 0))))
@@ -570,9 +573,9 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
       const { stacks, extended, copied, drift } = enemy.poison
       usable(stacks === undefined || (owns('deepSaturation') && integer(stacks, 1, 2)))
       usable(extended === undefined || (owns('afterbeat') && extended === true))
-      usable(copied === undefined || (owns('reefPerfume') && copied === true))
+      usable(copied === undefined || ((owns('reefPerfume') || owns('feverTide')) && copied === true))
       usable(drift === undefined || (owns('longDrift') && drift === true))
-      const duration = (drift ? 4 : 3) + (extended ? 0.5 : 0)
+      const duration = (drift ? 4 : 3) + (extended ? 0.5 : 0) + (version >= 18 ? (stacks ?? 0) * 0.5 : 0)
       usable(nonnegative(enemy.poison.damage) && nonnegative(enemy.poison.left) && enemy.poison.left <= duration + 1e-9 &&
         nonnegative(enemy.poison.next) && enemy.poison.next <= 0.501)
       usable(enemy.poison.fromId === undefined || validId(enemy.poison.fromId))
@@ -587,6 +590,13 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     usable(enemy.lured === undefined || typeof enemy.lured === 'boolean')
     usable(enemy.bud === undefined || nonnegative(enemy.bud))
     usable(enemy.budFromId === undefined || (enemy.bud !== undefined && validId(enemy.budFromId)))
+  }
+  if (game.burns !== undefined) {
+    usable(version >= 18 && owns('burningSpore') && game.phase === 'wave' && Array.isArray(game.burns))
+    for (const burn of game.burns) {
+      usable(point(burn) && validId(burn.fromId) && nonnegative(burn.damage) && integer(burn.ticks, 1, 4) &&
+        time(burn.next, 0.5) && burn.next > game.elapsed)
+    }
   }
   for (const shot of game.shots) {
     // A shot can outlive both the turret that fired it and its original target.

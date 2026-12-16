@@ -1,5 +1,23 @@
 // Large ceremonial illustrations sit behind the smaller collectible seals.
 const drawings = {
+  overcharge: `<g fill="url(#tide)">
+    <path d="M73 95Q22 57 68 17Q39 55 73 95M128 16Q177 54 128 95Q156 54 128 16"/>
+    <path d="M57 76 22 59 42 59 24 27 59 62 43 63ZM143 34 178 51 158 51 176 83 141 48 157 47Z"/>
+    <path fill="#ffda79" stroke="#fff3b7" stroke-width="2" d="M116 3 68 61H97L83 106 134 43H104Z"/>
+  </g>`,
+  burningSpore: `<g fill="url(#tide)">
+    <ellipse cx="100" cy="91" rx="64" ry="10" fill="none" stroke="#ffc264" stroke-width="3"/>
+    <path d="M94 92Q46 88 61 35L81 58Q73 39 104 4Q99 29 121 41L137 22Q155 87 106 92Z"/>
+    <path fill="#ffbf5b" d="M100 88Q75 83 93 55L98 64 107 41Q137 81 100 88"/>
+    <circle cx="100" cy="76" r="9" fill="#fff5aa"/><circle cx="44" cy="43" r="6"/><circle cx="152" cy="60" r="4"/>
+  </g>`,
+  feverTide: `<g fill="url(#tide)">
+    <path d="M37 65Q36 51 64 14Q119 95 57 96Q38 94 37 65Z"/>
+    <path fill="#ffec97" d="M59 50 63 64 79 68 63 72 59 85 55 72 42 68 55 64Z"/>
+    <circle cx="99" cy="50" r="5"/><circle cx="114" cy="42" r="4"/>
+    <path d="M130 42Q130 35 146 9Q182 59 145 60Q130 58 130 42Z"/>
+    <circle cx="103" cy="74" r="5"/><circle cx="122" cy="81" r="4"/><circle cx="145" cy="87" r="10" fill="#ffec97"/>
+  </g>`,
   overdrive: `<g fill="url(#tide)">
     <path d="M29 58 44 41V77L29 65ZM51 36 65 23V87L51 81ZM72 19 87 8V97L72 91Z"/>
     <path fill="#ffe6a0" d="M92 18 131 54 92 95 106 55ZM128 12 173 54 128 101 143 55Z"/>

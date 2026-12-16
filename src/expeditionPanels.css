@@ -251,6 +251,11 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   #expedition-panel .reward-choices button { padding-bottom: 40px }
 }
 #expedition-panel .reward-choices small { max-width: 29ch }
+#expedition-panel .colony-bonus {
+  display: block;
+  color: #95f2dc;
+  margin-top: 0.45em;
+}
 #expedition-panel .reward-choices .lifetime { letter-spacing: .11em }
 #expedition-panel .reward-choices .pearl { vertical-align: -1px; margin-inline: 3px }
 #expedition-panel .evolution-summary {

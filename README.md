@@ -46,6 +46,7 @@ The game saves each evolution and opens the next map in the same browser page. E
 - **Choose one free evolution after each of the first four reefs.** Recruit a new species or mutate one on your roster. Mutations apply to all current and future turrets of the affected species for the rest of the expedition.
 - **Build a roster of up to four species.** Your opener takes the first slot. The other two openers stay out of shops and evolution offers. Once you recruit three more species, free evolutions and shops stop offering recruits. You can still plant multiple turrets of each species for pearls. Selling or losing a turret keeps its species on your roster.
 - **Spend shells in the reef shop.** The map selects the open shop first. A recruit or mutation costs 2 shells. Spend 1 on support for the upcoming reef, a seed repair or a refresh. You can reopen the shop until you enter the reef. Unspent shells carry forward. Entering Crown closes the last shop.
+- **Check the colony bonus.** Every mutation has a primary effect. Some also improve the entire roster, including future plantings.
 - **Choose when to commit.** Recruiting early makes that species’ mutations eligible for later draws. You may never see a particular card. Passing up a recruit leaves a roster slot open and more shells for later, but the same recruit might never return.
 - **Plant fresh on each reef.** Keep your roster, mutations, unspent pearls and shared seed health. Every turret starts at level 1 and costs pearls to plant. Buy upgrades again on each reef. During the next preparation you can restore a destroyed turret for half its current replacement price, rounded up. Place it from reserve or sell it for the restoration cost.
 - **Move a turret.** Sell and plant again. Before a wave, you get back 95% of the price paid, including upgrades, rounded to the nearest pearl with a minimum cost of 1 pearl. During a wave you get back 70%. Hover over **Sell** to check the exact return.
@@ -58,7 +59,7 @@ The game saves each evolution and opens the next map in the same browser page. E
 
 Open **Lineage** from the main menu or the expedition recap. Each species and mutation earns Essence once at each milestone. See it offered to earn 1, recruit or acquire it for 2 more, then win with it for another 3. Starting your first expedition discovers the three openers and integrates the one you chose, earning 5 Essence. Your Lineage and unspent Essence survive defeat.
 
-Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 59 entries earns 354 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
+Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked effects apply together in future expeditions. The [five Catalysts](docs/expedition-rules.md#catalysts) cost 72 Essence in total. Completing all 62 entries earns 372 Essence. Progress stays in this browser. In temporary mode it lasts only until you close the tab.
 
 ### Controls and tactics
 
@@ -102,7 +103,7 @@ Between expeditions, spend Essence on **Catalysts** in Lineage. All unlocked eff
 - [Engine comparison and asset workflow](docs/technology.md)
 - [GPT-6.3 Astra game examples and source review](docs/examples.md)
 
-The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, eleven turret species, 48 mutations and four temporary supports. Additional species remain proposals.
+The original brief follows. The expanded map, free placement, draggable cards and minimap supersede the initial diorama layout. The playable expedition uses five reefs, authored encounters, eleven turret species, 51 mutations and four temporary supports. Additional species remain proposals.
 
 ## Confirmed direction
 

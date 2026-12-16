@@ -11,7 +11,7 @@ import {
   milestoneCount, milestones, type Lineage,
 } from './lineage.ts'
 import { originalNotes, rosterLimit } from './species.ts'
-import { mutationInfo } from './mutations.ts'
+import { mutationInfo, mutations, type MutationId } from './mutations.ts'
 import type { Expedition } from './expedition.ts'
 import { reefReward, shellReward } from './rewards.ts'
 import type { Evolution, Offer, ExpeditionResult, Visit, ShopCurrency } from './expeditionTypes.ts'
@@ -75,8 +75,9 @@ function offerPicture(photos: Photos, offer: Offer, slot: number) {
     : offerArt(offer.id, 'expedition-' + slot)
 }
 
-function effectText(offer: Offer, notes: typeof recruitNotes) {
+function effectText(offer: Offer, game: Game) {
   if (offer.type === 'recruit' && offer.kind) {
+    const notes = game.combatVersion === 1 ? originalNotes : recruitNotes
     return highlightValues(notes[offer.kind])
   }
   // Keep the original description in serialized offers for existing expeditions.
@@ -84,6 +85,11 @@ function effectText(offer: Offer, notes: typeof recruitNotes) {
     return highlightValues('Each charged strike by your first Coral adds +50% base damage to the second’s next direct hit within 6s.')
   }
 
+  const bonus = offer.type === 'mutation' && mutationInfo(offer.id, game.combatVersion)?.colonyBonus
+  if (bonus) {
+    const primary = mutations[offer.id as MutationId].description
+    return highlightValues(primary) + `<span class="colony-bonus">${highlightValues(bonus)}</span>`
+  }
   return highlightValues(offer.description)
 }
 
@@ -114,7 +120,7 @@ function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage,
     <i class="finial"></i>${offerPicture(photos, offer, slot)}
     <span class="lifetime">${offerLabel(offer)}${bonus}</span>
     <b>${offer.name}</b>
-    <small>${effectText(offer, game.combatVersion === 1 ? originalNotes : recruitNotes)}</small>
+    <small>${effectText(offer, game)}</small>
     ${price}
   </button>`
 }

@@ -6,7 +6,11 @@ Internal design and implementation · December 15, 2026 · Game baseline `ab50e8
 
 [Build experiments and draft results](mutation-playtests.md) · [Live abilities](../../src/mutations.ts) · [Expedition rules](../expedition-rules.md) · [Roadmap](../roadmap.md)
 
-## Scope
+## Combat version 18
+
+The [current reference](mutation-table.html) includes Overcharge, Burning Spore and Fever Tide. Deep Saturation now extends poison. Twenty cards include colony bonuses. See [design and tests](colony-bonuses.md) for the live rules and the placement comparison.
+
+## Historical scope through version 12
 
 The catalog has **48 mutations, 17 from version 10 and 31 new**. The tables distinguish the original cards, first prototypes and subsequent proposals. All are now in the test build. Every species owns four or five. One owner determines where a card appears in Lineage, which species gets credit in the draft, and which plant to inspect for the effect. A partner must also be on the roster for a paired card to appear. It takes just one draft pick. Each pair counts once.
 

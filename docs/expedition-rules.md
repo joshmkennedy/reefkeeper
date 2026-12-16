@@ -22,7 +22,7 @@ Players learning the mechanics or experimenting with strategies may take conside
 
 **Difficulty direction to test.** Winning on the first attempt should be exceptional. The final reef should challenge players to use what they learned on previous expeditions and reward the [Catalysts](#catalysts) they bought with Essence. Try balancing for a first victory with one or two Catalysts while leaving an exceptional defense capable of winning without them. No purchase requirement has been decided.
 
-With 59 entries, discovering and integrating every entry can earn at most **177 Essence before the first victory**. The five Catalysts cost 72 in total. The remaining 177 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
+With 62 entries, discovering and integrating every entry can earn at most **186 Essence before the first victory**. The five Catalysts cost 72 in total. The remaining 186 require Flourished milestones. Test different first purchases so players can keep progressing whichever Catalyst they choose.
 
 ## Agreed reef planning
 
@@ -50,7 +50,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 17. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 18. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 **Glass Urchin · Solitude.** Base range is 10.2 units. An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 
@@ -88,7 +88,7 @@ On entry the camera sweeps from the gate or gates to the seed, then centers at h
 | Sale | Preparation refunds 95% of the investment, with at least 1 pearl lost. Combat refunds 70%. Both round to the nearest pearl. Short expeditions retain full preparation refunds. |
 | Repeat upgrades | If two turrets of that species are already at or above the target level on this reef, reaching it costs 18 extra pearls. Count planted turrets and restored reserves. Selling or losing one removes it from the count. The price never increases further. Planting always costs the base price. |
 | Recovery | Recover up to 2 shared health between reefs, capped at 10. |
-| Evolution | Choose after Temple, Kelp, Ember and Mirror. The roster and owned mutations influence the offers. Eleven species, 48 mutations and four temporary supports are playable. |
+| Evolution | Choose after Temple, Kelp, Ember and Mirror. The roster and owned mutations influence the offers. Eleven species, 51 mutations and four temporary supports are playable. |
 | Shop timing | The map selects an open shop first. Select the reef to skip the shop, or return to the same stock until entering the reef. Kelp leads straight to Ember. |
 | Shop budget | Saving every shell brings 3 to the first stop, 6 to the second and 8 to the last. The shop cannot use or convert planting pearls. |
 | Shop inventory | Recruits and mutations cost 2 shells each. Support costs 1 and lasts for the upcoming reef. Borrowed Tide grants a single use during that reef. The initial three cards include a mutation, a recruit and a support when all are eligible. Full rosters keep the four-species limit. |
@@ -121,6 +121,17 @@ Buying a recruit before Kelp puts its eligible mutations in the pool for later e
 Reopening a shop or reloading the page preserves offers, purchases, health repairs and the free refresh receipt. Shops reserve a support slot on the first visit, on a full final shelf and when a refresh leaves exactly one shell, subject to availability. The last map stop flags unspent shells only when the player has a legal purchase or service left.
 
 When a free evolution or shop reserves a mutation slot, it draws an eligible species with equal probability, then draws one of that species’ eligible mutations. This keeps a species with one mutation in contention alongside species with several. Other open slots draw from individual cards. A shop refresh still favors unseen offers. Older combat rules retain the previous draw and the cards already on screen survive reloads.
+
+### Colony bonuses and chance
+
+Every mutation requires its listed species. Of the 51 cards, 31 have only the primary effect and 20 also grant a colony bonus. Bonuses apply immediately, including to future plantings. Players keep them without planting the owner on every reef. A new expedition resets both effects. See the [current catalog](research/mutation-table.html) and [comparison runs](research/colony-bonuses.md).
+
+- Add matching damage percentages at impact. Measure distance from the live turret to each victim. Close means at most 4 units and distant means at least 7. Held includes Clam pins, Maw bites and Orchid pulls. Check for marks before a direct hit spends one.
+- Add range percentages after flat bonuses. Add attack speed percentages together, including the firing Coral’s Overcharge, before applying the usual blessing and support multipliers. Overcharge lasts 2 seconds, with 6 seconds between starts per Coral. A new wave resets it.
+- Forked Discharge and Spare Pearl each subtract 2 pearls from every upgrade. They stack. Repeat surcharges still apply. Sales use the amount paid. Restoration uses half the current replacement cost rounded up.
+- Roll Burning Spore once per Pod blast. Each patch lasts 2 seconds and deals 10% of the blast’s base damage inside 2 units every half second. It stays at impact, can overlap another patch and does not apply poison.
+- A fresh direct Veil dose with Fever Tide gets one 25% roll after the entire fan resolves. It can copy the dose onto one unpoisoned neighbor within 2.5 units. Refreshes and copies cannot spread. With Deep Saturation, renewing a direct dose from the same Veil refreshes the duration with up to two extra half seconds. All turrets deal 10% more damage to poisoned swimmers.
+- Each chance uses the expedition seed, reef, wave, shot, victim and mutation. Resuming preserves the result. Earlier expeditions keep their draft pools, prices, card text and poison damage rules.
 
 ### Older expeditions
 
@@ -158,7 +169,7 @@ Starting an expedition discovers all three openers and integrates the one select
 
 For example, seeing Stowaway in the shop and passing it up earns 1 Essence. Seeing it again earns nothing. Buying it later earns 2 more. Winning with it earns the final 3, even if it never triggered.
 
-All three milestones complete an entry. Completing every entry completes the Lineage. With eleven species and 48 mutations, the collection has 59 entries and 177 milestones. Each entry awards 6 Essence, for a finite total of **354 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
+All three milestones complete an entry. Completing every entry completes the Lineage. With eleven species and 51 mutations, the collection has 62 entries and 186 milestones. Each entry awards 6 Essence, for a finite total of **372 Essence**. Lineage progress and unspent Essence persist across expeditions, including defeats. Spending Essence leaves recorded milestones intact.
 
 Older saves carry forward the current expedition, recorded discoveries, owned species and mutations, and the most recent saved result. The game can only credit milestones supported by those records. Previously passed offers that were never stored cannot be recovered.
 

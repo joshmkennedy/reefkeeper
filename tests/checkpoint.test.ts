@@ -448,3 +448,29 @@ test('earlier combat and recorded version 16 finales retain the 70% sale', () =>
     assert.equal(game.pearls, before + 21)
   }
 })
+
+test('a saved burning patch keeps its four ticks and cannot exist without its mutation', async t => {
+  const saves = await temporary(t)
+  const run = new Expedition({ seed: 0 })
+  run.colony.roster.push('spore', 'veil')
+  run.colony.mutations.push('deepSaturation', 'longDrift', 'burningSpore', 'overcharge', 'feverTide')
+  run.game.pearls = 300
+  for (const [i, kind] of (['spore', 'veil', 'coral'] as const).entries()) {
+    assert.ok(run.game.plant(run.game.map.routes[0][(i + 1) * 28], kind))
+  }
+  assert.ok(run.start())
+  run.update(0.4)
+  const active = run.snapshot()!
+  assert.equal(active.game.burns?.[0].ticks, 4)
+  await saves.write(active)
+  const resumed = new Expedition({ saved: (await openSave()).current.active })
+  run.update(3)
+  resumed.update(3)
+  assert.deepEqual(resumed.game.snapshot(), run.game.snapshot())
+
+  const invalid = structuredClone(active)
+  invalid.game.burns![0].ticks = 5
+  await assert.rejects(saves.write(invalid), /incomplete data/)
+  active.colony.mutations = active.colony.mutations.filter(id => id !== 'burningSpore')
+  await assert.rejects(saves.write(active), /incomplete data/)
+})

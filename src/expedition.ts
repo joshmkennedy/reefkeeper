@@ -256,7 +256,7 @@ export class Expedition {
 
   choose(id: string, onRock?: RockCheck) {
     const offer = this.evolution?.offers.find(item => item.id === id)
-    if (!this.evolution || !offer || !validOffer(offer, 'evolution') || !isEligibleEvolution(this.context(), id)) {
+    if (!this.evolution || !offer || !validOffer(offer, 'evolution', undefined, this.combatVersion) || !isEligibleEvolution(this.context(), id)) {
       return false
     }
 

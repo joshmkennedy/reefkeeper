@@ -88,7 +88,9 @@ function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
   check(hasOneOpener(colony.roster) && colony.roster.length <= rosterLimit &&
     (opener === undefined || opener === colony.roster[0]), 'Start with one opener and up to three recruits.')
   for (const id of colony.mutations) {
-    check(mutationInfo(id)?.requires.every(kind => colony.roster.includes(kind)), 'Unknown or incompatible mutation ' + id)
+    const card = mutationInfo(id)
+    check(card && (card.since ?? 1) <= run.game.combatVersion && card.requires.every(kind => colony.roster.includes(kind)),
+      'Unknown or incompatible mutation ' + id)
   }
   for (const id of colony.supports) {
     check(supportInfo(id)?.requires.every(kind => colony.roster.includes(kind)), 'Unknown or incompatible support ' + id)
@@ -342,7 +344,7 @@ export class Trial {
 
     return {
       ...base, ...forecast, bounds: game.map.bounds, seedPosition: game.map.seed,
-      effects: [...colony.mutations, ...colony.supports].map(id => mutationInfo(id) ?? supportInfo(id, run.shopCurrency)),
+      effects: [...colony.mutations, ...colony.supports].map(id => mutationInfo(id, run.game.combatVersion) ?? supportInfo(id, run.shopCurrency)),
       cards: colony.roster.map(kind => ({
         kind, ...species[kind], effect: game.speciesNotes[kind], ...game.stats(kind, 1),
         upgradeCosts: [1, 2].map(level => game.upgradeCost({ kind, level })),

@@ -77,6 +77,12 @@ function turretDescription(game: Game, kind: Species) {
       ? ` Solitude makes shots stronger and faster. Keep other turrets more than ${solitudeRadius} units away.` : ''
     return `Every third hit in the blue band (${urchinThreshold}+ units) deals ${critical}× damage. Close hits keep the charge until the wave ends.${solitude}`
   }
+  if (kind === 'veil' && game.combatVersion >= 18) {
+    const fans = mutations?.includes('mirrorFan') ? 'ahead and behind' : 'ahead'
+    const duration = mutations?.includes('longDrift') ? 4 : 3
+    const renewal = mutations?.includes('deepSaturation') ? ' Same Veil refreshes add up to 1s.' : ''
+    return `Sweeps a 100° fan ${fans}. Poison ticks every 0.5s for ${duration}s.${renewal}`
+  }
   if (kind === 'veil' && mutations?.includes('mirrorFan')) {
     return 'Sweeps a 100° fan in both directions. Each dose ticks every 0.5s for 3s. Another dose refreshes it.'
   }
@@ -188,11 +194,11 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
 const button = (id: string, title: string, body: string) =>
   `<button class="tool" data-action="${id}" aria-label="${title}" title="${title}">${body}</button>`
 
-function abilities(colony: Colony) {
+function abilities(colony: Colony, game: Game) {
   const currency = colony.shells === undefined ? 'pearls' : 'shells'
   const duration = currency === 'shells' ? 'this reef' : 'this wave'
   return [
-    ...colony.mutations.map((id) => ({ id, ...mutationInfo(id)!, scope: 'Mutation · this expedition' })),
+    ...colony.mutations.map((id) => ({ id, ...mutationInfo(id, game.combatVersion)!, scope: 'Mutation · this expedition' })),
     ...colony.supports.map((id) => ({
       id,
       ...supportInfo(id, currency)!,
@@ -202,7 +208,7 @@ function abilities(colony: Colony) {
 }
 
 function collectionDetails(colony: Colony, game: Game) {
-  const entries = abilities(colony).map(({ id, name, description, scope }) =>
+  const entries = abilities(colony, game).map(({ id, name, description, scope }) =>
     `<div class="earned" data-type="${colony.supports.includes(id) ? 'support' : 'mutation'}">
       <span class="relic">${offerArt(id, 'earned-' + id)}</span>
       <div><small>${scope}</small><b>${name}</b><p>${description.replace('next wave', 'this wave')}</p></div>
@@ -407,7 +413,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   const [damage, kills] = panel.querySelectorAll('.live-report strong')
   const killLabel = panel.querySelector('.kill-label')
   if (charge && tally) {
-    const ability = mutationInfo(recruitMutation[tally])!
+    const ability = mutationInfo(recruitMutation[tally], game.combatVersion)!
     charge.title = `${ability.name} · ${ability.description}`
   } else if (charge && (kind === 'drum' || kind === 'urchin')) {
     charge.title = turretDescription(game, kind)
@@ -481,7 +487,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
     } else if (charge) {
       const count = (kind === 'clam' ? turret.food : turret.charge) ?? 0
       const relay = kind === 'coral' ? game.relay : null
-      const role = relay?.sender === turret ? ' · Sender'
+      const role = game.overcharged(turret) ? ' · Overcharged' : relay?.sender === turret ? ' · Sender'
         : relay?.receiver === turret ? (relay.seconds > 0 ? ' · +50%' : ' · Receiver') : ''
       if (lastCharge !== count || lastRole !== role) {
         lastCharge = count
@@ -828,7 +834,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       lastBlessings = game.blessings.length
       lastMutations = colony.mutations.slice()
       lastSupports = colony.supports.slice()
-      const active = [...game.blessings, ...abilities(colony)]
+      const active = [...game.blessings, ...abilities(colony, game)]
       collection.hidden = !active.length
       collection.innerHTML = icon('flower') + `<b>${active.length}</b>`
       collection.title = active.map((ability) => ability.name).join(' · ')

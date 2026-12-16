@@ -1,16 +1,29 @@
 import type { Species } from './game.ts'
-import type { ShopCurrency } from './expeditionTypes.ts'
+import { currentCombatVersion, type ShopCurrency } from './expeditionTypes.ts'
 
 export type Ability = {
   since?: number
   name: string
   description: string
+  colonyBonus?: string
   kind?: Species
   requires: readonly Species[]
 }
 
 // A mutation applies to all current and future turrets of its species.
 export const mutations = {
+  overcharge: {
+    since: 18, name: 'Overcharge', kind: 'coral', requires: ['coral'],
+    description: 'Charged strikes give that Coral +50% attack speed for 2s. Once per 6s.',
+  },
+  burningSpore: {
+    since: 18, name: 'Burning Spore', kind: 'spore', requires: ['spore'],
+    description: 'Blasts have a 33% chance to scorch a 2-unit radius for 2s. Swimmers inside take 10% blast damage every 0.5s.',
+  },
+  feverTide: {
+    since: 18, name: 'Fever Tide', kind: 'veil', requires: ['veil'],
+    description: 'Each fresh Veil dose has a 25% chance to poison the nearest healthy swimmer within 2.5 units. No chains.',
+  },
   patientHunter: {
     name: 'Patient Hunter',
     description: 'Every third Coral strike on the same swimmer deals double damage to its primary target.',
@@ -215,7 +228,7 @@ export const mutations = {
   },
   deepSaturation: {
     since: 12, name: 'Deep Saturation', kind: 'veil', requires: ['veil'],
-    description: 'Renewing poison from the same Veil adds 15% tick damage, up to twice.',
+    description: 'Renewing poison with the same Veil adds 0.5s per stack, up to 1s.',
   },
   afterbeat: {
     since: 12, name: 'Afterbeat', kind: 'veil', requires: ['veil', 'drum'],
@@ -266,8 +279,76 @@ export const supports = {
 export type MutationId = keyof typeof mutations
 export type SupportId = keyof typeof supports
 
-export function mutationInfo(id: string): Ability | undefined {
-  return Object.hasOwn(mutations, id) ? mutations[id as MutationId] : undefined
+// Bonuses add within a category. The same definitions drive
+// combat, the draft, the shop, Lineage and the agent's view of a card.
+const bonusText = {
+  discount: 'pearls off every upgrade',
+  haste: 'attack speed',
+  range: 'range',
+  large: 'damage to large swimmers',
+  slow: 'damage to slowed swimmers',
+  held: 'damage to held or pulled swimmers',
+  marked: 'damage to marked swimmers',
+  poison: 'damage to poisoned swimmers',
+  close: 'damage within 4 units',
+  far: 'damage from 7+ units away',
+}
+type Bonus = keyof typeof bonusText
+export const colonyBonuses: Partial<Record<MutationId, readonly [Bonus, number]>> = {
+  forkedDischarge: ['discount', 2],
+  sparePearl: ['discount', 2],
+  overcharge: ['haste', 5],
+  longArc: ['range', 4],
+  downbeat: ['close', 10],
+  shellRhythm: ['held', 15],
+  patientAim: ['far', 10],
+  refraction: ['far', 8],
+  deepHold: ['slow', 6],
+  breakingWave: ['large', 8],
+  driftingSeed: ['range', 4],
+  twinSuns: ['haste', 5],
+  sunrise: ['large', 8],
+  afterglow: ['marked', 12],
+  sharedFeast: ['held', 15],
+  splitShell: ['range', 4],
+  longStem: ['close', 10],
+  deepSaturation: ['poison', 10],
+  pearlGuide: ['held', 15],
+  wideWake: ['range', 4],
+}
+
+export function colonyStats(ids: readonly string[]) {
+  const stats = { discount: 0, haste: 0, range: 0, large: 0, slow: 0, held: 0, marked: 0, poison: 0, close: 0, far: 0 }
+  for (const id of ids) {
+    const bonus = colonyBonuses[id as MutationId]
+    if (bonus) {
+      stats[bonus[0]] += bonus[1]
+    }
+  }
+  return stats
+}
+
+function withBonus(card: Ability, [key, value]: readonly [Bonus, number]): Ability {
+  const amount = key === 'discount' ? String(value) : '+' + value + '%'
+  const colonyBonus = 'Colony · ' + amount + ' ' + bonusText[key] + '.'
+  return { ...card, colonyBonus, description: card.description + ' ' + colonyBonus }
+}
+
+const hybrids = new Map(Object.entries(colonyBonuses).map(([id, bonus]) =>
+  [id, withBonus(mutations[id as MutationId], bonus)]))
+
+export function mutationInfo(id: string, version = currentCombatVersion): Ability | undefined {
+  if (!Object.hasOwn(mutations, id)) {
+    return undefined
+  }
+  const card = mutations[id as MutationId]
+  if (version < 18) {
+    if (id === 'deepSaturation') {
+      return { ...card, description: 'Renewing poison from the same Veil adds 15% tick damage, up to twice.' }
+    }
+    return card
+  }
+  return hybrids.get(id) ?? card
 }
 
 // Pearl shops save the original one-wave text alongside the quoted price.

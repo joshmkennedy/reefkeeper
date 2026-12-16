@@ -150,7 +150,7 @@ type Hit = (enemy: Enemy, kind: Species, damage: number, direct?: boolean, fromI
 
 type DoseTrigger = (id: 'longDrift' | 'deepSaturation' | 'afterbeat', victim: number, source?: number) => void
 
-export function tickPoison(enemy: Enemy, dt: number, hit: Hit, trigger?: DoseTrigger) {
+export function tickPoison(enemy: Enemy, dt: number, hit: Hit, trigger?: DoseTrigger, version: CombatVersion = 1) {
   const dose = enemy.poison
   if (!dose) {
     return
@@ -172,7 +172,7 @@ export function tickPoison(enemy: Enemy, dt: number, hit: Hit, trigger?: DoseTri
         trigger?.('deepSaturation', enemy.id, dose.fromId)
       }
     }
-    const scale = (tail ? 0.4 : 1) * (1 + (dose.stacks ?? 0) * 0.15)
+    const scale = (tail ? 0.4 : 1) * (version >= 18 ? 1 : 1 + (dose.stacks ?? 0) * 0.15)
     hit(enemy, 'veil', dose.damage * scale, false, dose.fromId)
     dose.next += 0.5
   }
@@ -189,7 +189,7 @@ export function direction({ from, to }: Pick<Shot, 'from' | 'to'>) {
 }
 
 export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (event: string, fields: Record<string, unknown>) => void,
-  drift = false, saturate = false) {
+  drift = false, saturate = false, version: CombatVersion = 1, fresh?: Enemy[]) {
   const aim = direction(shot)
   let doses = 0
   let rear = 0
@@ -227,13 +227,15 @@ export function pulse(shot: Shot, enemies: Enemy[], amount: number, observe?: (e
     }
     if (enemy.poison) {
       redoses++
+    } else {
+      fresh?.push(enemy)
     }
     observe?.('dose', { victim: enemy.id, shot: shot.id })
     const previous = enemy.poison
     const stacks = saturate && previous && !previous.copied && previous.fromId === shot.fromId
       ? Math.min(2, (previous.stacks ?? 0) + 1) : 0
     enemy.poison = {
-      damage: amount, left: drift ? 4 : 3, next: previous?.next ?? 0.5, fromId: shot.fromId,
+      damage: amount, left: (drift ? 4 : 3) + (version >= 18 ? stacks * 0.5 : 0), next: previous?.next ?? 0.5, fromId: shot.fromId,
       ...(drift && { drift: true }), ...(stacks && { stacks }),
     }
     if (enemy.arcShield) {

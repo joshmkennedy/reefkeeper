@@ -25,7 +25,8 @@ export type ShopCurrency = 'shells' | 'pearls'
 // Version 15 moves three Crown crabs to the center lane on wave seven.
 // Version 16 changes the last two Kelp schools and bends the east trench on Crown.
 // Version 17 locks sales once the final wave of each reef starts.
-export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] as const
+// Version 18 adds colony bonuses, Overcharge, Fever Tide, Burning Spore and poison duration stacks.
+export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
 

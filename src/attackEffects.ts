@@ -3,7 +3,7 @@ import { crossingDuration } from './rooted.ts'
 import { rootedEffects } from './rootedEffects.ts'
 import { openerEffects } from './openerEffects.ts'
 import * as T from 'three'
-import { burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
+import { burnRadius, burstRadius, relayLifetime, sporeRadius, sporeStrength, type Enemy, type Game, type Shot } from './game.ts'
 import type { turretMotion } from './turretMotion.ts'
 import { attackWake } from './attackWake.ts'
 
@@ -438,6 +438,26 @@ export function attackEffects(scene: T.Object3D) {
     swimmers: Map<number, Swimmer>,
     relay: Game['relay'],
   ) {
+    // Use the existing water and ember batches. Keep the edge fixed at
+    // the damage radius as the heat lifts away from the seabed.
+    for (const burn of game.burns) {
+      const left = burn.next - game.waveSeconds + (burn.ticks - 1) * 0.5
+      const fade = smooth(left, 0, 0.3) * smooth(2 - left, 0, 0.18)
+      wake.begin()
+      for (let j = 0; j <= 32; j++) {
+        const angle = j * PI / 16
+        const x = cos(angle) * burnRadius
+        const z = sin(angle) * burnRadius
+        first.set(burn.x + x, 0.12, burn.z + z)
+        other.set(burn.x, 0.11, burn.z)
+        wake.edge(first, other, gold, 0.32 * fade, 0.055 * fade)
+        if (j % 2) {
+          const rise = (time + j * 0.618) % 1
+          point.set(burn.x + x * (1 - 0.35 * rise), 0.15 + rise * 0.52, burn.z + z * (1 - 0.35 * rise))
+          mote(point, 0.052 * fade * sin(PI * rise), gold, 1.45)
+        }
+      }
+    }
     const twins = game.colony?.mutations.includes('twinSuns') ?? false
     const feast = game.colony?.mutations.includes('pearlFeast') ?? false
     for (const turret of game.turrets) {

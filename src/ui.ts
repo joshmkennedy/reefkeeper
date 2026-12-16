@@ -68,6 +68,7 @@ export function menuIcon(name: keyof typeof menuIcons) {
 }
 
 const art: Record<string, Parameters<typeof relicArt>[0]> = {
+  burningSpore: 'burningSpore', feverTide: 'feverTide', overcharge: 'overcharge',
   sunrise: 'twinSuns',
   afterglow: 'prismStrike',
   sharedFeast: 'giantBite',

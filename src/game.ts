@@ -7,7 +7,8 @@ import {
   harvestRadius, hold, markBonus, nearestProgress, pierce, pullDistance, pulse, rootedAttacks, tickPoison, type Effects,
 } from './rooted.ts'
 import { isOpener, originalNotes, repeatUpgradeFee, rooted, species, speciesNotes, type Species } from './species.ts'
-import type { MutationId, SupportId } from './mutations.ts'
+import { keyedRandom } from './random.ts'
+import { colonyStats, type MutationId, type SupportId } from './mutations.ts'
 import type { CombatStats } from './combatStats.ts'
 
 export { species, type Species } from './species.ts'
@@ -25,6 +26,7 @@ export type Turret = Point & {
   plantId?: number
   paid?: number
   primaryId?: number
+  overchargedAt?: number
   charge?: number
   trap?: Point & { except: number, until: number, damage: number }
   spare?: { except: number, until: number, damage: number, charged: boolean, level: number }
@@ -99,6 +101,8 @@ export type Shot = {
 export type { Reward } from './rewards.ts'
 type Phase = 'build' | 'wave' | 'reward' | 'won' | 'lost'
 type TideOrder = { towerId: number; point: Point }
+export const burnRadius = 2
+type Burn = Point & { fromId: number, damage: number, next: number, ticks: number }
 type BattleShot = Shot & { blast: number }
 type ExpeditionBattle = { seed?: number; colony: Colony; encounters: readonly number[]; combatVersion?: CombatVersion }
 
@@ -113,6 +117,7 @@ export type GameSnapshot = {
   towers: Turret[]
   enemies: (Omit<Enemy, 'crossed'> & { crossed: number[] })[]
   shots: BattleShot[]
+  burns?: Burn[]
   fireAt: [number, number][]
   queue: Spawn[]
   elapsed: number
@@ -285,6 +290,7 @@ export class Game {
   rewards: Reward[] = []
   readonly blessings: Reward[] = []
   shots: BattleShot[] = []
+  burns: Burn[] = []
   tideOrder: TideOrder | null = null
   // Keep launches for one render frame, even if the last hit ended the wave.
   readonly fired: Shot[] = []
@@ -379,6 +385,7 @@ export class Game {
       towers: this.turrets,
       enemies: this.enemies.map((enemy) => ({ ...enemy, crossed: [...enemy.crossed] })),
       shots: this.shots,
+      ...(this.burns.length && { burns: this.burns }),
       fireAt: [...this.fireAt],
       queue: this.queue,
       elapsed: this.elapsed,
@@ -417,6 +424,7 @@ export class Game {
     }
     this.enemies = saved.enemies.map((enemy) => ({ ...enemy, crossed: new Set(enemy.crossed) }))
     this.shots = saved.shots
+    this.burns = saved.burns ?? []
     this.fireAt = new Map(saved.fireAt)
     this.queue = saved.queue
     this.elapsed = saved.elapsed
@@ -424,6 +432,20 @@ export class Game {
     this.nextId = saved.nextId
     this.sparkUntil = saved.sparkUntil
     this.tideOrder = saved.tideOrder
+  }
+
+  // Shops can add cards after this reef has been constructed. Refresh
+  // once per purchase rather than folding the roster on every hit.
+  private bonuses = colonyStats([])
+  private bonusCount = 0
+
+  private get bonus() {
+    const ids = this.colony?.mutations
+    if (this.combatVersion >= 18 && ids && this.bonusCount !== ids.length) {
+      this.bonuses = colonyStats(ids)
+      this.bonusCount = ids.length
+    }
+    return this.bonuses
   }
 
   private hasMutation(id: MutationId) {
@@ -492,7 +514,8 @@ export class Game {
   }
 
   range(kind: Species, level: number) {
-    return this.attacks[kind].reach + this.reach + (level - 1) * 0.65 + (this.hasSupport('reach') ? 1 : 0)
+    const reach = this.attacks[kind].reach + this.reach + (level - 1) * 0.65 + (this.hasSupport('reach') ? 1 : 0)
+    return reach * (1 + this.bonus.range / 100)
   }
 
   get jumpReach() {
@@ -537,9 +560,14 @@ export class Game {
     return true
   }
 
+  overcharged(turret: Point & { overchargedAt?: number }) {
+    return turret.overchargedAt !== undefined && this.elapsed - turret.overchargedAt < 2 - 1e-9
+  }
+
   stats(kind: Species, level: number, beats = 0, position?: Point) {
     const power = this.power * (this.hasSupport('power') ? 1.15 : 1)
-    const haste = this.haste * (this.hasSupport('haste') ? 1.15 : 1)
+    const burst = kind === 'coral' && position && this.overcharged(position)
+    const haste = this.haste * (this.hasSupport('haste') ? 1.15 : 1) * (1 + (this.bonus.haste + (burst ? 50 : 0)) / 100)
     const rate = this.combatVersion >= 2 && rooted(kind) ? 1.2 : 1
     const attack = kind === 'urchin' && position && this.solitude(position) === false
       ? crowdedUrchin : this.attacks[kind]
@@ -577,7 +605,7 @@ export class Game {
 
   upgradeCost(turret: Pick<Turret, 'kind' | 'level'>) {
     const { kind, level } = turret
-    const extra = this.upgradeSurcharge(turret)
+    const extra = this.upgradeSurcharge(turret) - this.bonus.discount
     // Three levels deliver 3.2 times the base damage for 3.2 times the
     // planting price. A first upgrade is cheaper than a second plant.
     if (isOpener(kind) && this.colony?.shells !== undefined) {
@@ -941,7 +969,22 @@ export class Game {
         this.finishPull(enemy)
       }
       if (enemy.hp > 0) {
-        tickPoison(enemy, step, this.hit, this.doseTrigger)
+        tickPoison(enemy, step, this.hit, this.doseTrigger, this.combatVersion)
+      }
+    }
+    for (let i = this.burns.length - 1; i >= 0; i--) {
+      const burn = this.burns[i]
+      if (this.elapsed + 1e-9 < burn.next) {
+        continue
+      }
+      for (const enemy of this.enemies) {
+        if (distanceSquared(burn, enemy) <= burnRadius ** 2) {
+          this.hit(enemy, 'spore', burn.damage, false, burn.fromId)
+        }
+      }
+      burn.next += 0.5
+      if (--burn.ticks === 0) {
+        this.burns.splice(i, 1)
       }
     }
     this.updateShots()
@@ -999,8 +1042,11 @@ export class Game {
   }
 
   private resetOpeners() {
+    this.burns.length = 0
     for (const turret of this.turrets) {
-      if (turret.kind === 'drum') {
+      if (turret.kind === 'coral') {
+        delete turret.overchargedAt
+      } else if (turret.kind === 'drum') {
         delete turret.beats
         delete turret.lastBeat
         delete turret.streak
@@ -1280,8 +1326,26 @@ export class Game {
       if (shot.kind === 'spore') {
         this.landSpore(shot)
       } else if (shot.kind === 'sponge' || shot.kind === 'veil') {
+        // Finish the fan first so a spread cannot steal a direct dose.
+        const fresh: Enemy[] | undefined = shot.kind === 'veil' && this.hasMutation('feverTide') ? [] : undefined
         const { doses, rear, marks, redoses } = pulse(shot, this.enemies, shot.blast,
-          this.observe, this.hasMutation('longDrift'), this.hasMutation('deepSaturation'))
+          this.observe, this.hasMutation('longDrift'), this.hasMutation('deepSaturation'), this.combatVersion, fresh)
+        if (fresh) {
+          for (const carrier of fresh) {
+            if (this.roll('feverTide', shot, carrier.id) >= 0.25) {
+              continue
+            }
+            const recipient = this.neighbor(carrier, 2.5, other => !other.poison)
+            if (recipient) {
+              recipient.poison = { ...carrier.poison!, copied: true }
+              if (recipient.arcShield) {
+                recipient.arcShield = false
+              }
+              this.trigger('feverTide', recipient.id, shot.fromId)
+              this.credit(shot.fromId, 1)
+            }
+          }
+        }
         if (marks) {
           this.report?.increment(shot.fromId, 'marks', marks)
         }
@@ -1350,6 +1414,10 @@ export class Game {
     }
     if (hits && shot.tracked !== undefined && shot.origin && distanceSquared(shot.origin, shot.to) > 1e-6) {
       this.trigger('driftingSeed', shot.toId, shot.fromId)
+    }
+    if (this.hasMutation('burningSpore') && this.roll('burningSpore', shot, shot.toId) < 0.33) {
+      this.burns.push({ x: shot.to.x, z: shot.to.z, damage: shot.blast * 0.1, fromId: shot.fromId, next: this.elapsed + 0.5, ticks: 4 })
+      this.trigger('burningSpore', shot.toId, shot.fromId)
     }
     if (hits <= 1 && this.hasMutation('seedBank')) {
       const plant = this.turrets.find(t => t.id === shot.fromId)
@@ -1448,6 +1516,24 @@ export class Game {
     }
   }
 
+  private roll(id: MutationId, shot: Shot, victim: number) {
+    return keyedRandom([id, this.seed, this.map.id, this.wave, shot.id, victim].join('|'))()
+  }
+
+  private damageBonus(enemy: Enemy, source?: number) {
+    const b = this.bonus
+    let percent = (enemy.variant === 'large' ? b.large : 0) + (enemy.slow > 0 ? b.slow : 0) +
+      (enemy.control ? b.held : 0) + (enemy.mark ? b.marked : 0) + (enemy.poison ? b.poison : 0)
+    if (b.close || b.far) {
+      const turret = this.turrets.find(t => t.id === source)
+      if (turret) {
+        const d = distanceSquared(turret, enemy)
+        percent += d <= 4 ** 2 ? b.close : d >= urchinThreshold ** 2 ? b.far : 0
+      }
+    }
+    return 1 + percent / 100
+  }
+
   private trigger(ability: MutationId, victim: number, source?: number) {
     this.observe?.('trigger', { ability, victim })
     if (source !== undefined) {
@@ -1505,7 +1591,7 @@ export class Game {
       }
       delete enemy.fissure
     }
-    const factor = resistance ? 1 - resistance : damageFactor(enemy, kind)
+    const factor = (resistance ? 1 - resistance : damageFactor(enemy, kind)) * this.damageBonus(enemy, source)
     const damage = (direct ? directDamage(enemy, baseDamage, twin) + baseBonus + extraHit : baseDamage) * factor
     // Intercept a quarter of the resolved blow once, capped by the
     // protector's remaining health. No second resistance or mark check.
@@ -1614,6 +1700,11 @@ export class Game {
     const charged = turret.charge === 0 && !!this.colony
     if (charged) {
       this.report?.increment(turret.id, 'charges')
+      if (this.hasMutation('overcharge') && (turret.overchargedAt === undefined || this.elapsed - turret.overchargedAt >= 6 - 1e-9)) {
+        turret.overchargedAt = this.elapsed
+        this.fireAt.set(turret.id, this.elapsed + this.stats('coral', turret.level, 0, turret).cooldown)
+        this.trigger('overcharge', target.id, turret.id)
+      }
     }
     const relay = this.relay
     const spark = relay?.receiver === turret && relay.seconds > 0
