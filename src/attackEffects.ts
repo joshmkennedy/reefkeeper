@@ -432,6 +432,7 @@ export function attackEffects(scene: T.Object3D) {
   }
 
   const lit = new Map<number, number>()
+  const pulses = new Map<number, { source: number; start: number }>()
 
   function cues(
     game: Game,
@@ -440,6 +441,34 @@ export function attackEffects(scene: T.Object3D) {
     swimmers: Map<number, Swimmer>,
     relay: Game['relay'],
   ) {
+    // A single travelling spark per receiving Coral at each quarter charge.
+    // Follow the actual moving branches without adding a light or a draw call.
+    for (const [receiver, source] of game.batteryPulses) {
+      pulses.set(receiver.id, { source: source.id, start: time })
+    }
+    game.batteryPulses.clear()
+    for (const [id, pulse] of pulses) {
+      const u = (time - pulse.start) / 0.32
+      const from = turrets.get(pulse.source)
+      const to = turrets.get(id)
+      if (u < 0 || u >= 1 || !from || !to || game.phase !== 'wave') {
+        pulses.delete(id)
+        continue
+      }
+      from.motion.tip(0, first)
+      to.motion.tip(0, other)
+      for (let j = 0; j < 4; j++) {
+        const f = u - j * 0.055
+        if (f <= 0) {
+          break
+        }
+        point.lerpVectors(first, other, f)
+        point.y += 0.48 * sin(PI * f)
+        const fade = sin(PI * u) * (1 - j / 4)
+        mote(point, 0.085 * fade, j ? gold : cream, 1.7)
+      }
+    }
+
     // Use the existing water and ember batches. Keep the edge fixed at
     // the damage radius as the heat lifts away from the seabed.
     for (const burn of game.burns) {
@@ -500,6 +529,10 @@ export function attackEffects(scene: T.Object3D) {
       const clam = turret.kind === 'clam' && game.combatVersion >= 2
       const wait = clam ? game.cuttingWait(turret) : 0
       motion.update(time, wait, game, turret)
+      if (turret.battery) {
+        motion.tip(0, point)
+        mote(point, 0.045 + 0.085 * turret.battery, cream, 1.65)
+      }
       if (clam && wait <= 1e-9 && !game.disabled(turret)) {
         recruits.ready(motion.tip(0, point), feast && !!turret.food)
       }
@@ -581,6 +614,7 @@ export function attackEffects(scene: T.Object3D) {
       closingMarks.length = 0
       food.length = 0
       lit.clear()
+      pulses.clear()
       previousGame = game
       // Restored projectiles already have a simulation age, but no new launch event.
       for (const shot of game.shots) {

@@ -357,6 +357,9 @@ export class Trial {
         solitude: t.kind === 'urchin' ? game.solitude(t) : undefined,
         ...(t.kind === 'drum' && { beats: t.beats ?? 0 }),
         ...(t.kind === 'urchin' && { charge: t.charge ?? 0 }),
+        ...(t.kind === 'coral' && game.combatVersion >= 21 && {
+          battery: t.battery ?? 0, links: game.batteryLinks(t, t.kind), charge: t.charge ?? 0,
+        }),
         ...(t.kind !== 'coral' && game.combatVersion >= 2 && { tally: [tallyNames[t.kind], t.effectCount ?? 0] }),
         ...(t.kind === 'clam' && game.combatVersion >= 2 && { regrowth: round(game.cuttingWait(t)) }),
         upgrade: t.level < 3 ? game.upgradeCost(t) : null, sell: run.canSell(t.id) ? game.sellValue(t) : null,

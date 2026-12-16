@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 import { reefEncounters } from '../src/encounters.ts'
 import { Expedition } from '../src/expedition.ts'
+import { combatCsv, summarizeCombat } from '../src/combatStats.ts'
 import type { ExpeditionResult, ShopCurrency } from '../src/expeditionTypes.ts'
 import { Game } from '../src/game.ts'
 import { battleMap } from '../src/layout.ts'
@@ -89,6 +90,43 @@ test('a checkpoint commits one opener even before the first planting', async t =
     }
     assert.deepEqual(saves.current.active?.colony.roster, [kind])
   }
+})
+
+test('Living Battery resumes mid-recovery and reports extra strikes separately from total charges', async t => {
+  tab(t)
+  const saves = await openSave(true)
+  const run = new Expedition({ seed: 104, combatVersion: 21 })
+  assert.ok(run.chooseOpener('coral'))
+  run.trackCombat()
+  assert.ok(run.game.plant({ x: 12, z: 5 }, 'coral'))
+  assert.ok(run.game.plant({ x: 12, z: 3 }, 'coral'))
+  assert.ok(run.start())
+  run.update(180)
+  assert.ok(run.chooseBlessing(0))
+  assert.ok(run.start())
+  while (run.game.phase === 'wave' && !run.game.turrets.some(turret => turret.dischargedAt)) {
+    run.update(1 / 60)
+  }
+  assert.equal(run.game.phase, 'wave')
+  assert.ok(run.game.turrets.some(turret => turret.battery))
+  await saves.write(run.snapshot())
+  const loaded = new Expedition({ saved: (await openSave()).current.active })
+  loaded.trackCombat()
+
+  const invalid = run.snapshot()!
+  invalid.game.towers[0].battery = 1.01
+  await assert.rejects(saves.write(invalid), /incomplete data/)
+  for (const dt of [0.5, 2, 180]) {
+    loaded.update(dt)
+    run.update(dt)
+    assert.deepEqual(loaded.snapshot(), run.snapshot())
+  }
+  assert.ok(loaded.game.turrets.every(t => t.battery === undefined && t.dischargedAt === undefined))
+  const report = loaded.game.report!.waves
+  const coral = summarizeCombat(report).species[0]
+  assert.ok(coral.discharges && coral.charges > coral.discharges)
+  assert.equal(coral.discharges, coral.plants.reduce((n, p) => n + p.discharges!, 0))
+  assert.match(combatCsv(report), /"Charges","Living Battery"/)
 })
 
 test('the next beat or critical after a live shot is unchanged on resume', async t => {

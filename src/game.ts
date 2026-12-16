@@ -28,6 +28,8 @@ export type Turret = Point & {
   primaryId?: number
   overchargedAt?: number
   charge?: number
+  battery?: number
+  dischargedAt?: number
   trap?: Point & { except: number, until: number, damage: number }
   spare?: { except: number, until: number, damage: number, charged: boolean, level: number }
   volley?: { at: number, route?: number, reduced?: true }
@@ -174,6 +176,10 @@ export const slowFraction = 0.52
 export const arcReach = 5.2
 export const urchinThreshold = 7
 export const solitudeRadius = 4.8
+export const batteryRadius = 4.8
+const batterySeconds = 10
+export const recruitChargeBonus = 10
+const batteryRecovery = 2
 const crowdedUrchin = { damage: 24, cooldown: 1.75 }
 const rhythmGap = 0.8
 export const sporeRadius = 3.8
@@ -199,12 +205,14 @@ export const counters: Record<EnemyKind, Species> = {
 // Recruit previews show unmodified level 1 damage. Saved offers retain their original text.
 export const recruitNotes = {
   ...speciesNotes,
+  coral: `Chains lightning. Hits on the same swimmer charge every third strike. Allied attacks within ${batteryRadius} units power extra charged strikes.`,
   urchin: `Keep other turrets more than ${solitudeRadius} units away for stronger, faster shots. Every third hit from ${urchinThreshold}+ units deals double damage.`,
   reed: `Pierces up to ${crestLimit} swimmers in a line for ${attacks.reed.damage} base damage each.`,
   spore: `Bursts after ${attacks.spore.duration}s. Each swimmer takes ${attacks.spore.damage} base damage at the center, fading to ${sporeEdge * 100}% at the edge.`,
 }
 
 const solitudeNotes = { ...speciesNotes, urchin: recruitNotes.urchin }
+const batteryNotes = { ...solitudeNotes, coral: recruitNotes.coral }
 
 export function speedBoosted(enemy: Enemy) {
   return enemy.surge > 0 && enemy.surge <= surgeDuration
@@ -296,6 +304,7 @@ export class Game {
   readonly fired: Shot[] = []
   // Coalesce simultaneous contacts from the same plant for local light cues.
   readonly mutationCues = new Set<number>()
+  readonly batteryPulses = new Map<Turret, Turret>()
   readonly kills: Enemy[] = []
   // A hitscan attack resolves in the fixed step. Keep its visual damage
   // tied to the exact shot, even for chain hops and intercepted hits.
@@ -346,6 +355,9 @@ export class Game {
   }
 
   get speciesNotes() {
+    if (this.combatVersion >= 21) {
+      return batteryNotes
+    }
     return this.combatVersion === 1 ? originalNotes : this.combatVersion < 10 ? speciesNotes : solitudeNotes
   }
 
@@ -563,15 +575,33 @@ export class Game {
     return true
   }
 
+  batteryLinks(point: Point, kind: Species) {
+    if (this.combatVersion < 21 || this.colony?.roster[0] !== 'coral') {
+      return 0
+    }
+    let links = 0
+    for (const other of this.turrets) {
+      if (other !== point && (kind === 'coral' || other.kind === 'coral') &&
+          distanceSquared(point, other) <= batteryRadius ** 2) {
+        links++
+      }
+    }
+    return links
+  }
+
   overcharged(turret: Point & { overchargedAt?: number }) {
     return turret.overchargedAt !== undefined && this.elapsed - turret.overchargedAt < 2 - 1e-9
+  }
+
+  private attackRate(kind: Species) {
+    return this.combatVersion >= 2 && rooted(kind) ? 1.2 : 1
   }
 
   stats(kind: Species, level: number, beats = 0, position?: Point) {
     const power = this.power * (this.hasSupport('power') ? 1.15 : 1)
     const burst = kind === 'coral' && position && this.overcharged(position)
     const haste = this.haste * (this.hasSupport('haste') ? 1.15 : 1) * (1 + (this.bonus.haste + (burst ? 50 : 0)) / 100)
-    const rate = this.combatVersion >= 2 && rooted(kind) ? 1.2 : 1
+    const rate = this.attackRate(kind)
     const attack = kind === 'urchin' && position && this.solitude(position) === false
       ? crowdedUrchin : this.attacks[kind]
     let cooldown = attack.cooldown
@@ -924,6 +954,7 @@ export class Game {
     this.impacts.length = 0
     this.fired.length = 0
     this.mutationCues.clear()
+    this.batteryPulses.clear()
     this.spentMarks.length = 0
     this.feedings.length = 0
     if (this.phase !== 'wave' || !Number.isFinite(dtSeconds) || dtSeconds <= 0) {
@@ -1070,6 +1101,8 @@ export class Game {
     for (const turret of this.turrets) {
       if (turret.kind === 'coral') {
         delete turret.overchargedAt
+        delete turret.battery
+        delete turret.dischargedAt
       } else if (turret.kind === 'drum') {
         delete turret.beats
         delete turret.lastBeat
@@ -1723,13 +1756,51 @@ export class Game {
     return shot
   }
 
+  private feedBatteries(source: Turret) {
+    if (this.combatVersion < 21 || this.colony?.roster[0] !== 'coral') {
+      return
+    }
+
+    // One pulse per attack. Normalize by the unbuffed interval so a slow
+    // recruit supplies as much power over time as a fast one.
+    const base = this.attacks[source.kind].cooldown
+    const interval = source.kind === 'clam' ? clamRegrowth : base / this.attackRate(source.kind)
+    const gain = interval * (source.kind === 'coral' ? 1 : 1 + recruitChargeBonus / 100) / batterySeconds
+    for (const other of this.turrets) {
+      if (other === source || other.kind !== 'coral' || other.battery === 1 ||
+          distanceSquared(source, other) > batteryRadius ** 2) {
+        continue
+      }
+      if (other.dischargedAt !== undefined && this.elapsed - other.dischargedAt < batteryRecovery) {
+        continue
+      }
+      const before = other.battery ?? 0
+      other.battery = Math.min(1, before + gain)
+      if (Math.floor(before * 4) !== Math.floor(other.battery * 4)) {
+        this.batteryPulses.set(other, source)
+      }
+    }
+  }
+
   private fireCoral(turret: Turret, target: Enemy, damage: number) {
     if (this.colony) {
       const streak = turret.primaryId === target.id ? turret.charge ?? 0 : 0
       turret.primaryId = target.id
       turret.charge = (streak + 1) % 3
     }
-    const charged = turret.charge === 0 && !!this.colony
+    // Save a full battery for the next ordinary shot. A discharge cannot
+    // charge its neighbors or interrupt the Coral's own three-hit streak.
+    const natural = turret.charge === 0 && !!this.colony
+    const discharge = this.combatVersion >= 21 && !natural && turret.battery === 1
+    if (discharge) {
+      turret.battery = 0
+      turret.dischargedAt = this.elapsed
+      this.report?.increment(turret.id, 'discharges')
+      this.observe?.('battery', { from: turret.id, target: target.id })
+    } else {
+      this.feedBatteries(turret)
+    }
+    const charged = natural || discharge
     if (charged) {
       this.report?.increment(turret.id, 'charges')
       if (this.hasMutation('overcharge') && (turret.overchargedAt === undefined || this.elapsed - turret.overchargedAt >= 6 - 1e-9)) {
@@ -1749,7 +1820,7 @@ export class Game {
     }
 
     const base = charged ? damage * 1.5 : damage
-    const patient = charged && this.hasMutation('patientHunter')
+    const patient = natural && this.hasMutation('patientHunter')
     if (patient) {
       this.trigger('patientHunter', target.id, turret.id)
     }
@@ -1976,6 +2047,7 @@ export class Game {
 
     const { damage, cooldown } = this.stats(kind, level)
     // A multi-target pulse or a paired volley is one attack.
+    this.feedBatteries(turret)
     this.report?.increment(turret.id, 'attacks')
     this.fireAt.set(turret.id, this.elapsed + cooldown)
     if (kind === 'anemone') {

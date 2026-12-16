@@ -265,7 +265,7 @@ function openerMotion(kind: Opener, root: T.Group) {
         const target = current ?? approaching(game, turret, preparation, aim)
         if (target) {
           next.beat = last.beat + 1
-          next.charged = turret.charge === 2 && turret.primaryId === target.id
+          next.charged = turret.battery === 1 || (turret.charge === 2 && turret.primaryId === target.id)
           // Hold short of the lash until there is a real target in reach.
           const hold = kind === 'urchin' ? 0.047 : 0.055
           next.at = time + (current ? remaining : Math.max(remaining, aim.lead, hold))

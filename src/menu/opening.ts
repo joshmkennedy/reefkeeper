@@ -2,7 +2,7 @@ import { recruitArt, recruitColors } from '../relics.ts'
 import { openers, species, type Opener } from '../species.ts'
 
 const tactics: Record<Opener, string> = {
-  coral: 'Lightning jumps between nearby swimmers.',
+  coral: 'Nearby turrets power stronger chains of lightning.',
   drum: 'Rapid hits build speed until a lull breaks the rhythm.',
   urchin: 'Stronger alone. Every third distant hit deals double damage.',
 }

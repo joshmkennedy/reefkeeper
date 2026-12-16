@@ -50,7 +50,11 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 19. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 21. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+
+**Arc Coral · Living Battery.** Every third consecutive hit on one swimmer still charges the lightning chain for 50% more damage. Separately, each turret attacking within 4.8 units feeds every other Coral in that radius. A full battery charges the next ordinary strike, leaves the three-hit sequence intact and then rests for 2 seconds. Battery strikes activate charged-strike abilities. Patient Hunter stays specific to the natural third hit. Stored power survives target changes and resets between waves.
+
+One nearby Coral contributes 5.6% per regular attack. A recruit supplies its base attack interval in seconds × 11%, using 4 seconds for Clam regrowth. That gives recruits 10% more power per second of sustained fire at base speed. Haste creates more opportunities. Level and damage do not change the amount per attack. Each attack contributes once, including a natural third hit. Jumps, extra projectiles, lingering damage and battery discharges generate no additional charge. The [placement study](research/opener-balance.md#living-battery) covers the trade between upgrading and planting.
 
 **Glass Urchin · Solitude.** Base range is 10.2 units. An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 
@@ -136,6 +140,8 @@ Every mutation requires its listed species. Of the 51 cards, 31 have only the pr
 - Each chance uses the expedition seed, reef, wave, shot, victim and mutation. Resuming preserves the result. Earlier expeditions keep their draft pools, prices, card text and poison damage rules.
 
 ### Older expeditions
+
+Versions through 20 use Arc Coral’s original three-hit charge alone.
 
 Versions through 18 recover up to 2 health between reefs by default. Regenerative Bloom restores up to 3 total in both old and new expeditions.
 

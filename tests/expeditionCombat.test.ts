@@ -153,6 +153,55 @@ test('Coral hits four different swimmers at falling shares and charges on hits t
   }
 })
 
+test('Living Battery counts one attack per chain or pulse, only within 4.8 units in new battles', () => {
+  for (const version of [20, 21] as const) {
+    for (const kind of ['coral', 'anemone'] as const) {
+      const game = school([], version)
+      assert.ok(game.plant(route[30], 'coral'))
+      assert.ok(game.plant(route[50], kind))
+      const [receiver, sender] = game.turrets
+      Object.assign(sender, { x: 0, z: 0 })
+      Object.assign(receiver, { x: 4.8, z: 0 })
+      assert.equal(game.batteryLinks(receiver, 'coral'), version === 21 ? 1 : 0)
+      receiver.x = 4.81
+      assert.equal(game.batteryLinks(receiver, 'coral'), 0)
+      Object.assign(receiver, route[30])
+      Object.assign(sender, route[50])
+      for (const enemy of game.enemies) {
+        hold(enemy, 60)
+      }
+      game.update(step)
+      assert.ok(game.fired.length > 2)
+      const expected = kind === 'coral' ? 0.56 / 10 : 1.45 * 1.1 / 10
+      assert.equal(receiver.battery, version === 21 ? expected : undefined)
+      assert.equal(sender.battery, version === 21 && kind === 'coral' ? 0.56 / 10 : undefined)
+    }
+  }
+})
+
+test('a full battery waits through the natural third strike and discharges without feedback', () => {
+  const game = school(['patientHunter'])
+  assert.ok(game.plant(route[30], 'coral'))
+  assert.ok(game.plant(route[50], 'coral'))
+  const [first, second] = game.turrets
+  second.disabledUntil = 100
+  first.primaryId = game.enemies[0].id
+  first.charge = 2
+  first.battery = 1
+  assert.equal(damage(game, step)[0], 16)
+  assert.equal(first.battery, 1)
+  const stored = second.battery
+  assert.equal(damage(game, coralCooldown)[0], 12)
+  assert.equal(first.battery, 0)
+  assert.equal(first.charge, 1)
+  assert.equal(second.battery, stored)
+  second.disabledUntil = 0
+  game.update(step)
+  assert.equal(first.battery, 0)
+  game.update(2.5)
+  assert.ok(first.battery > 0)
+})
+
 test('stun pauses a streak, retargeting restarts it and departure and death clear it', () => {
   const game = school()
   game.plant(route[30], 'coral')

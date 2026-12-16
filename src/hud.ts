@@ -1,5 +1,7 @@
 import {
   areaModifier,
+  batteryRadius,
+  recruitChargeBonus,
   counterBonus,
   counters,
   canopyShare,
@@ -69,6 +71,9 @@ const details: Partial<Record<Species, string>> = {
 
 function turretDescription(game: Game, kind: Species) {
   const mutations = game.colony?.mutations
+  if (kind === 'coral' && game.combatVersion >= 21) {
+    return `Lightning jumps for 25%, 15% and 10% damage. Every third consecutive hit on one swimmer charges the chain for +50%. Living Battery adds charged strikes from allied attacks within ${batteryRadius} units. Recruits supply ${recruitChargeBonus}% more power than Corals over time.`
+  }
   if (kind === 'drum') {
     return `Fires faster after 3 and 6 hits, even when switching targets. A gap over ${game.drumGap}s or a new wave resets the rhythm.`
   }
@@ -417,7 +422,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   if (charge && tally) {
     const ability = mutationInfo(recruitMutation[tally], game.combatVersion)!
     charge.title = `${ability.name} · ${ability.description}`
-  } else if (charge && (kind === 'drum' || kind === 'urchin')) {
+  } else if (charge && isOpener(kind)) {
     charge.title = turretDescription(game, kind)
   }
   const upgrade = panel.querySelector<HTMLButtonElement>('[data-action="upgrade"]')!
@@ -434,7 +439,8 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   let lastHits: number | undefined
   let lastFed = false
   let lastWait: number | undefined
-  let lastRole = ''
+  let lastStatus = ''
+  const battery = kind === 'coral' && game.combatVersion >= 21
   let lastDamage: number | undefined
   let lastKills: number | undefined
 
@@ -448,11 +454,12 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
       kills.textContent = String(lastKills)
       killLabel!.textContent = lastKills === 1 ? 'kill' : 'kills'
     }
-    if (charge && hint && game.phase === 'build' && !turret.effectCount && !turret.charge &&
+    if (charge && hint && !battery && game.phase === 'build' && !turret.effectCount && !turret.charge &&
         (kind !== 'coral' || !game.relay)) {
       if (pricePhase !== game.phase) {
         charge.textContent = hint
         lastCharge = undefined
+        lastStatus = ''
       }
     } else if (charge && kind === 'drum') {
       const beats = turret.beats ?? 0
@@ -491,10 +498,13 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
       const relay = kind === 'coral' ? game.relay : null
       const role = game.overcharged(turret) ? ' · Overcharged' : relay?.sender === turret ? ' · Sender'
         : relay?.receiver === turret ? (relay.seconds > 0 ? ' · +50%' : ' · Receiver') : ''
-      if (lastCharge !== count || lastRole !== role) {
-        lastCharge = count
-        lastRole = role
-        charge.textContent = kind === 'clam' ? `Food ${count}/2` : `Charge ${count}/3${role}`
+      const links = battery && game.phase === 'build' ? game.batteryLinks(turret, kind) : undefined
+      const power = Math.floor(100 * (turret.battery ?? 0))
+      const status = links !== undefined ? `Battery · ${links} linked` :
+        battery ? `${count}/3 · Battery ${power}%` : kind === 'clam' ? `Food ${count}/2` : `Charge ${count}/3`
+      if (lastStatus !== status + role) {
+        lastStatus = status + role
+        charge.textContent = lastStatus
       }
     }
     if (health !== turret.hp) {

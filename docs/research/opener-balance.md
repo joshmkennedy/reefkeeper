@@ -6,6 +6,84 @@ Internal playtest · December 15, 2026 · [Design study](core-starters.md) · [R
 
 In the original Crown test, Glass Urchin cleared eight of eight attempts alone on a generous budget. All three openers lost alone on the leaner budget. Their strongest placements also differed.
 
+## Living Battery
+
+December 16, 2026 · [Combat 21 rules](../expedition-rules.md#current-browser-build) · no Catalysts
+
+**Decision.** Give Coral a reason to cluster. Nearby Corals charge each other. A recruit contributes 10% more per second of sustained base fire. A two-second recovery after a discharge limits the return on large groups. Keep solo damage and the third consecutive hit unchanged. A flat 2% cut to Coral damage dropped Temple clears from 40 to 26 in 64 paired scripted attempts before recruits were available.
+
+### How fast should the battery fill?
+
+Each configuration used the same 24 experimental Coral starts, split between the two buyers in the climb harness. Seconds measure the total unbuffed attack time contributed by neighboring Corals for one extra charged strike. A single Coral supplies 0.56 seconds per ordinary attack. The first sweep used Clam’s attack interval. The final version uses its four-second regrowth time, which limits sustained fire without nearby kills.
+
+| Charge needed | Recruit advantage | Wins | Battery share of primary shots |
+| --- | ---: | ---: | ---: |
+| Disabled | — | 15/24 | 0% |
+| 16 seconds | 10% | 16/24 | 3.2% |
+| 10 seconds | 0% | 16/24 | 4.2% |
+| 10 seconds | 10% | 16/24 | 4.3% |
+| 6 seconds | 10% | 19/24 | 5.7% |
+
+Ten seconds made the mechanic fire more often than sixteen without the jump in victories at six. The recruit advantage expresses a design preference. The first sample does not establish a win-rate benefit for that extra 10%.
+
+### Does another turret beat an upgrade?
+
+With 60 pearls, compare a level-two Coral costing 54 with a pair costing 60. At each sampled bank site, put the second plant at the nearest other legal bank site within 4.8 units. Play each of the first three encounters separately from full health with no blessings, seed 104. Compare health remaining. Count ties, including cases where both defenses die. No value is assigned to unspent pearls in this short test.
+
+| First purchase vs alternative | Better | Worse | Tied |
+| --- | ---: | ---: | ---: |
+| Two Corals vs upgraded Coral, Temple | 14 | 10 | 90 |
+| Two Corals vs upgraded Coral, Kelp | 47 | 17 | 275 |
+| Coral and Maw vs two Corals, Kelp | 71 | 39 | 229 |
+
+Temple’s second school at (12, 5) and (12, 3) is a useful example. The pair previously tied the upgrade at 3 health. Three battery strikes left the pair at 4. On Kelp, Coral with Anemone or Sponge never beat two Corals in this two-plant test. Check support roles again once the player can afford additional damage.
+
+### Fresh comparisons
+
+Use the climb harness’s Coral jobs with split buyers. Compare versions 20 and 21 at each seed and plan. Group `batteryCheck` used 48 seeds with both the experimental pilot and the adaptive pilot with `role-draft`. Group `batteryCrown` used 32 separate seeds for a controlled Crown start. These scripted comparisons are a tuning check. The larger [population validation](climb.md#verify-fresh-draws) and human assessment remain open.
+
+| Pilot | Previous | Living Battery |
+| --- | ---: | ---: |
+| Experimental, full expedition | 25/48 | 27/48 |
+| Adaptive, full expedition | 29/48 | 31/48 |
+
+Each pilot turned three losses into wins and one win into a loss. Temple clears were 47 → 47 and 36 → 38 respectively. Check adaptive seed 353207217, plan 10, formation buyer, for a former winner that now loses on Temple. This is a reason to watch the opening despite the higher total.
+
+At Crown with 380 pearls and 10 health, mixed teams with both planned partners and two planned mutations won 24/32 in both versions. Coral alone won 0/32 in both, even with Patient Hunter, Overcharge, Forked Discharge, Long Arc, Reach and Power. Both groups used adaptive buyers. Compare each loadout to its own previous result since they receive different benefits.
+
+**Regression review.** Of the 100 named cases, 78 had some change, including attack counts and ability timing. Three previous losses became clears and no clear became a loss. Kelp Coral and Kelp Hold finished with 4 health. Crown Partners Compact stopped two additional crabs before wave four and finished with 2 health. Mirror Bend still lost, now on wave three instead of five. The third school leaked a manta where the old version leaked a jelly. The attack sequence and Clam feeds changed before the loss. Across 1,071 short controls, all 122 changed fields belonged to the Coral and Sponge pair. All 70 recorded school definitions stayed identical.
+
+## Starter tradeoffs and attack speed
+
+December 16, 2026 · combat version 20 · game commit `ff0df4b` · simulation only
+
+**Proposed tuning rule.** When strengthening a starter, first test a version that pays for the improvement somewhere else. Keep a version with the benefit alone as a control. A good trade gives the player a reason to choose a different position or recruit. Equal sustained damage by itself says little about how often an enemy slips through.
+
+### Which weaknesses show up?
+
+In 32 no-Catalyst expeditions per starter, Arc Coral won 19, Drum Kelp 29 and Glass Urchin 13. Each starter used its own plans. These results describe one adaptive pilot and its drafting preferences. The percentages below count shots, so longer runs carry more weight.
+
+- **Arc Coral needs both a crowd and a durable primary.** 86.6% of main strikes chained at least once. Only 17.3% charged, against a ceiling of one in three when the target stays the same. Switching targets wastes progress even in a crowd.
+- **Drum Kelp needs time in reach.** 90.6% of attacks fired at top rhythm. Changing targets keeps the beat. On the straight test lane, a single level-one Drum killed all 10 swimmers in Temple’s opening wave at 4.5 units from the path, five at 4.8 and zero at 5.2. All three positions were inside its 5.3 reach. The practical cost is landing enough hits before the target leaves.
+- **Glass Urchin needs time between arrivals.** The pilot kept 99.6% of shots isolated and fired 69.4% from at least seven units. Even with good spacing, it can spend an entire firing cycle on an almost dead swimmer.
+
+On the actual Temple map, a single level-one turret kept all 10 seed health at 26 of 44 sampled bank sites for Coral, 44 for Drum and 36 for Urchin. A 5% slower, harder-hitting Urchin kept all 10 at only 26 sites. All placements survived. This test used seed 104, the same `banks(game)` sites, no other purchases and just wave one. The straight test used `courses.straight` and the same encounter at the lane midpoint.
+
+### Urchin with Solitude active
+
+Only isolated shots changed. Crowded shots, charge thresholds, enemy speeds, waves and prices stayed fixed. Divide the original cooldown by the rate multiplier. For the equal nominal damage per second trials, also divide damage per hit by that multiplier. Firing ticks, overkill and the time to the next critical can all change.
+
+| Level-one isolated attack | Damage | Interval | Wins A | Wins B | Wins overall | Losses turned into wins | Wins turned into losses |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Live | 27 | 1.580 s | 13/32 | 18/32 | 31/64 | — | — |
+| 5% faster | 27 | 1.505 s | 20/32 | 25/32 | 45/64 | 14 | 0 |
+| 5% faster, lighter | 25.71 | 1.505 s | 14/32 | 20/32 | 34/64 | 4 | 1 |
+| 5% slower, heavier | 28.42 | 1.663 s | 15/32 | 19/32 | 34/64 | 7 | 4 |
+
+Both equal-output trades gained three wins overall. The slower option reversed more individual outcomes. The faster trade gained four wins with the coverage buyer and lost one with the standard buyer. Keep the live cadence for now. The strongest evidence here is that a small unconditional increase to isolated fire rate changes many outcomes. Neither equal-output direction clearly won.
+
+**Reproduction.** Use `tools/agent/climb/run.ts` with `jobs(32, group, {style: 'adaptive', control: 'role-draft', split: true})`. For each job at zero-based index `j`, pass `Math.floor(keyedRandom('tempo|' + group + '|' + Math.floor(j / 3))() * 2 ** 32)` as the seed to `play`. Group `tempoA` used all three starters, group `tempoB` repeated Urchin only. For each Urchin job, replay all four settings using the same plan, seed and buyer, applying the multipliers to the returned `Game.stats` only for isolated Urchins with a position. The pilot can change later purchases in response to play. For shot counts, inspect the first new trace per `fireOpener` call, excluding calls with no shot. Drum’s charged flag records a shot taken at full rhythm.
+
 ## What made a starter appealing?
 
 December 15, 2026 · combat version 10 · game commit `061823c`

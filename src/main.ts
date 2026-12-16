@@ -1256,7 +1256,9 @@ renderer.setAnimationLoop((ms) => {
         : 'Route out of range'
     const solitude = breaksSolitude ? 'Breaks Solitude · Weaker shots' : kind === 'urchin' && game.solitude(point) === false
       ? 'Crowded · Slower, weaker shots' : ''
-    hud.placement(cursor.x, cursor.y, error ?? (warning || solitude), !!error)
+    const links = game.batteryLinks(point, kind)
+    const battery = links ? `Living Battery · ${links} linked` : ''
+    hud.placement(cursor.x, cursor.y, error ?? (warning || solitude || battery), !!error)
   } else {
     hud.hidePreview()
   }

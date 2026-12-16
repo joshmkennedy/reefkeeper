@@ -484,6 +484,11 @@ function checkBattle({ colony, game, index }: ExpeditionSnapshot) {
     if (turret.overchargedAt !== undefined) {
       usable(version >= 18 && game.phase === 'wave' && turret.kind === 'coral' && owns('overcharge') && time(turret.overchargedAt))
     }
+    if (turret.battery !== undefined || turret.dischargedAt !== undefined) {
+      usable(version >= 21 && game.phase === 'wave' && turret.kind === 'coral' &&
+        turret.battery !== undefined && nonnegative(turret.battery) && turret.battery <= 1 &&
+        (turret.dischargedAt === undefined || time(turret.dischargedAt)))
+    }
     if (turret.charge !== undefined) {
       usable(integer(turret.charge, 0, 2) && (turret.kind === 'coral' ||
         (turret.kind === 'urchin' && (game.phase === 'wave' || turret.charge === 0))))

@@ -88,6 +88,8 @@ const damage = (amount: number) => formatDamage(amount).replace('<', '&lt;')
 function metrics(kind: Species, row: Totals, total: number) {
   const share = total ? 100 * row.damage / total : 0
   const { key, label } = outcomes[kind]
+  const note = row.discharges === undefined ? explanations[kind]
+    : `Living Battery supplied ${row.discharges} of ${row.charges} charged strikes. The rest came from repeated hits on the same swimmer.`
   const mutations = Object.entries(row.triggers).map(([id, hits]) => {
     const mutation = mutationInfo(id)!
     return `<span data-note="${mutationNotes[id as MutationId]}" title="${mutationNotes[id as MutationId]}">${mutation.name} <b>${hits}</b></span>`
@@ -98,7 +100,7 @@ function metrics(kind: Species, row: Totals, total: number) {
       <i aria-hidden="true" style="--share:${share}%"></i></span>
     <span data-note="Kills go to the finishing attack, including lingering damage.">${row.kills}</span>
     <span data-note="Each activation counts once, even if it fires several shots or hits a whole school.">${row.attacks}</span>
-    <span class="effects" data-note="${explanations[kind]}"><span>${effectNames[kind]} <b>${row.effects}</b></span>
+    <span class="effects" data-note="${note}"><span>${effectNames[kind]} <b>${row.effects}</b></span>
       ${row[key] !== undefined ? `<span>${label} <b>${row[key]}</b></span>` : ''}
     </span>
     <span class="procs">${mutations.join('') || '—'}</span>`

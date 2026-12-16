@@ -1,16 +1,16 @@
 # Reefkeeper balance matrix
 
-Internal reference for `6b102ea.b013cefa70`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
+Internal reference for `ff0df4b.6592a1f79f`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
 
 No Catalysts. 1071 short controls, 100 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
 
 | Scope | Cases | Waves played | Clears |
 | --- | ---: | ---: | ---: |
 | temple | 7 | 69 | 6 |
-| kelp | 10 | 92 | 5 |
-| ember | 23 | 190 | 16 |
-| mirror | 9 | 55 | 2 |
-| crown | 38 | 250 | 16 |
+| kelp | 10 | 92 | 7 |
+| ember | 23 | 196 | 16 |
+| mirror | 9 | 58 | 2 |
+| crown | 38 | 255 | 17 |
 | expedition | 13 | 608 | 5 |
 
 ## Short courses
@@ -103,9 +103,9 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
-| `kelp-coral` | 106 | 135 | Arc Coral | compact / mixed | kelp/7 | lost kelp/10 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `kelp-coral` | 106 | 135 | Arc Coral | compact / mixed | kelp/9 | won kelp/10 | 4 | Which teams survive the same budget, layout policy and draw? |
 | `kelp-original` | 106 | 135 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won kelp/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `kelp-hold` | 106 | 135 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | kelp/9 | lost kelp/10 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `kelp-hold` | 106 | 135 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | kelp/10 | won kelp/10 | 4 | Which teams survive the same budget, layout policy and draw? |
 | `kelp-pierce` | 106 | 135 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | — | won kelp/10 | 10 | Which teams survive the same budget, layout policy and draw? |
 | `kelp-gather` | 106 | 135 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | kelp/6 | lost kelp/8 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `kelp-spread` | 106 | 135 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | kelp/7 | lost kelp/8 | 0 | Does covering more lanes beat concentrating the hold team? |
@@ -118,13 +118,13 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 
 | Case | Seed | Pearls | Loadout | Placement / spending | First leak | Outcome | HP | Question |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | --- |
-| `ember-coral` | 106 | 165 | Arc Coral | compact / mixed | ember/3 | lost ember/4 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `ember-coral` | 106 | 165 | Arc Coral | compact / mixed | ember/3 | lost ember/8 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-original` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won ember/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `ember-hold` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/7 | lost ember/8 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `ember-hold` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/7 | lost ember/9 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-pierce` | 106 | 165 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | — | won ember/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `ember-gather` | 106 | 165 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | ember/1 | lost ember/6 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `ember-gather` | 106 | 165 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | ember/1 | lost ember/7 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `ember-spread` | 106 | 165 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | ember/3 | lost ember/3 | 0 | Does covering more lanes beat concentrating the hold team? |
-| `ember-draw` | 2147483754 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/2 | won ember/10 | 2 | Which leaks change on the opposite opening draw? |
+| `ember-draw` | 2147483754 | 165 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | ember/7 | won ember/10 | 2 | Which leaks change on the opposite opening draw? |
 | `ember-original-rush` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / rush | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
 | `ember-original-even` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / even | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
 | `ember-original-wide` | 106 | 165 | Arc Coral + Tide Anemone + Spore Pod | compact / wide | — | won ember/10 | 10 | Should the original trio concentrate upgrades or invest evenly? |
@@ -150,11 +150,11 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `mirror-original` | 106 | 196 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won mirror/10 | 10 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-hold` | 106 | 196 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | mirror/6 | lost mirror/7 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-pierce` | 106 | 196 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | — | won mirror/10 | 10 | Which teams survive the same budget, layout policy and draw? |
-| `mirror-gather` | 106 | 196 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | mirror/1 | lost mirror/3 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `mirror-gather` | 106 | 196 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | mirror/1 | lost mirror/6 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `mirror-spread` | 106 | 196 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | mirror/1 | lost mirror/3 | 0 | Does covering more lanes beat concentrating the hold team? |
-| `mirror-draw` | 2147483754 | 196 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | mirror/1 | lost mirror/7 | 0 | Which leaks change on the opposite opening draw? |
-| `mirror-bend` | 106 | 147 | Arc Coral + Cradle Clam · pearlFeast | fixed → compact / mixed | mirror/1 | lost mirror/5 | 0 | Can a known five-plant bend still defend the shared approach? |
-| `mirror-bend-draw` | 2147483754 | 147 | Arc Coral + Cradle Clam · pearlFeast | fixed → compact / mixed | mirror/1 | lost mirror/2 | 0 | Does the same bend survive the other opening? |
+| `mirror-draw` | 2147483754 | 196 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | mirror/1 | lost mirror/8 | 0 | Which leaks change on the opposite opening draw? |
+| `mirror-bend` | 106 | 147 | Arc Coral + Cradle Clam · pearlFeast | fixed → compact / mixed | mirror/1 | lost mirror/3 | 0 | Can a known five-plant bend still defend the shared approach? |
+| `mirror-bend-draw` | 2147483754 | 147 | Arc Coral + Cradle Clam · pearlFeast | fixed → compact / mixed | mirror/1 | lost mirror/3 | 0 | Does the same bend survive the other opening? |
 
 ### Crown
 
@@ -163,21 +163,21 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `crown-coral` | 106 | 223 | Arc Coral | compact / mixed | crown/1 | lost crown/2 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `crown-original` | 106 | 223 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | crown/1 | lost crown/2 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `crown-hold` | 106 | 223 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | crown/1 | lost crown/3 | 0 | Which teams survive the same budget, layout policy and draw? |
-| `crown-pierce` | 106 | 223 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | crown/1 | won crown/10 | 2 | Which teams survive the same budget, layout policy and draw? |
-| `crown-gather` | 106 | 223 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | crown/1 | lost crown/2 | 0 | Which teams survive the same budget, layout policy and draw? |
+| `crown-pierce` | 106 | 223 | Arc Coral + Sunwell Sponge + Snapreed | compact / mixed | crown/4 | won crown/10 | 2 | Which teams survive the same budget, layout policy and draw? |
+| `crown-gather` | 106 | 223 | Arc Coral + Mirage Orchid + Venom Veil | compact / mixed | crown/1 | lost crown/3 | 0 | Which teams survive the same budget, layout policy and draw? |
 | `crown-spread` | 106 | 223 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | crown/1 | lost crown/3 | 0 | Does covering more lanes beat concentrating the hold team? |
 | `crown-draw` | 2147483754 | 223 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | crown/3 | lost crown/5 | 0 | Which leaks change on the opposite opening draw? |
 | `crown-original-rush` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / rush | crown/1 | lost crown/2 | 0 | Should the original trio concentrate upgrades or invest evenly? |
 | `crown-original-even` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / even | crown/1 | won crown/10 | 2 | Should the original trio concentrate upgrades or invest evenly? |
 | `crown-original-wide` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / wide | crown/3 | won crown/10 | 5 | Should the original trio concentrate upgrades or invest evenly? |
-| `crown-partners-compact` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | compact / mixed | crown/1 | lost crown/7 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
+| `crown-partners-compact` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | compact / mixed | crown/5 | won crown/10 | 2 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
 | `crown-partners-spread` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | spread / mixed | crown/1 | lost crown/4 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
-| `crown-partners-pairs` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | pairs / mixed | crown/4 | lost crown/7 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
+| `crown-partners-pairs` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | pairs / mixed | crown/4 | lost crown/8 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
 | `crown-partners-gate` | 106 | 294 | Arc Coral + Sunwell Sponge + Cradle Clam + Snapreed | gate / mixed | crown/1 | lost crown/1 | 0 | Should Coral and Sponge share a bend while Clam and Snapreed cover another? |
 | `crown-original-compact` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | compact / mixed | — | won crown/10 | 10 | Does the same 285-pearl opening cover three approaches? |
 | `crown-original-pairs` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | pairs / mixed | crown/1 | lost crown/2 | 0 | Does the same 285-pearl opening cover three approaches? |
 | `crown-original-gate` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | gate / mixed | crown/1 | lost crown/1 | 0 | Does the same 285-pearl opening cover three approaches? |
-| `crown-rich-compact` | 106 | 294 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | crown/4 | lost crown/7 | 0 | Does arriving with 294 pearls change which layout works? |
+| `crown-rich-compact` | 106 | 294 | Arc Coral + Reef Maw + Cradle Clam | compact / mixed | crown/7 | lost crown/7 | 0 | Does arriving with 294 pearls change which layout works? |
 | `crown-rich-spread` | 106 | 294 | Arc Coral + Reef Maw + Cradle Clam | spread / mixed | crown/2 | lost crown/4 | 0 | Does arriving with 294 pearls change which layout works? |
 | `crown-original-106` | 106 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/4 | lost crown/5 | 0 | Does the original trio still reach the deep waves on the same purse? |
 | `crown-original-2147483754` | 2147483754 | 294 | Arc Coral + Tide Anemone + Spore Pod | spread / mixed | crown/3 | won crown/10 | 4 | Does the original trio still reach the deep waves on the same purse? |
