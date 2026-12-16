@@ -1,3 +1,4 @@
+import type { JellyDischarge } from './jellyDischarge.ts'
 import { blessingChoices, blessingsBefore, emberFronds, gifts, offersBlessingAfter, waveBounty, type Reward } from './rewards.ts'
 import { allEncounters, stormcoilResistance, encounter, schoolHealth, planWave, previewEncounter, startsShielded, swimmerStage, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
@@ -296,6 +297,7 @@ export class Game {
   private readonly routeLengths: number[]
   lastDamage?: DamageWave
   private trackingEscapes = true
+  discharge?: JellyDischarge
   phase: Phase = 'build'
   wave = 1
   turrets: Turret[] = []
@@ -1022,6 +1024,7 @@ export class Game {
       this.health = 0
       this.phase = 'lost'
       this.shots.length = 0
+      this.discharge?.reset()
       this.resetOpeners()
       return
     }
@@ -1052,6 +1055,7 @@ export class Game {
         this.burns.splice(i, 1)
       }
     }
+    this.discharge?.tick(this)
     this.updateShots()
 
     for (const turret of this.turrets) {
@@ -1102,6 +1106,7 @@ export class Game {
     }
 
     if (this.remaining === 0) {
+      this.discharge?.reset()
       this.clearWave()
     }
   }
@@ -1736,6 +1741,7 @@ export class Game {
         victim: enemy.id, route: enemy.routeIndex, x: enemy.x, z: enemy.z })
       this.pearls += earned
       this.kills.push(enemy)
+      this.discharge?.killed(this, enemy)
       for (const turret of this.turrets) {
         if (turret.kind !== 'clam' || turret.food === 2 ||
             distanceSquared(turret, enemy) > harvestRadius(this.combatVersion) ** 2) {

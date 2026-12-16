@@ -13,6 +13,7 @@ export function feedbackText(run: Expedition, build: string, practice: boolean, 
   const state = result ? outcomes[result.reason] : phases[game.phase]
   const lines = [
     'Reefkeeper · ' + (practice ? 'Practice' : 'Expedition'),
+    ...(game.discharge ? ['Experiment · Ember Crown discharge'] : []),
     'Build ' + build + ' · Combat ' + game.combatVersion + ' · Seed ' + seed,
     game.map.name + ' · Wave ' + game.wave + '/' + game.waveCount + ' · ' + state,
     'Seed health ' + game.health + '/' + game.maxHealth + ' · Pearls ' + game.pearls,

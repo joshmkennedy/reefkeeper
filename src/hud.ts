@@ -186,7 +186,7 @@ function waveDetails(game: Game, photos: Record<string, string>, roster: Species
         <span class="versus"><i>vs</i></span>
         <img src="${photos[turret]}" alt=""><div><b>${species[turret].name}</b><strong>${effect}</strong></div>
       </div>
-      <p>${traits[kind]}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId, roster) : ''}</p>
+      <p>${traits[kind]}${kind === 'jelly' && game.discharge ? ' Large Ember Crowns leave a warning on death. After 1.6 s, turrets within 3.2 units pause for 0.65 s, then resist pulses for 4 s.' : ''}${kind === 'eel' ? ' ' + stormcoilWarning(game.map.id, game.combatVersion, game.encounterId, roster) : ''}</p>
       <details><summary>${menuIcon('guide')} Enemy stats</summary>${variants}${bonus}
       <p>Speed is in units per second. Hit is damage per crossing. Standard swimmers drop ${killPearls.standard} pearl. Large swimmers have pale markings and drop ${killPearls.large} pearls.</p></details>
     </section>`
@@ -611,6 +611,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       ${button('reset', 'Center camera (R)', icon('homeView'))}
     </div>
   </div>
+  <output id="discharge-cue" hidden></output>
   <section id="deck">
    <div id="tip" role="status"></div>
    <div id="intel" hidden></div>
@@ -699,6 +700,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     img: el(`.specimen.${kind} .portrait img`) as HTMLImageElement,
     about: el(`[data-action="info-${kind}"]`),
   }))
+  const dischargeCue = el('#discharge-cue')
   const tip = el('#tip')
   const drop = el('#drop')
   let incomingKey = ''
@@ -813,6 +815,16 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     const { colony } = expedition
     const fresh = previousGame !== game
     previousGame = game
+    if (game.discharge || fresh) {
+      const pulses = game.discharge?.pulses
+      const cue = !pulses?.length ? '' : pulses.some(p => !p.fired)
+        ? 'Ember Crown · Turrets inside amber rings will pause'
+        : 'Discharge · Check for paused turrets'
+      if (dischargeCue.textContent !== cue) {
+        dischargeCue.textContent = cue
+        dischargeCue.hidden = !cue
+      }
+    }
     const rosterChanged = fresh || !sameIds(lastRoster, colony.roster)
     if (rosterChanged) {
       lastRoster = colony.roster.slice()

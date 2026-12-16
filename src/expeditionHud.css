@@ -216,3 +216,15 @@
 }
 #practice option { background: #031721 }
 #practice :is(button, a):hover { color: var(--gold) }
+
+#discharge-cue {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  translate: -50% 0;
+  color: #ffe1a4;
+  font: 760 14px var(--body);
+  background: var(--dark);
+  padding: 8px 16px;
+  clip-path: var(--notches);
+}

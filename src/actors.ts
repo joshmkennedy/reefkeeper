@@ -1,3 +1,4 @@
+import { dischargeView } from './dischargeView.ts'
 import { isSpecies, speciesIds } from './species.ts'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
@@ -260,9 +261,9 @@ function healthBar(className: string) {
   let previous = 1
   let lastX = NaN, lastY = NaN
   const screen = { x: 0, y: 0 }
-  function update(p: Point, height: number, camera: T.Camera, fraction: number, turret = false) {
+  function update(p: Point, height: number, camera: T.Camera, fraction: number, turret = false, disabled = false) {
     const visible =
-      !(turret && fraction === 1) &&
+      !(turret && fraction === 1 && !disabled) &&
       !!project(p, height, camera, screen) &&
       screen.x >= -24 &&
       screen.x <= innerWidth + 24 &&
@@ -387,6 +388,7 @@ export function laneMarkers(map: Reef) {
 }
 
 export function cast(scene: T.Object3D, camera: T.Camera) {
+  let discharge: ReturnType<typeof dischargeView> | undefined
   const bursts = pearlBursts(scene)
   const impacts = new ImpactTiming()
   const turrets = new Map<
@@ -656,10 +658,11 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         // On a restored board the crown can already hold charge before its first shot.
         actor.root.updateMatrixWorld()
       }
-      actor.bar.update(t, 0, camera, t.hp / t.maxHp, true)
-      if (t.hp < t.maxHp) {
+      const disabled = game.disabled(t)
+      actor.bar.update(t, 0, camera, t.hp / t.maxHp, true, disabled)
+      if (t.hp < t.maxHp || disabled) {
         actor.bar.node.classList.toggle('critical', t.hp <= t.maxHp * 0.3)
-        actor.bar.node.classList.toggle('disabled', game.disabled(t))
+        actor.bar.node.classList.toggle('disabled', disabled)
       }
     }
     for (const [id, actor] of turrets) {
@@ -689,6 +692,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       sinking[falling++] = plant
     }
     sinking.length = falling
+    if (game.discharge && !discharge) {
+      discharge = dischargeView(scene)
+    }
+    discharge?.(game)
     impacts.update(game, combatTime, enemy => bursts.emit(enemy, time))
     bursts.animate(time)
     present.clear()

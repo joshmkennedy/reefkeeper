@@ -1,3 +1,4 @@
+import { JellyDischarge } from './jellyDischarge.ts'
 import { reefEncounters } from './encounters.ts'
 import { Expedition } from './expedition.ts'
 import { chartVersionFor, combatVersions, routeFor, type ReefId, expeditionRoute } from './expeditionTypes.ts'
@@ -40,6 +41,10 @@ export function practiceVersion(reef: ReefId, options: URLSearchParams) {
   return combatVersions.find(v => String(v) === options.get('combat') && routeFor(v).includes(reef)) ?? currentCombatVersion
 }
 
+function dischargeTest(reef: ReefId, options: URLSearchParams) {
+  return options.get('experiment') === 'discharge' && practiceVersion(reef, options) === 21 && reef === 'ember'
+}
+
 export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, options = new URLSearchParams()) {
   const seed = numberOption(options.get('seed'), 80, 0, 0xffffffff)
   const combatVersion = practiceVersion(reef, options)
@@ -67,6 +72,9 @@ export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, opt
   run.game = new Game(battleMap(reef, chartVersionFor(combatVersion)), onRock, {
     seed, colony, encounters: reefEncounters(reef, run.seed, combatVersion), combatVersion,
   })
+  if (dischargeTest(reef, options)) {
+    run.game.discharge = new JellyDischarge()
+  }
   return run
 }
 
@@ -81,9 +89,18 @@ export function practiceControls(reef: ReefId, reset: (reef: ReefId) => void, ex
   controls.innerHTML = `<span>${opening ? 'Opening' : 'Practice'}</span>
     <select aria-label="${opening ? 'Practice opening' : 'Practice reef'}">${choices.join('')}</select>
     <button>Reset</button><button>Exit</button>`
+  const label = controls.querySelector('span')!
   const select = controls.querySelector('select')!
   select.value = opening ? opening.join(',') : reef
+  function showMode() {
+    if (!opening) {
+      const params = new URLSearchParams(location.search)
+      label.textContent = dischargeTest(select.value as ReefId, params) ? 'Practice · Discharge test' : 'Practice'
+    }
+  }
+  showMode()
   select.onchange = () => {
+    showMode()
     if (opening) {
       const url = new URL(location.href)
       url.searchParams.set('opening', select.value)
