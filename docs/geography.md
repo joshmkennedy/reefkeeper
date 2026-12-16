@@ -20,7 +20,7 @@ On first entry, the camera shows the gates, pans to the seed and settles over th
 | Mirror Shoals | Gate 1 west · Gate 2 east | Two independent loops feed a shared final channel about 36 units long. Separate gates can release swimmers at the same time. |
 | Crown Trench | Gate 1 west · Gate 2 center · Gate 3 east | The three currents come close to one another, but only meet at the seed. The central trench is the shortest. |
 
-Distances follow the [playable paths](../src/layout.ts). Slows, holds and pulls can reverse the arrival order of two groups. On Kelp, the shortcut carries **2, 3, 5, 7–8 and 8 swimmers** in waves 1–5, then **7, 26, 16, 16 and 18** in waves 6–10. The fourth wave varies with the draw. Ember gives the player much less shared water to recover.
+Distances follow the [playable paths](../src/layout.ts). Slows, holds and pulls can reverse the arrival order of two groups. On Kelp, the shortcut carries **2, 3, 5, 7 or 8, and 14 or 19 swimmers** in waves 1–5, then **24, 26, 16, 22 and 27** in waves 6–10. The fourth and fifth waves vary with the draw. See the [current schools](../src/schools.ts) and [wave scheduling](../src/encounters.ts). Ember gives the player much less shared water to recover.
 
 ## Geography · 1–4
 

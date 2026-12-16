@@ -22,23 +22,29 @@ test('the same species and size swim at the same base speed on every reef, wave 
         // An empty lane removes slows, crossings and hit-triggered surges.
         game.health = 1000
         assert.ok(game.start())
-        const seen = new Set<number>()
+        const seen = new Map<number, { expected: number, distance: number, label: string }>()
         const count = encounter(id).size
-        for (let tick = 0; tick < 180 / step && seen.size < count; tick++) {
+        for (let tick = 0; tick < 180 / step && game.phase === 'wave'; tick++) {
           game.update(step)
           for (const enemy of game.enemies) {
-            if (seen.has(enemy.id)) {
-              continue
+            let track = seen.get(enemy.id)
+            if (!track) {
+              const { kind, variant, routeIndex } = enemy
+              const label = [map.id, game.wave, id, routeIndex, kind, variant].join('/')
+              const expected = reference.enemyStats(kind, variant).speed
+              assert.equal(game.enemyStats(kind, variant).speed, expected, label)
+              assert.equal(enemy.speed, expected, label)
+              track = { expected, distance: 0, label }
+              seen.set(enemy.id, track)
             }
-            seen.add(enemy.id)
-            const { kind, variant, routeIndex } = enemy
-            const label = [map.id, game.wave, id, routeIndex, kind, variant].join('/')
-            const expected = reference.enemyStats(kind, variant).speed
-            assert.equal(game.enemyStats(kind, variant).speed, expected, label)
-            assert.equal(enemy.speed, expected, label)
-            assert.ok(Math.abs(enemy.distance - expected * step) < 1e-9, label)
+
+            // Check later steps too so a lane or stretch of water can't
+            // silently scale movement after the first tick.
+            track.distance += track.expected * step
+            assert.ok(Math.abs(enemy.distance - track.distance) < 1e-9, track.label)
           }
         }
+        assert.notEqual(game.phase, 'wave', 'Unfinished encounter ' + id)
         assert.equal(seen.size, count, 'Missing swimmers in encounter ' + id)
       }
     }

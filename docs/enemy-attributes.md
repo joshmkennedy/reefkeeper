@@ -50,7 +50,7 @@ Species and variant alone set base speed in units per simulation second. Use the
 
 Tune reef difficulty with route geometry, swimmer counts, species and variant mix, and lane assignments. Keep the same speed rule in the playable game and in balance experiments. A change to a variant’s base speed applies everywhere it appears. Temporary combat effects still operate by their own rules. The 2× playback control advances the entire simulation together.
 
-[The movement regression test](../tests/swimSpeed.test.ts) checks the stats, spawn speed and first step of each swimmer on every current encounter alternative, with no turrets in the water.
+[The movement regression test](../tests/swimSpeed.test.ts) checks the stats, spawn speed and distance throughout the swim of each swimmer on every current encounter alternative, with no turrets in the water.
 
 ## Damage and speed
 
