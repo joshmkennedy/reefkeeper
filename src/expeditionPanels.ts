@@ -262,6 +262,7 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
     <div class="ending-buttons">
       ${menuButton}
       ${reportButton}
+      <button data-expedition="feedback" class="expedition-menu" aria-haspopup="dialog">Feedback</button>
       <button data-expedition="lineage" class="expedition-menu">${icon('flower')} Lineage</button>
       ${won ? exploreButton : ''}
     </div>`

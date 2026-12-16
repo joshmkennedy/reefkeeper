@@ -1,3 +1,4 @@
+import { showFeedback } from './feedbackPanel.ts'
 import { escapeSummary, showEscapes } from './escapePanel.ts'
 import { journal, local } from './playtest.ts'
 import { practiceControls, practiceRun, practiceVersion } from './practice.ts'
@@ -677,6 +678,10 @@ async function practiceResult() {
 
 function action(id: string, starter?: Opener) {
   if (blocked || changingReef || transition.locked(performance.now())) {
+    return
+  }
+  if (id === 'expedition-feedback') {
+    showFeedback(expedition)
     return
   }
   if (id === 'escapes' || id === 'expedition-escapes') {

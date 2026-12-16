@@ -49,6 +49,12 @@ The internal interaction report counts distinct runs per column except contacts.
 
 The `--pairs` table covers every species pair automatically. Its unit is a wave in which both fired. This measures coverage. Only the explicitly instrumented rules in [the report](../src/playtestReport.ts) measure interactions. When adding a mechanic, log its resolved effect in combat, add a positive and negative example to the tests and document the unit. Keep pairing recommendations out of the game.
 
+## Voluntary feedback on static builds
+
+Open **Feedback** on the result or in the in-game turret report. Copy and Download use the same visible plain text. It includes the page build, active combat version, seed, mode, reef, wave, state, health, pearls, roster and any comment you enter. A clipboard denial leaves the preview selectable and the file available. Cancel or Escape discards the draft. The export never reads local history or adds an expedition ID. No upload is attached.
+
+Local development still enables the journal. A Vite preview advertises it through the navigation response’s `Server-Timing: reef-journal` marker. A static loopback server without that marker skips the journal too. If a browser strips server timing, the preview journal stays off.
+
 ## Storage and failure behavior
 
 Records stay on this machine in `~/.local/share/reefkeeper/playtests/YYYY-MM-DD.jsonl` by UTC date. Local worktrees and browser profiles on the same account share this history. Each schema 1 batch has a unique delivery ID, source, build, expedition ID, seed and events. Each event includes wall time, reef, wave and simulation time. There is no account identifier, raw keyboard log, microphone recording or video. No external analytics service is required. A deployed static game on a public host does not send telemetry.
