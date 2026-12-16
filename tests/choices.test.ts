@@ -4,7 +4,7 @@ import { currentCombatVersion } from '../src/expeditionTypes.ts'
 import { blessingChoices } from '../src/rewards.ts'
 import { compare, names, reefRun, summarize, waveRuns } from '../tools/agent/balance/choices.ts'
 import { survey } from '../tools/agent/balance/choiceStudy.ts'
-import { branch, screen } from '../tools/agent/studies/bloomStudy.ts'
+import { branch, purchasePlan, screen } from '../tools/agent/studies/bloomStudy.ts'
 
 const setup = { reef: 'crown', opener: 'coral', layout: 'compact', seed: 106, pearls: 400 } as const
 
@@ -19,6 +19,30 @@ test('both Bloom choices must be offered after earning the recruits and survivin
     assert.ok(run.offers.includes(result.card))
     assert.ok(result.wave > 0 && result.health <= run.health)
     assert.equal(result.won, result.health > 0 && result.wave === 10)
+  }
+})
+
+test('replay the same Kelp draft with a purchase before the fatal wave', () => {
+  const args = ['urchin', 3438147442, 'compact', 'mixed'] as const
+  const reactive = branch(...args, purchasePlan(true))
+  const early = branch(...args, purchasePlan(false, '7'))
+  assert.ok(reactive.results && early.results)
+  assert.deepEqual(early.offers, reactive.offers)
+  assert.equal(early.pearls, reactive.pearls)
+  assert.equal(early.health, reactive.health)
+  assert.deepEqual(early.reinforce, [7])
+  assert.equal(reactive.results[0].firstLeak, 7)
+  assert.equal(reactive.results[0].won, false)
+  assert.equal(early.results[0].won, true)
+  assert.equal(early.results[0].firstLeak, null)
+})
+
+test('a fixed buying schedule cannot also react to leaks', () => {
+  assert.equal(purchasePlan(false), 'regular')
+  assert.deepEqual(purchasePlan(false, '2,7,10'), [2, 7, 10])
+  assert.throws(() => purchasePlan(true, '7'), /either/)
+  for (const invalid of ['', '1', '11', '2.5', '4,3', '7,7']) {
+    assert.throws(() => purchasePlan(false, invalid), /increasing/)
   }
 })
 

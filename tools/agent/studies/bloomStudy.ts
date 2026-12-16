@@ -55,7 +55,23 @@ export function screen(opener: Opener, draws: number, count: number, group = 'ne
   return { opener, group, draws, both, offered, seeds }
 }
 
-function defend(t: Trial, opener: Opener, layout: Formation, spending: Spending, bank = false) {
+// A fixed list makes it possible to replay a winner's purchase timing even
+// when changing a mutation also changes which waves leak.
+type Purchases = 'regular' | 'bank' | readonly number[]
+
+export function purchasePlan(bank: boolean, reinforce?: string): Purchases {
+  if (reinforce === undefined) {
+    return bank ? 'bank' : 'regular'
+  }
+
+  check(!bank, 'Choose either --bank or --reinforce')
+  const waves = reinforce.split(',').map(Number)
+  check(waves.every((w, i) => Number.isInteger(w) && w > (waves[i - 1] ?? 1) && w <= 10),
+    'Give increasing Ember wave numbers from 2 through 10')
+  return waves
+}
+
+function defend(t: Trial, opener: Opener, layout: Formation, spending: Spending, plan: Purchases = 'regular') {
   const { game, index } = t.run
   const rotation: Species[] = index ? [opener, 'anemone', opener, 'spore'] : [opener]
   while (t.phase === 'build' || t.phase === 'reward') {
@@ -63,10 +79,10 @@ function defend(t: Trial, opener: Opener, layout: Formation, spending: Spending,
       const id = ['haste', 'power', 'reach'].find(g => game.rewards.some(r => r.id === g))
       t.act('bless ' + id)
     }
-    // The Ember fork starts with no wave history. Pay for its opening,
-    // then bank income after a clean wave and reinforce after a leak.
+    // Always buy the opening. Only the Ember fork changes purchase timing.
     const last = t.waves.at(-1)
-    if (bank && last && last.hpBefore === last.hpAfter) {
+    if (last && plan !== 'regular' &&
+        (plan === 'bank' ? last.hpBefore === last.hpAfter : !plan.includes(game.wave))) {
       t.act('go')
       continue
     }
@@ -84,7 +100,9 @@ function defend(t: Trial, opener: Opener, layout: Formation, spending: Spending,
   }
 }
 
-export function branch(opener: Opener, seed: number, layout: Formation, spending: Spending, bank = false) {
+export function branch(opener: Opener, seed: number, layout: Formation, spending: Spending, purchases: Purchases | boolean = 'regular') {
+  // Older scripts pass the original bank flag as the fifth argument.
+  const plan = typeof purchases === 'boolean' ? purchasePlan(purchases) : purchases
   const setup = { opener, seed, catalysts: [] }
   const t = new Trial(setup)
   defend(t, opener, 'compact', 'mixed')
@@ -108,7 +126,7 @@ export function branch(opener: Opener, seed: number, layout: Formation, spending
     const fork = new Trial(setup)
     fork.run = new Expedition({ saved })
     fork.act('evolve ' + card)
-    defend(fork, opener, layout, spending, bank)
+    defend(fork, opener, layout, spending, plan)
     const last = fork.waves.at(-1)!
     const triggers = fork.waves.reduce((n, w) => n + (w.triggers[card] ?? 0), 0)
     return {
@@ -116,16 +134,22 @@ export function branch(opener: Opener, seed: number, layout: Formation, spending
       pearls: last.pearlsAfter, firstLeak: fork.waves.find(w => w.hpBefore > w.hpAfter)?.wave ?? null,
     }
   })
-  return { seed, opener, layout, spending, bank, pearls: saved.colony.pearls, health: saved.colony.health, offers, results }
+  return {
+    seed, opener, layout, spending, bank: plan === 'bank', reinforce: Array.isArray(plan) ? plan : undefined,
+    pearls: saved.colony.pearls, health: saved.colony.health, offers, results,
+  }
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { bank: { type: 'boolean' }, group: { type: 'string' } } })
+  const { values } = parseArgs({ options: {
+    bank: { type: 'boolean' }, group: { type: 'string' }, reinforce: { type: 'string' },
+  } })
+  const plan = purchasePlan(!!values.bank, values.reinforce)
   for (const opener of openers) {
     const screened = screen(opener, 50000, 12, values.group)
     console.error(JSON.stringify(screened))
     for (const [i, seed] of screened.seeds.entries()) {
-      console.log(JSON.stringify(branch(opener, seed, i % 2 ? 'spread' : 'compact', i % 4 < 2 ? 'mixed' : 'even', values.bank)))
+      console.log(JSON.stringify(branch(opener, seed, i % 2 ? 'spread' : 'compact', i % 4 < 2 ? 'mixed' : 'even', plan)))
     }
   }
 }

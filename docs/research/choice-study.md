@@ -117,3 +117,83 @@ Against current Pressure Bloom, +10% improved ending health on 16 draws and redu
 - **Base stats.** On the 108 fixed defenses above, lowering Tide's slow from 52% to 50% cut Pressure clears from 73 to 69, Tide + Reed from 67 to 66 and Tide + Maw from 64 to 62. Lowering Spore damage from 23 to 22 left the unmutated team at 69. Raising Pressure's bonus to 40% and Giant's extra radius to 1.5 with that cut gave 73 and 70 clears respectively. On the first saving group that combination won 18/35 with Pressure and 19/35 with Giant. Removing blast falloff for slowed targets with Pressure or large swimmers in Giant's enlarged blasts at the original stats gave 17/35 and 22/35 respectively.
 - **Duration.** Current, +10% and +20% Pressure cleared 73, 72 and 73 of the 108 fixed defenses. On the full spread Crown survey at 350 pearls, the same three versions cleared 12, 14 and 14 of 32. Both changes gained two wins and lost none. Compact Crown at 390 pearls stayed at 32/32, with ten untouched seeds for each version.
 - **Four species.** Use the same single-wave preparation and blessing priority with a rotation of Coral, Tide, Spore, then Clam or Maw. Cross all 32 draws with Ember wave 7 spread at 470 pearls and Crown wave 8 compact at 540. Run all 128 cases on each duration. All cleared. With Clam each bonus improved health on ten draws and worsened it on three. Maw health stayed identical. Measured gaps between successive holds on one swimmer stayed at least one second within fixed-step tolerance. A swimmer was pinned at most three times by Clam or held four times by Maw. These fixtures check repeated control on surviving defenses and give limited evidence about difficulty.
+
+## Is Tide crowding out the choice of mutation?
+
+**Keep the current base duration.** Shortening Tide mostly hurt other recruits. The stronger Pressure Bloom saved two spread Crown defenses, but the earlier test of a 10% duration bonus on the card alone saved the same two. There is no evidence here that we need to charge every Tide team for that benefit.
+
+### What changed in the simulator
+
+Four conditions, using combat v19 at `7893fa5`. These were temporary copies of the game. No Catalysts, price changes, changes to rewards, starter adjustments or new cards.
+
+| Condition | Tide slow duration | Clam pin and Maw hold duration |
+| --- | ---: | ---: |
+| Current | 100% | 100% |
+| Short | 90% | 100% |
+| Shorter | 80% | 100% |
+| Short with a stronger Pressure Bloom | 90% × 1.20 = 108% with the card, 90% otherwise | 120% with the card, 100% otherwise |
+
+Keep the 52% slow and Pressure Bloom's existing 25% Spore damage bonus. Apply the Tide multiplier to a fresh pulse including its enemy counter and Deep Hold bonus before the maximum with an existing timer. Apply it to a new Tide Pool slow too. For the stronger card, extend successful Clam and Maw holds once when created. Leave the one-second immunity, Orchid movement, crossing effects and stun timers alone. Only the four-species check below combines holds with Pressure Bloom.
+
+Repeat the 108 boards above with an additional swap of Clam for Spore. All 648 previously recorded wave results matched before adding the extra swap. The control group of Sponge and Spore was identical throughout. The last column is a separate diagnostic that keeps Tide's pulse damage and removes its slow.
+
+| Partner alongside Tide and the starter | Current | Short | Shorter | Stronger card on Short | No slow |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Spore without a card | 69 | 68 | 68 | 68 | 53 |
+| Spore with Pressure Bloom | 73 | 70 | 69 | 73 | — |
+| Spore with Giant Bloom | 72 | 68 | 69 | 68 | — |
+| Snapreed | 67 | 63 | 62 | 63 | 47 |
+| Reef Maw | 64 | 60 | 60 | 60 | 46 |
+| Cradle Clam | 55 | 53 | 51 | 53 | 38 |
+
+The stronger card won five boards that unmutated Short lost. Against today's Pressure Bloom it changed zero winners. Snapreed and Maw each lost four existing clears on Short with no new wins. No-slow runs show Tide itself matters even when a small duration adjustment does very little.
+
+### When damage lands
+
+Count each swimmer at the start of each movement step (1/60 s). Assign held first, then slowed, then crossing, then free. No crossing-only time occurred on the fixed boards. At each injury count actual HP lost, capped at remaining HP. Count a protecting manta's share in its own state. Tide's own pulse applies slow before dealing damage. These shares describe timing and cannot establish how much damage the slow caused.
+
+| Current fixed boards | Free / slowed / held time | Free / slowed / held damage |
+| --- | --- | --- |
+| Tide + Spore | 82.4 / 17.6 / 0% | 43.2 / 56.8 / 0% |
+| Tide + Spore with Pressure Bloom | 82.7 / 17.3 / 0% | 42.8 / 57.2 / 0% |
+| Tide + Snapreed | 82.5 / 17.5 / 0% | 41.7 / 58.3 / 0% |
+| Tide + Maw | 81.4 / 17.6 / 1.0% | 37.8 / 56.2 / 6.0% |
+| Tide + Clam | 80.4 / 18.5 / 1.0% | 32.1 / 63.4 / 4.5% |
+
+Pool enemy-seconds across the boards. For unmutated Spore, cutting 20% took average slowed time from 187 to 166 enemy-seconds per board. The share of damage delivered against slowed swimmers went from 56.8% to 54.2%.
+
+Coverage depends on the layout. On Ember while saving without a mutation, swimmers were slowed for 86.1% of their time within exactly one Tide's radius and 97.3% inside two or more. At the 20% cut these fell to 81.7% and 93.3%. Across the fixed boards the corresponding current figures were 91.1% and 87.9%. Enemies, waves and positions differ between zones. Overlap alone does not guarantee a better result.
+
+Repeat the four-species check above on each condition. All 128 boards per condition cleared. At current duration about 70% of held time already overlapped a running slow for both Clam and Maw. With the stronger card, average enemy-seconds held per board rose from 6.55 to 8.06 for Clam and from 9.21 to 10.49 for Maw. Clam improved final health on ten boards and hurt it on three. Maw changed none. The shortest gap between holds stayed at least a second within step tolerance.
+
+As an extra check, shorten Clam and Maw by the same percentage as Tide on the fixed boards. At 10% and 20% respectively, Maw cleared 59 and 60 boards and Clam cleared 53 and 51. There was little additional change from shortening the holds.
+
+### Ember and the timing of a purchase
+
+Freeze the 71 earned Ember entries in the two groups above. Use the same starting health, pearls, seed, opener, rotation, layout and spending style. Replaying the two live cards while banking reproduced all 142 previous records, including trigger counts, leak timing, health and remaining pearls. Omitting the card is a hypothetical comparison. Only the two real cards were available to choose between in this test. Apply duration changes from Ember onward to isolate the fight.
+
+Run the existing study with the new fixed reinforcement option to compare the two cards on the current checkout. Each branch buys the opening and can buy again only before the listed waves. For multiple waves use a comma-separated list such as `--reinforce 5,8`. The player can afford different items if kills differ.
+
+```sh
+node tools/agent/studies/bloomStudy.ts --reinforce 8
+node tools/agent/studies/bloomStudy.ts --group confirm --reinforce 8
+```
+
+Reinvesting every wave above the reserve cleared all 71 entries in **every condition**, including no mutation and a 20% shorter slow. A buyer who spends only after a leak can be fooled by one clean wave. Of the eight extra wins across the three card choices with Short versus Current, five also won under current rules given the winning purchase schedule. For Shorter this happened on 12 of 15 gains. These counts include multiple cards on the same seed.
+
+The stronger card's single gain over today's Pressure Bloom while saving was seed `3438147442`. It leaked three health on wave six and reinforced before seven. Current Pressure Bloom stayed clean through six, waited and died on seven. Buying before seven with today's card finished with all ten health. The scripted response explains this win.
+
+### Paired reef clears
+
+Each cell lists **no card / Pressure Bloom / Giant Bloom**. The fourth row changes only Pressure Bloom relative to Short. Crown uses the Coral team with the existing 32 school schedules and regular spending, spread at 350 pearls or compact at 390. Both budget and placement differ between Crown columns.
+
+| Condition | Ember after leaks / 71 | Ember before wave 8 only / 71 | Crown spread / 32 | Crown compact / 32 |
+| --- | --- | --- | --- | --- |
+| Current | 38 / 45 / 41 | 28 / 31 / 28 | 12 / 12 / 12 | 32 / 32 / 32 |
+| Short | 38 / 47 / 43 | 29 / 32 / 29 | 12 / 12 / 12 | 32 / 32 / 32 |
+| Shorter | 40 / 43 / 38 | 28 / 30 / 28 | 8 / 8 / 9 | 32 / 32 / 32 |
+| Short with stronger Pressure Bloom | 38 / 46 / 43 | 29 / 31 / 29 | 12 / 14 / 12 | 32 / 32 / 32 |
+
+With reinforcement fixed before wave eight, the stronger card and today's Pressure Bloom won exactly the same Ember seeds. In spread Crown, two wins survived the board check. On seed `24` today's card lost wave seven. On `2147483914` it lost wave ten. The stronger card finished both with two health, with identical purchases through the losing wave. The prior +10% duration bonus without a base cut won the exact same 14 Crown draws.
+
+These are selected situations, not player win probabilities. Use new draws to confirm a candidate. For a sharper test of a mutation, measure how long a fixed budget holds before the next purchase, then let the player adapt. Always compare the same starting health, boards and reinforcement windows before attributing a win to a card.
