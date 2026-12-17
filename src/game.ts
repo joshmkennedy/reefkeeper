@@ -183,7 +183,7 @@ export const solitudeRadius = 4.8
 export const batteryRadius = 4.8
 const batterySeconds = 10
 export const recruitChargeBonus = 10
-const batteryRecovery = 2
+export const batteryRecovery = 2
 const crowdedUrchin = { damage: 24, cooldown: 1.75 }
 const rhythmGap = 0.8
 export const sporeRadius = 3.8
@@ -586,18 +586,30 @@ export class Game {
     return true
   }
 
+  get hasLivingBattery() {
+    return this.combatVersion >= 21 && this.colony?.roster[0] === 'coral'
+  }
+
+  batteryNeighbor(point: Point, kind: Species, other: Turret) {
+    return other !== point && (kind === 'coral' || other.kind === 'coral') &&
+      distanceSquared(point, other) <= batteryRadius ** 2
+  }
+
   batteryLinks(point: Point, kind: Species) {
-    if (this.combatVersion < 21 || this.colony?.roster[0] !== 'coral') {
+    if (!this.hasLivingBattery) {
       return 0
     }
     let links = 0
     for (const other of this.turrets) {
-      if (other !== point && (kind === 'coral' || other.kind === 'coral') &&
-          distanceSquared(point, other) <= batteryRadius ** 2) {
+      if (this.batteryNeighbor(point, kind, other)) {
         links++
       }
     }
     return links
+  }
+
+  batteryWait(turret: Turret) {
+    return turret.dischargedAt === undefined ? 0 : Math.max(0, batteryRecovery - (this.elapsed - turret.dischargedAt))
   }
 
   overcharged(turret: Point & { overchargedAt?: number }) {
@@ -1784,7 +1796,7 @@ export class Game {
   }
 
   private feedBatteries(source: Turret) {
-    if (this.combatVersion < 21 || this.colony?.roster[0] !== 'coral') {
+    if (!this.hasLivingBattery) {
       return
     }
 
@@ -1794,11 +1806,10 @@ export class Game {
     const interval = source.kind === 'clam' ? clamRegrowth : base / this.attackRate(source.kind)
     const gain = interval * (source.kind === 'coral' ? 1 : 1 + recruitChargeBonus / 100) / batterySeconds
     for (const other of this.turrets) {
-      if (other === source || other.kind !== 'coral' || other.battery === 1 ||
-          distanceSquared(source, other) > batteryRadius ** 2) {
+      if (other.kind !== 'coral' || other.battery === 1 || !this.batteryNeighbor(source, source.kind, other)) {
         continue
       }
-      if (other.dischargedAt !== undefined && this.elapsed - other.dischargedAt < batteryRecovery) {
+      if (this.batteryWait(other) > 0) {
         continue
       }
       const before = other.battery ?? 0

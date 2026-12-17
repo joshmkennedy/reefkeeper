@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20">
+  <defs>
+    <linearGradient id="tide" x2="0" y2="1">
+      <stop stop-color="#fff6ff"/>
+      <stop offset=".5" stop-color="#e3aeff"/>
+      <stop offset="1" stop-color="#b475ff"/>
+    </linearGradient>
+  </defs>
+  <path d="M3 1.5 12 5l9-3.5v5L12 11 3 6.5Zm0 8L12 13l9-3.5v5L12 19l-9-4.5Z"
+        fill="url(#tide)" stroke="#190c36" stroke-width="2" stroke-linejoin="round"/>
+</svg>

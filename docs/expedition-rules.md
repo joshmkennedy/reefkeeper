@@ -58,6 +58,12 @@ One nearby Coral contributes 5.6% per regular attack. A recruit supplies its bas
 
 **Glass Urchin · Solitude.** Base range is 10.2 units. An Urchin with no other turret within 4.8 units lights its spines cyan and fires for 27 base damage every 1.58 seconds. Any other planted turret at or inside that radius changes the base to 24 damage every 1.75 seconds. The next shot checks the current neighbors. Existing charge and cooldown carry over. Upgrades, range bonuses and the 7-unit critical band never move the Solitude boundary. The inner ring turns amber for a crowded site. A placement preview can dim an existing Urchin without changing its combat stats until the plant lands.
 
+**Reading the reef.** Placing or inspecting a Coral shows a dashed amber ring for Living Battery. The solid outer edge is attack range. The links count includes idle neighbors and has no cap. Only attacks contribute, and only one charged strike can be stored. The inspector shows the battery’s recovery separately from the three-hit streak.
+
+Purple chevrons show an active slow and a green droplet shows poison. These symbols share a row above the health bar with the Orchid petal. The length of the fill always shows remaining health.
+
+Mirage Orchid can strike swimmers on the dotted part of their route, starting one unit beyond the nearest point to the Orchid on that route. Each swimmer can be pulled once across all Orchids. While placing or inspecting one, a pink petal above the health bar identifies a swimmer already pulled. A fatal hit leaves no survivor to pull. A swimmer without a petal can still be out of range, upstream, held or temporarily immune.
+
 | Reef | Routes | Swimmers per wave | Reef bounty | Shop after reclaiming |
 | --- | --- | --- | --- | --- |
 | Sunken Temple | One winding channel | 10, 17, 18, 20, 23, 27, 30, 34, 37, 41 | 85 pearls, 3 shells | Before Kelp |

@@ -83,7 +83,7 @@ test('each swimmer toggles a single paired wake and stationary bars skip positio
   assert.deepEqual(bars.map(bar => bar.writes.length), [2, 2])
 })
 
-test('poison and boost share a separate marker while slow preserves the health fraction', t => {
+test('slow, poison and pull share one marker while boost and the health fraction stay intact', t => {
   const { game, render, bars } = swimmerScene(t)
   const enemy = game.enemies[0]
   enemy.hp = enemy.maxHp / 2
@@ -91,24 +91,56 @@ test('poison and boost share a separate marker while slow preserves the health f
   render(game, 0, 0, -1, true)
   const [, track] = bars
   assert.ok(track.classes.has('slow'))
+  const marker = bars[2]
+  assert.equal(marker.className, 'hp-status')
+  assert.deepEqual(marker.classes, new Set(['slowed']))
+  assert.deepEqual(marker.children.map(icon => icon.className), ['effect-icon slow', 'effect-icon poison', 'effect-icon pull'])
 
   enemy.poison = { next: 0.1, damage: 1, left: 2 }
   enemy.surge = 0.1
-  render(game, 0, 0, -1, true)
-  const marker = bars[2]
-  assert.equal(marker.className, 'hp-status')
-  assert.deepEqual(marker.classes, new Set(['poisoned', 'boosted']))
+  enemy.lured = true
+  render(game, 0, 0, -1, true, 'orchid')
+  assert.deepEqual(marker.classes, new Set(['slowed', 'poisoned', 'lured', 'boosted']))
   assert.deepEqual(marker.writes, track.writes)
   assert.deepEqual(track.children[0].writes, ['scaleX(0.5)'])
 
-  delete enemy.poison
+  enemy.slow = 0
   enemy.surge = 0
+  render(game, 0, 0, -1, true)
+  assert.deepEqual(marker.classes, new Set(['poisoned']))
+  assert.ok(!track.classes.has('slow'))
+  assert.deepEqual(track.children[0].writes, ['scaleX(0.5)'])
+
+  delete enemy.poison
   render(game, 0, 0, -1, true)
   assert.ok(marker.hidden)
   assert.ok(!track.hidden)
   game.enemies = []
   render(game, 0, 0, -1, true)
   assert.deepEqual(bars.map(b => b.className), ['hp turret'])
+})
+
+test('only an Orchid inspection or placement identifies previously pulled swimmers', t => {
+  const { game, render, bars } = swimmerScene(t)
+  const enemy = game.enemies[0]
+  render(game, 0, 0, -1, true, 'orchid')
+  const track = bars[1]
+  assert.equal(bars.length, 2)
+
+  enemy.lured = true
+  render(game, 0, 0, -1, true, 'orchid')
+  const marker = bars[2]
+  assert.ok(marker.classes.has('lured') && !marker.hidden)
+  render(game, 0, 0, -1, true, 'veil')
+  assert.ok(marker.hidden)
+
+  const turret = game.turrets[0]
+  turret.kind = 'orchid'
+  render(game, 0, 0, turret.id, true)
+  assert.ok(marker.classes.has('lured') && !marker.hidden)
+  render(game, 0, 0, -1, true)
+  assert.ok(marker.hidden)
+  assert.equal(track.writes.length, 1)
 })
 
 test('reused attack glints disappear between volleys and reappear without growing the pool', () => {

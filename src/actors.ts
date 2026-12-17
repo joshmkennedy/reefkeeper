@@ -11,7 +11,7 @@ import { glowTime } from './openers/bioluminescence.ts'
 import { openerRigs } from './openers/model.ts'
 import { createEnemy, createTurret, type Living, type SwimmerModel } from './creatures.ts'
 import { lightSwimmer, variantScale } from './marine.ts'
-import { contactRadius, onRoute, segment, solitudeRadius, speedBoosted, type Game, type Species, type Enemy, type Turret } from './game.ts'
+import { batteryRadius, contactRadius, onRoute, segment, solitudeRadius, speedBoosted, type Game, type Species, type Enemy, type Turret } from './game.ts'
 import { currentReef, type Point, type Reef } from './layout.ts'
 import { harvestRadius } from './rooted.ts'
 import { radialTexture } from './textures.ts'
@@ -265,8 +265,9 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
   let lastX = NaN, lastY = NaN
   const screen = { x: 0, y: 0 }
 
-  function update(p: Enemy | Turret, height: number, camera: T.Camera, fraction: number, disabled = false) {
+  function update(p: Enemy | Turret, height: number, camera: T.Camera, fraction: number, cue?: 'disabled' | 'orchid') {
     const turret = !('variant' in p)
+    const disabled = cue === 'disabled'
     const visible =
       !(turret && fraction === 1 && !disabled) &&
       !!project(p, height, camera, screen) &&
@@ -278,15 +279,22 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
       bar.hidden = !visible
     }
     if (!visible) {
-      if (status && !status.hidden) status.hidden = true
+      if (status && !status.hidden) {
+        status.hidden = true
+      }
       return
     }
 
     // A transformed bar forms its own stacking context. Keep glyphs as
     // siblings so every track wins even when another swimmer passes behind it.
+    const slowed = !turret && p.slow > 0
     const poisoned = !turret && !!p.poison
+    const lured = !turret && cue === 'orchid' && !!p.lured && p.hp > 0
     const boosted = !turret && speedBoosted(p)
-    const showStatus = poisoned || boosted || disabled
+    const showStatus = slowed || poisoned || lured || boosted || disabled
+    if (!turret) {
+      bar.classList.toggle('slow', slowed)
+    }
     const x = Math.round(screen.x) - (turret ? 0 : 19)
     const y = Math.round(screen.y) + (turret ? 10 : -10)
     const moved = x !== lastX || y !== lastY
@@ -300,13 +308,22 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
         status = document.createElement('div')
         status.className = 'hp-status' + size
         status.hidden = true
+        if (!turret) {
+          for (const effect of ['slow', 'poison', 'pull']) {
+            const icon = document.createElement('span')
+            icon.className = 'effect-icon ' + effect
+            status.append(icon)
+          }
+        }
         layer.append(status)
       }
       if (moved || status.hidden) {
         status.style.transform = bar.style.transform
         status.hidden = false
       }
+      status.classList.toggle('slowed', slowed)
       status.classList.toggle('poisoned', poisoned)
+      status.classList.toggle('lured', lured)
       status.classList.toggle('boosted', boosted)
       status.classList.toggle('disabled', disabled)
     } else if (status && !status.hidden) {
@@ -472,7 +489,11 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   const harvest = new T.Mesh(dashes, projection.material.clone())
   harvest.material.color.set(0x71ffbd)
   harvest.material.opacity = 0.6
-  range.add(harvest)
+  const links = new T.RingGeometry(0.983, 1, 144).rotateX(-Math.PI / 2)
+  links.setIndex(Array.from(links.getIndex()!.array).filter((_, i) => i % 18 < 12))
+  const battery = new T.Mesh(links, projection.material.clone())
+  battery.material.color.set(0xffca77)
+  range.add(harvest, battery)
   scene.add(range)
 
   // Keep the diverted pulse legible next to the selected model's home range.
@@ -589,6 +610,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     }
     markers.visible = false
     const error = location && kind ? game.placementError(location, kind, reserveId) : null
+    const linking = game.hasLivingBattery && !error && (preview === 'coral' || !!kind)
     if (location && preview) {
       const invalid = !!error
       const moved = location.x !== lastX || location.z !== lastZ
@@ -607,6 +629,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       fill.material.color.set(invalid ? 0xff4530 : 0x51dbd2)
       range.scale.setScalar(game.range(preview, previewLevel))
       range.position.set(location.x, 0.078, location.z)
+      battery.visible = linking && preview === 'coral'
+      if (battery.visible) {
+        battery.scale.setScalar(batteryRadius / range.scale.x)
+      }
       harvest.visible = preview === 'clam' && !invalid
       if (harvest.visible) {
         harvest.scale.setScalar(harvestRadius(game.combatVersion) / range.scale.x)
@@ -677,9 +703,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         scene.add(actor.root)
         turrets.set(t.id, actor)
       }
-      // Leave the living base visible. Only a selection or an exposed
-      // planting needs a marker on the seabed.
-      actor.crest.visible = !!t.exposed || selected === t.id
+      // Reuse the base lights for potential links. The travelling sparks
+      // still show actual contributions, which require an attack.
+      actor.crest.visible = !!t.exposed || selected === t.id ||
+        !!(linking && location && preview && game.batteryNeighbor(location, preview, t))
       if (t.kind === 'urchin') {
         const isolated = game.solitude(t) === true
         const crowdedByGhost = !!(isolated && !error && kind && point && !turret &&
@@ -695,7 +722,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         actor.root.updateMatrixWorld()
       }
       const disabled = game.disabled(t)
-      actor.bar.update(t, 0, camera, t.hp / t.maxHp, disabled)
+      actor.bar.update(t, 0, camera, t.hp / t.maxHp, disabled ? 'disabled' : undefined)
       if (t.hp < t.maxHp || disabled) {
         actor.bar.node.classList.toggle('critical', t.hp <= t.maxHp * 0.3)
       }
@@ -757,8 +784,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       actor.marker.visible = showMarkers
       actor.root.rotation.y = e.heading
       actor.animate(time)
-      actor.bar.update(e, rise + actor.height, camera, impacts.health(e) / e.maxHp)
-      actor.bar.node.classList.toggle('slow', e.slow > 0)
+      actor.bar.update(e, rise + actor.height, camera, impacts.health(e) / e.maxHp, preview === 'orchid' ? 'orchid' : undefined)
     }
     game.enemies.forEach(drawSwimmer)
     impacts.dying.forEach(drawSwimmer)

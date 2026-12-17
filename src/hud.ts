@@ -2,6 +2,7 @@ import { escapeButton } from './escapePanel.ts'
 import {
   areaModifier,
   batteryRadius,
+  batteryRecovery,
   recruitChargeBonus,
   counterBonus,
   counters,
@@ -32,7 +33,7 @@ import { inspectorControl, nextControl } from './focus.ts'
 import { isOpener, rooted, speciesIds, tallyNames, type Rooted } from './species.ts'
 import { enemyForm } from './enemies/progression.ts'
 import type { Reef } from './layout.ts'
-import { mutationInfo, supportInfo } from './mutations.ts'
+import { colonyStats, mutationInfo, supportInfo } from './mutations.ts'
 import { recruitMutation } from './combatStats.ts'
 import type { Expedition } from './expedition.ts'
 import type { Colony, TurretRecord } from './expeditionTypes.ts'
@@ -66,14 +67,14 @@ const roles = {
 const details: Partial<Record<Species, string>> = {
   coral:
     'The first bolt hits directly. Lightning jumps to 3 more swimmers for 25%, 15% and 10% damage. Every third consecutive hit on the same primary target charges the chain.',
-  anemone: `Slows all enemies in range by ${slowPercent} for 1 second. The pulse deals light damage.`,
+  anemone: `A pulse deals light damage and slows every swimmer in range by ${slowPercent} for 1s. Purple arrows show the slow. Further pulses refresh it without stacking.`,
   spore: `Spores burst after 0.35 seconds within ${sporeRadius} units of the target’s original position.`,
 }
 
 function turretDescription(game: Game, kind: Species) {
   const mutations = game.colony?.mutations
   if (kind === 'coral' && game.combatVersion >= 21) {
-    return `Lightning jumps for 25%, 15% and 10% damage. Every third consecutive hit on one swimmer charges the chain for +50%. Living Battery adds charged strikes from allied attacks within ${batteryRadius} units. Recruits supply ${recruitChargeBonus}% more power than Corals over time.`
+    return `Lightning jumps for 25%, 15% and 10% damage. Every third hit in a row on one swimmer deals +50% across the chain.\nLiving Battery · Any number of allies inside the dashed ring (${batteryRadius} units) can charge one extra +50% strike by attacking. Recruits supply ${recruitChargeBonus}% more charge than Corals over time. Refills pause for ${batteryRecovery}s after use.`
   }
   if (kind === 'drum') {
     return `Fires faster after 3 and 6 hits, even when switching targets. A gap over ${game.drumGap}s or a new wave resets the rhythm.`
@@ -87,8 +88,9 @@ function turretDescription(game: Game, kind: Species) {
   if (kind === 'veil' && game.combatVersion >= 18) {
     const fans = mutations?.includes('mirrorFan') ? 'ahead and behind' : 'ahead'
     const duration = mutations?.includes('longDrift') ? 4 : 3
-    const renewal = mutations?.includes('deepSaturation') ? ' Same Veil refreshes add up to 1s.' : ''
-    return `Sweeps a 100° fan ${fans}. Poison ticks every 0.5s for ${duration}s.${renewal}`
+    const renewal = mutations?.includes('deepSaturation')
+      ? `\nDeep Saturation · This Veil can extend its poison by up to 1s. All turrets deal +${colonyStats(mutations).poison}% damage to poisoned swimmers.` : ''
+    return `Sweeps a 100° fan ${fans}. A green drop marks poison, which deals damage every 0.5s for ${duration}s.${renewal}`
   }
   if (kind === 'veil' && mutations?.includes('mirrorFan')) {
     return 'Sweeps a 100° fan in both directions. Each dose ticks every 0.5s for 3s. Another dose refreshes it.'
@@ -105,7 +107,7 @@ function turretDescription(game: Game, kind: Species) {
   if (kind === 'sponge') {
     const bonus = markBonus(1, game.combatVersion)
     const hits = mutations?.includes('twinSuns') ? 'The next 2 direct hits each deal' : 'The next direct hit deals'
-    return `Marks nearby swimmers for 2.4s. ${hits} 40% more damage plus ${bonus}. Blasts, pulses and damage over time leave the mark intact.`
+    return `A golden sun marks swimmers for 2.4s. ${hits} 40% more damage plus ${bonus}. Blasts, pulses and poison leave the mark intact.`
   }
   if (kind === 'clam' && game.combatVersion >= 2) {
     if (mutations?.includes('pearlFeast')) {
@@ -114,10 +116,9 @@ function turretDescription(game: Game, kind: Species) {
     return 'Amber dots show where the Clam can pin up to 2 swimmers for 1.4s. Cuttings regrow in 4s. Each kill inside the dashed ring saves 2s.'
   }
   if (kind === 'orchid' && game.combatVersion >= 2) {
-    if (mutations?.includes('soloBloom')) {
-      return 'Pulls up to 2 swimmers on the dotted stretch back up to 2.8 units. A solo pull deals 2.5× damage. Once per swimmer.'
-    }
-    return 'Pulls up to 2 swimmers from the dotted stretch together, up to 2.8 units back on the same route. Once per swimmer.'
+    const solo = mutations?.includes('soloBloom') ? ' Solo hits deal 2.5× damage.' : ''
+    const stem = mutations?.includes('longStem') ? ' Solo pulls reach 1.5 units farther.' : ''
+    return `Pulls up to two swimmers together after they pass the Orchid. Amber dots show where it can strike. Pull distance is up to 2.8 units back along the route.${solo}${stem}`
   }
   return details[kind] ?? game.speciesNotes[kind]
 }
@@ -441,7 +442,7 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
   let lastFed = false
   let lastWait: number | undefined
   let lastStatus = ''
-  const battery = kind === 'coral' && game.combatVersion >= 21
+  const battery = kind === 'coral' && game.hasLivingBattery
   let lastDamage: number | undefined
   let lastKills: number | undefined
 
@@ -499,10 +500,17 @@ function inspectTurret(panel: HTMLElement, expedition: Expedition, turret: Turre
       const relay = kind === 'coral' ? game.relay : null
       const role = game.overcharged(turret) ? ' · Overcharged' : relay?.sender === turret ? ' · Sender'
         : relay?.receiver === turret ? (relay.seconds > 0 ? ' · +50%' : ' · Receiver') : ''
-      const links = battery && game.phase === 'build' ? game.batteryLinks(turret, kind) : undefined
-      const power = Math.floor(100 * (turret.battery ?? 0))
-      const status = links !== undefined ? `Battery · ${links} linked` :
-        battery ? `${count}/3 · Battery ${power}%` : kind === 'clam' ? `Food ${count}/2` : `Charge ${count}/3`
+      let status = kind === 'clam' ? `Food ${count}/2` : `Charge ${count}/3`
+      if (battery) {
+        if (game.phase === 'build') {
+          status = `${game.batteryLinks(turret, kind)} linked · +50% at full charge`
+        } else {
+          const wait = Math.ceil(game.batteryWait(turret) * 2) / 2
+          const power = Math.floor(100 * (turret.battery ?? 0))
+          const state = wait ? `Resting ${wait}s` : power === 100 ? '+50% ready' : `Battery ${power}%`
+          status = `${count}/3 · ${state}`
+        }
+      }
       if (lastStatus !== status + role) {
         lastStatus = status + role
         charge.textContent = lastStatus
@@ -990,7 +998,17 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       tip.hidden = !!info
       if (info) {
         intel.className = info
-        intel.innerHTML = `<div class="intel-title"><img alt="" src="${photos[info]}"><b>${species[info].name}</b></div>${button('cancel', 'Close details', icon('cross'))}<p>${turretDescription(game, info)}</p>${turretMatchups(info, photos)}${metrics(game, info, 1)}`
+        const lines = turretDescription(game, info).split('\n')
+        const effect = info === 'anemone' ? 'slow' : info === 'veil' ? 'poison' : info === 'orchid' ? 'pull' : ''
+        if (effect === 'pull') {
+          lines.push('Select an Orchid to see pink petals on swimmers already pulled. No Orchid can pull them again.')
+        }
+        if (effect) {
+          const index = effect === 'pull' ? lines.length - 1 : 0
+          lines[index] = `<span class="effect-icon ${effect}" aria-hidden="true"></span>${lines[index]}`
+        }
+        const description = lines.map(line => `<p>${line}</p>`).join('')
+        intel.innerHTML = `<div class="intel-title"><img alt="" src="${photos[info]}"><b>${species[info].name}</b></div>${button('cancel', 'Close details', icon('cross'))}${description}${turretMatchups(info, photos)}${metrics(game, info, 1)}`
       }
     }
 

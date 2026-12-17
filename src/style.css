@@ -287,6 +287,32 @@ dd {
 .hp.slow i {
   background: #dfa0ff;
 }
+/* Center the active effects above the track. All health fills paint above
+   this separate layer, even when several swimmers overlap. */
+.hp-status:not([hidden]) {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.effect-icon {
+  display: none;
+  flex: none;
+  width: 24px;
+  height: 20px;
+  background: center / contain no-repeat;
+}
+.effect-icon.slow { background-image: url('./tide-slow.svg') }
+.effect-icon.poison { background-image: url('./veil-poison.svg') }
+.effect-icon.pull { background-image: url('./orchid-pull.svg') }
+.hp-status.slowed .slow, .hp-status.poisoned .poison, .hp-status.lured .pull {
+  display: block;
+  margin-bottom: 8px;
+}
+#intel .effect-icon {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: middle;
+}
 .hp.large, .hp-status.large {
   width: 46px;
   margin-left: -4px;
@@ -307,18 +333,6 @@ dd {
 }
 .hp.turret.critical i {
   background: #ff974c;
-}
-.hp-status.poisoned::before {
-  content: '';
-  position: absolute;
-  right: calc(100% + 4px);
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  transform: translateY(-50%) rotate(-45deg);
-  border-radius: 50% 0 50% 50%;
-  background: radial-gradient(circle at 62% 32%, #f5ffb4 10%, #b5fa3b 34%, #6dcc24 78%);
-  box-shadow: 0 0 0 1.5px #03121f, 0 0 5px #a7ff4777;
 }
 .hp-status.disabled::after,
 .hp-status.boosted::after {

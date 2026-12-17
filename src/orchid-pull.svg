@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20">
+  <defs>
+    <linearGradient id="petal" x2="0" y2="1">
+      <stop stop-color="#fff5fc"/>
+      <stop offset=".4" stop-color="#ff8ed5"/>
+      <stop offset="1" stop-color="#ff2e9c"/>
+    </linearGradient>
+  </defs>
+  <path d="M12 18C6 18 2 13 1.5 5.5Q5 6 8 8Q9 4 12 1.5Q15 4 16 8Q19 6 22.5 5.5C22 13 18 18 12 18Z"
+        fill="url(#petal)" stroke="#1f0922" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M5 9Q8 10 10 15Q7 14 5 9M19 9Q16 10 14 15Q17 14 19 9" fill="#b00a73"/>
+  <path d="M12 5Q8 10 12 15Q16 10 12 5" fill="#fff8f9"/>
+</svg>

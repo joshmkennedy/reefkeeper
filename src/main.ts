@@ -1334,7 +1334,9 @@ renderer.setAnimationLoop((ms) => {
     const solitude = breaksSolitude ? 'Breaks Solitude · Weaker shots' : kind === 'urchin' && game.solitude(point) === false
       ? 'Crowded · Slower, weaker shots' : ''
     const links = game.batteryLinks(point, kind)
-    const battery = links ? `Living Battery · ${links} linked` : ''
+    const battery = kind === 'coral' && game.hasLivingBattery
+      ? `Living Battery · ${links} linked in dashed ring`
+      : links ? `Powers ${links} Arc Coral` : ''
     hud.placement(cursor.x, cursor.y, error ?? (warning || solitude || battery), !!error)
   } else {
     hud.hidePreview()

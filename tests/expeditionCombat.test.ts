@@ -194,11 +194,13 @@ test('a full battery waits through the natural third strike and discharges witho
   assert.equal(damage(game, coralCooldown)[0], 12)
   assert.equal(first.battery, 0)
   assert.equal(first.charge, 1)
+  assert.ok(game.batteryWait(first) > 1.9)
   assert.equal(second.battery, stored)
   second.disabledUntil = 0
   game.update(step)
   assert.equal(first.battery, 0)
   game.update(2.5)
+  assert.equal(game.batteryWait(first), 0)
   assert.ok(first.battery > 0)
 })
 
