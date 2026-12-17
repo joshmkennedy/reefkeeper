@@ -96,9 +96,8 @@ export function rootedEffects(wake: ReturnType<typeof attackWake>, segment: Segm
     }
   }
 
-  // Each open rosette is one available hit. Twin Suns spends the left one
-  // first, so the remaining charge stays in place as the other folds down.
-  function sun(x: number, y: number, z: number, time: number, use?: 1 | 2, closing = 0) {
+  // The bar shows available charges. Only a spent sun folds into the impact.
+  function sun(x: number, y: number, z: number, time: number, use: 1 | 2 | undefined, closing: number) {
     const size = 1 - closing
     const side = use === 1 ? -1 : use === 2 ? 1 : 0
     const radius = (use ? 0.216 : 0.31) * size

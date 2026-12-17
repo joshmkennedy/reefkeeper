@@ -304,7 +304,18 @@ dd {
 .effect-icon.slow { background-image: url('./tide-slow.svg') }
 .effect-icon.poison { background-image: url('./veil-poison.svg') }
 .effect-icon.pull { background-image: url('./orchid-pull.svg') }
-.hp-status.slowed .slow, .hp-status.poisoned .poison, .hp-status.lured .pull {
+.effect-icon.sun {
+  --sun: url('./sponge-sun.svg');
+  background-image: var(--sun);
+}
+.hp-status.twin .sun {
+  width: 40px;
+  background-image: var(--sun), var(--sun);
+  background-position: left center, right center;
+  background-size: 21px auto;
+}
+.hp-status.slowed .slow, .hp-status.poisoned .poison,
+.hp-status.lured .pull, .hp-status.marked .sun {
   display: block;
   margin-bottom: 8px;
 }

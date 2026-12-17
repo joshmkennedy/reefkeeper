@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
-import { Group, InstancedMesh, Matrix4, Mesh, PerspectiveCamera } from 'three'
+import { Group, InstancedMesh, Mesh, PerspectiveCamera } from 'three'
 import { cast } from '../src/actors.ts'
 import { attackEffects } from '../src/attackEffects.ts'
 import { Game } from '../src/game.ts'
 import { Expedition } from '../src/expedition.ts'
+import { directDamage } from '../src/rooted.ts'
 
-function swimmerScene(t: TestContext) {
+function swimmerScene(t: TestContext, twin = false) {
   type Element = {
     className: string
     classes: Set<string>
@@ -42,7 +43,9 @@ function swimmerScene(t: TestContext) {
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key)
   })
 
-  const game = new Game()
+  const { colony } = new Expedition({ seed: 106 })
+  colony.mutations = twin ? ['twinSuns'] : []
+  const game = new Game(undefined, undefined, twin ? { colony, encounters: [1] } : undefined)
   assert.ok(game.plant({ x: -4, z: -1 }, 'coral'))
   game.start()
   game.update(1 / 60)
@@ -94,7 +97,7 @@ test('slow, poison and pull share one marker while boost and the health fraction
   const marker = bars[2]
   assert.equal(marker.className, 'hp-status')
   assert.deepEqual(marker.classes, new Set(['slowed']))
-  assert.deepEqual(marker.children.map(icon => icon.className), ['effect-icon slow', 'effect-icon poison', 'effect-icon pull'])
+  assert.deepEqual(marker.children.map(icon => icon.className), ['effect-icon slow', 'effect-icon poison', 'effect-icon pull', 'effect-icon sun'])
 
   enemy.poison = { next: 0.1, damage: 1, left: 2 }
   enemy.surge = 0.1
@@ -164,7 +167,47 @@ test('reused attack glints disappear between volleys and reappear without growin
   }
 })
 
-test('Twin Suns keeps the second charge on the same shoulder and clears spent marks on a new board', () => {
+test('one sun per available Sponge hit shares the status row through spending, transfer and expiry', t => {
+  const { game, render, bars } = swimmerScene(t, true)
+  const [enemy] = game.enemies
+  const mark = { left: 2.4, bonus: 16, fromId: 5 }
+  enemy.mark = { ...mark }
+  enemy.slow = 1
+  enemy.poison = { next: 0.1, damage: 1, left: 2 }
+  render(game, 0, 0, -1, true)
+  const marker = bars[2]
+  assert.deepEqual(marker.classes, new Set(['slowed', 'poisoned', 'marked', 'twin']))
+
+  directDamage(enemy, 8, true)
+  render(game, 0, 0, -1, true)
+  assert.deepEqual(marker.classes, new Set(['slowed', 'poisoned', 'marked']))
+  directDamage(enemy, 8, true)
+  render(game, 0, 0, -1, true)
+  assert.deepEqual(marker.classes, new Set(['slowed', 'poisoned']))
+
+  enemy.slow = 0
+  delete enemy.poison
+  enemy.mark = { ...mark, passed: true }
+  render(game, 0, 0, -1, true)
+  assert.deepEqual(marker.classes, new Set(['marked']))
+  delete enemy.mark
+  render(game, 0, 0, -1, true)
+  assert.ok(marker.hidden)
+  assert.equal(bars.length, 3)
+})
+
+test('Sponge shows one sun without Twin Suns and hides it on death', t => {
+  const { game, render, bars } = swimmerScene(t)
+  const [enemy] = game.enemies
+  enemy.mark = { left: 2.4, bonus: 16, fromId: 5 }
+  render(game, 0, 0, -1, true)
+  assert.deepEqual(bars[2].classes, new Set(['marked']))
+  enemy.hp = 0
+  render(game, 0, 0, -1, true)
+  assert.ok(bars[2].hidden)
+})
+
+test('only spent suns animate in the water and a new board clears the impact', () => {
   const scene = new Group()
   const update = attackEffects(scene)
   const { colony } = new Expedition({ seed: 106 })
@@ -177,23 +220,17 @@ test('Twin Suns keeps the second charge on the same shoulder and clears spent ma
   root.position.set(enemy.x, 0, enemy.z)
   const swimmers = new Map([[enemy.id, { root, height: 2 }]])
   const [, motes] = scene.children as InstancedMesh[]
-  const matrix = new Matrix4()
   enemy.mark = { left: 2.4, bonus: 16, fromId: 5 }
   update(game, 0, new Map(), swimmers)
-  assert.equal(motes.count, 2)
-  motes.getMatrixAt(1, matrix)
-  const second = matrix.elements[12]
-  assert.ok(second > enemy.x)
+  assert.equal(motes.count, 0)
 
   enemy.mark.spentOnce = true
   game.spentMarks.push({ victim: enemy.id, x: enemy.x, z: enemy.z, use: 1 })
   update(game, 0.1, new Map(), swimmers)
   assert.equal(game.spentMarks.length, 0)
-  assert.equal(motes.count, 2)
-  update(game, 0.6, new Map(), swimmers)
   assert.equal(motes.count, 1)
-  motes.getMatrixAt(0, matrix)
-  assert.equal(matrix.elements[12], second)
+  update(game, 0.6, new Map(), swimmers)
+  assert.equal(motes.count, 0)
 
   delete enemy.mark
   game.spentMarks.push({ victim: enemy.id, x: enemy.x, z: enemy.z, use: 2 })

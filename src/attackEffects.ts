@@ -362,17 +362,10 @@ export function attackEffects(scene: T.Object3D) {
     }
   }
 
-  function status(enemy: Enemy, { root, height }: Swimmer, time: number, twins: boolean) {
+  function status(enemy: Enemy, { root, height }: Swimmer) {
     const center = root.position
     if (enemy.crossingLeft) {
       crossing(enemy, center, enemy.crossingLeft)
-    }
-    if (enemy.mark) {
-      const y = center.y + height
-      if (twins && !enemy.mark.spentOnce) {
-        recruits.sun(center.x, y, center.z, time, 1)
-      }
-      recruits.sun(center.x, y, center.z, time, twins ? 2 : undefined)
     }
     if (enemy.control?.kind === 'clam') {
       const strength = smooth(enemy.control.left, 0, 0.18)
@@ -480,7 +473,6 @@ export function attackEffects(scene: T.Object3D) {
         }
       }
     }
-    const twins = game.colony?.mutations.includes('twinSuns') ?? false
     const feast = game.colony?.mutations.includes('pearlFeast') ?? false
     for (const turret of game.turrets) {
       const motion = turrets.get(turret.id)?.motion
@@ -548,8 +540,8 @@ export function attackEffects(scene: T.Object3D) {
     }
     for (const enemy of game.enemies) {
       const swimmer = swimmers.get(enemy.id)
-      if (swimmer && (enemy.control || enemy.mark || enemy.crossingLeft)) {
-        status(enemy, swimmer, time, twins)
+      if (swimmer && (enemy.control || enemy.crossingLeft)) {
+        status(enemy, swimmer)
       }
       if (enemy.shelteredBy) {
         const guard = swimmers.get(enemy.shelteredBy)

@@ -35,12 +35,19 @@ export type Effects = {
   lured?: boolean
 }
 
+export function markCharges(mark: Effects['mark'], twin: boolean) {
+  if (!mark) {
+    return 0
+  }
+  return twin && !mark.spentOnce && !mark.passed ? 2 : 1
+}
+
 export function directDamage(enemy: Enemy, damage: number, twin = false) {
   if (!enemy.mark) {
     return damage
   }
   const bonus = enemy.mark.bonus
-  if (twin && !enemy.mark.spentOnce && !enemy.mark.passed) {
+  if (markCharges(enemy.mark, twin) === 2) {
     enemy.mark.spentOnce = true
   } else {
     delete enemy.mark

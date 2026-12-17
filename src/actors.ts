@@ -13,7 +13,7 @@ import { createEnemy, createTurret, type Living, type SwimmerModel } from './cre
 import { lightSwimmer, variantScale } from './marine.ts'
 import { batteryRadius, contactRadius, onRoute, segment, solitudeRadius, speedBoosted, type Game, type Species, type Enemy, type Turret } from './game.ts'
 import { currentReef, type Point, type Reef } from './layout.ts'
-import { harvestRadius } from './rooted.ts'
+import { harvestRadius, markCharges } from './rooted.ts'
 import { radialTexture } from './textures.ts'
 import { stageFor, stormcoilStage } from './enemies/progression.ts'
 import { stormcoilVisit } from './encounters.ts'
@@ -265,7 +265,7 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
   let lastX = NaN, lastY = NaN
   const screen = { x: 0, y: 0 }
 
-  function update(p: Enemy | Turret, height: number, camera: T.Camera, fraction: number, cue?: 'disabled' | 'orchid') {
+  function update(p: Enemy | Turret, height: number, camera: T.Camera, fraction: number, cue?: 'disabled' | 'orchid', suns = 0) {
     const turret = !('variant' in p)
     const disabled = cue === 'disabled'
     const visible =
@@ -291,7 +291,7 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
     const poisoned = !turret && !!p.poison
     const lured = !turret && cue === 'orchid' && !!p.lured && p.hp > 0
     const boosted = !turret && speedBoosted(p)
-    const showStatus = slowed || poisoned || lured || boosted || disabled
+    const showStatus = slowed || poisoned || lured || suns > 0 || boosted || disabled
     if (!turret) {
       bar.classList.toggle('slow', slowed)
     }
@@ -309,7 +309,7 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
         status.className = 'hp-status' + size
         status.hidden = true
         if (!turret) {
-          for (const effect of ['slow', 'poison', 'pull']) {
+          for (const effect of ['slow', 'poison', 'pull', 'sun']) {
             const icon = document.createElement('span')
             icon.className = 'effect-icon ' + effect
             status.append(icon)
@@ -324,6 +324,8 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
       status.classList.toggle('slowed', slowed)
       status.classList.toggle('poisoned', poisoned)
       status.classList.toggle('lured', lured)
+      status.classList.toggle('marked', suns > 0)
+      status.classList.toggle('twin', suns === 2)
       status.classList.toggle('boosted', boosted)
       status.classList.toggle('disabled', disabled)
     } else if (status && !status.hidden) {
@@ -761,6 +763,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
     impacts.update(game, combatTime, enemy => bursts.emit(enemy, time))
     bursts.animate(time)
     present.clear()
+    const twinSuns = game.colony?.mutations.includes('twinSuns') ?? false
     function drawSwimmer(e: Enemy) {
       present.add(e.id)
       let actor = enemies.get(e.id)
@@ -784,7 +787,9 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       actor.marker.visible = showMarkers
       actor.root.rotation.y = e.heading
       actor.animate(time)
-      actor.bar.update(e, rise + actor.height, camera, impacts.health(e) / e.maxHp, preview === 'orchid' ? 'orchid' : undefined)
+      const suns = e.hp > 0 ? markCharges(e.mark, twinSuns) : 0
+      actor.bar.update(e, rise + actor.height, camera, impacts.health(e) / e.maxHp,
+        preview === 'orchid' ? 'orchid' : undefined, suns)
     }
     game.enemies.forEach(drawSwimmer)
     impacts.dying.forEach(drawSwimmer)

@@ -106,8 +106,8 @@ function turretDescription(game: Game, kind: Species) {
   }
   if (kind === 'sponge') {
     const bonus = markBonus(1, game.combatVersion)
-    const hits = mutations?.includes('twinSuns') ? 'The next 2 direct hits each deal' : 'The next direct hit deals'
-    return `A golden sun marks swimmers for 2.4s. ${hits} 40% more damage plus ${bonus}. Blasts, pulses and poison leave the mark intact.`
+    const suns = mutations?.includes('twinSuns') ? 'two golden suns' : 'one golden sun'
+    return `Marks swimmers with ${suns} for 2.4s. Each direct hit spends one sun to deal 40% more damage plus ${bonus}. Blasts, pulses and poison leave the mark intact.`
   }
   if (kind === 'clam' && game.combatVersion >= 2) {
     if (mutations?.includes('pearlFeast')) {
@@ -999,7 +999,8 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       if (info) {
         intel.className = info
         const lines = turretDescription(game, info).split('\n')
-        const effect = info === 'anemone' ? 'slow' : info === 'veil' ? 'poison' : info === 'orchid' ? 'pull' : ''
+        const effect = info === 'anemone' ? 'slow' : info === 'veil' ? 'poison'
+          : info === 'orchid' ? 'pull' : info === 'sponge' ? 'sun' : ''
         if (effect === 'pull') {
           lines.push('Select an Orchid to see pink petals on swimmers already pulled. No Orchid can pull them again.')
         }
