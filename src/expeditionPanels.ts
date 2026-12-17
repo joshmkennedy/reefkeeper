@@ -149,7 +149,7 @@ function evolutionPanel(expedition: Expedition, evolution: Evolution, photos: Ph
     <div class="reward-choices" style="--choices:${evolution.offers.length}">
       ${evolution.offers.map((offer, index) => offerCard(photos, offer, index, lineage, expedition.game)).join('')}
     </div>
-    <p class="evolution-summary">+${evolution.bounty} pearls${shells}${heal} · ${rosterStatus(expedition)}</p>
+    <p class="evolution-summary">${expedition.colony.pearls - evolution.bounty} saved + ${evolution.bounty} bounty = ${expedition.colony.pearls} pearls${shells}${heal} · ${rosterStatus(expedition)}</p>
     ${menuButton}${reportButton}${exploreButton}`
 }
 

@@ -55,10 +55,10 @@ test('both Bloom choices must be offered after earning the recruits and survivin
   }
 })
 
-test('replay the same Kelp draft with a purchase before the fatal wave', () => {
+test('replay the historical Kelp draft with a purchase before the fatal wave on combat 21', () => {
   const args = ['urchin', 3438147442, 'compact', 'mixed'] as const
-  const reactive = branch(...args, purchasePlan(true))
-  const early = branch(...args, purchasePlan(false, '7'))
+  const reactive = branch(...args, purchasePlan(true), undefined, 21)
+  const early = branch(...args, purchasePlan(false, '7'), undefined, 21)
   assert.ok(reactive.results && early.results)
   assert.deepEqual(early.offers, reactive.offers)
   assert.equal(early.pearls, reactive.pearls)
@@ -68,6 +68,20 @@ test('replay the same Kelp draft with a purchase before the fatal wave', () => {
   assert.equal(reactive.results[0].won, false)
   assert.equal(early.results[0].won, true)
   assert.equal(early.results[0].firstLeak, null)
+})
+
+test('the same Urchin draft with the larger Kelp bounty survives the first leak and can still prevent it', () => {
+  const args = ['urchin', 3438147442, 'compact', 'mixed'] as const
+  const reactive = branch(...args, purchasePlan(true), undefined, 22)
+  const early = branch(...args, purchasePlan(false, '6'), undefined, 22)
+  assert.ok(reactive.results && early.results)
+  assert.deepEqual(reactive.offers, early.offers)
+  assert.equal(reactive.pearls, 363)
+  assert.deepEqual(reactive.results[0].board, early.results[0].board)
+  assert.equal(reactive.results[0].firstLeak, 6)
+  assert.equal(reactive.results[0].health, 8)
+  assert.equal(early.results[0].firstLeak, null)
+  assert.equal(early.results[0].health, 10)
 })
 
 test('a fixed buying schedule cannot also react to leaks', () => {

@@ -40,7 +40,7 @@ The game saves each evolution and opens the next map in the same browser page. E
 | Reef | Swimmer routes | Bounty after wave 10 | Next stop |
 | --- | --- | --- | --- |
 | Sunken Temple | One gate and one winding route | 85 pearls, 3 shells | Shop before Kelp |
-| Kelp Chasm | The Basin and North cut rejoin for the final bends | 110 pearls, 1 shell | Straight to Ember |
+| Kelp Chasm | The Basin and North cut rejoin for the final bends | 130 pearls, 1 shell | Straight to Ember |
 | Ember Atoll | One gate splits into two long rims | 130 pearls, 2 shells | Shop before Mirror |
 | Mirror Shoals | Two gates feed a shared channel | 185 pearls, 2 shells | Shop before Crown |
 | Crown Trench | Three gates converge at the seed | 100 pearls | Victory |

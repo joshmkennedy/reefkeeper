@@ -197,3 +197,21 @@ Each cell lists **no card / Pressure Bloom / Giant Bloom**. The fourth row chang
 With reinforcement fixed before wave eight, the stronger card and today's Pressure Bloom won exactly the same Ember seeds. In spread Crown, two wins survived the board check. On seed `24` today's card lost wave seven. On `2147483914` it lost wave ten. The stronger card finished both with two health, with identical purchases through the losing wave. The prior +10% duration bonus without a base cut won the exact same 14 Crown draws.
 
 These are selected situations, not player win probabilities. Use new draws to confirm a candidate. For a sharper test of a mutation, measure how long a fixed budget holds before the next purchase, then let the player adapt. Always compare the same starting health, boards and reinforcement windows before attributing a win to a card.
+
+## Kelp bounty and the Ember opening
+
+On December 16, 2026, we tested whether someone who spent down in Kelp could still afford a viable opening in Ember. Combat 22 raises the Kelp completion bounty from 110 to 130 pearls. Older expeditions keep their original payout.
+
+We varied the opening wallet on combat 21 at `c89f2be`. Each budget had 432 matched Ember starts with six health, six rosters, 12 seeds, three layouts (compact, spread, pairs) and two upgrade plans (after four or eight plants). No Catalysts, shop support, healing, sales or mid-wave purchases. The scripts prioritized haste, power, then reach.
+
+| Opening pearls | Survived wave 1 | Cleared Ember |
+| --- | ---: | ---: |
+| 110 | 60 | 17 |
+| 130 | 192 | 162 |
+| 140 | 228 | 177 |
+
+At 130 all 432 scripts could open with four plants instead of three. The next ten pearls added only 15 more clears. These scripts test a tight budget. They do poorly with some placements, especially crowded Urchins, and cannot estimate a player's chance of winning.
+
+In the Urchin replay for seed `3438147442`, the extra pearls changed the opening purchases. Waiting for a leak used to lose on Ember wave seven. On combat 22 that policy clears with eight health. Reinforcing before wave six prevents the leak. Both versions are covered in `tests/choices.test.ts`.
+
+Of the 100 balance cases, seven standalone Kelp clears and 13 expeditions first changed at the wave-ten Kelp payout. The same five expeditions won. Two seed 313 losses moved in opposite directions on Crown (save from wave nine to seven, skip from five to six). The 1,071 lane checks and all school schedules stayed unchanged.

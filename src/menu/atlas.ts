@@ -260,6 +260,7 @@ export function stopBriefing(stop: Reef | 'shop', expedition: Expedition | null)
   const shopping = !!expedition?.shop && active > 0
   const leaving = shopping && index === active ? shopDeparture(expedition) : ''
   const fresh = expedition?.game.phase === 'build' && expedition.game.wave === 1 && !expedition.game.turrets.length
+  const budget = fresh && index === active && !expedition.evolution ? ` · ${expedition.colony.pearls} pearls` : ''
   const launch = !expedition || shopping || fresh ? 'Defend reef' : expedition.evolution ? 'Evolve'
     : expedition.game.phase === 'reward' ? 'Choose blessing' : 'Resume wave ' + expedition.game.wave
   const waves = waveCountFor(map.id, version)
@@ -267,7 +268,7 @@ export function stopBriefing(stop: Reef | 'shop', expedition: Expedition | null)
   const routes = map.routes.length
   return `<div class="course" style="color:${map.accent}">${chart(map)}</div>
     <div>
-      <small>Reef ${String(index + 1).padStart(2, '0')} · ${status}</small>
+      <small>Reef ${String(index + 1).padStart(2, '0')} · ${status}${budget}</small>
       <h3>${map.name}</h3>
       <p>${gates} ${gates === 1 ? 'gate' : 'gates'} · ${routes} ${routes === 1 ? 'route' : 'routes'} · ${waves} waves</p>
       ${leaving ? `<p>${leaving}</p>` : ''}

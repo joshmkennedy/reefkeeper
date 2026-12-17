@@ -79,6 +79,31 @@ function arrival(reef: ReefId, version: CombatVersion = 3) {
   return new Expedition({ saved: active })
 }
 
+test('Kelp adds its versioned bounty once and carries the complete wallet into Ember', async t => {
+  const saves = await temporary(t)
+  for (const [version, bounty] of [[21, 110], [22, 130]] as const) {
+    const end = arrival('kelp', version).snapshot()!
+    end.colony.pearls = 7
+    end.game.wave = 10
+    end.game.blessings = Array.from({ length: 5 }, (_, i) => blessingChoices(end.seed, 'kelp', version, i)[0].id)
+    end.game.phase = 'wave'
+    end.game.elapsed = 60
+    const run = new Expedition({ saved: end })
+    assert.ok(run.update(1 / 30))
+    assert.equal(run.evolution?.bounty, bounty)
+    assert.equal(run.colony.shells, end.colony.shells! + 1)
+    assert.equal(run.colony.pearls, 7 + bounty)
+
+    await saves.write(run.snapshot()!)
+    const restored = new Expedition({ saved: saves.current.active })
+    assert.equal(restored.update(1), false)
+    const choice = restored.evolution!.offers.find(offer => offer.type !== 'pearls')!
+    assert.ok(restored.choose(choice.id))
+    assert.equal(restored.game.map.id, 'ember')
+    assert.equal(restored.game.pearls, 7 + bounty)
+  }
+})
+
 test('seed damage carries across reefs unless a Catalyst or an older save grants recovery', async t => {
   const saves = await temporary(t)
   for (const [version, bloom, health, expected] of [

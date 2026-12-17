@@ -30,6 +30,15 @@ test('the starter choice is separate from both fresh and resumed reef maps', () 
   }
 })
 
+test('only the fresh current reef advertises its planting budget', () => {
+  const run = at('ember', 21)
+  run.colony.pearls = 142
+  assert.match(stopBriefing(run.game.map, run), /Current · 142 pearls/)
+  assert.doesNotMatch(stopBriefing(battleMap('kelp'), run), /142 pearls/)
+  run.game.wave = 2
+  assert.doesNotMatch(stopBriefing(run.game.map, run), /142 pearls/)
+})
+
 test('practice keeps opener choices exclusive when testing mixed teams', () => {
   for (const opener of ['drum', 'urchin'] as const) {
     const options = new URLSearchParams({ roster: opener + ',maw,clam' })

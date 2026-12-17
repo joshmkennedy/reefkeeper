@@ -30,7 +30,8 @@ export type ShopCurrency = 'shells' | 'pearls'
 // Version 19 requires Regenerative Bloom for automatic recovery between reefs.
 // Version 20 discounts upgrades once per species covered by a mutation.
 // Version 21 lets nearby attacks charge Arc Coral's Living Battery.
-export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] as const
+// Version 22 adds 20 pearls to Kelp's completion bounty.
+export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
 

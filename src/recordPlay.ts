@@ -84,7 +84,7 @@ export function recorder(write: (batch: Batch, version: CombatVersion) => void, 
     if (run && run.id !== expedition.id && !run.result) action('restart')
     if (run) game.observe = undefined
     flush()
-    // Never label practice-only experimental actions as a combat 21 replay.
+    // Never label practice-only experimental actions as a standard replay.
     if (expedition.game.discharge) {
       run = undefined
       return

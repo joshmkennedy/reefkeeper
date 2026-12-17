@@ -42,7 +42,7 @@ export function practiceVersion(reef: ReefId, options: URLSearchParams) {
 }
 
 function dischargeTest(reef: ReefId, options: URLSearchParams) {
-  return options.get('experiment') === 'discharge' && practiceVersion(reef, options) === 21 && reef === 'ember'
+  return options.get('experiment') === 'discharge' && practiceVersion(reef, options) >= 21 && reef === 'ember'
 }
 
 export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, options = new URLSearchParams()) {

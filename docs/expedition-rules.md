@@ -50,7 +50,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 21. A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 22. Kelp pays 130 pearls on completion, up from 110 in versions 3–21. Previously saved expeditions keep their original reward. See the [Ember opening study](research/choice-study.md#kelp-bounty-and-the-ember-opening). A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 **Arc Coral · Living Battery.** Every third consecutive hit on one swimmer still charges the lightning chain for 50% more damage. Separately, each turret attacking within 4.8 units feeds every other Coral in that radius. A full battery charges the next ordinary strike, leaves the three-hit sequence intact and then rests for 2 seconds. Battery strikes activate charged-strike abilities. Patient Hunter stays specific to the natural third hit. Stored power survives target changes and resets between waves.
 
@@ -67,7 +67,7 @@ Mirage Orchid can strike swimmers on the dotted part of their route, starting on
 | Reef | Routes | Swimmers per wave | Reef bounty | Shop after reclaiming |
 | --- | --- | --- | --- | --- |
 | Sunken Temple | One winding channel | 10, 17, 18, 20, 23, 27, 30, 34, 37, 41 | 85 pearls, 3 shells | Before Kelp |
-| Kelp Chasm | One gate, Basin and North cut, shared final bends | 16, 19, 22, 25, 28, 32, 35, 39, 43, 48 | 110 pearls, 1 shell | No |
+| Kelp Chasm | One gate, Basin and North cut, shared final bends | 16, 19, 22, 25, 28, 32, 35, 39, 43, 48 | 130 pearls, 1 shell | No |
 | Ember Atoll | One gate, North rim and South rim, late merge | 19, 23, 28, 32, 37, 41, 45, 49, 53, 57 | 130 pearls, 2 shells | Before Mirror |
 | Mirror Shoals | West and East gates feed a shared channel | 22, 26, 30, 34, 39, 43, 47, 51, 55, 59 | 185 pearls, 2 shells | Before Crown |
 | Crown Trench | West, Center and East gates converge at the seed | 22, 27, 31, 36, 42, 46, 50, 54, 58, 62 | 100 pearls | Victory |

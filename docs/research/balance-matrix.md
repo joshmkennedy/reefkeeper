@@ -1,6 +1,6 @@
 # Reefkeeper balance matrix
 
-Internal reference for `ff0df4b.6592a1f79f`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
+Internal reference for `c89f2be.802647210b`. [Method, placement and upgrade comparisons](../balance.md) · [Case definitions](../../tools/agent/balance/cases.ts) · [Wave results](../../tools/agent/balance/baseline.json)
 
 No Catalysts. 1071 short controls, 100 scripted cases and 70 distinct reef encounters. Losses and challenging starts were selected deliberately. Totals describe this sample only.
 
@@ -11,7 +11,7 @@ No Catalysts. 1071 short controls, 100 scripted cases and 70 distinct reef encou
 | ember | 23 | 196 | 16 |
 | mirror | 9 | 58 | 2 |
 | crown | 38 | 255 | 17 |
-| expedition | 13 | 608 | 5 |
+| expedition | 13 | 607 | 5 |
 
 ## Short courses
 
@@ -207,8 +207,8 @@ All isolated starts have ten health. Pearls are the opening budget. The loadout 
 | `voyage-80-save` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | crown/2 | lost crown/4 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-80-skip` | 80 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | crown/2 | lost crown/6 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-313-early` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | crown/4 | lost crown/5 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-313-save` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | crown/3 | lost crown/9 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
-| `voyage-313-skip` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | crown/4 | lost crown/5 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-313-save` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | crown/3 | lost crown/7 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
+| `voyage-313-skip` | 313 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | crown/3 | lost crown/6 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-2147483754-early` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop early | compact → spread on Crown | crown/1 | lost crown/2 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-2147483754-save` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop save | compact → spread on Crown | — | won crown/10 | 10 | What does buying early, saving for later, or skipping shops change on this draw? |
 | `voyage-2147483754-skip` | 2147483754 | 60 | Arc Coral + Reef Maw + Cradle Clam · shop skip | compact → spread on Crown | crown/1 | lost crown/2 | 0 | What does buying early, saving for later, or skipping shops change on this draw? |
