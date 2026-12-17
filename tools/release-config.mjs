@@ -16,6 +16,7 @@ if (!readFileSync('dist/index.html', 'utf8').includes(`name="reef-build" content
   throw Error('Rebuild the game before preparing the release.')
 }
 config.vars = {
+  ERROR_REPORTING_ENABLED: process.env.ERROR_REPORTING_ENABLED || 'true',
   PLAYTEST_BUILD: build,
   PLAYTEST_TELEMETRY_ENABLED: process.env.PLAYTEST_TELEMETRY_ENABLED || 'true',
 }

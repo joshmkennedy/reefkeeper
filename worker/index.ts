@@ -1,7 +1,9 @@
 import type { D1Database, RateLimit } from '@cloudflare/workers-types'
+import { validError } from '../src/errorSchema.ts'
 import { maxBytes, validBatch } from '../src/remoteSchema.ts'
 
 type Env = {
+  ERROR_REPORTING_ENABLED?: string
   PLAYTEST_TELEMETRY_ENABLED?: string
   PLAYTEST_BUILD?: string
   HISTORY: D1Database
@@ -19,7 +21,8 @@ function empty(status: number, headers = {}) {
 }
 
 async function collect(request: Request, env: Env, url: URL) {
-  if (!enabled(env.PLAYTEST_TELEMETRY_ENABLED)) {
+  const errors = url.pathname === '/api/errors'
+  if (!enabled(errors ? env.ERROR_REPORTING_ENABLED : env.PLAYTEST_TELEMETRY_ENABLED)) {
     return empty(410)
   }
   if (url.search || request.headers.get('Sec-Fetch-Site') === 'cross-site' ||
@@ -29,7 +32,7 @@ async function collect(request: Request, env: Env, url: URL) {
   if (url.pathname === '/api/playtests/status' && request.method === 'GET') {
     return empty(204)
   }
-  if (url.pathname !== '/api/playtests' || request.method !== 'POST') {
+  if (url.pathname === '/api/playtests/status' || request.method !== 'POST') {
     return empty(405)
   }
   if (request.headers.get('Origin') !== url.origin || request.headers.get('Content-Type') !== 'application/json' ||
@@ -39,11 +42,11 @@ async function collect(request: Request, env: Env, url: URL) {
 
   // Require a fixed-length body. Browser fetch supplies this for a string.
   const size = Number(request.headers.get('Content-Length'))
-  if (!Number.isInteger(size) || size < 1 || size > maxBytes || !request.body) {
+  if (!Number.isInteger(size) || size < 1 || size > (errors ? 256 : maxBytes) || !request.body) {
     return empty(413)
   }
-  // One shared bucket per location. No client address or persistent identity.
-  if (!(await env.UPLOADS.limit({ key: 'campaign' })).success) {
+  // Separate buckets per location. No client address or persistent identity.
+  if (!(await env.UPLOADS.limit({ key: errors ? 'errors' : 'campaign' })).success) {
     return empty(429)
   }
 
@@ -61,12 +64,25 @@ async function collect(request: Request, env: Env, url: URL) {
     offset += value.length
   }
 
+  if (offset !== size) {
+    return empty(413)
+  }
   let batch: unknown
   try {
     batch = JSON.parse(new TextDecoder().decode(bytes))
   } catch {
     return empty(400)
   }
+  if (errors) {
+    if (!validError(batch) || (env.PLAYTEST_BUILD && batch.build !== env.PLAYTEST_BUILD)) {
+      return empty(400)
+    }
+    await env.HISTORY.prepare(`INSERT INTO software_errors(build, source, code, bundle, line, col)
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET reports = reports + 1`)
+      .bind(batch.build, batch.source, batch.code, batch.bundle, batch.line, batch.col).run()
+    return empty(204)
+  }
+
   if (!validBatch(batch) || (env.PLAYTEST_BUILD && batch.build !== env.PLAYTEST_BUILD)) {
     return empty(400)
   }
@@ -82,18 +98,26 @@ export default {
     const url = new URL(request.url)
     if (url.pathname === '/' || url.pathname === '/index.html') {
       const page = await env.ASSETS.fetch(request)
-      if (!enabled(env.PLAYTEST_TELEMETRY_ENABLED) || !page.ok || !env.RELEASE?.id ||
+      if (!page.ok || !env.RELEASE?.id ||
           url.searchParams.has('check') || url.searchParams.has('practice') || url.searchParams.has('history')) {
         return page
       }
-      // Advertise this deployment only on the game document. Plain static
-      // hosts, Vite and disabled Workers never opt the browser into uploads.
+      // Each collector advertises its own marker only on game documents.
+      const markers = []
+      if (enabled(env.PLAYTEST_TELEMETRY_ENABLED)) {
+        markers.push(`reef-remote;desc="${env.RELEASE.id}"`)
+      }
+      if (enabled(env.ERROR_REPORTING_ENABLED)) {
+        markers.push(`reef-errors;desc="${env.RELEASE.id}"`)
+      }
       const response = new Response(page.body, page)
-      response.headers.set('Server-Timing', `reef-remote;desc="${env.RELEASE.id}"`)
+      if (markers.length) {
+        response.headers.set('Server-Timing', markers.join(', '))
+      }
       response.headers.set('Cache-Control', 'no-store')
       return response
     }
-    if (url.pathname !== '/api/playtests' && url.pathname !== '/api/playtests/status') {
+    if (url.pathname !== '/api/errors' && url.pathname !== '/api/playtests' && url.pathname !== '/api/playtests/status') {
       return empty(404)
     }
 
@@ -106,5 +130,6 @@ export default {
 
   async scheduled(_event: unknown, env: Env) {
     await env.HISTORY.prepare("DELETE FROM playtest_batches WHERE received < unixepoch('now', '-30 days')").run()
+    await env.HISTORY.prepare("DELETE FROM software_errors WHERE day < date('now', '-29 days')").run()
   },
 }

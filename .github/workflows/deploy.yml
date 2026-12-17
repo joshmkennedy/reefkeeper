@@ -26,6 +26,7 @@ jobs:
     env:
       WRANGLER_SEND_METRICS: "false"
       WRANGLER_WRITE_LOGS: "false"
+      ERROR_REPORTING_ENABLED: ${{ vars.ERROR_REPORTING_ENABLED }}
       PLAYTEST_TELEMETRY_ENABLED: ${{ vars.PLAYTEST_TELEMETRY_ENABLED }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

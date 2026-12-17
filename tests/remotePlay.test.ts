@@ -141,7 +141,7 @@ test('Worker gates stale clients before reading a body, bounds writes, deduplica
     return response.status
   }
   const get = (path: string) => worker.fetch(new Request(origin + path, { headers: { 'X-Reefkeeper': 'release' } }), env)
-  assert.equal((await get('/')).headers.get('Server-Timing'), 'reef-remote;desc="release"')
+  assert.equal((await get('/')).headers.get('Server-Timing'), 'reef-remote;desc="release", reef-errors;desc="release"')
   for (const path of ['/?check', '/?practice=kelp', '/?history']) {
     assert.equal((await get(path)).headers.has('Server-Timing'), false)
   }
@@ -149,6 +149,7 @@ test('Worker gates stale clients before reading a body, bounds writes, deduplica
   assert.equal((await get('/api/playtests/status')).status, 204)
   assert.equal(await post(batch), 503)
   db.exec(readFileSync('migrations/0001_history.sql', 'utf8'))
+  db.exec(readFileSync('migrations/0002_errors.sql', 'utf8'))
   assert.equal(await post(batch, { Origin: 'https://outside.invalid' }), 403)
   assert.equal(await post(batch, { 'X-Reefkeeper': 'stale' }), 403)
   assert.equal(await post(batch, { 'Content-Length': '10' }), 413)
@@ -166,7 +167,7 @@ test('Worker gates stale clients before reading a body, bounds writes, deduplica
   env.UPLOADS.limit = async () => ({ success: false })
   assert.equal(await post(batch), 429)
   env.PLAYTEST_TELEMETRY_ENABLED = 'false'
-  assert.equal((await get('/')).headers.has('Server-Timing'), false)
+  assert.equal((await get('/')).headers.get('Server-Timing'), 'reef-errors;desc="release"')
   assert.equal((await get('/api/playtests/status')).status, 410)
   assert.equal(await post({ ...batch, id: crypto.randomUUID() }), 410)
   await worker.scheduled({}, env)

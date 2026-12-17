@@ -15,6 +15,7 @@
     "climb": "node --experimental-strip-types tools/agent/climb/run.ts",
     "choices": "node --experimental-strip-types tools/agent/balance/choiceStudy.ts",
     "balance": "node --experimental-strip-types tools/agent/balance/run.ts",
+    "errors:d1": "node --experimental-strip-types tools/errors.mjs",
     "playtests:d1": "node --experimental-strip-types tools/remoteHistory.mjs"
   },
   "dependencies": {

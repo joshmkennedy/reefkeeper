@@ -6,7 +6,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/index.html", "/api/playtests", "/api/playtests/*"]
+    "run_worker_first": ["/", "/index.html", "/api/errors", "/api/playtests", "/api/playtests/*"]
   },
   "version_metadata": { "binding": "RELEASE" },
   "d1_databases": [{
