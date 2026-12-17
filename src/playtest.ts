@@ -1,3 +1,4 @@
+import { installErrorReporting } from './errors.ts'
 import { recorder } from './recordPlay.ts'
 import { remoteDelivery } from './remoteDelivery.ts'
 import { practice } from './session.ts'
@@ -155,6 +156,8 @@ export function journal() {
     void deliver()
   })
 
+  // Local signatures belong to the active replay only.
+  installErrorReporting(window, log.softwareError)
   try {
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith(prefix)) continue

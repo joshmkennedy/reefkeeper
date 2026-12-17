@@ -2,6 +2,10 @@
 
 Use the private report to find recurring browser exceptions in a release. It covers failed scene or game startup after the reporter loads, exceptions caught during placement, uncaught window errors and unhandled promise rejections. A rejected placement under normal game rules is a gameplay outcome.
 
+## Local Vite replays
+
+During a recorded local run, the same sanitized signatures appear as `software-error` in the replay timeline. Vite sends nothing to the hosted collector. Use the [placement report](playtesting.md#placement-outcomes) for exact attempts including repeated faults. One exception can produce a diagnostic signature and a placement outcome. Count only the latter when computing placement rates. The local journal needs an active run, so it cannot capture failures before the game opens. Production can capture startup failures after the reporter loads.
+
 ## Read the report
 
 Use the [private D1 read credentials](remote-playtests.md#find-the-right-version-first) for the environment you want to inspect. The CLI queries only `software_errors` in the same `HISTORY` database. Access to that database also permits reading campaign history, so protect the token accordingly. No public endpoint reads reports.

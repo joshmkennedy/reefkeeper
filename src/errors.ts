@@ -1,4 +1,4 @@
-import { validError, type ErrorSource } from './errorSchema.ts'
+import { validError, type ErrorSource, type ErrorReport } from './errorSchema.ts'
 
 function codeFor(error: unknown) {
   if (error instanceof TypeError) {
@@ -59,12 +59,12 @@ export function reportError(source: ErrorSource, error: unknown, event?: ErrorEv
   }
 }
 
-export function installErrorReporting(page: Window) {
+export function installErrorReporting(page: Window, local?: (report: ErrorReport) => void) {
   try {
     const navigation = page.performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
     const release = navigation?.serverTiming?.find(entry => entry.name === 'reef-errors')?.description
     const build = page.document.querySelector<HTMLMetaElement>('meta[name=reef-build]')?.content
-    if (!release || !build || page.navigator.webdriver || send) {
+    if ((!release && !local) || !build || page.navigator.webdriver || send) {
       return
     }
 
@@ -72,7 +72,7 @@ export function installErrorReporting(page: Window) {
     const sent = new Set<string>()
     send = (source, error, event) => {
       const query = new URLSearchParams(page.location.search)
-      if (sent.size >= 5 || query.has('check') || query.has('practice') || query.has('history')) {
+      if (sent.size >= 5 || query.has('check') || (!local && query.has('practice')) || query.has('history')) {
         return
       }
       if (error && typeof error === 'object') {
@@ -82,7 +82,8 @@ export function installErrorReporting(page: Window) {
         seen.add(error)
       }
 
-      const position = errorFrame(page.location.origin, error, event)
+      const position = errorFrame(page.location.origin, error, event) ??
+        (local ? { bundle: 'unknown', line: 0, col: 0 } : undefined)
       const report = { build, source, code: codeFor(error), ...position }
       if (!validError(report)) {
         return
@@ -92,6 +93,13 @@ export function installErrorReporting(page: Window) {
         return
       }
       sent.add(body)
+      if (local) {
+        local(report)
+        return
+      }
+      if (!release) {
+        return
+      }
       void page.fetch('/api/errors', {
         method: 'POST', body, keepalive: true, credentials: 'omit', mode: 'same-origin',
         redirect: 'error', referrerPolicy: 'no-referrer',

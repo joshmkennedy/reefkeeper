@@ -1,7 +1,9 @@
+import type { ErrorReport } from './errorSchema.ts'
 import type { Expedition } from './expedition.ts'
 import type { Game } from './game.ts'
 import type { CombatVersion } from './expeditionTypes.ts'
 import { recordsDecision } from './remoteSchema.ts'
+import { rejectionCode, type PlacementMethod, type Cancellation } from './placement.ts'
 import type { Point } from './layout.ts'
 import { species, isSpecies, type Opener } from './species.ts'
 
@@ -201,9 +203,30 @@ export function recorder(write: (batch: Batch, version: CombatVersion) => void, 
     elapsed = 0
   }
 
-  function rejected(kind: string, p: Point | undefined, reason: string) {
-    action('rejected', { kind, reason, x: p && round(p.x), z: p && round(p.z) })
+  function rejected(kind: string, p: Point | undefined, reason: string, method?: PlacementMethod, recovered?: boolean) {
+    const code = rejectionCode(reason)
+    if (!summary) {
+      action('rejected', { kind, method, recovered, code, reason, x: p && round(p.x), z: p && round(p.z) })
+    } else if (method) {
+      log('rejected', { kind, method, recovered, code })
+    }
   }
 
-  return { begin, action, offers, blessing, rejected, tick, start, flush, stop }
+  function cancelled(kind: string, code: Cancellation, recovered?: boolean) {
+    log('drop-cancelled', { kind, method: 'drag', recovered, code })
+  }
+
+  function softwareError({ source, code, bundle, line, col }: ErrorReport) {
+    if (!summary) {
+      log('software-error', { source, code, bundle, line, col })
+      flush()
+    }
+  }
+
+  function placementError(kind: string, method: PlacementMethod, code: 'exception' | 'refused', recovered?: boolean) {
+    log('placement-error', { kind, method, recovered, code })
+    flush()
+  }
+
+  return { begin, action, offers, blessing, rejected, cancelled, placementError, softwareError, tick, start, flush, stop }
 }

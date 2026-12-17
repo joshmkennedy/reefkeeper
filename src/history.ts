@@ -1,4 +1,4 @@
-import { recordedWaves, summarize, type Evidence } from './playtestReport.ts'
+import { placementReport, recordedWaves, summarize, type Evidence } from './playtestReport.ts'
 import { replayRoutes } from './historyReplay.ts'
 import { createCombatReport } from './combatReport.ts'
 import { species, isSpecies } from './species.ts'
@@ -25,6 +25,14 @@ function describe(e: Evidence, labels?: string[]) {
   if (e.type === 'blessing' && e.choice && Object.hasOwn(gifts, e.choice)) {
     const name = gifts[e.choice as keyof typeof gifts].name
     return `${e.reef} W${e.wave}  Blessing · ${name}${e.result === 'stranded' ? ' · Stranded' : ''}`
+  }
+  if (e.type === 'software-error') {
+    return [e.reef, 'W' + e.wave, e.t.toFixed(1) + 's', e.source, e.code, [e.bundle, e.line, e.col].join(':')].join('  ')
+  }
+  if (e.method) {
+    const name = e.kind && isSpecies(e.kind) ? species[e.kind].name : ''
+    const detail = [name, e.reason ?? e.code, e.recovered && 'capture lost'].filter(Boolean).join(' · ')
+    return [e.reef, 'W' + e.wave, e.t.toFixed(1) + 's', e.method, e.type, detail].join('  ')
   }
   const word = (id: string) => isSpecies(id) ? species[id].name : mutationInfo(id)?.name ?? supportInfo(id)?.name ?? id
   const route = e.route === undefined ? '' : ' · ' + (labels?.[e.route] ?? 'Gate ' + (e.route + 1))
@@ -248,6 +256,13 @@ export async function showHistory() {
       progression.textContent = 'Reef progress'
       const effects = document.createElement('h2')
       effects.textContent = 'Mutations by run and total activations'
+      const { totals, reasons } = placementReport(selection)
+      if (totals.length) {
+        const placements = document.createElement('h2')
+        placements.textContent = 'Turret placements by input'
+        results.append(placements, table(totals))
+        if (reasons.length) results.append(table(reasons))
+      }
       results.append(progression, table(report.reefs), heading, table(report.waves), tested, table(report.arsenal), effects, table(report.effects))
     }
     void showRun()

@@ -5,7 +5,7 @@ const codes = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxErro
 const bundles = ['index', 'main', 'combatReport', 'sceneryWorker', 'unknown'] as const
 export type ErrorSource = typeof sources[number]
 
-type ErrorReport = {
+export type ErrorReport = {
   build: string
   source: ErrorSource
   code: typeof codes[number]

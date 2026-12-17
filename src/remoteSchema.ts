@@ -5,9 +5,11 @@ import { mutations, supports } from './mutations.ts'
 import type { Batch } from './recordPlay.ts'
 import { gifts } from './rewards.ts'
 import { openers, speciesIds } from './species.ts'
+import { buildPattern } from './build.ts'
+import { cancellations, rejectionCodes } from './placement.ts'
 
+export { buildPattern }
 export const maxBytes = 32768
-export const buildPattern = /^[a-f0-9]{7,40}\.[a-f0-9]{10}$/
 export const runPattern = /^\d{1,10}(-\d{1,10}){3}$/
 export type RemoteBatch = Batch & { schema: 1; build: string; combatVersion: CombatVersion }
 
@@ -65,9 +67,12 @@ const arrival = {
   phase: oneOf('build', 'wave', 'reward', 'won', 'lost'),
 }
 const stranded = optional(oneOf('stranded'))
+const method = oneOf('drag', 'click')
+const attempt = { kind: species, recovered: optional(bool) }
+const placement = { ...attempt, id, method: optional(method) }
 const decisions: Record<string, Fields> = {
   new: arrival, resume: arrival, arrival, shop: { catalysts: optional(arrival.catalysts), phase: optional(arrival.phase) },
-  plant: { kind: species, id }, deploy: { kind: species, id }, upgrade: { id }, target: { id, choice: target },
+  plant: placement, deploy: placement, upgrade: { id }, target: { id, choice: target },
   sell: { id }, 'sell-reserve': { id }, restore: { id }, repair: {}, refresh: { freeRefresh: bool },
   restart: {}, menu: {}, buy: { choice: offer }, choose: { choice: offer, result: stranded },
   offers: { shop: bool, freshBoard: bool, cards: list(12, shape({
@@ -84,6 +89,9 @@ export function recordsDecision(type: string) {
 }
 
 const observations: Record<string, Fields> = {
+  rejected: { ...attempt, method, code: oneOf(...rejectionCodes) },
+  'drop-cancelled': { ...attempt, method: oneOf('drag'), code: oneOf(...cancellations) },
+  'placement-error': { ...attempt, method, code: oneOf('exception', 'refused') },
   fire: { kind: species }, trigger: { ability: mutation },
   leak: { enemy, route: integer(2), variant: oneOf('standard', 'large'), harm: count, lost: count, hp: number(0, 1e6) },
   destroyed: { kind: species, id, enemy, route: integer(2) },

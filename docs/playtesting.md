@@ -8,6 +8,17 @@ Use the [agent arena](agent-playtesting.md) for model decisions and repeatable d
 
 Use this throughout development to investigate a claim about the game. The local game records expeditions automatically when served by `npm run dev` or `npm run preview` on localhost. Open **Settings → Open local play history** or visit `/?history` on the same server. Refresh to see new records. Press **F** during preparation or combat to flag a moment for review. A flag tells us where to ask what happened. Only the player knows why it felt frustrating.
 
+## Placement outcomes
+
+Open local history for the input totals and the timeline for each attempt. To narrow the sample, run `npm run playtests -- --placements` with optional `--run=ID`, `--build=REVISION.FINGERPRINT`, `--reef=temple`, `--mode=practice` or `--json`. Each row counts only attempts with a known method. Older untagged journals stay out of the totals.
+
+- **Placed** counts a purchase or reserve deployment once. **Recovered** is the subset placed after pointer capture failed or was lost.
+- **Rejected** means ordinary rules blocked the attempt, such as a rock, another turret, a protected gate or a pearl shortage. A rejected card stays selected for a retry.
+- **Cancelled** counts drags released over controls or outside the viewport, pointer cancellation, lost focus, interrupted gestures and game state changes. It excludes card selection, disabled buttons, hover and camera movement.
+- **Faults** count an exception during projection, validation or planting, or a refusal after validation succeeded. [Software diagnostics](errors.md) are independent and deduplicated. Production has no gameplay denominator.
+
+To reproduce a capture interruption on an isolated practice page, register `document.querySelector('#hud').addEventListener('gotpointercapture', e => e.currentTarget.releasePointerCapture(e.pointerId), { once: true })` in the browser console. Drag a card onto open sand. Check for one payment and one recovered placement. A retry on that exact spot should report spacing. A release over the minimap should cancel without spending.
+
 ## Start with a question
 
 - **Where does progress stall?** Compare reached, started, reclaimed and lost by reef. Then inspect starts, clears, losses, unfinished attempts and individual leaks by wave. Look at the same build first. Split the results by seed, encounter, route, starting seed health, board and Catalyst ownership before changing a wave. A single player's repeated attempts measure that player's experience.

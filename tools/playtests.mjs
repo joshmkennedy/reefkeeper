@@ -1,5 +1,5 @@
 import { readEvents, directory } from './playtestStore.mjs'
-import { summarize } from '../src/playtestReport.ts'
+import { placementReport, summarize } from '../src/playtestReport.ts'
 import { reefReport } from './reefReport.ts'
 
 const options = process.argv.slice(2)
@@ -8,10 +8,21 @@ function value(name) {
 }
 const mode = value('mode') ?? 'campaign'
 const reef = value('reef')
+const placements = options.includes('--placements')
 const balance = options.includes('--balance')
-const log = await readEvents(undefined, { mode, build: value('build'), run: value('run'), overview: balance })
+const log = await readEvents(undefined, { mode, build: value('build'), run: value('run'), overview: balance || placements })
 const events = reef ? log.filter(e => e.reef === reef) : log
-if (balance) {
+if (placements) {
+  const report = placementReport(events)
+  if (options.includes('--json')) {
+    console.log(JSON.stringify(report))
+  } else if (report.totals.length) {
+    console.table(report.totals)
+    if (report.reasons.length) console.table(report.reasons)
+  } else {
+    console.log('No placements with a recorded input method in this selection.')
+  }
+} else if (balance) {
   const rows = reefReport(log).filter(row => !reef || row.reef === reef)
   if (options.includes('--json')) {
     console.log(JSON.stringify(rows))

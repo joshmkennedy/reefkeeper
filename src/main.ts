@@ -1,5 +1,7 @@
 import { showFeedback } from './feedbackPanel.ts'
 import { escapeSummary, showEscapes } from './escapePanel.ts'
+import { reportError } from './errors.ts'
+import { attemptPlacement, type Cancellation, type PlacementMethod } from './placement.ts'
 import { journal, local } from './playtest.ts'
 import { practiceControls, practiceRun, practiceVersion } from './practice.ts'
 import { water } from './water.ts'
@@ -230,6 +232,7 @@ let drag: (ScreenPoint & {
   kind: Species
   reserve?: number
   moving: boolean
+  recovered?: boolean
   pending?: ScreenPoint
 }) | undefined
 let click: { x: number; y: number; id: number } | undefined
@@ -262,7 +265,10 @@ if (arriving && awaitingEntry) {
   })
 }
 
-function deselect() {
+function deselect(cancel: Cancellation = 'state') {
+  if (drag?.moving) {
+    historyLog.cancelled(drag.kind, cancel, drag.recovered)
+  }
   reserveId = undefined
   aimingTide = false
   click = undefined
@@ -285,18 +291,23 @@ function redraw() {
   }
 }
 
-function plant(p: Point | undefined, k: Species, event: PointerEvent) {
-  const reason = p ? game.placementError(p, k, reserveId) : 'Choose a spot on the reef.'
-  if (reason) {
-    cursor = undefined
-    historyLog.rejected(k, p, reason)
-    hud.rejectPlacement(event.clientX, event.clientY, reason)
-  } else if (p && (reserveId === undefined ? game.plant(p, k) : expedition.deploy(reserveId, p))) {
-    historyLog.action(reserveId === undefined ? 'plant' : 'deploy', { kind: k, id: game.turrets.at(-1)?.id })
+function plant(event: PointerEvent, k: Species, method: PlacementMethod, recovered?: boolean) {
+  const { clientX: x, clientY: y } = event
+  const result = attemptPlacement(expedition, () => nav.unproject(x, y), k, reserveId)
+  cursor = undefined
+  if (result.outcome === 'rejected') {
+    historyLog.rejected(k, result.point, result.reason, method, recovered)
+    hud.rejectPlacement(x, y, result.reason)
+  } else if (result.outcome === 'fault') {
+    reportError('placement', result.error)
+    historyLog.placementError(k, method, result.code, recovered)
+    hud.rejectPlacement(x, y, 'Placement failed. Check the reef before retrying.')
+  } else {
+    historyLog.action(result.type, { kind: k, id: result.id, method, recovered })
     checkpoint(expedition)
-    chime(440, 659, 880)
-    hud.message('')
     deselect()
+    hud.message('')
+    chime(440, 659, 880)
   }
   redraw()
 }
@@ -893,63 +904,108 @@ document.addEventListener('click', (e) => {
   }
 })
 
-// Capture on the stable deck container. Its cards may be replaced during a drag.
+// Capture keeps the card gesture independent of HUD redraws. Track the same
+// pointer at window level too, so a release retargeted to the reef still lands.
 const deck = document.querySelector<HTMLElement>('#hud')!
+function cancelDrag(reason: Cancellation) {
+  if (drag) {
+    deselect(reason)
+    redraw()
+  }
+}
+
+window.addEventListener('pointerdown', e => {
+  if (drag?.id === e.pointerId) {
+    cancelDrag('interrupted')
+  }
+}, true)
 deck.addEventListener('pointerdown', (e) => {
   const card = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(cardSelector) : null
   if (!card || card.disabled || e.button !== 0 || drag || modal || blocked || changingReef) {
     return
   }
   ensureAudio()
-  deck.setPointerCapture(e.pointerId)
+  click = undefined
   drag = {
     id: e.pointerId, x: e.clientX, y: e.clientY, kind: card.dataset.kind as Species,
     reserve: card.dataset.reserve ? Number(card.dataset.reserve) : undefined,
     moving: false,
   }
+  try {
+    deck.setPointerCapture(e.pointerId)
+  } catch (error) {
+    drag.recovered = true
+    reportError('placement', error)
+  }
 })
-deck.addEventListener('pointermove', (e) => {
+deck.addEventListener('lostpointercapture', e => {
+  if (drag?.id === e.pointerId) {
+    drag.recovered = true
+  }
+})
+
+function beginDrag(e: PointerEvent) {
+  if (!drag || drag.moving || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= 5) {
+    return
+  }
+  drag.moving = true
+  kind = drag.kind
+  reserveId = drag.reserve
+  aimingTide = false
+  selected = -1
+  info = undefined
+  hud.message('')
+  redraw()
+}
+
+window.addEventListener('pointermove', (e) => {
   if (!drag || drag.id !== e.pointerId) {
     return
   }
-  if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) {
-    drag.moving = true
-    kind = drag.kind
-    reserveId = drag.reserve
-    aimingTide = false
-    selected = -1
-    info = undefined
-    hud.message('')
-    redraw()
+  if (!e.buttons) {
+    cancelDrag('interrupted')
+    return
   }
+  beginDrag(e)
   if (drag.moving) {
     drag.pending = { x: e.clientX, y: e.clientY }
   }
-})
-deck.addEventListener('pointerup', (e) => {
-  if (!drag || drag.id !== e.pointerId || blocked || changingReef) {
+}, true)
+window.addEventListener('pointerup', (e) => {
+  if (!drag || drag.id !== e.pointerId) {
     return
   }
+  if (blocked || changingReef || modal || shopOpen || expedition.evolution || expedition.result || !game.canBuild) {
+    cancelDrag('state')
+    return
+  }
+  beginDrag(e)
   const gesture = drag
   drag = undefined
-  if (!gesture.moving && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) <= 5) {
+  if (!gesture.moving) {
     action(gesture.reserve === undefined ? gesture.kind : 'deploy-' + gesture.reserve)
-  } else {
-    deselect()
-    if (document.elementFromPoint(e.clientX, e.clientY) === canvas) {
-      reserveId = gesture.reserve
-      plant(nav.unproject(e.clientX, e.clientY), gesture.kind, e)
-      reserveId = undefined
-    } else {
-      redraw()
-    }
+    return
   }
-})
-deck.addEventListener('lostpointercapture', (e) => {
-  if (drag?.id === e.pointerId) {
+  const surface = document.elementFromPoint(e.clientX, e.clientY)
+  if (surface !== canvas) {
+    historyLog.cancelled(gesture.kind, surface ? 'hud' : 'outside', gesture.recovered)
     deselect()
     redraw()
+    return
   }
+  plant(e, gesture.kind, 'drag', gesture.recovered)
+}, true)
+window.addEventListener('pointercancel', e => {
+  if (click?.id === e.pointerId) {
+    click = undefined
+  }
+  if (drag?.id === e.pointerId) {
+    cancelDrag('pointercancel')
+  }
+}, true)
+window.addEventListener('blur', () => {
+  click = undefined
+  cancelDrag('blur')
 })
 
 function nearestRoute(point: Point) {
@@ -968,7 +1024,7 @@ function nearestRoute(point: Point) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  click = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined
+  click = !drag && e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined
 })
 canvas.addEventListener('pointermove', (e) => {
   if (click && Math.hypot(e.clientX - click.x, e.clientY - click.y) > 5) {
@@ -990,6 +1046,10 @@ canvas.addEventListener('pointerup', (e) => {
     return
   }
   click = undefined
+  if (kind && !aimingTide) {
+    plant(e, kind, 'click')
+    return
+  }
   const p = nav.unproject(e.clientX, e.clientY)
   if (aimingTide && p) {
     if (game.armTide(selected, nearestRoute(p))) {
@@ -999,10 +1059,6 @@ canvas.addEventListener('pointerup', (e) => {
       hud.message('Borrowed Tide armed')
       redraw()
     }
-    return
-  }
-  if (kind) {
-    plant(p, kind, e)
     return
   }
   if (!p) {
@@ -1085,6 +1141,7 @@ document.addEventListener('keydown', (e) => {
   }
 })
 function suspend() {
+  cancelDrag('blur')
   frames.reset()
   if (game.phase === 'wave' && !modal) {
     if (!report.dialog.open) {

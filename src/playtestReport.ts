@@ -34,6 +34,13 @@ export type Evidence = {
   freshBoard?: boolean
   result?: string
   combat?: WaveReport
+  method?: 'click' | 'drag'
+  recovered?: boolean
+  code?: string
+  source?: string
+  bundle?: string
+  line?: number
+  col?: number
   reason?: string
   enemy?: string
   route?: number
@@ -174,4 +181,30 @@ export function summarize(events: Evidence[]) {
 
   return { runs: runs.size, reefs, combinations, effects, wins: attempts.filter(run => run.some(e => e.result === 'victory')).length,
     waves: [...outcomes].map(([wave, counts]) => ({ wave, ...counts })), arsenal, pairs }
+}
+
+// Earlier journals cannot tell a drag from a click. Never infer the gesture
+// from the board, or count an ordinary card selection as a placement.
+export function placementReport(events: Pick<Evidence, 'type' | 'method' | 'recovered' | 'code'>[]) {
+  const totals = (['drag', 'click'] as const).map(method => ({
+    method, attempts: 0, placed: 0, rejected: 0, cancelled: 0, faults: 0, recovered: 0,
+  }))
+  const reasons = new Map<string, { method: string; outcome: string; code: string; count: number }>()
+  for (const { type, method, recovered, code } of events) {
+    if (!method) continue
+    const row = totals.find(r => r.method === method)
+    const outcome = type === 'plant' || type === 'deploy' ? 'placed' : type === 'rejected' ? 'rejected' :
+      type === 'drop-cancelled' ? 'cancelled' : type === 'placement-error' ? 'faults' : undefined
+    if (!row || !outcome) continue
+    row.attempts++
+    row[outcome]++
+    if (recovered && outcome === 'placed') row.recovered++
+    if (code) {
+      const key = [method, outcome, code].join('/')
+      const reason = reasons.get(key) ?? { method, outcome, code, count: 0 }
+      reason.count++
+      reasons.set(key, reason)
+    }
+  }
+  return { totals: totals.filter(row => row.attempts), reasons: [...reasons.values()] }
 }
