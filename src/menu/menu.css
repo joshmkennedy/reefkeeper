@@ -267,3 +267,20 @@ body:has(#title-menu[open]) #hud { display: none }
 #title-menu .title-panel:has(.openers) button.return {
   margin: clamp(24px, 5vh, 54px) auto 0;
 }
+
+.share-campaign:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  color: #cbefed;
+  font: 600 14px/1.4 var(--body);
+  cursor: pointer;
+}
+.share-campaign input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--mint);
+}
+.share-campaign:focus-within { color: var(--cream) }

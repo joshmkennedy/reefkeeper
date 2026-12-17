@@ -47,7 +47,7 @@ Trace `arriveAtMap` → `saveArrival` → `preparer.prepare` → `switchScenery`
 
 **Save ownership.** Session queues checkpoints after actions, at settlement and about once per second during combat. It handles retries, another tab replacing the record and explicit temporary tab storage. Save code validates stored and incoming records and checks the revision when updating IndexedDB. Preserve the detached snapshot across async writes. Practice runs separately. Verify a failed save, tab return and interrupted transition before changing this flow.
 
-**Evidence ownership.** `recordPlay.ts` and `playtest.ts` feed the local journal. `history.ts`, `historyReplay.ts` and `playtestReport.ts` help reconstruct decisions. The [journal](playtesting.md) can have gaps and is separate from progress. Never recover a save by guessing from a partial log. The in-game turret report uses `combatStats.ts` and `combatReport.ts`. Verify individual and species totals, including sold or destroyed plants.
+**Evidence ownership.** `recordPlay.ts` and `playtest.ts` feed the local journal or the separate [remote campaign summary](remote-playtests.md). The summary passes through `remoteSchema.ts` and `remoteDelivery.ts` to [the Worker](../worker/index.ts). `history.ts`, `historyReplay.ts` and `playtestReport.ts` help reconstruct decisions. The [journal](playtesting.md) can have gaps and is separate from progress. Never recover a save by guessing from a partial log. The in-game turret report uses `combatStats.ts` and `combatReport.ts`. Verify individual and species totals, including sold or destroyed plants.
 
 ## Change recipes
 

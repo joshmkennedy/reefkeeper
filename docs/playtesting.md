@@ -1,5 +1,7 @@
 # Local playtest history
 
+For the Cloudflare site use [private campaign history](remote-playtests.md). It has separate storage and no public replay viewer.
+
 For participant setup, neutral interview questions and voluntary retry criteria, follow the [human playtest protocol](human-playtesting.md). Use [decision density](research/decision-density.md) to interpret quiet stretches.
 
 Use the [agent arena](agent-playtesting.md) for model decisions and repeatable difficulty comparisons. It stores those trials separately from player history.
@@ -59,6 +61,6 @@ Local development still enables the journal. A Vite preview advertises it throug
 
 ## Storage and failure behavior
 
-Records stay on this machine in `~/.local/share/reefkeeper/playtests/YYYY-MM-DD.jsonl` by UTC date. Local worktrees and browser profiles on the same account share this history. Each schema 1 batch has a unique delivery ID, source, build, expedition ID, seed and events. Each event includes wall time, reef, wave and simulation time. There is no account identifier, raw keyboard log, microphone recording or video. No external analytics service is required. A deployed static game on a public host does not send telemetry.
+Records stay on this machine in `~/.local/share/reefkeeper/playtests/YYYY-MM-DD.jsonl` by UTC date. Local worktrees and browser profiles on the same account share this history. Each schema 1 batch has a unique delivery ID, source, build, expedition ID, seed and events. Each event includes wall time, reef, wave and simulation time. There is no account identifier, raw keyboard log, microphone recording or video. No external analytics service is required. Plain static files alone do not send telemetry. The Cloudflare Worker can separately enable campaign summaries.
 
 The browser flushes actions immediately, batches combat events and retries pending writes using local storage when available. Campaign saves are independent. Storage failure, an abrupt exit or an interrupted recording can leave gaps. The reader deduplicates retried batches. History is retained until removed. Archive or delete old daily files when the game is closed. Treat exports as private playtest records.

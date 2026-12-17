@@ -1,4 +1,4 @@
-import { local } from '../playtest.ts'
+import { local, sharingControl } from '../playtest.ts'
 import { nextControl } from '../focus.ts'
 import crest from './crest.svg'
 import './menu.css'
@@ -54,6 +54,9 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
   const content = panel.querySelector('div')!
   const play = options.querySelector('button')!
   const newExpedition = options.querySelector<HTMLButtonElement>('[data-menu="new"]')!
+  options.append(sharingControl())
+  const settingsShare = sharingControl()
+
   let opener = play
   let map: { expedition: Expedition | null, starter?: Opener } | undefined
   let purchasing = false
@@ -260,6 +263,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
         <button data-menu="drift" aria-pressed="${drift}">${symbol('fit')}<span>Menu camera drift</span></button>
         ${local ? '<p class="playtest-link"><a href="./?history" target="_blank" rel="noopener">Open local play history ↗</a><br>Press F on the reef to flag a moment.</p>' : ''}`,
       )
+      content.append(settingsShare)
     } else if (id === 'sound') {
       sound = actions.toggleSound()
       button.setAttribute('aria-pressed', String(sound))
@@ -313,7 +317,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     const group = panel.hidden ? options : panel
     const buttons = Array.from(
       group.querySelectorAll<HTMLElement>(
-        horizontal ? '.waypoint:enabled, [data-starter]' : 'button:enabled:not([hidden]), .lineage-scroll',
+        horizontal ? '.waypoint:enabled, [data-starter]' : 'button:enabled:not([hidden]), .share-campaign input, .lineage-scroll',
       ),
     ).filter(button => button.offsetWidth)
     const active = document.activeElement

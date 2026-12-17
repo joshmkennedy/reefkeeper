@@ -8,13 +8,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "deploy:check": "npm run build && wrangler deploy --dry-run",
+    "deploy:check": "npm run build && node tools/release-config.mjs --check && wrangler deploy --dry-run --config wrangler.release.json",
     "preview:static": "wrangler dev --local --ip 127.0.0.1 --port 8787",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "arena": "node --experimental-strip-types tools/agent/arena.ts",
     "climb": "node --experimental-strip-types tools/agent/climb/run.ts",
     "choices": "node --experimental-strip-types tools/agent/balance/choiceStudy.ts",
-    "balance": "node --experimental-strip-types tools/agent/balance/run.ts"
+    "balance": "node --experimental-strip-types tools/agent/balance/run.ts",
+    "playtests:d1": "node --experimental-strip-types tools/remoteHistory.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cinzel": "^5.3.1",
@@ -22,6 +23,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261210.1",
     "@openai/codex-sdk": "0.177.4",
     "@types/node": "^24.19.5",
     "@types/three": "^0.187.0",

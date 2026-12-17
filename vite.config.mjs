@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import { revision } from './tools/revision.ts'
 import { appendBatch, readEvents } from './tools/playtestStore.mjs'
 
-// Development and local previews only. No collector ships with a static deploy.
+// Development and local previews only. The Cloudflare Worker uses a separate endpoint and store.
 function journal(server) {
   server.middlewares.use('/__playtests', async (req, res) => {
     const host = req.headers.host ?? ''

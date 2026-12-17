@@ -1,5 +1,7 @@
 import type { Expedition } from './expedition.ts'
 import type { Game } from './game.ts'
+import type { CombatVersion } from './expeditionTypes.ts'
+import { recordsDecision } from './remoteSchema.ts'
 import type { Point } from './layout.ts'
 import { species, isSpecies, type Opener } from './species.ts'
 
@@ -10,7 +12,8 @@ type Fields = Record<string, unknown>
 // changes of reef and manual refreshes. Never send account, input or browser identifiers.
 export type Batch = { id: string; run: string; seed: number; events: Fields[] }
 
-export function recorder(write: (batch: Batch) => void) {
+export function recorder(write: (batch: Batch, version: CombatVersion) => void, detail: 'replay' | 'summary' = 'replay') {
+  const summary = detail === 'summary'
   let events: Fields[] = []
   let run: Expedition | undefined
   let game: Game
@@ -19,12 +22,21 @@ export function recorder(write: (batch: Batch) => void) {
   let bytes = 0
   let lastFrame = -1
   let lastOffers = ''
+  let resumedWave = false
+  const observed = new Set<unknown>()
+
+  function stop() {
+    if (run) game.observe = undefined
+    run = undefined
+    events = []
+    bytes = 0
+  }
 
   function flush() {
     if (!events.length || !run) {
       return
     }
-    write({ id: crypto.randomUUID(), run: run.id, seed: run.seed, events })
+    write({ id: crypto.randomUUID(), run: run.id, seed: run.seed, events }, game.combatVersion)
     events = []
     bytes = 0
   }
@@ -33,7 +45,7 @@ export function recorder(write: (batch: Batch) => void) {
     if (!run) {
       return
     }
-    const event = { type, at: Date.now(), reef: game.map.id, wave, t: round(elapsed), ...fields }
+    const event = { type, at: summary ? undefined : Date.now(), reef: game.map.id, wave, t: round(elapsed), ...fields }
     events.push(event)
     bytes += JSON.stringify(event).length
     if (bytes > 12000) flush()
@@ -49,13 +61,14 @@ export function recorder(write: (batch: Batch) => void) {
   }
 
   function action(type: string, fields: Fields = {}) {
-    if (!run) {
+    if (!run || (summary && !recordsDecision(type))) {
       return
     }
     const { roster, pearls, shells, health, mutations, supports } = run.colony
     log(type, {
       roster: [...roster], reserve: run.colony.reserve.map(t => t.kind), pearls, shells, health,
-      mutations: [...mutations], supports: [...supports], board: board(), swimmers: swimmers(), ...fields,
+      mutations: [...mutations], supports: [...supports], board: board(), swimmers: summary ? undefined : swimmers(), ...fields,
+      ...(summary && type === 'choose' && { result: run.result?.reason }),
     })
     flush()
   }
@@ -78,14 +91,39 @@ export function recorder(write: (batch: Batch) => void) {
     game = expedition.game
     elapsed = game.phase === 'build' ? 0 : game.waveSeconds
     wave = game.wave
+    resumedWave = game.phase === 'wave'
     lastFrame = -1
     lastOffers = ''
+    observed.clear()
     game.observe = (event, fields) => {
+      if (summary) {
+        // No replay stream. Keep first use per species or mutation, plus
+        // individual escapes and losses. Full counters arrive at settlement.
+        if (event === 'fire' || event === 'trigger') {
+          const key = event === 'fire' ? fields.kind : fields.ability
+          if (observed.has(key)) {
+            return
+          }
+          observed.add(key)
+          fields = event === 'fire' ? { kind: key } : { ability: key }
+        } else if (event === 'leak') {
+          const { enemy, route, harm, hp, variant, lost } = fields
+          fields = { enemy, route, harm, hp, variant, lost }
+        } else if (event !== 'destroyed') {
+          return
+        }
+      }
       elapsed = game.waveSeconds
       log(event, fields)
     }
-    action(type, { catalysts, openingChoices, phase: game.phase, encounters: game.encounters, combatVersion: game.combatVersion,
-      routes: game.map.routes.map(route => route.filter((_, i) => i % 5 === 0 || i === route.length - 1).map(p => [round(p.x), round(p.z)])) })
+    action(type, {
+      catalysts, openingChoices, phase: game.phase,
+      ...(!summary && {
+        encounters: game.encounters, combatVersion: game.combatVersion,
+        routes: game.map.routes.map(route => route.filter((_, i) => i % 5 === 0 || i === route.length - 1)
+          .map(p => [round(p.x), round(p.z)])),
+      }),
+    })
   }
 
   function start() {
@@ -93,10 +131,13 @@ export function recorder(write: (batch: Batch) => void) {
       return
     }
     wave = game.wave
+    resumedWave = false
     elapsed = 0
     lastFrame = -1
-    action('start', { encounter: game.encounterId, combatVersion: game.combatVersion,
-      forecast: game.routePreview.map(pack => Object.fromEntries(pack)) })
+    observed.clear()
+    action('start', { encounter: game.encounterId, ...(!summary && {
+      combatVersion: game.combatVersion, forecast: game.routePreview.map(pack => Object.fromEntries(pack)),
+    }) })
   }
 
   function tick(settled: boolean) {
@@ -107,7 +148,7 @@ export function recorder(write: (batch: Batch) => void) {
       return
     }
     elapsed = game.waveSeconds
-    if (elapsed - lastFrame >= 0.5 || settled) {
+    if (!summary && (elapsed - lastFrame >= 0.5 || settled)) {
       lastFrame = elapsed
       log('frame', { health: game.health, pearls: game.pearls, board: board(),
         swimmers: swimmers() })
@@ -115,11 +156,21 @@ export function recorder(write: (batch: Batch) => void) {
     if (settled) {
       // Capture one settled wave, before the next build phase can retire a
       // placement. The local history stays useful after the save is cleared.
-      const combat = game.report?.waves.at(-1)
+      // A restored wave can include counters earned on an older page or
+      // before opt-in. Never attribute the combined totals to this build.
+      const combat = summary && resumedWave ? undefined : game.report?.waves.at(-1)
+      const report = combat && combat.reef === game.map.id && combat.wave === wave ? structuredClone(combat) : undefined
+      if (summary && report) {
+        for (const plant of report.plants) {
+          plant.x = round(plant.x)
+          plant.z = round(plant.z)
+          plant.damage = round(plant.damage)
+        }
+      }
       action('end', {
         result: run.result?.reason ?? (run.evolution ? 'reclaimed' : 'cleared'),
         ...(game.phase === 'reward' && { blessingOffers: game.rewards.map(card => card.id) }),
-        ...(combat && combat.reef === game.map.id && combat.wave === wave && { combat: structuredClone(combat) }),
+        ...(report && { combat: report }),
       })
       wave = game.wave
       if (game.phase === 'build') elapsed = 0
@@ -154,5 +205,5 @@ export function recorder(write: (batch: Batch) => void) {
     action('rejected', { kind, reason, x: p && round(p.x), z: p && round(p.z) })
   }
 
-  return { begin, action, offers, blessing, rejected, tick, start, flush }
+  return { begin, action, offers, blessing, rejected, tick, start, flush, stop }
 }
