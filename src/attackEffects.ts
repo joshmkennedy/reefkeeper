@@ -374,15 +374,6 @@ export function attackEffects(scene: T.Object3D) {
       }
       recruits.sun(center.x, y, center.z, time, twins ? 2 : undefined)
     }
-    if (enemy.poison) {
-      const y = center.y + 0.92 * root.scale.y
-      const size = 0.052 + 0.045 * smooth(enemy.poison.next, 0.32, 0.5)
-      for (let i = 0; i < 12; i++) {
-        const a = time * 3 + i * PI / 3
-        point.set(center.x + 0.55 * cos(a), y - 0.34 + i * 0.075, center.z + 0.55 * sin(a))
-        mote(point, size, lime, 1.4)
-      }
-    }
     if (enemy.control?.kind === 'clam') {
       const strength = smooth(enemy.control.left, 0, 0.18)
       recruits.pin(center, height, strength, enemy.variant === 'large')
@@ -557,7 +548,7 @@ export function attackEffects(scene: T.Object3D) {
     }
     for (const enemy of game.enemies) {
       const swimmer = swimmers.get(enemy.id)
-      if (swimmer && (enemy.control || enemy.mark || enemy.poison || enemy.crossingLeft)) {
+      if (swimmer && (enemy.control || enemy.mark || enemy.crossingLeft)) {
         status(enemy, swimmer, time, twins)
       }
       if (enemy.shelteredBy) {

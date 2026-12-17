@@ -252,16 +252,21 @@ export function project(p: Point, y: number, camera: T.Camera, out = { x: 0, y: 
 
 const circle = new T.RingGeometry(0.968, 1, 64).rotateX(-Math.PI / 2)
 
-function healthBar(className: string) {
+function healthBar(kind: Enemy['variant'] | 'turret') {
+  const layer = document.querySelector('#bars')!
+  const size = kind === 'standard' ? '' : ' ' + kind
   const bar = document.createElement('div')
-  bar.className = className
+  bar.className = 'hp' + size
   const fill = document.createElement('i')
   bar.append(fill)
-  document.querySelector('#bars')!.append(bar)
+  layer.append(bar)
+  let status: HTMLDivElement | undefined
   let previous = 1
   let lastX = NaN, lastY = NaN
   const screen = { x: 0, y: 0 }
-  function update(p: Point, height: number, camera: T.Camera, fraction: number, turret = false, disabled = false) {
+
+  function update(p: Enemy | Turret, height: number, camera: T.Camera, fraction: number, disabled = false) {
+    const turret = !('variant' in p)
     const visible =
       !(turret && fraction === 1 && !disabled) &&
       !!project(p, height, camera, screen) &&
@@ -273,21 +278,52 @@ function healthBar(className: string) {
       bar.hidden = !visible
     }
     if (!visible) {
+      if (status && !status.hidden) status.hidden = true
       return
     }
+
+    // A transformed bar forms its own stacking context. Keep glyphs as
+    // siblings so every track wins even when another swimmer passes behind it.
+    const poisoned = !turret && !!p.poison
+    const boosted = !turret && speedBoosted(p)
+    const showStatus = poisoned || boosted || disabled
     const x = Math.round(screen.x) - (turret ? 0 : 19)
     const y = Math.round(screen.y) + (turret ? 10 : -10)
-    if (x !== lastX || y !== lastY) {
+    const moved = x !== lastX || y !== lastY
+    if (moved) {
       bar.style.transform = `translate(${x}px,${y}px)`
       lastX = x
       lastY = y
+    }
+    if (showStatus) {
+      if (!status) {
+        status = document.createElement('div')
+        status.className = 'hp-status' + size
+        status.hidden = true
+        layer.append(status)
+      }
+      if (moved || status.hidden) {
+        status.style.transform = bar.style.transform
+        status.hidden = false
+      }
+      status.classList.toggle('poisoned', poisoned)
+      status.classList.toggle('boosted', boosted)
+      status.classList.toggle('disabled', disabled)
+    } else if (status && !status.hidden) {
+      status.hidden = true
     }
     if (fraction !== previous) {
       fill.style.transform = `scaleX(${fraction})`
       previous = fraction
     }
   }
-  return { node: bar, update }
+
+  function remove() {
+    status?.remove()
+    bar.remove()
+  }
+
+  return { node: bar, update, remove }
 }
 
 // One luminous whorl shared by player-grown organisms. Its inside edge
@@ -361,7 +397,7 @@ function swimmer(enemy: Enemy, game: Game) {
   marker.scale.setScalar(variantScale(enemy.variant) / 2.2)
   marker.position.y = 0.01
   shade.add(marker)
-  const bar = healthBar(enemy.variant === 'large' ? 'hp large' : 'hp')
+  const bar = healthBar(enemy.variant)
   const height = views[enemy.kind][stage].bar * variantScale(enemy.variant) * scale
   actor.root.add(shade)
   return { ...actor, bar, shade, marker, scale, height, lastTime: 0 }
@@ -489,7 +525,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
 
   function remove(actor: SwimmerModel & { bar: ReturnType<typeof healthBar> }) {
     scene.remove(actor.root)
-    actor.bar.node.remove()
+    actor.bar.remove()
     actor.dispose?.()
   }
 
@@ -634,7 +670,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
           crest: (t.exposed ? exposedBase : foundation).clone(),
           level: t.level,
           born: time,
-          bar: healthBar('hp turret'),
+          bar: healthBar('turret'),
         }
         actor.root.position.set(t.x, 0, t.z)
         actor.root.add(baseShadow.clone(), actor.crest)
@@ -659,16 +695,15 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         actor.root.updateMatrixWorld()
       }
       const disabled = game.disabled(t)
-      actor.bar.update(t, 0, camera, t.hp / t.maxHp, true, disabled)
+      actor.bar.update(t, 0, camera, t.hp / t.maxHp, disabled)
       if (t.hp < t.maxHp || disabled) {
         actor.bar.node.classList.toggle('critical', t.hp <= t.maxHp * 0.3)
-        actor.bar.node.classList.toggle('disabled', disabled)
       }
     }
     for (const [id, actor] of turrets) {
       if (!present.has(id)) {
         if (actor.turret.hp === 0) {
-          actor.bar.node.remove()
+          actor.bar.remove()
           sinking.push({ root: actor.root, start: combatTime, size: actor.root.scale.x })
         } else {
           remove(actor)
@@ -724,7 +759,6 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       actor.animate(time)
       actor.bar.update(e, rise + actor.height, camera, impacts.health(e) / e.maxHp)
       actor.bar.node.classList.toggle('slow', e.slow > 0)
-      actor.bar.node.classList.toggle('boosted', speedBoosted(e))
     }
     game.enemies.forEach(drawSwimmer)
     impacts.dying.forEach(drawSwimmer)

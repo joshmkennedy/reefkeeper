@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import { Group, InstancedMesh, Matrix4, Mesh, PerspectiveCamera } from 'three'
 import { cast } from '../src/actors.ts'
 import { attackEffects } from '../src/attackEffects.ts'
 import { Game } from '../src/game.ts'
 import { Expedition } from '../src/expedition.ts'
 
-test('each swimmer toggles a single paired wake and stationary bars skip position writes', t => {
-  const bars: { writes: string[] }[] = []
+function swimmerScene(t: TestContext) {
+  type Element = {
+    className: string
+    classes: Set<string>
+    hidden: boolean
+    writes: string[]
+    children: Element[]
+  }
+  const bars: Element[] = []
   const context = new Proxy({}, {
     get: (_, name) => name === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {},
   })
@@ -15,9 +22,17 @@ test('each swimmer toggles a single paired wake and stationary bars skip positio
     querySelector: () => ({ append: (bar: typeof bars[number]) => bars.push(bar) }),
     createElement() {
       const writes: string[] = []
+      const classes = new Set<string>()
       return {
-        writes, append() {}, getContext: () => context, classList: { toggle() {} },
-        style: { set transform(value: string) { writes.push(value) } },
+        writes, classes, children: [] as Element[], hidden: false, className: '',
+        append(child: Element) { this.children.push(child) },
+        remove() { bars.splice(bars.indexOf(this), 1) },
+        getContext: () => context,
+        classList: { toggle(name: string, on: boolean) { on ? classes.add(name) : classes.delete(name) } },
+        style: {
+          set transform(value: string) { writes.push(value) },
+          get transform() { return writes.at(-1) ?? '' },
+        },
       }
     },
   }
@@ -40,6 +55,11 @@ test('each swimmer toggles a single paired wake and stationary bars skip positio
   camera.lookAt(0, 0, 0)
   camera.updateMatrixWorld()
   const render = cast(scene, camera)
+  return { game, scene, camera, render, bars }
+}
+
+test('each swimmer toggles a single paired wake and stationary bars skip position writes', t => {
+  const { game, scene, camera, render, bars } = swimmerScene(t)
   render(game, 0, 0, -1, true)
   const visible = new Set<Mesh>()
   scene.traverseVisible(object => {
@@ -61,6 +81,34 @@ test('each swimmer toggles a single paired wake and stationary bars skip positio
   render(game, 0, 0, -1, true)
   assert.ok(wake.visible)
   assert.deepEqual(bars.map(bar => bar.writes.length), [2, 2])
+})
+
+test('poison and boost share a separate marker while slow preserves the health fraction', t => {
+  const { game, render, bars } = swimmerScene(t)
+  const enemy = game.enemies[0]
+  enemy.hp = enemy.maxHp / 2
+  enemy.slow = 1
+  render(game, 0, 0, -1, true)
+  const [, track] = bars
+  assert.ok(track.classes.has('slow'))
+
+  enemy.poison = { next: 0.1, damage: 1, left: 2 }
+  enemy.surge = 0.1
+  render(game, 0, 0, -1, true)
+  const marker = bars[2]
+  assert.equal(marker.className, 'hp-status')
+  assert.deepEqual(marker.classes, new Set(['poisoned', 'boosted']))
+  assert.deepEqual(marker.writes, track.writes)
+  assert.deepEqual(track.children[0].writes, ['scaleX(0.5)'])
+
+  delete enemy.poison
+  enemy.surge = 0
+  render(game, 0, 0, -1, true)
+  assert.ok(marker.hidden)
+  assert.ok(!track.hidden)
+  game.enemies = []
+  render(game, 0, 0, -1, true)
+  assert.deepEqual(bars.map(b => b.className), ['hp turret'])
 })
 
 test('reused attack glints disappear between volleys and reappear without growing the pool', () => {
