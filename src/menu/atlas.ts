@@ -234,7 +234,7 @@ function shopDeparture(expedition: Expedition) {
   return `${shells} ${shells === 1 ? 'shell carries' : 'shells carry'} over to the next shop.`
 }
 
-export function stopBriefing(stop: Reef | 'shop', expedition: Expedition | null) {
+export function stopBriefing(stop: Reef | 'shop', expedition: Expedition | null, previewSeed?: number) {
   if (stop === 'shop') {
     if (!expedition?.shop) {
       return ''
@@ -254,8 +254,9 @@ export function stopBriefing(stop: Reef | 'shop', expedition: Expedition | null)
   const index = expeditionRoute.indexOf(stop.id)
   const active = expedition?.index ?? 0
   const version = expedition?.game.combatVersion ?? currentCombatVersion
-  const chartVersion = expedition?.game.map.previous ? 1 : chartVersionFor(version)
-  const map = index === active && expedition ? expedition.game.map : battleMap(stop.id, chartVersion)
+  const seed = expedition?.seed ?? previewSeed
+  const chartVersion = seed === undefined ? 4 : chartVersionFor(version, stop.id, seed)
+  const map = index === active && expedition ? expedition.game.map : battleMap(stop.id, expedition?.game.map.previous ? 1 : chartVersion)
   const status = index > active ? 'Up next' : index < active || expedition?.evolution ? 'Reclaimed' : 'Current'
   const shopping = !!expedition?.shop && active > 0
   const leaving = shopping && index === active ? shopDeparture(expedition) : ''

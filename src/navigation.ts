@@ -6,6 +6,8 @@ import {
   chartFrame,
   closestDistance,
   framedOverview,
+  hazeRange,
+  hazeStrength,
   openingPose,
   overheadTilt,
   overviewPose,
@@ -13,7 +15,12 @@ import {
 } from './cameraBounds.ts'
 import type { Game } from './game.ts'
 
-export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera, currentReef = defaultReef) {
+export function navigation(
+  canvas: HTMLCanvasElement,
+  camera: T.PerspectiveCamera,
+  currentReef = defaultReef,
+  onInteract?: () => void,
+) {
   const { seed } = currentReef
   const events = new AbortController()
   const { signal } = events
@@ -85,8 +92,33 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   window.addEventListener('click', interrupt, { capture: true, signal })
   window.addEventListener('keydown', interrupt, { capture: true, signal })
   window.addEventListener('wheel', interrupt, { capture: true, passive: true, signal })
+  let ready = false
+  let syncing = false
+  function interact() {
+    if (ready) {
+      onInteract?.()
+    }
+  }
+  function syncControls() {
+    syncing = true
+    try {
+      controls.update()
+    } finally {
+      syncing = false
+    }
+  }
+  const onControlStart = () => interact()
+  const onControlChange = () => {
+    if (!syncing) {
+      interact()
+    }
+  }
+  controls.addEventListener('start', onControlStart)
+  controls.addEventListener('change', onControlChange)
+
   canvas.addEventListener('wheel', event => {
     wheelOut = event.deltaY > 0
+    interact()
   }, { passive: true, signal })
 
   // Read the current controls only when framing a wide view. The forecast
@@ -113,6 +145,8 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   const boundedPosition = new T.Vector3()
   const boundedTarget = new T.Vector3()
   let atPullback = false
+  let openingDistance = openingPose(camera.aspect, camera.fov, currentReef).distance
+  let haze = hazeRange(openingDistance)
   let hudSpace: ReturnType<typeof insets> | undefined
   function center(p: Point, pullingBack = false) {
     const tilt = controls.getPolarAngle()
@@ -131,11 +165,17 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     controls.maxDistance = overview ? distance : Math.max(controls.minDistance, limits.maxDistance)
     let d = Math.min(distance, controls.maxDistance)
     const target = overview?.target ?? limits.constrain(p, d)
+    // Use the same zoom limit on the way back in, even where the HUD
+    // constrains the seed view before the camera reaches the map edge.
+    const northUp = !overview && Math.abs(yaw) < 1e-5
+    if (northUp && pullingBack) {
+      hudSpace ??= insets(Math.min(54, innerHeight * 0.055))
+    }
+    const wide = northUp && hudSpace ? limits.seedView(seed, hudSpace.top, hudSpace.bottom) : undefined
+
     // Ease into the seed framing only on zoom-out. A deliberate pan at the
     // same distance still lets the player inspect any gate or route.
-    if (pullingBack && !overview && Math.abs(yaw) < 1e-5) {
-      const { top, bottom } = hudSpace ??= insets(Math.min(54, innerHeight * 0.055))
-      const wide = limits.seedView(seed, top, bottom)
+    if (pullingBack && wide) {
       d = atPullback ? wide.distance : Math.min(d, wide.distance)
       atPullback = d >= wide.distance - 1e-5
       const weight = T.MathUtils.smoothstep(d, wide.distance * 0.65, wide.distance)
@@ -144,6 +184,9 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     } else {
       atPullback = false
     }
+
+    const pullback = Math.min(haze.far, wide?.distance ?? limits.maxDistance)
+    haze.strength = overview ? 1 : hazeStrength(d, openingDistance, pullback)
     camera.position.sub(controls.target).setLength(d)
     controls.target.set(target.x, 0, target.z)
     camera.position.add(controls.target)
@@ -161,22 +204,24 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       x: controls.target.x + dx * Math.cos(a) + dz * Math.sin(a),
       z: controls.target.z + dz * Math.cos(a) - dx * Math.sin(a),
     })
+    interact()
   }
   function zoom(factor: number) {
     interrupt()
     const d = T.MathUtils.clamp(controls.getDistance() * factor, controls.minDistance, controls.maxDistance)
     camera.position.sub(controls.target).setLength(d).add(controls.target)
-    controls.update()
+    syncControls()
     center(controls.target, factor > 1)
+    interact()
   }
   function frame(p: Point, distance: number, tilt: number, yaw = 0) {
     controls.maxDistance = Infinity
     controls.target.set(p.x, 0, p.z)
     camera.position.setFromSphericalCoords(distance, tilt, yaw).add(controls.target)
-    controls.update()
+    syncControls()
     center(controls.target)
   }
-  function reset(all = false) {
+  function reset(all = false, interactive = true) {
     interrupt()
     if (all) {
       if (!innerWidth || !innerHeight) {
@@ -192,6 +237,10 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       lastGate = undefined
       const { target, distance, tilt } = openingPose(camera.aspect, camera.fov, currentReef)
       frame(target, distance, tilt)
+    }
+
+    if (interactive) {
+      interact()
     }
   }
   function arrive(guided = false) {
@@ -212,6 +261,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     overview = undefined
     // The gates and seed can sit near the rim, outside a wide oblique view.
     frame(p, Math.min(controls.getDistance(), 17, 22 / camera.aspect), 0.56)
+    interact()
   }
   function locateEntry(index: number) {
     const gate = currentReef.entries[index]
@@ -230,10 +280,12 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     }
     hudSpace = undefined
     camera.aspect = innerWidth / innerHeight
+    openingDistance = openingPose(camera.aspect, camera.fov, currentReef).distance
+    haze = hazeRange(openingDistance)
     camera.far = overviewPose(camera.aspect, camera.fov, currentReef.bounds).distance + 160
     camera.updateProjectionMatrix()
     if (overview) {
-      reset(true)
+      reset(true, false)
     } else if (intro) {
       // Entering fullscreen can resize the viewport just after launch.
       const progress = elapsed / intro.duration
@@ -270,6 +322,8 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     } else {
       center(p)
     }
+
+    interact()
   }
   map.addEventListener('pointerdown', (e) => {
     map.setPointerCapture(e.pointerId)
@@ -289,7 +343,8 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     { passive: false, signal },
   )
   resize()
-  reset()
+  reset(false, false)
+  ready = true
 
   // The forecast and deck can change size between waves without a window resize.
   let observer: ResizeObserver | undefined
@@ -298,6 +353,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       hudSpace = undefined
       if (atPullback || overview) {
         resize()
+        interact()
       }
     })
     observer.observe(wavePanel)
@@ -313,6 +369,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     }
     if (!document.querySelector('dialog[open]')) {
       keys.add(key)
+      interact()
     }
   }, { signal })
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal })
@@ -347,7 +404,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     // A wheel pull after a manual pan can reframe the seed even if the
     // camera is already at its distance limit.
     if (changed || (wheelOut && !atPullback && !overview)) {
-      controls.update()
+      syncControls()
       center(controls.target, wheelOut || controls.getDistance() > boundedPosition.distanceTo(boundedTarget) + 1e-5)
     }
     wheelOut = false
@@ -419,9 +476,14 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
   }
   return {
     update, reset, arrive, resize, zoom, locate, locateSeed, locateEntry, move, unproject, panning,
+    get haze() {
+      return haze
+    },
     dispose() {
       events.abort()
       observer?.disconnect()
+      controls.removeEventListener('start', onControlStart)
+      controls.removeEventListener('change', onControlChange)
       controls.dispose()
       keys.clear()
     },

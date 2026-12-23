@@ -3,7 +3,7 @@ import { blessingChoices, blessingsBefore, emberFronds, gifts, offersBlessingAft
 import { allEncounters, stormcoilResistance, encounter, schoolHealth, planWave, previewEncounter, startsShielded, swimmerStage, type Spawn } from './encounters.ts'
 import { currentReef, terrainError, type Reef, type Point } from './layout.ts'
 import { readableDamage, type DamageWave } from './escapes.ts'
-import { chartVersionFor, currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
+import { originalChartVersion, currentCombatVersion, preparationRefundPercent, type CombatVersion, type Colony, type TurretRecord } from './expeditionTypes.ts'
 import {
   advanceEffects, clamRegrowth, crestLimit, crestSpeed, crossingDuration, crossingSlow, directDamage, downstreamOffset, eligible, gatherPair,
   harvestRadius, hold, markBonus, nearestProgress, pierce, pullDistance, pulse, rootedAttacks, tickPoison, type Effects,
@@ -351,6 +351,10 @@ export class Game {
     } else if (this.legacyOpening) {
       this.offerBlessing()
     }
+  }
+
+  get chartVersion() {
+    return this.map.alternate ?? originalChartVersion(this.combatVersion)
   }
 
   private get legacyOpening() {
@@ -1552,7 +1556,7 @@ export class Game {
       // swimmers that actually reach the seed enter the recap.
       if (this.lastDamage?.reef !== this.map.id || this.lastDamage.wave !== this.wave) {
         this.lastDamage = {
-          reef: this.map.id, chart: this.map.previous ? 1 : chartVersionFor(this.combatVersion),
+          reef: this.map.id, chart: this.map.previous ? 1 : this.chartVersion,
           wave: this.wave, escapes: [], ...(!this.trackingEscapes && { partial: true }),
         }
       }

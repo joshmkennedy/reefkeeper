@@ -212,7 +212,9 @@ function buildRoute(scene: T.Scene, currentReef: Reef) {
       void main(){
         float y=abs(v.y);
         float arrow=abs(mod(v.x+.85*y+2.,4.)-2.);
-        float chevron=(1.-smoothstep(.032,.064,arrow))*(1.-smoothstep(.16,.29,y));
+        // Widen the tiny direction marks just enough to survive a pullback.
+        float aa=clamp(fwidth(v.x)*.52,.016,.12);
+        float chevron=(1.-smoothstep(.048-aa,.048+aa,arrow))*(1.-smoothstep(.16,.29,y));
         float wave=.58+.10*cos(v.x*.43-elapsed*.92);
         // Short streaks flow with the lane, fading out before the next bend.
         float drift=v.x-elapsed*1.12;

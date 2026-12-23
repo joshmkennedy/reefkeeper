@@ -45,8 +45,12 @@ function dischargeTest(reef: ReefId, options: URLSearchParams) {
   return options.get('experiment') === 'discharge' && practiceVersion(reef, options) >= 21 && reef === 'ember'
 }
 
+export function practiceSeed(options: URLSearchParams) {
+  return numberOption(options.get('seed'), 80, 0, 0xffffffff)
+}
+
 export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, options = new URLSearchParams()) {
-  const seed = numberOption(options.get('seed'), 80, 0, 0xffffffff)
+  const seed = practiceSeed(options)
   const combatVersion = practiceVersion(reef, options)
   const run = new Expedition({ seed, combatVersion })
   run.index = expeditionRoute.indexOf(reef)
@@ -69,7 +73,7 @@ export function practiceRun(reef: ReefId, onRock: (point: Point) => boolean, opt
   if (supports.every(id => supportInfo(id)?.requires.every(kind => colony.roster.includes(kind)))) {
     colony.supports = [...new Set(supports)]
   }
-  run.game = new Game(battleMap(reef, chartVersionFor(combatVersion)), onRock, {
+  run.game = new Game(battleMap(reef, chartVersionFor(combatVersion, reef, seed)), onRock, {
     seed, colony, encounters: reefEncounters(reef, run.seed, combatVersion), combatVersion,
   })
   if (dischargeTest(reef, options)) {

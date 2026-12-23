@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { attackWake } from './attackWake.ts'
+import { supportsAttackPreview } from './species.ts'
 import { solitudeRadius, sporeCore, sporeRadius, urchinThreshold, type Game, type Turret } from './game.ts'
 import type { Point } from './layout.ts'
 import { crestHalfWidth, direction, fanHalfAngle } from './rooted.ts'
@@ -129,8 +130,7 @@ export function attackPreview(scene: T.Object3D) {
     }
 
     const kind = turret?.kind
-    if (turret && cursor && game.phase === 'build' &&
-        (kind === 'veil' || kind === 'reed' || kind === 'spore' || kind === 'coral')) {
+    if (turret && cursor && game.phase === 'build' && supportsAttackPreview(kind)) {
       let closest = -1
       let distance = 1
       for (let i = 0; i < count; i++) {

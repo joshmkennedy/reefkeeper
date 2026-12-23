@@ -43,7 +43,7 @@ function newColony({ startingPearls, maxHealth }: ReturnType<typeof catalystEffe
 }
 
 function board(reef: ReefId, colony: Colony, seed: number, combatVersion: CombatVersion, onRock?: RockCheck, saved?: ExpeditionSnapshot) {
-  const chart = saved ? saved.chartVersion ?? 1 : chartVersionFor(combatVersion)
+  const chart = saved ? saved.chartVersion ?? 1 : chartVersionFor(combatVersion, reef, seed)
   const encounters = chart === 1 && reef !== 'mirror' && reef !== 'crown'
     ? expeditionEncounters[reef] : reefEncounters(reef, seed, combatVersion)
   return new Game(battleMap(reef, chart), onRock, { seed, colony, encounters, combatVersion }, saved?.game)
@@ -107,7 +107,7 @@ export class Expedition {
     }
 
     return {
-      chartVersion: this.game.map.previous ? undefined : chartVersionFor(this.combatVersion),
+      chartVersion: this.game.map.previous ? undefined : this.game.chartVersion,
       id: this.id,
       seed: this.seed,
       index: this.index,

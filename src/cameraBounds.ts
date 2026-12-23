@@ -4,6 +4,22 @@ import { bounds, currentReef, sceneryBounds, type Point } from './layout.ts'
 export const overheadTilt = 0.13
 export const closestDistance = 7
 
+export type HazeRange = { near: number; far: number; strength: number }
+
+// The opening camera sits halfway through the ordinary zoom range. A fixed
+// world distance would put Crown's opening view in Temple's deepest water.
+export function hazeRange(openingDistance: number): HazeRange {
+  const span = Math.max(1, openingDistance - closestDistance)
+  return { near: closestDistance + 0.6 * span, far: closestDistance + 1.85 * span, strength: 0 }
+}
+
+// Leave a trace at the 1.46× mid-range view and clear the entire frame
+// one zoom step closer. Some tall layouts reach the seed framing sooner.
+export function hazeStrength(distance: number, openingDistance: number, pullback: number) {
+  const clear = Math.min(1.4 * openingDistance, 0.88 * pullback)
+  return MathUtils.smoothstep(distance, clear, pullback)
+}
+
 // Keep the same scale from the first gate to the resting view. The available
 // zoom range changes with the reef and viewport, even at the same tilt.
 export function openingPose(aspect: number, fov: number, map = currentReef) {

@@ -21,7 +21,17 @@ async function setup(t: TestContext) {
   const context = new Proxy({}, {
     get: (_, name) => name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {},
   })
-  const map = Object.assign(new EventTarget(), { getContext: () => context })
+  const captured = new Set<number>()
+  const map = Object.assign(new EventTarget(), {
+    getContext: () => context,
+    clientWidth: 560,
+    clientHeight: 340,
+    clientLeft: 0,
+    clientTop: 0,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 560, height: 340 }),
+    setPointerCapture: (id: number) => captured.add(id),
+    hasPointerCapture: (id: number) => captured.has(id),
+  })
   const document = Object.assign(new EventTarget(), {
     createElement: () => map,
     querySelectorAll: () => [],
@@ -65,14 +75,25 @@ async function setup(t: TestContext) {
   const { navigation } = await import('../src/navigation.ts')
   const { Game } = await import('../src/game.ts')
   const canvas = Object.assign(new EventTarget(), {
-    style: {}, ownerDocument: document,
+    style: {},
+    ownerDocument: document,
+    clientHeight: innerHeight,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight }),
+    setPointerCapture() {},
+    releasePointerCapture() {},
   })
   const camera = new PerspectiveCamera(35)
-  const nav = navigation(canvas as unknown as HTMLCanvasElement, camera)
+  let interacts = 0
+  const nav = navigation(canvas as unknown as HTMLCanvasElement, camera, undefined, () => {
+    interacts++
+  })
   const key = (type: string, key: string, ctrlKey = false) =>
     window.dispatchEvent(Object.assign(new Event(type), { key, ctrlKey }))
-  return { nav, camera, canvas, state, key, overview, seed, routes, focusRoute, game: new Game() }
+  return {
+    nav, camera, canvas, map, document, state, key, overview, seed, routes, focusRoute,
+    game: new Game(),
+    interacts: () => interacts,
+  }
 }
 
 test('floor picks stay independent and invalid rays or a collapsed viewport give no pick', async (t) => {
@@ -151,6 +172,27 @@ test('overview projects every lane and the seed, then clears when returning to t
   nav.reset()
   nav.update(0, game)
   assert.equal(overview.hidden, true)
+})
+
+test('haze clears just inside mid-range and returns smoothly at full pullback', async t => {
+  const { nav } = await setup(t)
+  nav.resize()
+  nav.reset()
+  assert.equal(nav.haze.strength, 0)
+  nav.zoom(1.46)
+  const mid = nav.haze.strength
+  assert.ok(mid > 0 && mid < 0.2)
+  nav.zoom(0.94)
+  assert.equal(nav.haze.strength, 0)
+
+  nav.zoom(1.16)
+  assert.ok(nav.haze.strength > mid && nav.haze.strength < 1)
+  nav.zoom(100)
+  assert.equal(nav.haze.strength, 1)
+  nav.move(0, -1)
+  assert.equal(nav.haze.strength, 1)
+  nav.reset(true)
+  assert.equal(nav.haze.strength, 1)
 })
 
 test('pulling back from a gate shows the seed and still permits manual pan and zoom', async t => {
@@ -291,4 +333,106 @@ test('replacing the reef detaches the previous camera and follows the new map', 
   assert.equal(nav.panning(), false)
   current.dispose()
   assert.equal(current.panning(), false)
+})
+
+test('camera pan, touch, wheel, minimap and HUD controls notify interaction without waking idle frames', async t => {
+  const { nav, camera, canvas, map, document, key, game, interacts } = await setup(t)
+  const pointer = (
+    target: EventTarget,
+    type: string,
+    x: number,
+    y: number,
+    extra: Record<string, unknown> = {},
+  ) => {
+    target.dispatchEvent(Object.assign(new Event(type), {
+      clientX: x,
+      clientY: y,
+      pageX: x,
+      pageY: y,
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
+      ...extra,
+    }))
+  }
+
+  assert.equal(interacts(), 0)
+  for (let i = 0; i < 30; i++) {
+    nav.update(1 / 60, game)
+  }
+  nav.resize()
+  assert.equal(interacts(), 0)
+
+  // Mouse pan on canvas.
+  let before = interacts()
+  const startX = camera.position.x
+  pointer(canvas, 'pointerdown', 480, 310)
+  pointer(document, 'pointermove', 380, 310)
+  pointer(document, 'pointerup', 380, 310)
+  assert.ok(interacts() > before)
+  assert.notEqual(camera.position.x, startX)
+
+  // Touch one-finger pan even when a browser reports buttons === 0.
+  before = interacts()
+  const touchX = camera.position.x
+  pointer(canvas, 'pointerdown', 400, 300, { pointerId: 2, pointerType: 'touch', buttons: 0 })
+  pointer(document, 'pointermove', 500, 300, { pointerId: 2, pointerType: 'touch', buttons: 0 })
+  pointer(document, 'pointerup', 500, 300, { pointerId: 2, pointerType: 'touch', buttons: 0 })
+  assert.ok(interacts() > before)
+  assert.notEqual(camera.position.x, touchX)
+
+  // Touch two-finger pinch zoom.
+  before = interacts()
+  const beforePinch = nav.update(0, game)
+  pointer(canvas, 'pointerdown', 400, 300, { pointerId: 3, pointerType: 'touch', buttons: 0 })
+  pointer(canvas, 'pointerdown', 500, 300, { pointerId: 4, pointerType: 'touch', buttons: 0 })
+  pointer(document, 'pointermove', 320, 300, { pointerId: 3, pointerType: 'touch', buttons: 0 })
+  pointer(document, 'pointermove', 580, 300, { pointerId: 4, pointerType: 'touch', buttons: 0 })
+  pointer(document, 'pointerup', 320, 300, { pointerId: 3, pointerType: 'touch', buttons: 0 })
+  pointer(document, 'pointerup', 580, 300, { pointerId: 4, pointerType: 'touch', buttons: 0 })
+  assert.ok(interacts() > before)
+  assert.ok(nav.update(0, game) < beforePinch)
+
+  // Canvas wheel zoom.
+  before = interacts()
+  canvas.dispatchEvent(Object.assign(new Event('wheel'), { clientX: 480, clientY: 310, deltaY: 120 }))
+  assert.ok(interacts() > before)
+
+  // Minimap click, drag and wheel.
+  before = interacts()
+  const mapStart = camera.position.clone()
+  pointer(map, 'pointerdown', 180, 120, { pointerId: 5 })
+  assert.ok(interacts() > before)
+  assert.ok(camera.position.distanceTo(mapStart) > 0.1)
+
+  before = interacts()
+  pointer(map, 'pointermove', 240, 150, { pointerId: 5, pointerType: 'touch', buttons: 0 })
+  assert.ok(interacts() > before)
+
+  before = interacts()
+  map.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: -120 }))
+  assert.ok(interacts() > before)
+
+  // HUD camera controls and keyboard pan.
+  for (const run of [
+    () => nav.zoom(0.74),
+    () => nav.reset(true),
+    () => nav.reset(),
+    () => nav.locateSeed(),
+    () => nav.locateEntry(0),
+    () => nav.move(2, 0),
+    () => key('keydown', 'w'),
+  ]) {
+    before = interacts()
+    run()
+    assert.ok(interacts() > before)
+  }
+
+  nav.dispose()
+  before = interacts()
+  canvas.dispatchEvent(Object.assign(new Event('wheel'), { clientX: 480, clientY: 310, deltaY: 120 }))
+  pointer(map, 'pointerdown', 280, 170, { pointerId: 6 })
+  key('keydown', 'a')
+  assert.equal(interacts(), before)
 })

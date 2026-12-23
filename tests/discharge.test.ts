@@ -61,7 +61,7 @@ test('large Ember Crown only, bounded warning, no refresh, safe distance and fou
 })
 
 test('two simultaneous kills produce one warning mesh and a single pause per turret, then clear', () => {
-  const trial = new Trial({ seed: 106, reef: 'ember', pearls: 165, roster: ['coral', 'anemone', 'spore'] })
+  const trial = new Trial({ seed: 106, combatVersion: 22, reef: 'ember', pearls: 165, roster: ['coral', 'anemone', 'spore'] })
   const { game } = trial.run
   invest(trial, 'compact')
   game.discharge = new JellyDischarge()

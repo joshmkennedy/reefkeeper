@@ -19,7 +19,7 @@ test('only the public fields and literal comment enter a preview and the save st
 })
 
 test('practice and a terminal result remain distinct without a comment', () => {
-  const run = new Expedition({ seed: 106 })
+  const run = new Expedition({ seed: 106, combatVersion: 22 })
   run.game.plant({ x: -4, z: -1 }, 'coral')
   run.game.health = 1
   run.start()

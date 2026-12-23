@@ -1,4 +1,4 @@
-import { chartVersionFor, expeditionRoute, type ReefId } from './expeditionTypes.ts'
+import { type ChartVersion, expeditionRoute, type ReefId } from './expeditionTypes.ts'
 import type { Game, Turret } from './game.ts'
 import { mutationInfo, type MutationId } from './mutations.ts'
 import { isSpecies, rooted, species, tallyNames, type Rooted, type Species } from './species.ts'
@@ -53,7 +53,7 @@ export type WaveReport = {
   reef: ReefId
   previous?: true
   forked?: true
-  chartVersion?: ReturnType<typeof chartVersionFor>
+  chartVersion?: ChartVersion
   wave: number
   plants: Plant[]
   partial?: true
@@ -110,7 +110,9 @@ export class CombatStats {
     this.waves.push({
       reef: this.reef, wave: game.wave, plants: [],
       ...(game.map.previous && { previous: true }),
-      ...(game.map.id === 'crown' && { chartVersion: chartVersionFor(game.combatVersion) }),
+      ...((game.map.id === 'crown' || game.map.alternate) && {
+        chartVersion: game.chartVersion,
+      }),
       ...(game.map.id === 'kelp' && game.map.routes.length === 2 && { forked: true }),
       ...(partial && { partial: true }),
     })

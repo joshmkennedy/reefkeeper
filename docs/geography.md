@@ -1,6 +1,6 @@
 # How a reef changes the defense
 
-**Design decisions · December 13, 2026.** The [workbook](research/geography-workbook.md) preserves Josh’s answers, exceptions and original experiments. The numbers below refer to its questions. See [expedition rules](expedition-rules.md) for what’s playable.
+**Design decisions · December 13, 2026. Updated December 23 after further play.** The [workbook](research/geography-workbook.md) preserves Josh’s answers, exceptions and original experiments. The numbers below refer to its questions. See [expedition rules](expedition-rules.md) for what’s playable.
 
 A good test of replayability is to return to a familiar reef with a different roster. Can the player point to somewhere they passed over last time, explain why it matters now and see their idea work in combat? Count that as progress even when the seed falls.
 
@@ -8,11 +8,11 @@ A good test of replayability is to return to a familiar reef with a different ro
 
 ## Current browser build
 
-New expeditions visit five fixed reefs in order, with [ten waves on each](enemies-and-waves.md#current-browser-build). Start each reef with an empty board and pay pearls for every planting and upgrade. Choose a blessing after each of the first nine waves. After the tenth wave, choose a free evolution if another reef remains. The map offers a shop after Temple, Ember and Mirror.
+New expeditions draw one of three authored layouts for each of the same five reefs in order, with [ten waves on each](enemies-and-waves.md#current-browser-build). Start each reef with an empty board and pay pearls for every planting and upgrade. Choose a blessing after waves 1, 3, 5, 7 and 9. After the tenth wave, choose a free evolution if another reef remains. The map offers a shop after Temple, Ember and Mirror.
 
 On first entry, the camera shows the gates, pans to the seed and settles over the center at half zoom. Moving the camera interrupts the tour. Reduced motion skips it. Use the minimap or numbered gates to revisit an entrance, select seed health to find the goal, or press **R** to center the camera.
 
-| Reef | Gate and forecast | What the player sees |
+| Reef | Gate and forecast | Original layout |
 | --- | --- | --- |
 | Sunken Temple | One gate | A single winding channel passes the same bank twice in the east. |
 | Kelp Chasm | One gate · Basin and North cut | The current splits about 15 units in. The north shortcut skips the tide wheel basin, saving about 58 units. Both groups still share the last 82 units around the eastern hook. |
@@ -20,7 +20,7 @@ On first entry, the camera shows the gates, pans to the seed and settles over th
 | Mirror Shoals | Gate 1 west · Gate 2 east | Two independent loops feed a shared final channel about 36 units long. Separate gates can release swimmers at the same time. |
 | Crown Trench | Gate 1 west · Gate 2 center · Gate 3 east | The three currents come close to one another, but only meet at the seed. The central trench is the shortest. |
 
-Distances follow the [playable paths](../src/layout.ts). Slows, holds and pulls can reverse the arrival order of two groups. On Kelp, the shortcut carries **2, 3, 5, 7 or 8, and 14 or 19 swimmers** in waves 1–5, then **24, 26, 16, 22 and 27** in waves 6–10. The fourth and fifth waves vary with the draw. See the [current schools](../src/schools.ts) and [wave scheduling](../src/encounters.ts). Ember gives the player much less shared water to recover.
+Distances follow the [playable paths](../src/layout.ts). Slows, holds and pulls can reverse the arrival order of two groups. On Kelp, the north branch carries **2, 3, 5, 7 or 8, and 14 or 19 swimmers** in waves 1–5, then **24, 26, 16, 22 and 27** in waves 6–10. The fourth and fifth waves vary with the draw. See the [current schools](../src/schools.ts) and [wave scheduling](../src/encounters.ts). Ember gives the player much less shared water to recover.
 
 ## Geography · 1–4
 
@@ -52,15 +52,33 @@ The workbook’s speed escort example predates the canopy change. With [Protecti
 
 The reasons to explore are the reef itself, new ways to use a roster and Lineage discovery. Keep one defensive objective. Skip side bounties and hidden caches. The ordinary reward for reclaiming the reef remains.
 
-At full zoom-out, silhouettes can lose detail. Natural turret light and attacks should show where the fight is. Move closer to identify swimmers and judge distances. Treat the [visibility study](research/visibility-study.patch) as an experiment.
+**December 23 decision.** Use distance haze to encourage scouting during a wave. Pull back to find a fight by turret light, attacks and moving silhouettes. Move closer to identify swimmers, read their health and judge distances. This brings [workbook question 18](research/geography-workbook.md#18-what-should-remain-visible-through-deep-water) into play.
+
+The [December 13 study](research/visibility-study.patch) was an isolated comparison against `ee14380`. It used one fade for the entire camera and reached maximum haze at 53 units. That would put the starting view of some larger reefs in deep haze. The [current camera](../src/cameraBounds.ts) sets the range from each reef's opening view. The water pass measures depth across the scene at full pullback. Zooming in leaves only a trace of haze at mid-range and clears the entire view just inside it. Swimmer markers and wakes follow the same fade. The study's H switch, sample currency and level unlocks stay in the study.
 
 An **optional cove on the expedition map** is an untested idea. Pick one of three random eligible evolutions exclusive to the cove, without a reroll or pearl reward. General mutations qualify, species-specific ones need a roster match. An expedition can win without visiting. Discovering that pool would require a visit. Fewer than three eligible options and the effect on Lineage remain open.
 
 ## Replay · 21–24
 
-Keep landmarks, layouts and reef themes fixed. Vary the [composition of waves](enemies-and-waves.md#wave-composition) within each theme. Choose the free evolution without seeing the next reef’s forecast. After arrival, use the gate forecast to plan. A specialized roster can encounter a genuinely bad matchup. Acquiring every current Catalyst completes the game. Further expeditions are voluntary.
+**December 23 decision.** After repeated expeditions, Josh wanted fresh placement decisions even when bringing the same roster back. This replaces the single fixed layout in [question 21](research/geography-workbook.md#21-when-you-return-to-a-familiar-reef-what-should-be-different). Each reef keeps its theme, position in the climb, gate count and difficulty target. Keep the existing layout and add two authored alternatives. The channels move and the rock shelves follow them. The same seed reproduces both.
 
-The [returning-player notes](research/returning-to-temple.md#ideas-to-keep-open) ask whether a different layout, a second starting species or an enemy strong against Coral could vary the opening. Those are proposals. Every current expedition starts on the same Temple with Arc Coral alone.
+**After comparing the first drafts**, Josh wanted different silhouettes and new places to cover multiple passes. Keep the original five layouts and the third Mirror Shoals. Let the long side change on Kelp. Judge difficulty with matched defenses and full expeditions. A strict per-route length limit ruled out that experiment.
+
+**Combat 24 implementation.** Each reef draws independently from the expedition seed and reef ID. That gives 243 possible combinations. Repeats are possible. Changing the starter or reloading a save keeps the same draw. Existing expeditions retain all their original charts, including any reefs they have yet to reach.
+
+| Reef | Second layout | Third layout |
+| --- | --- | --- |
+| Sunken Temple | One channel sweeps across the court three times. The two hairpins sit at opposite walls. | A single spiral circles the outer walls and doubles back toward a central seed. |
+| Kelp Chasm | The long route moves north. Both groups return west along the southern shore. | Equal arcs around one island lead to a tight shared hook. The two branches each measure 45 units. |
+| Ember Atoll | A single high western saddle puts both rims in range before they open into a wide eastern basin. | Two short saddles offer shared coverage, first in the southwest and then the northeast. Swimmers stay on their own rims until the outlet. |
+| Mirror Shoals | Upper and lower loops meet on the west. The return runs east between the loops. | Southern gates feed loops that meet in the north before returning south. |
+| Crown Trench | Three arms curl from the perimeter toward a central seed. | Three western gates feed stacked switchbacks. Neighboring paths come close twice before all three meet at the eastern seed. |
+
+See the [matched layout checks](research/reef-layouts.md) for practice seeds, clear counts and limits.
+
+Vary the [composition of waves](enemies-and-waves.md#wave-composition) within each theme. Choose the free evolution without seeing the next reef’s forecast. After arrival, use the gate forecast to plan. A specialized roster can encounter a genuinely bad matchup. Acquiring every current Catalyst completes the game. Further expeditions are voluntary.
+
+The [returning-player notes](research/returning-to-temple.md#ideas-to-keep-open) ask whether a different layout, a second starting species or an enemy strong against Coral could vary the opening. Players now choose one of three openers and see the drawn Temple before committing.
 
 ## First comparison · Ember Atoll
 

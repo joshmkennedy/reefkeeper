@@ -314,11 +314,11 @@ function checkExpedition(expedition: ExpeditionSnapshot, effects: ReturnType<typ
   usable(typeof id === 'string' && id.length > 0 && integer(seed, 0, 0xffffffff))
   const version = game.combatVersion === undefined ? 1 : game.combatVersion
   usable(isCombatVersion(version))
-  usable((expedition.chartVersion === undefined && version === 1) ||
-    expedition.chartVersion === chartVersionFor(version))
   const route = routeFor(version)
   usable(integer(index, 0, route.length - 1))
   const reef = route[index]
+  usable((expedition.chartVersion === undefined && version === 1) ||
+    expedition.chartVersion === chartVersionFor(version, reef, seed))
   const waves = expedition.chartVersion === undefined && reef !== 'mirror' && reef !== 'crown'
     ? expeditionEncounters[reef] : reefEncounters(reef, seed, version)
   usable(integer(game.wave, 1, waves.length) && Array.isArray(game.encounters) &&

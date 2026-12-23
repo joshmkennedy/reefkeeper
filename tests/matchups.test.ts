@@ -18,6 +18,12 @@ test('route labels distinguish forks and match the numbered gate pins', () => {
     ['1 · West', '2 · Center', '3 · East'],
   ])
   assert.equal(routeLabel(battleMap('kelp', 2), 0), 'Gate')
+  for (const version of [7, 8] as const) {
+    const map = battleMap('kelp', version)
+    assert.deepEqual(map.routes.map((_, i) => routeLabel(map, i)), ['South', 'North'])
+  }
+  const terraces = battleMap('crown', 8)
+  assert.deepEqual(terraces.routes.map((_, i) => routeLabel(terraces, i)), ['1 · North', '2 · Center', '3 · South'])
 })
 
 test('each forecast lists its swimmers in first-release order and counts every arrival', () => {

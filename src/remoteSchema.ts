@@ -55,7 +55,7 @@ const plant = shape({
 })
 const combat = shape({
   ...location, previous: optional(bool), partial: optional(bool), forked: optional(bool),
-  chartVersion: optional(integer(4, 1)), plants: list(100, plant),
+  chartVersion: optional(integer(8, 1)), plants: list(100, plant),
 })
 
 const state = {

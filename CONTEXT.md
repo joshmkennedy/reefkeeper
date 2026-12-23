@@ -8,6 +8,8 @@ See [Expedition rules](docs/expedition-rules.md) for progression, rewards and th
 
 **Reef** — A location and the battle to defend it. “I planted two turrets on Sunken Temple.” “I reclaimed my third reef.”
 
+**Layout** — One authored arrangement of a reef’s channels and rock shelves. A new expedition draws one of three for each reef.
+
 **Gate** — A visible entrance where swimmers arrive.
 
 **Route** — A swimmer’s path from gate to seed. Two routes can share a gate, separate at a fork and meet again.

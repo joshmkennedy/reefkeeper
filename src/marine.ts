@@ -105,6 +105,11 @@ export function lightSwimmer(root: THREE.Group) {
           float swimmerRim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.);
           outgoingLight += .54 * vColor.rgb + swimmerRim * vec3(.30, .58, .69);
           #include <opaque_fragment>
+          // Reserve zero alpha in the water target for opaque swimmer bodies.
+          // Translucent fins still use their normal blending.
+          #ifdef OPAQUE
+            gl_FragColor.a = 0.;
+          #endif
           `,
         )
       }

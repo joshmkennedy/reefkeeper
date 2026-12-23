@@ -37,7 +37,7 @@ function emberCheckpoint(combatVersion: 2 | 3 = 3, currency: ShopCurrency = 'she
 }
 
 function firstBlessing(seed = 106, kind: Opener = 'coral') {
-  const run = new Expedition({ seed })
+  const run = new Expedition({ seed, combatVersion: 22 })
   assert.ok(run.chooseOpener(kind))
   assert.ok(run.game.plant({ x: -4, z: -1 }, kind))
   assert.ok(run.game.plant({ x: 8, z: 0 }, kind))

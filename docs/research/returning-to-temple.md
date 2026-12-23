@@ -2,6 +2,8 @@
 
 Internal playtest notes · December 14, 2026
 
+**December 23 follow-up** — Further play led to [three layouts per reef](../geography.md#replay--2124), including Temple.
+
 **December 15 follow-up** — [One opener, three recruits](core-starters.md) explores replacing the automatic Coral slot. The current design direction allows only one opener species per expedition. The earlier ideas below remain here for context.
 
 ## What Josh noticed in the three-reef build

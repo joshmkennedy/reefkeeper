@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 import { expeditionEncounters, reefEncounters } from '../src/encounters.ts'
 import { Expedition } from '../src/expedition.ts'
-import { combatVersions, expeditionRoute, routeFor, type CombatVersion, type ReefId } from '../src/expeditionTypes.ts'
+import { chartVersionFor, combatVersions, expeditionRoute, routeFor, type CombatVersion, type ReefId } from '../src/expeditionTypes.ts'
 import { battleMap, chartImage } from '../src/layout.ts'
 import { advanceLineage, emptyLineage } from '../src/lineage.ts'
 import { openShop } from '../src/offers.ts'
@@ -66,6 +66,7 @@ test('a live checkpoint owns its battle, progress and result before queued I/O',
 function arrival(reef: ReefId, version: CombatVersion = 3) {
   const active = new Expedition({ seed: 331, combatVersion: version }).snapshot()!
   active.index = expeditionRoute.indexOf(reef)
+  active.chartVersion = chartVersionFor(version, reef, active.seed)
   if (version === 1 && reef !== 'mirror' && reef !== 'crown') {
     delete active.chartVersion
     active.game.encounters = expeditionEncounters[reef]
@@ -533,4 +534,27 @@ test('a saved burning patch keeps its four ticks and cannot exist without its mu
   await assert.rejects(saves.write(invalid), /incomplete data/)
   active.colony.mutations = active.colony.mutations.filter(id => id !== 'burningSpore')
   await assert.rejects(saves.write(active), /incomplete data/)
+})
+
+test('new expeditions keep each drawn chart through saves and reject a mismatched layout', async t => {
+  const saves = await temporary(t)
+  for (const [combatVersion, charts] of [[23, [4, 5, 6]], [24, [4, 7, 8]]] as const) {
+    for (const [seed, chart] of charts.entries()) {
+      const run = new Expedition({ seed, combatVersion })
+      run.trackCombat()
+      const { map } = run.game
+      assert.equal(run.game.chartVersion, chart)
+      assert.ok(run.game.plant(map.routes[0][40], 'coral'))
+      assert.ok(run.start())
+      run.update(1)
+
+      const active = run.snapshot()!
+      await saves.write(active)
+      const restored = new Expedition({ saved: (await openSave()).current.active })
+      assert.equal(restored.game.map, map)
+      assert.deepEqual(restored.game.snapshot(), active.game)
+      assert.equal(restored.game.report?.waves[0].chartVersion, map.alternate)
+      await assert.rejects(saves.write({ ...active, chartVersion: seed === 0 ? 5 : 4 }), /incomplete data/)
+    }
+  }
 })

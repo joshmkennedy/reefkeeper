@@ -5,6 +5,9 @@ import { isOpener, type Opener } from './species.ts'
 // A fork shares a gate. Only number routes that have their own map pin.
 export function routeLabel(map: Reef, index: number) {
   if (map.entries.length > 1) {
+    if (map.id === 'crown' && map.alternate === 8) {
+      return `${index + 1} · ${['North', 'Center', 'South'][index]}`
+    }
     const { x } = map.entries[index]
     const direction = x < 0 ? 'West' : x > 0 ? 'East' : 'Center'
     return `${index + 1} · ${direction}`
@@ -13,6 +16,9 @@ export function routeLabel(map: Reef, index: number) {
     return 'Gate'
   }
   if (map.id === 'kelp') {
+    if (map.alternate === 7 || map.alternate === 8) {
+      return index === 0 ? 'South' : 'North'
+    }
     return index === 0 ? 'Basin' : 'North cut'
   }
   return index === 0 ? 'North rim' : 'South rim'

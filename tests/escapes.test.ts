@@ -62,7 +62,7 @@ test('mid-wave saves resume exactly once, legacy and malformed summaries never i
 })
 
 test('a clean wave and between-reef recovery retain the last damaged wave, the next leak replaces it', () => {
-  const trial = new Trial({ reef: 'temple', seed: 106, catalysts: ['regenerativeBloom'] })
+  const trial = new Trial({ reef: 'temple', seed: 106, combatVersion: 22, catalysts: ['regenerativeBloom'] })
   trial.act('plant coral -4 -1')
   trial.act('go')
   const first = trial.run.game.lastDamage!

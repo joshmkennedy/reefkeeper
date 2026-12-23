@@ -15,6 +15,7 @@ import './atlas.css'
 
 type MenuActions = {
   enter: (action: 'new-expedition' | 'continue-expedition' | 'visit-shop', starter?: Opener) => void
+  previewSeed: () => number
   onPrepareNew?: () => void
   getExpedition: () => Expedition | null
   getLineage: () => Lineage
@@ -108,7 +109,7 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
       const selected = stop === 'shop' ? button.dataset.menu === 'shop' : button.dataset.reef === stop.id
       button.setAttribute('aria-pressed', String(selected))
     }
-    panel.querySelector<HTMLElement>('.briefing')!.innerHTML = stopBriefing(stop, expedition)
+    panel.querySelector<HTMLElement>('.briefing')!.innerHTML = stopBriefing(stop, expedition, actions.previewSeed())
   }
 
   function selectCurrent(expedition: Expedition | null, firstStop = false) {

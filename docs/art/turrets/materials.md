@@ -6,7 +6,9 @@ December 15, 2026 · Revisit this when improving the look of the game, its art d
 
 The [approved model study](openers/models.md) is the reference for silhouettes, the three growth stages and attack poses. Keep the cobalt Glass Urchin distinct from the purple recruits. Its plume winds back slowly before the snap. Leave roots planted as branches and paddles move. Give each species a recognizable source of light on its body, visible through water without a UI outline.
 
-Keep bright details sharp. The dark spaces inside Spore Pod folds, between Sunwell Sponge pores and between Reef Maw teeth are part of the design. Favor a narrow glow around those structures. Keep an eye on white clipping, merging halos and sudden flashes. The viewer has a warmer key light and closer shadows than the live reef.
+Keep bright details sharp up close. The dark spaces inside Spore Pod folds, between Sunwell Sponge pores and between Reef Maw teeth are part of the design. Favor a narrow glow around those structures. Keep an eye on white clipping, merging halos and sudden flashes. The viewer has a warmer key light and closer shadows than the live reef.
+
+**December 23, 2026.** At a distance the turret tips looked too sharp against the hazy reef. The [water pass](../../../src/water.ts) now softens the light inside planted turrets’ existing light pools as haze increases. Compare the same frame near and far before changing emission on individual models. See the [diffusion check](../../audits/dec23-lag.md#turret-light-in-haze).
 
 Glass Urchin's Solitude state adds cyan light to its spines and moving plume. The shell stays dark. A crowded specimen retains the original cobalt glass. Keep this persistent change distinct from the two charged tips and the brief critical strike. Compare both states together in Temple practice with `?practice=temple&roster=urchin,anemone,spore&pearls=500`.
 

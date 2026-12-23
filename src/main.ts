@@ -4,12 +4,13 @@ import { escapeSummary, showEscapes } from './escapePanel.ts'
 import { reportError } from './errors.ts'
 import { attemptPlacement, type Cancellation, type PlacementMethod } from './placement.ts'
 import { journal, local } from './playtest.ts'
-import { practiceControls, practiceRun, practiceVersion } from './practice.ts'
+import { practiceControls, practiceRun, practiceSeed, practiceVersion } from './practice.ts'
 import { water } from './water.ts'
 import { mobileLandscape } from './landscape.ts'
-import { frameClock } from './frameClock.ts'
+import { renderScale } from './renderScale.ts'
+import { frameClock, shouldWakeOnPointerMove } from './frameClock.ts'
 import { guardWaveInput, WaveTransition } from './waveTransition.ts'
-import { chartVersionFor, expeditionRoute, type ExpeditionSnapshot, type ReefId } from './expeditionTypes.ts'
+import { chartVersionFor, currentCombatVersion, expeditionRoute, type ExpeditionSnapshot, type ReefId } from './expeditionTypes.ts'
 import { Expedition } from './expedition.ts'
 import { waveBounty } from './rewards.ts'
 import { crossingSlow } from './rooted.ts'
@@ -30,10 +31,11 @@ import { navigation } from './navigation.ts'
 import { battleMap, type Point, type Reef } from './layout.ts'
 import { createScenery } from './scenery.ts'
 import { sceneryPreparer } from './sceneryPrep.ts'
+import { swimmerWarmup } from './swimmerWarmup.ts'
 import { cast, portraitReady, portraits, project } from './actors.ts'
 import { species, type Target, type Species } from './game.ts'
 import { initHud } from './hud.ts'
-import { openers, speciesIds, type Opener } from './species.ts'
+import { openers, speciesIds, supportsAttackPreview, type Opener } from './species.ts'
 import './ornaments.css'
 import './landscape.css'
 import './tutorial.css'
@@ -53,12 +55,19 @@ renderer.shadowMap.autoUpdate = false
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(35, 1, 0.1, 170)
 
+// Keep one prospective seed through the picker, map preview and Defend.
+let nextSeed = crypto.getRandomValues(new Uint32Array(1))[0]
+
 function mapFor(snapshot?: ExpeditionSnapshot) {
   if (practice) {
-    const version = practiceVersion(practice, new URLSearchParams(location.search))
-    return battleMap(practice, chartVersionFor(version))
+    const options = new URLSearchParams(location.search)
+    const version = practiceVersion(practice, options)
+    return battleMap(practice, chartVersionFor(version, practice, practiceSeed(options)))
   }
-  return battleMap(expeditionRoute[snapshot?.index ?? 0], snapshot ? snapshot.chartVersion ?? 1 : undefined)
+  if (snapshot) {
+    return battleMap(expeditionRoute[snapshot.index], snapshot.chartVersion ?? 1)
+  }
+  return battleMap('temple', chartVersionFor(currentCombatVersion, 'temple', nextSeed))
 }
 
 const saved = savedExpedition()
@@ -69,18 +78,20 @@ const photos = portraits(renderer, initialMap)
 let scenery = createScenery(scene, initialMap)
 const gameplay = new T.Group()
 scene.add(gameplay)
-const actors = cast(gameplay, camera)
 let backdrop = titleCamera(false, initialMap)
 let victory = titleCamera(true, initialMap)
 let sanctuary = titleGarden(initialMap)
 scene.add(sanctuary.root)
 const composite = water(renderer, scene, camera, initialMap.bounds, 'compact')
+const swimmers = swimmerWarmup({
+  compile: (group) => composite.compile(group, camera),
+})
 renderer.shadowMap.needsUpdate = true
 
 function loadExpedition(snapshot?: ExpeditionSnapshot) {
   const run = practice
     ? practiceRun(practice, scenery.onRock, new URLSearchParams(location.search))
-    : new Expedition({ saved: snapshot, onRock: scenery.onRock, catalysts: getLineage().catalysts })
+    : new Expedition({ seed: nextSeed, saved: snapshot, onRock: scenery.onRock, catalysts: getLineage().catalysts })
   run.trackCombat()
   return run
 }
@@ -91,7 +102,8 @@ if (arriving) {
   historyLog.begin(expedition, practice ? 'new' : 'arrival', practice ? [] : getLineage().catalysts)
 }
 let hud = initHud(photos, initialMap, () => expedition)
-let nav = navigation(canvas, camera, initialMap)
+let nav = navigation(canvas, camera, initialMap, wakeCamera)
+const actors = cast(gameplay, camera, () => nav.haze)
 let game = expedition.game
 const transition = new WaveTransition()
 let dying: ReturnType<typeof actors>['dying'] | undefined
@@ -170,6 +182,7 @@ const panels = createExpeditionPanels(photos, action, offers => {
 })
 const menu = createMenu(photos, {
   enter: action,
+  previewSeed: () => nextSeed,
   onPrepareNew: () => {
     const startMap = mapFor()
     if (scenery.map !== startMap) {
@@ -186,12 +199,14 @@ const menu = createMenu(photos, {
 })
 
 const frames = frameClock()
+const resolution = renderScale()
+
 function resize() {
   frames.reset()
   if (!innerWidth || !innerHeight || contextLost) {
     return
   }
-  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio, Math.sqrt(2500000 / (innerWidth * innerHeight))))
+  renderer.setPixelRatio(resolution.reset(innerWidth, innerHeight, devicePixelRatio))
   renderer.setSize(innerWidth, innerHeight)
   nav.resize()
   backdrop.resize(innerWidth, innerHeight)
@@ -209,6 +224,10 @@ document.body.append(graphicsNotice)
 canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault()
   contextLost = true
+  cancelWarmup()
+  warmupEpoch++
+  compiling = false
+  swimmers.reset()
   deselect()
   if (!modal && game.phase === 'wave') {
     modal = 'pause'
@@ -221,9 +240,12 @@ canvas.addEventListener('webglcontextrestored', () => {
   // Three restores the context and its internal caches first. Re-bake the
   // static shadow map and resume on a fresh clock without advancing the wave.
   contextLost = false
+  compiledGameplay = false
+  swimmers.reset()
   renderer.shadowMap.needsUpdate = true
   resize()
   graphicsNotice.hidePopover()
+  scheduleWarmup()
 })
 window.addEventListener('resize', resize)
 resize()
@@ -251,7 +273,7 @@ if (arriving && awaitingEntry) {
   menu.showMap(true)
   requestAnimationFrame(() => {
     void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
-    scheduleWarmup(60)
+    scheduleWarmup()
   })
 } else if (arriving) {
   void landscape.enter(true)
@@ -260,11 +282,16 @@ if (arriving && awaitingEntry) {
     nav.arrive()
   }
   redraw()
+  if (game.phase === 'build') {
+    requestAnimationFrame(() => {
+      scheduleWarmup()
+    })
+  }
 } else {
   menu.show(sound)
   requestAnimationFrame(() => {
     void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
-    scheduleWarmup(60)
+    scheduleWarmup()
   })
 }
 
@@ -320,18 +347,25 @@ function plant(event: PointerEvent, k: Species, method: PlacementMethod, recover
     chime(440, 659, 880)
   }
   redraw()
+  wakeCamera()
 }
 
 let compiledGameplay = false
 let bakedShadow = true
 let compiling = false
 let warmupTimer = 0
+let interactionRetry = 0
+let warmupEpoch = 0
 let launching = false
 
 function cancelWarmup() {
+  swimmers.cancel()
+  window.clearTimeout(interactionRetry)
+  interactionRetry = 0
   if (!warmupTimer) {
     return
   }
+
   const cancelIdle = window.cancelIdleCallback as ((handle: number) => void) | undefined
   if (cancelIdle) {
     cancelIdle(warmupTimer)
@@ -339,6 +373,45 @@ function cancelWarmup() {
     window.clearTimeout(warmupTimer)
   }
   warmupTimer = 0
+}
+
+function canWarm() {
+  if (document.hidden || contextLost || blocked || changingReef || report.dialog.open) {
+    return false
+  }
+
+  if (modal === 'menu') {
+    return true
+  }
+
+  return game.phase === 'build' && !expedition.result && !expedition.evolution && !transition.finishing
+}
+
+function swimmerWarmupScope(): 'upcoming' | 'reef' | undefined {
+  if (scenery.map !== game.map || game.phase !== 'build' || expedition.result || expedition.evolution || transition.finishing) {
+    return undefined
+  }
+
+  if (modal === 'menu' && !menu.onMap) {
+    return 'upcoming'
+  }
+
+  return 'reef'
+}
+
+function isInteracting() {
+  return modal !== 'menu' && (!!drag?.moving || nav.panning() || frames.active)
+}
+
+function warmNextSwimmer() {
+  const scope = swimmerWarmupScope()
+  if (!scope) {
+    return false
+  }
+
+  return swimmers.step(game, scope, () => {
+    scheduleWarmup(48)
+  })
 }
 
 function nextPortraitToWarm() {
@@ -360,16 +433,22 @@ function nextPortraitToWarm() {
 }
 
 function scheduleWarmup(delay = 60) {
-  if (warmupTimer || compiling || document.hidden || contextLost || blocked || changingReef) {
-    return
-  }
-  if (!modal && game.phase === 'wave') {
+  if (warmupTimer || interactionRetry || compiling || swimmers.busy || !canWarm()) {
     return
   }
 
   const run = () => {
     warmupTimer = 0
-    if (compiling || document.hidden || contextLost || blocked || changingReef || (!modal && game.phase === 'wave')) {
+    if (launching || compiling || swimmers.busy || !canWarm()) {
+      return
+    }
+
+    if (isInteracting()) {
+      // An idle callback timeout is a deadline, so defer the retry separately.
+      interactionRetry = window.setTimeout(() => {
+        interactionRetry = 0
+        scheduleWarmup()
+      }, 120)
       return
     }
 
@@ -378,17 +457,24 @@ function scheduleWarmup(delay = 60) {
     }
 
     if (!compiledGameplay && modal === 'menu') {
+      const epoch = ++warmupEpoch
       compiledGameplay = true
       compiling = true
       actors(game, time, combatTime, -1, menu.markers)
-      void renderer.compileAsync(scene, camera)
-        .catch(() => {})
-        .finally(() => {
-          compiling = false
-          if (modal === 'menu') {
+      try {
+        void composite.compile()
+          .catch(() => {})
+          .finally(() => {
+            if (epoch === warmupEpoch) {
+              compiling = false
+            }
             scheduleWarmup(48)
-          }
-        })
+          })
+      } catch {
+        if (epoch === warmupEpoch) {
+          compiling = false
+        }
+      }
       return
     }
 
@@ -404,10 +490,26 @@ function scheduleWarmup(delay = 60) {
       return
     }
 
+    if (modal !== 'menu') {
+      // Portrait readback and PNG encoding can block input on the board.
+      // Only precompile the swimmers here. Leave extra photos to the menu.
+      warmNextSwimmer()
+      return
+    }
+
+    if (menu.onMap && warmNextSwimmer()) {
+      return
+    }
+
     const portrait = nextPortraitToWarm()
     if (portrait) {
       void photos[portrait]
       scheduleWarmup(80)
+      return
+    }
+
+    if (!menu.onMap) {
+      warmNextSwimmer()
     }
   }
 
@@ -426,6 +528,10 @@ function switchScenery(map: Reef) {
     return
   }
 
+  cancelWarmup()
+  warmupEpoch++
+  compiling = false
+
   const data = preparer.take(map)
 
   // Keep the HUD root, canvas, audio and animation loop for the whole session.
@@ -441,7 +547,7 @@ function switchScenery(map: Reef) {
   composite.setBounds(map.bounds)
   portraits(renderer, map, photos)
   hud = initHud(photos, map, () => expedition)
-  nav = navigation(canvas, camera, map)
+  nav = navigation(canvas, camera, map, wakeCamera)
   renderer.shadowMap.needsUpdate = true
   compiledGameplay = false
   bakedShadow = false
@@ -462,6 +568,7 @@ function openBoard(snapshot?: ExpeditionSnapshot) {
 }
 
 function resetBattle() {
+  cancelWarmup()
   game = expedition.game
   shopOpen = false
   modal = 'menu'
@@ -536,6 +643,7 @@ function finishNewExpedition(starter: Opener) {
   menu.close()
   openBoard()
   if (!practice) {
+    nextSeed = crypto.getRandomValues(new Uint32Array(1))[0]
     expedition.chooseOpener(starter)
     beginTutorial(expedition)
   }
@@ -546,6 +654,7 @@ function finishNewExpedition(starter: Opener) {
   nav.arrive(!!tutorial)
   checkpoint(expedition, openers)
   redraw()
+  scheduleWarmup()
 }
 
 async function startNewExpedition(starter: Opener = 'coral') {
@@ -559,6 +668,7 @@ async function startNewExpedition(starter: Opener = 'coral') {
   }
 
   launching = true
+  cancelWarmup()
   menu.setBusy(true)
   try {
     await preparer.prepare(targetMap)
@@ -586,6 +696,7 @@ function finishContinueExpedition() {
   modal = game.phase === 'wave' ? 'pause' : ''
   frames.reset()
   redraw()
+  scheduleWarmup()
 }
 
 async function continueExpedition() {
@@ -599,6 +710,7 @@ async function continueExpedition() {
   }
 
   launching = true
+  cancelWarmup()
   menu.setBusy(true)
   try {
     await preparer.prepare(targetMap)
@@ -676,6 +788,7 @@ async function showReport() {
     nav.locate(turret)
     redraw()
   }
+  scheduleWarmup()
 }
 
 async function practiceResult() {
@@ -764,6 +877,7 @@ function action(id: string, starter?: Opener) {
       historyLog.blessing(gift.id)
       checkpoint(expedition)
       chime(523, 659, 784)
+      scheduleWarmup()
     }
   } else if (id.startsWith('expedition-choose-') && expedition.evolution) {
     // The new board will query the next garden only after its map has opened.
@@ -795,6 +909,7 @@ function action(id: string, starter?: Opener) {
   } else if (id === 'resume') {
     historyLog.action('unpause')
     modal = ''
+    scheduleWarmup()
   } else if (id === 'restart') {
     void restart()
     return
@@ -866,6 +981,7 @@ function action(id: string, starter?: Opener) {
       } else {
         deselect()
         if (expedition.start()) {
+          cancelWarmup()
           transition.reset()
           historyLog.start()
           checkpoint(expedition)
@@ -907,6 +1023,7 @@ function action(id: string, starter?: Opener) {
     }
   }
   redraw()
+  wakeCamera()
   if (wasExploring !== (modal === 'explore')) {
     nav.resize()
   }
@@ -915,6 +1032,9 @@ function action(id: string, starter?: Opener) {
 const cardSelector = '.card[data-kind], .deploy[data-reserve]'
 document.addEventListener('click', (e) => {
   const button = e.target instanceof Element ? e.target.closest('button') : null
+  if (button?.hasAttribute('data-chart')) {
+    wakeCamera()
+  }
   // Pointer cards use the drag gesture. Assistive and keyboard clicks have detail zero.
   if (button?.dataset.action && (!button.matches(cardSelector) || e.detail === 0)) {
     action(button.dataset.action)
@@ -928,6 +1048,7 @@ function cancelDrag(reason: Cancellation) {
   if (drag) {
     deselect(reason)
     redraw()
+    wakeCamera()
   }
 }
 
@@ -973,13 +1094,14 @@ function beginDrag(e: PointerEvent) {
   info = undefined
   hud.message('')
   redraw()
+  wakeCamera()
 }
 
 window.addEventListener('pointermove', (e) => {
   if (!drag || drag.id !== e.pointerId) {
     return
   }
-  if (!e.buttons) {
+  if (e.pointerType !== 'touch' && !e.buttons) {
     cancelDrag('interrupted')
     return
   }
@@ -1008,6 +1130,7 @@ window.addEventListener('pointerup', (e) => {
     historyLog.cancelled(gesture.kind, surface ? 'hud' : 'outside', gesture.recovered)
     deselect()
     redraw()
+    wakeCamera()
     return
   }
   plant(e, gesture.kind, 'drag', gesture.recovered)
@@ -1047,10 +1170,14 @@ canvas.addEventListener('pointermove', (e) => {
   if (click && Math.hypot(e.clientX - click.x, e.clientY - click.y) > 5) {
     click = undefined
   }
-  cursor = e.buttons === 0 ? { x: e.clientX, y: e.clientY } : undefined
+  cursor = e.pointerType !== 'touch' && e.buttons === 0 ? { x: e.clientX, y: e.clientY } : undefined
 })
 canvas.addEventListener('pointerleave', () => {
+  const hadPreview = !!cursor && (!!kind || aimingTide || hasAttackPreview())
   cursor = undefined
+  if (hadPreview) {
+    wakeCamera()
+  }
 })
 canvas.addEventListener('pointerup', (e) => {
   if (
@@ -1075,6 +1202,7 @@ canvas.addEventListener('pointerup', (e) => {
       aimingTide = false
       hud.message('Borrowed Tide armed')
       redraw()
+      wakeCamera()
     }
     return
   }
@@ -1106,6 +1234,7 @@ canvas.addEventListener('pointerup', (e) => {
     chime(392)
   }
   redraw()
+  wakeCamera()
 })
 deck.addEventListener('cancel', (e) => {
   e.preventDefault()
@@ -1114,6 +1243,7 @@ deck.addEventListener('cancel', (e) => {
   }
   modal = ''
   redraw()
+  scheduleWarmup()
 }, true)
 document.addEventListener('keydown', (e) => {
   if (transition.locked(performance.now()) || blocked || changingReef || report.dialog.open || landscape.waiting || modal === 'menu' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) {
@@ -1179,9 +1309,7 @@ document.addEventListener('visibilitychange', () => {
   } else {
     frames.reset()
     void verifyCurrent()
-    if (modal === 'menu') {
-      scheduleWarmup(120)
-    }
+    scheduleWarmup(120)
   }
 })
 window.addEventListener('pagehide', suspend)
@@ -1194,17 +1322,54 @@ window.addEventListener('pageshow', event => {
 let time = 0
 let combatTime = 0
 let lastNote = 0
-let interactiveUntil = 0
-function wakeCamera() {
-  interactiveUntil = performance.now() + 300
+
+function hasAttackPreview() {
+  if (selected < 0 || modal || aimingTide || kind || game.phase !== 'build') {
+    return false
+  }
+
+  const turret = game.turrets.find((t) => t.id === selected)
+  return supportsAttackPreview(turret?.kind)
 }
+
+function wakeCamera() {
+  if (modal === 'menu') {
+    return
+  }
+
+  frames.wake()
+}
+
+function wakeOnUpgradePreview(event: Event) {
+  if (selected < 0 || modal) {
+    return
+  }
+
+  const target = event.target instanceof Element ? event.target.closest('[data-action="upgrade"]') : null
+  if (target) {
+    wakeCamera()
+  }
+}
+
 window.addEventListener('wheel', wakeCamera, { passive: true })
 window.addEventListener('keydown', wakeCamera)
 window.addEventListener('pointermove', (event) => {
-  if (event.buttons || kind) {
+  if (shouldWakeOnPointerMove({
+    buttons: event.buttons,
+    pointerType: event.pointerType,
+    dragging: !!drag?.moving,
+    placing: !!kind,
+    aimingTide,
+    attackPreview: hasAttackPreview(),
+    onCanvas: event.target === canvas,
+  })) {
     wakeCamera()
   }
 })
+deck.addEventListener('pointerover', wakeOnUpgradePreview)
+deck.addEventListener('pointerout', wakeOnUpgradePreview)
+deck.addEventListener('focusin', wakeOnUpgradePreview)
+deck.addEventListener('focusout', wakeOnUpgradePreview)
 
 renderer.setAnimationLoop((ms) => {
   if (blocked || changingReef || report.dialog.open || document.hidden || contextLost || !innerWidth || !innerHeight) {
@@ -1214,7 +1379,6 @@ renderer.setAnimationLoop((ms) => {
   const panning = (!modal || modal === 'explore') && nav.panning()
   const active =
     (!modal && (game.phase === 'wave' || transition.finishing)) ||
-    ms < interactiveUntil ||
     nav.touring || panning || !!drag?.moving
   const still =
     (modal === 'menu' && menu.onMap) ||
@@ -1223,6 +1387,12 @@ renderer.setAnimationLoop((ms) => {
   const dt = frames.tick(ms, still ? 'still' : active ? 'active' : 'ambient')
   if (dt === undefined) {
     return
+  }
+
+  const ratio = resolution.sample(dt, frames.active && modal !== 'menu')
+  if (ratio !== undefined) {
+    renderer.setPixelRatio(ratio)
+    composite.resize()
   }
 
   // Only the latest drag position can be drawn. The release handler still
@@ -1262,6 +1432,7 @@ renderer.setAnimationLoop((ms) => {
   if (reveal) {
     if (game.phase === 'build') {
       hud.message(`Wave ${game.wave - 1} cleared · +${waveBounty} pearls`)
+      scheduleWarmup()
     }
     if (practice && (expedition.result || expedition.evolution)) {
       void practiceResult()
@@ -1375,6 +1546,6 @@ renderer.setAnimationLoop((ms) => {
     scenery.world(time, ending.update(0))
     composite.render(time, game.turrets, ending.camera)
   } else {
-    composite.render(time, game.turrets)
+    composite.render(time, game.turrets, camera, nav.haze)
   }
 })

@@ -238,7 +238,7 @@ test('route forecasts, paths and legal banks align across the Kelp fork and mult
   const fork = new Trial({ ...setup, reef: 'kelp' })
   assert.equal(old.run.game.map, battleMap('kelp', 2))
   assert.equal(old.run.game.map.routes.length, 1)
-  assert.equal(fork.run.game.map, battleMap('kelp', 3))
+  assert.equal(fork.run.game.map, battleMap('kelp', fork.run.game.chartVersion))
   assert.equal(fork.run.game.map.routes.length, 2)
   assert.throws(() => new Trial({ ...review, reef: 'crown' }), /reef/)
 })
@@ -246,7 +246,7 @@ test('route forecasts, paths and legal banks align across the Kelp fork and mult
 test('headless placement matches the live garden and hides the future wave queue', () => {
   const trial = new Trial(setup)
   const game = trial.run.game
-  const garden = createGarden(new Scene())
+  const garden = createGarden(new Scene(), game.map)
   for (let z = -15; z <= 15; z++) {
     for (let x = -26; x <= 26; x++) {
       assert.equal(game.siteError({ x, z }) === 'Move off the rocks', garden.onRock({ x, z }) &&
@@ -256,7 +256,8 @@ test('headless placement matches the live garden and hides the future wave queue
   const sites = banks(game)
   assert.ok(sites.length > 10)
   assert.ok(sites.every(p => !game.placementError(p, 'coral') && !onRoute(p, game.map)))
-  assert.throws(() => trial.act('plant coral -9.2 1.65'), /rocks/)
+  const rock = game.map.reefs[0]
+  assert.throws(() => trial.act(`plant coral ${rock.x} ${rock.z}`), /rocks/)
   assert.equal(game.pearls, 60)
   const state = board(trial)
   assert.ok(!('encounters' in state) && !('queue' in state))
@@ -314,7 +315,7 @@ test('version 2 shell and pearl recordings both replay the original spending lim
 })
 
 test('a model sees the full voyage and can play ten Temple waves without seeing future schools', async () => {
-  const trial = new Trial(setup)
+  const trial = new Trial({ ...setup, combatVersion: 22 })
   const turns: TurnLog[] = []
   const decisions = 50 + 25 + 4 + 3
   assert.ok(decisionLimit(setup) > decisions)

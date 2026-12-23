@@ -78,6 +78,60 @@ test('water handles a missing sample list and a collapsed viewport while retaini
   }
 })
 
+test('water compile binds its frame target and restores the previous target synchronously', async () => {
+  const previous = new T.WebGLRenderTarget(8, 8)
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera()
+  const group = new T.Group()
+  let active: T.WebGLRenderTarget | null = previous
+  let compiledTarget: T.WebGLRenderTarget | null = null
+  let compiledArgs: unknown[] = []
+  let resolveCompile!: (value: T.Object3D) => void
+
+  const renderer = {
+    extensions: { has: () => true },
+    getContext: () => ({ getInternalformatParameter: () => new Int32Array([2]) }),
+    getDrawingBufferSize: (size: T.Vector2) => size.set(64, 64),
+    getRenderTarget: () => active,
+    setRenderTarget(target: T.WebGLRenderTarget | null) {
+      active = target
+    },
+    compileAsync(object: T.Object3D, view: T.Camera, targetScene?: T.Scene | null) {
+      compiledTarget = active
+      compiledArgs = [object, view, targetScene]
+      return new Promise<T.Object3D>((resolve) => {
+        resolveCompile = resolve
+      })
+    },
+    render() {},
+  } as unknown as T.WebGLRenderer
+
+  const pass = water(renderer, scene, camera)
+  const pending = pass.compile(group, camera)
+
+  // The water frame target was active during compileAsync, and the caller's
+  // render target is already restored before the promise settles.
+  assert.ok(compiledTarget)
+  assert.notEqual(compiledTarget, previous)
+  assert.equal(active, previous)
+  assert.deepEqual(compiledArgs, [group, camera, scene])
+
+  resolveCompile(group)
+  assert.equal(await pending, group)
+  assert.equal(active, previous)
+
+  const throwing = {
+    ...renderer,
+    compileAsync() {
+      compiledTarget = active
+      throw new Error('compile failed')
+    },
+  } as unknown as T.WebGLRenderer
+  const broken = water(throwing, scene, camera)
+  assert.throws(() => broken.compile(group, camera), /compile failed/)
+  assert.equal(active, previous)
+})
+
 test('scenery replacement releases reef resources and keeps shared actors alive', async t => {
   const { createScenery } = await import('../src/scenery.ts')
   const { battleMap } = await import('../src/layout.ts')

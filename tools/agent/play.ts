@@ -48,9 +48,10 @@ function collision(reef: Reef) {
 function open(setup: TrialOptions, saved?: ExpeditionSnapshot) {
   const reef = saved ? expeditionRoute[saved.index] : setup.reef ?? expeditionRoute[0]
   const combatVersion = setup.combatVersion ?? currentCombatVersion
-  const chart = saved ? saved.chartVersion ?? 1 : chartVersionFor(combatVersion)
+  const seed = saved?.seed ?? setup.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
+  const chart = saved ? saved.chartVersion ?? 1 : chartVersionFor(combatVersion, reef, seed)
   return new Expedition({
-    seed: setup.seed, catalysts: setup.catalysts, saved, onRock: collision(battleMap(reef, chart)),
+    seed, catalysts: setup.catalysts, saved, onRock: collision(battleMap(reef, chart)),
     combatVersion, shopCurrency: setup.shopCurrency,
   })
 }
@@ -99,6 +100,7 @@ function initial(setup: TrialOptions & Pick<Setup, 'catalysts'>) {
     'Set a whole pearl budget that can afford a turret.')
   check(Number.isInteger(colony.health) && colony.health > 0 && colony.health <= colony.maxHealth, 'Invalid seed health.')
   start.index = expeditionRoute.indexOf(reef)
+  start.chartVersion = chartVersionFor(run.game.combatVersion, reef, run.seed)
   start.game = new Game(battleMap(reef, start.chartVersion), undefined, {
     seed: run.seed, colony, encounters: reefEncounters(reef, run.seed, run.game.combatVersion), combatVersion: setup.combatVersion,
   }).snapshot()

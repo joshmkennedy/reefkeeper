@@ -125,7 +125,7 @@ node --experimental-strip-types docs/research/opening.mjs mirror --sweep
 node --experimental-strip-types docs/research/opening.mjs crown --sweep
 ```
 
-The [desktop study patch](visibility-study.patch) is for a disposable copy of `ee14380` only. It includes test-only level access and sample currency. The production campaign stays untouched. To reproduce it locally on a free port, use the following from the root.
+The [desktop study patch](visibility-study.patch) is for a disposable copy of `ee14380` only. It includes test-only level access and sample currency. The [December 23 implementation](../geography.md#exploration--1720) adapts the visual effect to the current camera. To reproduce the original study locally on a free port, use the following from the root.
 
 ```sh
 study=$(mktemp -d)

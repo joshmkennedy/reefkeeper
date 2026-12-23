@@ -65,6 +65,11 @@ export function isSpecies(id: string): id is Species {
   return Object.hasOwn(species, id)
 }
 
+// Hovering a route dot changes the attack preview for these turrets.
+export function supportsAttackPreview(kind: string | undefined) {
+  return kind === 'veil' || kind === 'reed' || kind === 'spore' || kind === 'coral'
+}
+
 export type Rooted = Exclude<Species, Opener | 'anemone' | 'spore'>
 export function rooted(kind: Species): kind is Rooted {
   return !isOpener(kind) && kind !== 'anemone' && kind !== 'spore'

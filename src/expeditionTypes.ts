@@ -1,3 +1,4 @@
+import { keyedRandom } from './random.ts'
 import type { DamageWave } from './escapes.ts'
 import type { GameSnapshot, Species, Target } from './game.ts'
 import type { WaveReport } from './combatStats.ts'
@@ -31,11 +32,29 @@ export type ShopCurrency = 'shells' | 'pearls'
 // Version 20 discounts upgrades once per species covered by a mutation.
 // Version 21 lets nearby attacks charge Arc Coral's Living Battery.
 // Version 22 adds 20 pearls to Kelp's completion bounty.
-export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] as const
+// Version 23 draws one of three authored charts independently for each reef.
+// Version 24 changes the alternate paths, retaining the third Mirror Shoals.
+export const combatVersions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const
 export type CombatVersion = typeof combatVersions[number]
 export const currentCombatVersion = combatVersions[combatVersions.length - 1]
 
-export function chartVersionFor(version: CombatVersion) {
+export type AlternateChart = 5 | 6 | 7 | 8
+export type ChartVersion = 1 | 2 | 3 | 4 | AlternateChart
+
+export function currentCharts(reef: ReefId) {
+  return [4, 7, reef === 'mirror' ? 6 : 8] as const
+}
+
+export function chartVersionFor(version: CombatVersion, reef: ReefId, seed: number) {
+  if (version >= 23) {
+    const draw = keyedRandom(`chart|${seed}|${reef}`)()
+    const charts = version === 23 ? [4, 5, 6] as const : currentCharts(reef)
+    return charts[Math.floor(draw * charts.length)]
+  }
+  return originalChartVersion(version)
+}
+
+export function originalChartVersion(version: CombatVersion) {
   if (version < 3) {
     return 2
   }
@@ -127,7 +146,7 @@ export type ExpeditionResult = {
 }
 
 export type ExpeditionSnapshot = {
-  chartVersion?: ReturnType<typeof chartVersionFor>
+  chartVersion?: Exclude<ChartVersion, 1>
   id: string
   seed: number
   index: number

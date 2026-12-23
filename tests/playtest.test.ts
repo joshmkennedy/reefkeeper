@@ -152,21 +152,23 @@ test('recorded paths, route labels and turret positions retain the chart played 
         assert.ok(run.chooseBlessing(0))
         log.blessing('power')
       }
-      assert.ok(run.game.plant({ x: 0, z: 0 }, 'sponge'))
+      const point = run.game.map.routes[0][50]
+      assert.ok(run.game.plant(point, 'sponge'))
       assert.ok(run.start())
       log.start()
       log.tick(run.update(180))
       const chart = replayRoutes(records).get(reef)!
       assert.equal(chart.paths, records[0].routes)
-      assert.deepEqual(chart.labels, reef === 'kelp' && version < 3 ? ['Gate'] : labels[reef])
+      const expected = version >= 24 && reef === 'kelp' ? ['South', 'North'] : labels[reef]
+      assert.deepEqual(chart.labels, reef === 'kelp' && version < 3 ? ['Gate'] : expected)
       assert.equal(reefReport(records)[0].visited, undefined, 'Practice never offers a shop')
       const waves = recordedWaves(records)
       assert.deepEqual(waves, run.game.report!.waves)
       const [plant] = summarizeCombat(waves).species[0].plants
       assert.equal(!!plant.forked, reef === 'kelp' && version >= 3)
       assert.equal(plant.reef, reef)
-      assert.equal(plant.x, 0)
-      assert.equal(plant.z, 0)
+      assert.equal(plant.x, point.x)
+      assert.equal(plant.z, point.z)
     }
   }
 })

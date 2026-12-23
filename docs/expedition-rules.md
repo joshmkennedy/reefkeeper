@@ -26,7 +26,7 @@ With 62 entries, discovering and integrating every entry can earn at most **186 
 
 ## Agreed reef planning
 
-Each reef keeps its ecological theme across expeditions. The [enemy and wave design](enemies-and-waves.md) describes how the population varies and how the final wave brings the reef’s threats together.
+Each reef keeps its ecological theme and place in the difficulty curve. New expeditions draw one of [three authored layouts per reef](geography.md#replay--2124). The layout stays fixed for all ten waves and through a reload. The [enemy and wave design](enemies-and-waves.md) describes how the population varies and how the final wave brings the reef’s threats together.
 
 Each new reef starts with an empty board. Check the route portraits and counts, spend pearls on planting and upgrades, then start the wave. See [reef geography](geography.md) for the reasoning and first playtest.
 
@@ -50,7 +50,7 @@ Opening the shop reveals three offers for free. Players spend shells to buy recr
 
 ## Current browser build
 
-New expeditions use combat version 22. Kelp pays 130 pearls on completion, up from 110 in versions 3–21. Previously saved expeditions keep their original reward. See the [Ember opening study](research/choice-study.md#kelp-bounty-and-the-ember-opening). A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
+New expeditions use combat version 24. Saved runs keep their starting geography, including the first set of alternate layouts in version 23. Kelp pays 130 pearls on completion, up from 110 in versions 3–21. Previously saved expeditions keep their original reward. See the [Ember opening study](research/choice-study.md#kelp-bounty-and-the-ember-opening). A full victory spans 50 waves, 25 blessing choices, four free evolutions and three optional shops. The following values are before Catalysts.
 
 **Arc Coral · Living Battery.** Every third consecutive hit on one swimmer still charges the lightning chain for 50% more damage. Separately, each turret attacking within 4.8 units feeds every other Coral in that radius. A full battery charges the next ordinary strike, leaves the three-hit sequence intact and then rests for 2 seconds. Battery strikes activate charged-strike abilities. Patient Hunter stays specific to the natural third hit. Stored power survives target changes and resets between waves.
 
@@ -67,14 +67,14 @@ Mirage Orchid can strike swimmers on the dotted part of their route, starting on
 | Reef | Routes | Swimmers per wave | Reef bounty | Shop after reclaiming |
 | --- | --- | --- | --- | --- |
 | Sunken Temple | One winding channel | 10, 17, 18, 20, 23, 27, 30, 34, 37, 41 | 85 pearls, 3 shells | Before Kelp |
-| Kelp Chasm | One gate, Basin and North cut, shared final bends | 16, 19, 22, 25, 28, 32, 35, 39, 43, 48 | 130 pearls, 1 shell | No |
+| Kelp Chasm | One gate, Basin and North cut or South and North, shared final bends | 16, 19, 22, 25, 28, 32, 35, 39, 43, 48 | 130 pearls, 1 shell | No |
 | Ember Atoll | One gate, North rim and South rim, late merge | 19, 23, 28, 32, 37, 41, 45, 49, 53, 57 | 130 pearls, 2 shells | Before Mirror |
 | Mirror Shoals | West and East gates feed a shared channel | 22, 26, 30, 34, 39, 43, 47, 51, 55, 59 | 185 pearls, 2 shells | Before Crown |
-| Crown Trench | West, Center and East gates converge at the seed | 22, 27, 31, 36, 42, 46, 50, 54, 58, 62 | 100 pearls | Victory |
+| Crown Trench | Three gates converge at the seed, labeled West, Center and East or North, Center and South | 22, 27, 31, 36, 42, 46, 50, 54, 58, 62 | 100 pearls | Victory |
 
-On Kelp waves nine and ten, crabs take the Basin in place of jellies and Mantas take the North cut in place of darts. Release times, sizes and potential pearl earnings stay the same. Expeditions through version 15 keep the earlier schools.
+On Kelp waves nine and ten, crabs take the southern branch in place of jellies and Mantas take the northern branch in place of darts. The original layout calls these Basin and North cut. The northern branch takes longer in the second layout and both are equal in the third. Release times, sizes and potential pearl earnings stay the same. Expeditions through version 15 keep the earlier schools.
 
-For expeditions beginning with version 16, the east trench on Crown bends slightly closer to the center just before the seed. Earlier expeditions use the original route, rock positions and minimap, even if they have yet to reach Crown.
+On the standard layout from version 16 onward, the east trench on Crown bends slightly closer to the center just before the seed. Earlier expeditions use the original route, rock positions and minimap, even if they have yet to reach Crown.
 
 On Crown wave seven, two standard crabs and the last large crab enter through the center gate. The other seven crabs take the east route. Expeditions through version 14 keep the original ten on the east route. The same swimmers keep their [base speed](enemy-attributes.md#base-swim-speed) and their release times.
 
@@ -89,6 +89,8 @@ Each blessing draw samples three of the five cards without replacement. At least
 Enemy health follows a fixed curve independent of the cards offered or chosen. Waves 1 and 2 retain their previous health. Divide the original school health by one factor for each even wave already cleared, then round once. The factors are 1.18 on Temple and Kelp, 1.20 on Ember and 1.12 on Mirror and Crown. Enemy speed, group size and pearl payouts stay the same.
 
 On entry the camera sweeps from the gate or gates to the seed, then centers at half zoom. A click, keypress or scroll interrupts it. Reduced motion skips the tour. A resumed battle opens paused. During preparation **M** fits the whole reef, **R** restores the centered view and the numbered gate buttons on Mirror and Crown match the route forecast.
+
+Water haze softens distant terrain and turns swimmers into silhouettes. Their wakes, health and status markers fade with distance. Pan or zoom closer to see details. Turret lights, attacks, the minimap and placement messages still guide you from farther out. Distance affects only what you see. Turret targeting and damage stay the same.
 
 | Feature | Playable behavior |
 | --- | --- |

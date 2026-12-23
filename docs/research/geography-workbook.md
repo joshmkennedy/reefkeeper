@@ -363,7 +363,9 @@ You remember exactly where you saved four health on Kelp. You arrive with a diff
 
 **Push further.** What landmark would you miss so much that, without it, Kelp would stop feeling like Kelp?
 
-**Your answer** · **Agreed direction.** Keep reef layouts and landmarks fixed, with some wave randomness. Different builds should change viable placements and the reef synergies worth using.
+**December 23, 2026 · Superseded after further play.** Josh chose [three authored layouts per reef](../geography.md#replay--2124) so familiar waves can call for different turret placements. Keep each reef near its original difficulty.
+
+**Original answer.** Keep reef layouts and landmarks fixed, with some wave randomness. Different builds should change viable placements and the reef synergies worth using.
 
 ### 22. How early should the next reef influence an evolution choice?
 

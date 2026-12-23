@@ -1,4 +1,4 @@
-import { expeditionRoute, type ReefId } from './expeditionTypes.ts'
+import { expeditionRoute, type ChartVersion, type ReefId } from './expeditionTypes.ts'
 import type { EnemyKind, Variant } from './game.ts'
 import type { Stage } from './enemies/progression.ts'
 import { battleMap } from './layout.ts'
@@ -15,7 +15,7 @@ export type Escape = {
 
 export type DamageWave = {
   reef: ReefId
-  chart: 1 | 2 | 3 | 4
+  chart: ChartVersion
   wave: number
   partial?: true
   escapes: Escape[]
@@ -23,7 +23,7 @@ export type DamageWave = {
 
 // An invalid optional recap must never block an otherwise playable old save.
 export function readableDamage(data?: DamageWave) {
-  if (!data || !expeditionRoute.includes(data.reef) || ![1, 2, 3, 4].includes(data.chart) ||
+  if (!data || !expeditionRoute.includes(data.reef) || ![1, 2, 3, 4, 5, 6, 7, 8].includes(data.chart) ||
       !Number.isInteger(data.wave) || data.wave < 1 || data.wave > 10 ||
       !Array.isArray(data.escapes) || !data.escapes.length) {
     return false

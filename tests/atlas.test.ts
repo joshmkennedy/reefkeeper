@@ -93,3 +93,13 @@ test('course previews and departure warnings reflect the active expedition', () 
   assert.match(stopBriefing(kelp, short), /1 gate · 1 route · 3 waves/)
   assert.match(stopBriefing(short.game.map, short), /Last shop · 2 unspent shells/)
 })
+
+test('the preview, active board and earlier reef briefings follow the expedition seed', () => {
+  const run = at('crown', 24)
+  const temple = battleMap('temple')
+  assert.match(stopBriefing(temple, null, run.seed), /temple-8.webp/)
+  assert.match(stopBriefing(temple, run), /temple-8.webp/)
+  assert.match(stopBriefing(run.game.map, run), /crown-7.webp/)
+  assert.match(stopBriefing(temple, at('crown', 23)), /temple-6.webp/)
+  assert.doesNotMatch(stopBriefing(temple, at('crown', 22)), /temple-6.webp/)
+})

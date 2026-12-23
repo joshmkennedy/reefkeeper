@@ -38,6 +38,7 @@ Start with the cheapest relevant row. These examples run locally without model c
 
 | Question | Command | What to read |
 | --- | --- | --- |
+| How do the three layouts compare? | `node tools/agent/balance/charts.ts` or append a reef ID | [Matched starts](research/reef-layouts.md) with legal placements on each chart. The fixed-coordinate matrix and cluster study stay on combat 22. |
 | Which cases already exist? | `npm run balance -- --list` or `npm run --silent balance -- --matrix` | Case IDs or the reviewed matrix. Neither reruns fights. |
 | Does the ability work across shapes? | `npm run balance -- --lanes --team=clam+reed` | One pair on seven shapes, three levels, three schools. Remove the team filter for all singles and pairs. |
 | Which wave changed? | `npm run balance -- --case=ember-bite` | First difference in the defense, triggers, leaks and outcome. |

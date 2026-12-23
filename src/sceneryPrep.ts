@@ -15,6 +15,7 @@ function snapshotReef(map: Reef): Reef {
     description: map.description,
     accent: map.accent,
     previous: map.previous,
+    alternate: map.alternate,
     bounds: map.bounds,
     entries: map.entries,
     seed: map.seed,

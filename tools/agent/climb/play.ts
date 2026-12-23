@@ -267,15 +267,19 @@ export function play(original: Plan, seed: number, options: Options, crown?: Cro
     const respond = expert && leaked && leaked.reef === reef && leaked.hpBefore > leaked.hpAfter
     const reserve = learning || respond || game.health < 6 || (!game.turrets.length && game.wave > 1)
       ? 0 : Math.floor(budget * fraction * (skilled ? 1.2 : 1))
+    // Preserve the original bias for older charts. Follow the seed to the center or east.
+    const goal = game.map.seed
+    const nearSeed = (p: { x: number, z: number }) =>
+      Math.hypot(p.x - (goal.x > 0 ? goal.x - 2 : 1), p.z - (goal.z - 2 * Math.sign(goal.z))) < 6
     const prefer = (p: { x: number, z: number }, kind: Species) => {
       if (specialist && reef === 'crown' && game.turrets.length < 4) {
-        return Math.hypot(p.x - 1, p.z - 21) < 6 && (kind !== 'urchin' || !!game.solitude(p))
+        return nearSeed(p) && (kind !== 'urchin' || !!game.solitude(p))
       }
       if (isolated) {
         return kind === 'urchin' ? !!game.solitude(p) : !game.turrets.some(t =>
           t.kind === 'urchin' && Math.hypot(p.x - t.x, p.z - t.z) <= 4.8)
       }
-      return reef === 'crown' && formation === 'compact' && Math.hypot(p.x - 1, p.z - 21) < 6
+      return reef === 'crown' && formation === 'compact' && nearSeed(p)
     }
     const paid = new Map(game.turrets.map(t => [t.id, t.paid ?? 0]))
     if (options.coverage) {

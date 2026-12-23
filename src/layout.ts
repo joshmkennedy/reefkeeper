@@ -1,5 +1,7 @@
+import { combat23Charts } from './combat23Charts.ts'
+import { alternateCharts } from './alternateCharts.ts'
 import { previousCharts } from './previousCharts.ts'
-import type { ReefId } from './expeditionTypes.ts'
+import type { AlternateChart, ChartVersion, ReefId } from './expeditionTypes.ts'
 import { seeded32 } from './random.ts'
 
 export type Point = { x: number; z: number }
@@ -11,6 +13,7 @@ export type Reef = {
   description: string
   accent: string
   previous?: boolean
+  alternate?: AlternateChart
   bounds: Point
   entries: Point[]
   seed: Point
@@ -562,7 +565,7 @@ export const reefMaps: Reef[] = [
       id: 'ember',
       name: 'Ember Atoll',
       accent: '#ff875d',
-      description: 'A split current winds around two volcanic basins.',
+      description: 'A split current winds around volcanic basins.',
       bounds: { x: 38, z: 29 },
     },
     emberCourse,
@@ -610,7 +613,34 @@ export const reefMaps: Reef[] = [
 
 const archived = new Map<ReefId, Reef>()
 
-export function battleMap(id: ReefId, chartVersion: 1 | 2 | 3 | 4 = 4) {
+function alternateMap({ id, name, description, accent, bounds }: Reef, alternate: AlternateChart) {
+  const chart = alternate <= 6 ? combat23Charts[id][alternate - 5] : alternateCharts[id][alternate - 7]
+  return defineReef({ id, name, description, accent, bounds, alternate }, () => {
+    const lanes = chart.lanes.map(points => lane(points))
+    const [first, second, third, outlet] = lanes
+    const routes = id === 'kelp' || id === 'ember'
+      ? [join(first, second, outlet), join(first, third, outlet)]
+      : id === 'mirror' ? [join(first, third), join(second, third)] : lanes
+    const entries = [...new Set(routes.map(route => route[0]))]
+    return { entries, seed: routes[0].at(-1)!, routes, lanes }
+  }, chart.formations, chart.seed)
+}
+
+// Only the metadata is eager. Keep stable identities for the scenery worker and collision cache.
+const alternates = reefMaps.map(map => {
+  const third = alternateMap(map, 6)
+  return {
+    5: alternateMap(map, 5),
+    6: third,
+    7: alternateMap(map, 7),
+    8: map.id === 'mirror' ? third : alternateMap(map, 8),
+  }
+})
+
+export function battleMap(id: ReefId, chartVersion: ChartVersion = 4) {
+  if (chartVersion === 5 || chartVersion === 6 || chartVersion === 7 || chartVersion === 8) {
+    return alternates[reefMaps.findIndex(map => map.id === id)][chartVersion]
+  }
   if (id === 'crown') {
     return chartVersion < 4 ? originalCrown : crown
   }
@@ -640,6 +670,9 @@ export function battleMap(id: ReefId, chartVersion: 1 | 2 | 3 | 4 = 4) {
 }
 
 export function chartImage(map: Reef) {
+  if (map.alternate) {
+    return `/charts/${map.id}-${map.alternate}.webp`
+  }
   if (map === crown) {
     return '/charts/crown-east.webp'
   }

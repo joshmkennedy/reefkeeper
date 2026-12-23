@@ -5,6 +5,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { attackEffects } from './attackEffects.ts'
 import { ImpactTiming } from './impactTiming.ts'
+import type { HazeRange } from './cameraBounds.ts'
 import { attackPreview } from './attackPreview.ts'
 import { turretMotion } from './turretMotion.ts'
 import { glowTime } from './openers/bioluminescence.ts'
@@ -15,7 +16,7 @@ import { batteryRadius, contactRadius, onRoute, segment, solitudeRadius, speedBo
 import { currentReef, type Point, type Reef } from './layout.ts'
 import { harvestRadius, markCharges } from './rooted.ts'
 import { radialTexture } from './textures.ts'
-import { stageFor, stormcoilStage } from './enemies/progression.ts'
+import { stageFor, stormcoilStage, type Stage } from './enemies/progression.ts'
 import { stormcoilVisit } from './encounters.ts'
 import { shadow } from './world.ts'
 
@@ -66,6 +67,68 @@ const views = {
   ],
 }
 const portraitYaw = { dart: 1.03, crab: 0.62, jelly: 0.64, puffer: 0.88, eel: 0.84, manta: 0.53 }
+
+// Conservative horizontal reach and height at standard size for each species
+// and stage, covering trailing fins, tentacles, claws and Stormcoil arcs so
+// offscreen animation skips never clip large models or ground shadows.
+const swimmerExtents = {
+  dart: [
+    { radius: 1.1, top: 1.15 },
+    { radius: 1.3, top: 1.3 },
+    { radius: 1.4, top: 1.4 },
+    { radius: 1.4, top: 1.7 },
+    { radius: 2.1, top: 1.65 },
+  ],
+  crab: [
+    { radius: 0.9, top: 0.6 },
+    { radius: 1.1, top: 0.9 },
+    { radius: 1.2, top: 1.35 },
+    { radius: 2.5, top: 1.15 },
+    { radius: 2.2, top: 1.4 },
+  ],
+  jelly: [
+    { radius: 1.2, top: 1.8 },
+    { radius: 1.4, top: 2.05 },
+    { radius: 2.0, top: 2.65 },
+    { radius: 2.85, top: 2.8 },
+    { radius: 3.35, top: 3.4 },
+  ],
+  puffer: [
+    { radius: 1.0, top: 1.45 },
+    { radius: 1.2, top: 1.6 },
+    { radius: 1.25, top: 1.8 },
+    { radius: 1.4, top: 2.1 },
+    { radius: 1.4, top: 2.15 },
+  ],
+  eel: [
+    { radius: 1.8, top: 1.4 },
+    { radius: 2.0, top: 1.6 },
+    { radius: 2.1, top: 1.6 },
+    { radius: 2.1, top: 1.6 },
+    { radius: 2.5, top: 2.1 },
+  ],
+  manta: [
+    { radius: 1.4, top: 1.35 },
+    { radius: 1.8, top: 1.45 },
+    { radius: 1.7, top: 1.4 },
+    { radius: 1.75, top: 1.5 },
+    { radius: 3.1, top: 1.65 },
+  ],
+} as const
+
+export function swimmerBound(kind: Enemy['kind'], stage: Stage, variant: Enemy['variant']) {
+  const scale = kind === 'dart' ? 1.22 : 1.1
+  const size = variantScale(variant)
+  const extent = swimmerExtents[kind][stage]
+  const shadowRadius = 1.1 * scale * Math.SQRT2
+  const horizontalRadius = Math.max(extent.radius * size, shadowRadius) + 0.5
+  const height = views[kind][stage].bar * size * scale
+  const topHeight = Math.max(extent.top * size + 0.35, height)
+  const baseRadius = Math.hypot(horizontalRadius, topHeight * 0.5)
+
+  return { horizontalRadius, topHeight, baseRadius }
+}
+
 const turretPortraits: Record<Species, { x: number; y: number; zoom: number }> = {
   coral: { x: 0.06, y: 0.7, zoom: 1.04 },
   drum: { x: -0.03, y: 0.35, zoom: 1.1 },
@@ -240,49 +303,96 @@ export function portraits(renderer: T.WebGLRenderer, map = currentReef, photos: 
 }
 
 const projected = new T.Vector3()
-export function project(p: Point, y: number, camera: T.Camera, out = { x: 0, y: 0 }) {
-  const pos = projected.set(p.x, y, p.z).project(camera)
+
+function screenPoint(pos: T.Vector3, width: number, height: number, out: { x: number; y: number }) {
   if (!(pos.z >= -1 && pos.z <= 1)) {
     return
   }
-  out.x = ((pos.x + 1) * innerWidth) / 2
-  out.y = ((1 - pos.y) * innerHeight) / 2
+  out.x = ((pos.x + 1) * width) / 2
+  out.y = ((1 - pos.y) * height) / 2
   return out
 }
 
+export function project(p: Point, y: number, camera: T.Camera, out = { x: 0, y: 0 }) {
+  const pos = projected.set(p.x, y, p.z).project(camera)
+  return screenPoint(pos, innerWidth, innerHeight, out)
+}
+
+type BarView = { projection: T.Matrix4; width: number; height: number }
+
 const circle = new T.RingGeometry(0.968, 1, 64).rotateX(-Math.PI / 2)
 
-function healthBar(kind: Enemy['variant'] | 'turret') {
-  const layer = document.querySelector('#bars')!
+const statusSlowed = 1
+const statusPoisoned = 2
+const statusLured = 4
+const statusMarked = 8
+const statusTwin = 16
+const statusBoosted = 32
+const statusDisabled = 64
+
+function healthBar(kind: Enemy['variant'] | 'turret', getLayer: () => Element) {
   const size = kind === 'standard' ? '' : ' ' + kind
-  const bar = document.createElement('div')
-  bar.className = 'hp' + size
-  const fill = document.createElement('i')
-  bar.append(fill)
-  layer.append(bar)
+  let bar: HTMLDivElement | undefined
+  let fill: HTMLElement | undefined
   let status: HTMLDivElement | undefined
+  let barHidden = true
+  let statusHidden = true
+  let lastSlowed = false
+  let lastCritical = false
+  let statusMask = 0
+  let lastOpacity = 1
+  let lastStatusOpacity = 1
   let previous = 1
-  let lastX = NaN, lastY = NaN
+  let lastX = NaN
+  let lastY = NaN
+  let lastTransform = ''
+  let statusX = NaN
+  let statusY = NaN
   const screen = { x: 0, y: 0 }
 
-  function update(p: Enemy | Turret, height: number, camera: T.Camera, fraction: number, cue?: 'disabled' | 'orchid', suns = 0) {
+  function update(
+    p: Enemy | Turret,
+    height: number,
+    view: BarView,
+    fraction: number,
+    cue?: 'disabled' | 'orchid',
+    suns = 0,
+    opacity = 1,
+  ) {
     const turret = !('variant' in p)
     const disabled = cue === 'disabled'
     const visible =
+      opacity > 0 &&
       !(turret && fraction === 1 && !disabled) &&
-      !!project(p, height, camera, screen) &&
+      screenPoint(projected.set(p.x, height, p.z).applyMatrix4(view.projection), view.width, view.height, screen) &&
       screen.x >= -24 &&
-      screen.x <= innerWidth + 24 &&
+      screen.x <= view.width + 24 &&
       screen.y >= -20 &&
-      screen.y <= innerHeight + 20
-    if (bar.hidden !== !visible) {
-      bar.hidden = !visible
-    }
+      screen.y <= view.height + 20
+
     if (!visible) {
-      if (status && !status.hidden) {
+      if (bar && !barHidden) {
+        bar.hidden = true
+        barHidden = true
+      }
+      if (status && !statusHidden) {
         status.hidden = true
+        statusHidden = true
       }
       return
+    }
+
+    let createdBar = false
+    if (!bar) {
+      bar = document.createElement('div')
+      bar.className = 'hp' + size
+      fill = document.createElement('i')
+      bar.append(fill)
+      barHidden = false
+      createdBar = true
+    } else if (barHidden) {
+      bar.hidden = false
+      barHidden = false
     }
 
     // A transformed bar forms its own stacking context. Keep glyphs as
@@ -291,23 +401,53 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
     const poisoned = !turret && !!p.poison
     const lured = !turret && cue === 'orchid' && !!p.lured && p.hp > 0
     const boosted = !turret && speedBoosted(p)
-    const showStatus = slowed || poisoned || lured || suns > 0 || boosted || disabled
-    if (!turret) {
+    const nextMask =
+      (slowed ? statusSlowed : 0) |
+      (poisoned ? statusPoisoned : 0) |
+      (lured ? statusLured : 0) |
+      (suns > 0 ? statusMarked : 0) |
+      (suns === 2 ? statusTwin : 0) |
+      (boosted ? statusBoosted : 0) |
+      (disabled ? statusDisabled : 0)
+
+    if (turret) {
+      const critical = p.hp <= p.maxHp * 0.3
+      if (critical !== lastCritical) {
+        bar.classList.toggle('critical', critical)
+        lastCritical = critical
+      }
+    } else if (slowed !== lastSlowed) {
       bar.classList.toggle('slow', slowed)
+      lastSlowed = slowed
     }
+
     const x = Math.round(screen.x) - (turret ? 0 : 19)
     const y = Math.round(screen.y) + (turret ? 10 : -10)
-    const moved = x !== lastX || y !== lastY
-    if (moved) {
-      bar.style.transform = `translate(${x}px,${y}px)`
+    if (x !== lastX || y !== lastY) {
+      lastTransform = `translate(${x}px,${y}px)`
+      bar.style.transform = lastTransform
       lastX = x
       lastY = y
     }
-    if (showStatus) {
+
+    if (fraction !== previous) {
+      fill!.style.transform = `scaleX(${fraction})`
+      previous = fraction
+    }
+
+    if (opacity !== lastOpacity) {
+      bar.style.opacity = String(opacity)
+      lastOpacity = opacity
+    }
+    if (createdBar) {
+      getLayer().append(bar)
+    }
+
+    if (nextMask) {
+      let createdStatus = false
       if (!status) {
         status = document.createElement('div')
         status.className = 'hp-status' + size
-        status.hidden = true
         if (!turret) {
           for (const effect of ['slow', 'poison', 'pull', 'sun']) {
             const icon = document.createElement('span')
@@ -315,34 +455,64 @@ function healthBar(kind: Enemy['variant'] | 'turret') {
             status.append(icon)
           }
         }
-        layer.append(status)
-      }
-      if (moved || status.hidden) {
-        status.style.transform = bar.style.transform
+        statusHidden = false
+        createdStatus = true
+      } else if (statusHidden) {
         status.hidden = false
+        statusHidden = false
       }
-      status.classList.toggle('slowed', slowed)
-      status.classList.toggle('poisoned', poisoned)
-      status.classList.toggle('lured', lured)
-      status.classList.toggle('marked', suns > 0)
-      status.classList.toggle('twin', suns === 2)
-      status.classList.toggle('boosted', boosted)
-      status.classList.toggle('disabled', disabled)
-    } else if (status && !status.hidden) {
+
+      if (statusX !== lastX || statusY !== lastY) {
+        status.style.transform = lastTransform
+        statusX = lastX
+        statusY = lastY
+      }
+
+      const changed = nextMask ^ statusMask
+      if (changed) {
+        if (changed & statusSlowed) {
+          status.classList.toggle('slowed', slowed)
+        }
+        if (changed & statusPoisoned) {
+          status.classList.toggle('poisoned', poisoned)
+        }
+        if (changed & statusLured) {
+          status.classList.toggle('lured', lured)
+        }
+        if (changed & statusMarked) {
+          status.classList.toggle('marked', suns > 0)
+        }
+        if (changed & statusTwin) {
+          status.classList.toggle('twin', suns === 2)
+        }
+        if (changed & statusBoosted) {
+          status.classList.toggle('boosted', boosted)
+        }
+        if (changed & statusDisabled) {
+          status.classList.toggle('disabled', disabled)
+        }
+        statusMask = nextMask
+      }
+
+      if (opacity !== lastStatusOpacity) {
+        status.style.opacity = String(opacity)
+        lastStatusOpacity = opacity
+      }
+      if (createdStatus) {
+        getLayer().append(status)
+      }
+    } else if (status && !statusHidden) {
       status.hidden = true
-    }
-    if (fraction !== previous) {
-      fill.style.transform = `scaleX(${fraction})`
-      previous = fraction
+      statusHidden = true
     }
   }
 
   function remove() {
     status?.remove()
-    bar.remove()
+    bar?.remove()
   }
 
-  return { node: bar, update, remove }
+  return { update, remove }
 }
 
 // One luminous whorl shared by player-grown organisms. Its inside edge
@@ -405,7 +575,7 @@ const wakeMaterial = new T.MeshBasicMaterial({
   color: 0xffac79, transparent: true, opacity: 0.65, depthWrite: false,
 })
 
-function swimmer(enemy: Enemy, game: Game) {
+function swimmer(enemy: Enemy, game: Game, getLayer: () => Element) {
   const stage = game.stageOf(enemy.kind, enemy.variant)
   const actor = createEnemy(enemy.kind, enemy.variant, game.map, enemy, stage)
   lightSwimmer(actor.root)
@@ -416,10 +586,11 @@ function swimmer(enemy: Enemy, game: Game) {
   marker.scale.setScalar(variantScale(enemy.variant) / 2.2)
   marker.position.y = 0.01
   shade.add(marker)
-  const bar = healthBar(enemy.variant)
+  const bar = healthBar(enemy.variant, getLayer)
   const height = views[enemy.kind][stage].bar * variantScale(enemy.variant) * scale
+  const { horizontalRadius, topHeight, baseRadius } = swimmerBound(enemy.kind, stage, enemy.variant)
   actor.root.add(shade)
-  return { ...actor, bar, shade, marker, scale, height, lastTime: 0 }
+  return { ...actor, bar, shade, marker, scale, height, horizontalRadius, topHeight, baseRadius, lastTime: 0 }
 }
 
 // A lane can serve several routes. A single dot should light if a swimmer
@@ -442,7 +613,7 @@ export function laneMarkers(map: Reef) {
   return Array.from(points, ([point, distances]) => ({ ...point, distances }))
 }
 
-export function cast(scene: T.Object3D, camera: T.Camera) {
+export function cast(scene: T.Object3D, camera: T.Camera, getHaze?: () => HazeRange) {
   let discharge: ReturnType<typeof dischargeView> | undefined
   const bursts = pearlBursts(scene)
   const impacts = new ImpactTiming()
@@ -538,6 +709,10 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   scene.add(warning)
   baseShadow.position.y = 0.04
   const present = new Set<number>()
+  const view = { projection: new T.Matrix4(), width: 0, height: 0 }
+  const frustum = new T.Frustum()
+  const swimmerSphere = new T.Sphere()
+  let barsLayer: Element | null = null
   let lastX = NaN,
     lastZ = NaN,
     lastRadius = NaN
@@ -545,6 +720,13 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
   let count = 0
   let lastPreview: Species | undefined
   let current: Game | undefined
+
+  function getBarsLayer() {
+    if (!barsLayer || barsLayer.isConnected === false) {
+      barsLayer = document.querySelector('#bars')
+    }
+    return barsLayer!
+  }
 
   function remove(actor: SwimmerModel & { bar: ReturnType<typeof healthBar> }) {
     scene.remove(actor.root)
@@ -585,9 +767,19 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       enemies.clear()
       bursts.clear()
       impacts.reset()
+      barsLayer = null
       current = game
       lastX = lastZ = lastRadius = NaN
     }
+
+    // Reading the viewport between bar writes can force mobile browsers to
+    // recalculate styles once per swimmer. Snapshot it before any bar updates.
+    view.width = innerWidth
+    view.height = innerHeight
+    view.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(view.projection)
+    const haze = getHaze?.()
+    const eye = camera.matrixWorldInverse.elements
 
     const covered = markers.geometry.getAttribute('position')
     const order = game.tideOrder
@@ -698,7 +890,7 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
           crest: (t.exposed ? exposedBase : foundation).clone(),
           level: t.level,
           born: time,
-          bar: healthBar('turret'),
+          bar: healthBar('turret', getBarsLayer),
         }
         actor.root.position.set(t.x, 0, t.z)
         actor.root.add(baseShadow.clone(), actor.crest)
@@ -724,10 +916,13 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
         actor.root.updateMatrixWorld()
       }
       const disabled = game.disabled(t)
-      actor.bar.update(t, 0, camera, t.hp / t.maxHp, disabled ? 'disabled' : undefined)
-      if (t.hp < t.maxHp || disabled) {
-        actor.bar.node.classList.toggle('critical', t.hp <= t.maxHp * 0.3)
-      }
+      actor.bar.update(
+        t,
+        0,
+        view,
+        t.hp / t.maxHp,
+        disabled ? 'disabled' : undefined,
+      )
     }
     for (const [id, actor] of turrets) {
       if (!present.has(id)) {
@@ -768,10 +963,11 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
       present.add(e.id)
       let actor = enemies.get(e.id)
       if (!actor) {
-        actor = swimmer(e, game)
+        actor = swimmer(e, game, getBarsLayer)
         scene.add(actor.root)
         enemies.set(e.id, actor)
       }
+
       let rise = 0
       for (const turret of game.turrets) {
         const d2 = (turret.x - e.x) ** 2 + (turret.z - e.z) ** 2
@@ -779,17 +975,40 @@ export function cast(scene: T.Object3D, camera: T.Camera) {
           rise = Math.max(rise, 1.8 * (1 - T.MathUtils.smoothstep(Math.sqrt(d2), 0.5, 2.1)))
         }
       }
+
       // Ease back down if the model below this swimmer was just destroyed.
       rise = Math.max(rise, actor.root.position.y - (time - actor.lastTime) * 6)
       actor.lastTime = time
       actor.root.position.set(e.x, rise, e.z)
-      actor.shade.position.y = (0.09 - rise) / actor.scale
-      actor.marker.visible = showMarkers
-      actor.root.rotation.y = e.heading
-      actor.animate(time)
+
+      const midY = (rise + actor.topHeight) * 0.5
+      swimmerSphere.center.set(e.x, midY, e.z)
+      swimmerSphere.radius = rise > 0 ? Math.hypot(actor.horizontalRadius, midY) : actor.baseRadius
+      const inView = frustum.intersectsSphere(swimmerSphere)
+      actor.root.visible = inView
+
+      // Match the water pass's eye-space depth at the body, including when
+      // orbiting. Quantize the fade to avoid style writes on every swim step.
+      const depth = -(eye[2] * e.x + eye[6] * rise + eye[10] * e.z + eye[14])
+      const mist = haze ? haze.strength * T.MathUtils.smoothstep(depth, haze.near, haze.far) : 0
+      const opacity = Math.round(16 * (1 - T.MathUtils.smoothstep(mist, 0.36, 0.78))) / 16
+      if (inView) {
+        actor.shade.position.y = (0.09 - rise) / actor.scale
+        actor.marker.visible = showMarkers && mist < 0.64
+        actor.root.rotation.y = e.heading
+        actor.animate(time)
+      }
+
       const suns = e.hp > 0 ? markCharges(e.mark, twinSuns) : 0
-      actor.bar.update(e, rise + actor.height, camera, impacts.health(e) / e.maxHp,
-        preview === 'orchid' ? 'orchid' : undefined, suns)
+      actor.bar.update(
+        e,
+        rise + actor.height,
+        view,
+        impacts.health(e) / e.maxHp,
+        preview === 'orchid' ? 'orchid' : undefined,
+        suns,
+        opacity,
+      )
     }
     game.enemies.forEach(drawSwimmer)
     impacts.dying.forEach(drawSwimmer)

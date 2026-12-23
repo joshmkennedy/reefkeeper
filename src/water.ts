@@ -2,6 +2,7 @@ import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { bounds, sceneryBounds } from './layout.ts'
 import type { Turret } from './game.ts'
+import type { HazeRange } from './cameraBounds.ts'
 import { noiseGLSL } from './textures.ts'
 import { turretLight } from './turretLight.ts'
 
@@ -69,6 +70,7 @@ export function water(
       source: { value: frame.texture },
       depth: { value: frame.depthTexture },
       clock: { value: 0 },
+      hazeRange: { value: new T.Vector3() },
       projectionInverse: { value: camera.projectionMatrixInverse },
       cameraWorld: { value: camera.matrixWorld },
       extent: { value: new T.Vector2(shelf.x, shelf.z) },
@@ -82,31 +84,64 @@ export function water(
       uniform sampler2D source,depth,irradiance,blur0,blur1,blur2,blur3,blur4;
       uniform mat4 projectionInverse,cameraWorld;
       uniform vec2 extent;
+      uniform vec3 hazeRange;
       uniform float clock;
       ${noiseGLSL(0.1031)}
       // All inputs are single-level textures. Explicit LOD keeps sampling
       // independent of derivatives where the sky borders solid geometry.
-      vec3 litReef(vec3 world, vec3 normal){
-        vec3 c=textureLod(source,vUv,0.).rgb;
-        // Limit isolated bright pixels on moving silhouettes. A continuous
-        // luminous edge still has a bright neighbor and retains its color.
-        if(max(c.r,max(c.g,c.b))>.05){
-          vec2 d=1./vec2(textureSize(source,0));
-          vec3 horizontal=max(textureLod(source,vUv+vec2(d.x,0.),0.).rgb,textureLod(source,vUv-vec2(d.x,0.),0.).rgb);
-          vec3 vertical=max(textureLod(source,vUv+vec2(0.,d.y),0.).rgb,textureLod(source,vUv-vec2(0.,d.y),0.).rgb);
-          c=min(c,max(horizontal,vertical)+.04);
-        }
-        vec3 bloom=${near}*textureLod(blur0,vUv,0.).rgb+${small}*textureLod(blur1,vUv,0.).rgb+
-          ${medium}*textureLod(blur2,vUv,0.).rgb+${large}*textureLod(blur3,vUv,0.).rgb+${far}*textureLod(blur4,vUv,0.).rgb;
-        c+=bloom*${hdr ? '.36' : '.6'};
+      vec3 litReef(vec3 world, vec3 normal, float distanceToEye){
+        vec4 surface=textureLod(source,vUv,0.);
+        vec3 c=surface.rgb;
+        float haze=hazeRange.z*smoothstep(hazeRange.x,hazeRange.y,distanceToEye);
         normal*=inversesqrt(max(dot(normal,normal),1e-14));
         vec2 uv=.5+.5*(world.xz+.45*normal.xz)/extent;
         vec3 spill=textureLod(irradiance,uv,0.).rgb;
         float height=1.-smoothstep(.55,2.8,abs(world.y-.8));
+        // Use the planted light pools as a soft mask. Leave swimmer bodies
+        // and clear water outside the extra diffusion.
+        float swimmer=1.-smoothstep(.02,.98,surface.a);
+        float pool=smoothstep(.012,.18,max(spill.r,max(spill.g,spill.b)));
+        float scatter=haze*pool*height*(1.-swimmer);
+        // Limit isolated bright pixels on moving silhouettes. A continuous
+        // luminous edge still has a bright neighbor and retains its color.
+        bool bright=max(c.r,max(c.g,c.b))>.05;
+        if(bright || scatter>.01){
+          // Widen and rotate the same four samples to soften the light
+          // between branches without another blur pass.
+          vec2 d=1./vec2(textureSize(source,0));
+          vec2 h=d*vec2(1.+scatter*.28,scatter*.64);
+          vec2 v=d*vec2(-scatter*.64,1.+scatter*.28);
+          vec3 left=textureLod(source,vUv-h,0.).rgb;
+          vec3 right=textureLod(source,vUv+h,0.).rgb;
+          vec3 up=textureLod(source,vUv+v,0.).rgb;
+          vec3 down=textureLod(source,vUv-v,0.).rgb;
+          c=min(c,max(max(left,right),max(up,down))+.04);
+          vec3 average=(left+right+up+down)*.25;
+          float softness=bright ? haze*.58+scatter*.20 : scatter*.78;
+          c=mix(c,min(average,c+.12+.22*scatter),softness);
+        }
+        vec3 bloom=${near}*textureLod(blur0,vUv,0.).rgb+${small}*textureLod(blur1,vUv,0.).rgb+
+          ${medium}*textureLod(blur2,vUv,0.).rgb+${large}*textureLod(blur3,vUv,0.).rgb+${far}*textureLod(blur4,vUv,0.).rgb;
+        c+=bloom*${hdr ? '.36' : '.6'};
         float reflectance=sqrt(dot(min(c,1.),vec3(.25,.55,.20)));
         c+=spill*height*(.075+.65*reflectance+.24*min(c,1.));
         // Roll off only the highlights to preserve color in glowing tips.
         c=min(c,.68)+.32*(1.-exp(-max(vec3(0.),c-.68)*3.125));
+        if(haze>0.){
+          // Keep the cloudy patches anchored to the reef while panning.
+          float mist=reefNoise(world.xz*.073+clock*vec2(.012,.006));
+          vec3 water=vec3(.002,.037,.077)*(.46+.76*mist+.24*vUv.y);
+          // Let the light of planted colonies, attacks and currents carry
+          // farther than the creatures swimming underneath them.
+          float glow=smoothstep(.32,.96,max(c.r,max(c.g,c.b)));
+          float trail=smoothstep(.18,.40,min(c.g,c.b)-c.r);
+          float density=haze*(.77+.20*mist-.35*max(glow,trail)*(1.-swimmer));
+          // Trade some direct light for a faint halo in the water. Cap it
+          // so a bright volley cannot wash out neighboring turrets.
+          c=mix(c,water,mix(density,1.,.36*scatter));
+          c+=scatter*.12*min(bloom,vec3(.35));
+          c=mix(c,water*.28,swimmer*smoothstep(.34,.98,haze)*.86);
+        }
         return c;
       }
       void main(){
@@ -120,7 +155,7 @@ export function water(
         float coverage=0.;
         vec3 c=vec3(0.);
         if(z<.999999){
-          c=litReef(world,normal);
+          c=litReef(world,normal,-eye.z/eye.w);
           coverage=1.;
           vec2 delta=abs(world.xz)-extent;
           float outside=length(max(delta,0.))+min(max(delta.x,delta.y),0.);
@@ -162,7 +197,9 @@ export function water(
       layer.setSize(dim.x, dim.y)
     }
   }
-  function render(time: number, turrets: readonly Turret[] | null, view = camera) {
+  function render(time: number, turrets: readonly Turret[] | null, view = camera, haze?: HazeRange) {
+    // Menu, victory and model review cameras use the original clear water.
+    compose.uniforms.hazeRange.value.set(haze?.near ?? view.far, haze?.far ?? view.far + 1, haze?.strength ?? 0)
     compose.uniforms.irradiance.value = lights.update(turrets, time)
     renderer.setRenderTarget(frame)
     renderer.render(scene, view)
@@ -193,5 +230,17 @@ export function water(
     compose.uniforms.irradiance.value = lights.texture
   }
 
-  return { resize, render, setBounds }
+  // Compile materials with the water pass's render target active, then restore
+  // the previous target synchronously before the caller awaits readiness.
+  function compile(object: T.Object3D = scene, view: T.Camera = camera) {
+    const previous = renderer.getRenderTarget()
+    renderer.setRenderTarget(frame)
+    try {
+      return renderer.compileAsync(object, view, scene)
+    } finally {
+      renderer.setRenderTarget(previous)
+    }
+  }
+
+  return { resize, render, setBounds, compile }
 }
