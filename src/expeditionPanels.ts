@@ -257,7 +257,7 @@ function recap(expedition: Expedition, result: ExpeditionResult, photos: Photos)
     ${result.reason === 'seed' ? escapeButton(result.lastDamage, 'data-expedition') : ''}
     ${won ? `<div class="trophies">${trophies(expedition.game.blessings, 'final-')}</div>` : ''}
     ${recapTeam(result, photos)}
-    <p class="lineage-progress"></p>
+    ${won ? '' : '<p class="lineage-progress"></p>'}
     <button data-expedition="again" class="primary">${menuIcon('restart')} New expedition</button>
     <div class="ending-buttons">
       ${menuButton}
@@ -360,10 +360,10 @@ export function createExpeditionPanels(
     const gained = earnedEssence(current) - earnedEssence(lastLineage ?? lineage)
     const essence = availableEssence(current) + ' Essence' + (gained > 0 ? ' (+' + gained + ')' : '')
     lastLineage = current
-    if (result) {
+    const progress = dialog.querySelector('.lineage-progress')
+    if (progress) {
       const count = milestoneCount(current)
       const total = entryIds.length * milestones.length
-      const progress = dialog.querySelector('.lineage-progress')!
       const ready = catalystIds.some(id => canUnlock(current, id))
       progress.textContent = `${count}/${total} milestones · ${essence}` + (ready ? ' · Catalyst available' : '')
     } else if (view === 'shop') {

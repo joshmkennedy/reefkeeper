@@ -68,12 +68,15 @@ export function createMenu(photos: Record<string, string>, actions: MenuActions)
     const expedition = actions.getExpedition()
     sound = soundEnabled
     newExpedition.hidden = !expedition
-    const selected = route[expedition?.index ?? 0]
-    const status = !expedition ? `${route.length} reefs` : expedition.evolution ? 'Evolution'
-      : expedition.shop && expedition.index > 0 ? 'Reef map'
-      : expedition.game.phase === 'reward' ? 'Blessing' : `Wave ${expedition.game.wave}`
-    play.querySelector('span')!.innerHTML =
-      `${expedition ? 'Continue' : 'New expedition'}<small>${selected.name} · ${status}</small>`
+    const label = play.querySelector('span')!
+    if (expedition) {
+      const status = expedition.evolution ? 'Evolution'
+        : expedition.shop && expedition.index > 0 ? 'Reef map'
+        : expedition.game.phase === 'reward' ? 'Blessing' : `Wave ${expedition.game.wave}`
+      label.innerHTML = `Continue<small>${route[expedition.index].name} · ${status}</small>`
+    } else {
+      label.textContent = 'New expedition'
+    }
     map = undefined
     content.replaceChildren()
 

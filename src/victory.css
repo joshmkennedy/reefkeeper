@@ -49,6 +49,7 @@
   column-gap: clamp(16px, 2.6vh, 30px);
   margin: .8vh auto;
 }
+#expedition-panel[data-view="won"] .expedition-team { margin-bottom: clamp(14px, 2vh, 24px) }
 .expedition-team :is(img, svg) {
   display: block;
   width: var(--portrait);
