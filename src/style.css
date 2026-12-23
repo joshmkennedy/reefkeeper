@@ -1041,36 +1041,7 @@ dialog p b { color: var(--gold); margin-right: .25em }
   box-shadow: 0 0 8px #f69646;
   transition: transform .3s ease;
 }
-.tutorial {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 12px);
-  transform: translateX(-50%);
-  width: max-content;
-  color: var(--cream);
-  text-shadow: 0 2px 4px black;
-  font-size: 14px;
-  font-weight: 750;
-}
-.tutorial::after {
-  content: '';
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  background: var(--gold);
-  left: calc(50% - 4px);
-  bottom: -2px;
-  rotate: 45deg;
-}
-#tip:not(:empty) ~ .tutorial { display: none }
-@media (max-width: 974px) {
-  .tutorial { left: 65%; font-size: 13px; padding-inline: 30px }
-}
-@media (max-width: 700px) and (min-height: 501px) {
-  .tutorial { bottom: calc(100% + 119px); left: 50% }
-}
 @media (max-height: 500px) {
-  .tutorial { left: calc(50vw - var(--gap) + 40px) }
   .surge { margin-block: 4px 0 }
   #intel { left: max(380px, 50vw - var(--gap)); max-height: calc(100dvh - 180px) }
 }

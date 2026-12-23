@@ -249,7 +249,6 @@ dl { align-items: start }
   #chart .gates { top: 100%; bottom: auto }
   #inspect dd small { display: inline; margin-left: 5px }
   #inspect dt svg, #intel dt svg { display: none }
-  .tutorial { left: calc(50vw - var(--gap)) }
 }
 @media (max-width: 775px) {
   #inspect .targets button { padding-inline: 4px; font-size: 12px }
@@ -724,14 +723,13 @@ dl { align-items: start }
 }
 .specimen > .tool svg circle { display: none }
 .specimen > .tool svg path { stroke-width: 2.7 }
-.tutorial, #hud #back {
+#hud #back {
   border: 1px solid transparent;
   border-image: var(--slate);
   clip-path: var(--notches);
   background: var(--glaze);
   padding: 10px 22px;
 }
-.tutorial::after { display: none }
 @media (min-width: 975px) {
   #hud .card .copy b {
     font: 740 clamp(12px,1.03vw,17px) var(--display);
@@ -752,7 +750,7 @@ dl { align-items: start }
 }
 
 /* Recessed reading surfaces and raised controls. */
-#hud #back, .tutorial b {
+#hud #back {
   font: 720 16px var(--display);
   color: var(--gold);
   gap: 10px;

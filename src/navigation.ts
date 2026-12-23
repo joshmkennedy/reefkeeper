@@ -70,7 +70,11 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
 
   // Hand off at the current position, before a drag or card pick unprojects
   // the pointer. Merely moving the cursor across the reef keeps the tour going.
-  function interrupt() {
+  function interrupt(event?: Event) {
+    // Choosing a phone orientation is not a gesture on the reef.
+    if (intro?.guided && event && document.querySelector('#rotate[open]')) {
+      return
+    }
     wheelOut = false
     if (intro) {
       intro = undefined
@@ -93,8 +97,8 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     const waveBottom = Math.max(rect('.wave').bottom, rect('[data-action="start"]').bottom)
     const top = back.height ? 0 : Math.min(0.34, (waveBottom + padding) / innerHeight)
     let floor = back.height ? back.top : rect('#deck').top
-    const hint = rect('.tutorial')
-    if (!back.height && hint.height) {
+    const hint = document.querySelector('#hud:is([data-guide=card], [data-guide=plant]) .tutorial')?.getBoundingClientRect()
+    if (!back.height && hint?.height) {
       floor = Math.min(floor, hint.top)
     }
     if (!back.height && camera.aspect < 1 && rect('#chart').top > innerHeight * 0.4) {
@@ -190,7 +194,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       frame(target, distance, tilt)
     }
   }
-  function arrive() {
+  function arrive(guided = false) {
     if (reducedMotion?.matches) {
       reset()
       return
@@ -198,7 +202,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     overview = undefined
     lastGate = undefined
     elapsed = 0
-    intro = reefIntro(camera.aspect, camera.fov, currentReef)
+    intro = reefIntro(camera.aspect, camera.fov, currentReef, guided)
     // The forecast would cover Crown's middle gate during the sweep.
     wavePanel.classList.add('touring')
     frame(intro.at(0), intro.distance, intro.tilt)
@@ -233,7 +237,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
     } else if (intro) {
       // Entering fullscreen can resize the viewport just after launch.
       const progress = elapsed / intro.duration
-      intro = reefIntro(camera.aspect, camera.fov, currentReef)
+      intro = reefIntro(camera.aspect, camera.fov, currentReef, intro.guided)
       elapsed = progress * intro.duration
       frame(intro.at(elapsed), intro.distance, intro.tilt)
     } else {
@@ -420,6 +424,9 @@ export function navigation(canvas: HTMLCanvasElement, camera: T.PerspectiveCamer
       observer?.disconnect()
       controls.dispose()
       keys.clear()
+    },
+    get tourCue() {
+      return intro?.cue(elapsed)
     },
     get touring() {
       return !!intro

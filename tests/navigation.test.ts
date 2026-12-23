@@ -254,3 +254,32 @@ test('the overview clears the wave preview and deck while keeping every reef in 
     }
   }
 })
+
+test('only guided Temple visits hold on the seed, cross to the gate and settle over the planting area', () => {
+  for (const map of reefMaps) {
+    for (const aspect of aspects) {
+      const standard = reefIntro(aspect, fov, map)
+      const tour = reefIntro(aspect, fov, map, true)
+      assert.equal(standard.cue(0), undefined)
+      if (map.id !== 'temple') {
+        assert.equal(tour.cue(0), undefined)
+        assert.equal(tour.duration, standard.duration)
+        continue
+      }
+
+      const { frame, target } = openingPose(aspect, fov, map)
+      const seed = frame(map.seed)
+      const gate = frame(map.entries[0])
+      assert.equal(tour.cue(0), 'shrine')
+      assert.deepEqual(tour.at(0), seed)
+      assert.equal(tour.cue(1.5), 'shrine')
+      assert.deepEqual(tour.at(1.5), seed)
+      assert.equal(tour.cue(2), 'pan')
+      assert.equal(tour.cue(tour.settle - 1.5), 'gate')
+      assert.deepEqual(tour.at(tour.settle - 1.5), gate)
+      assert.deepEqual(tour.at(tour.settle), gate)
+      assert.equal(tour.cue(tour.settle), 'pan')
+      assert.deepEqual(tour.at(tour.duration), target)
+    }
+  }
+})

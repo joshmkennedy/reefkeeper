@@ -14,28 +14,39 @@ export function openingPose(aspect: number, fov: number, map = currentReef) {
   return { distance, tilt, frame, target: frame({ x: 0, z: 0 }) }
 }
 
-export function reefIntro(aspect: number, fov: number, map = currentReef) {
+export function reefIntro(aspect: number, fov: number, map = currentReef, tutorial = false) {
   const { frame, target, distance, tilt } = openingPose(aspect, fov, map)
   // Constrain before interpolating. Otherwise a pan toward a gate near the
   // map edge spends part of its easing time pinned against the boundary.
   const first = frame(map.entries[0])
   const last = frame(map.entries.at(-1)!)
   const seed = frame(map.seed)
-  const gateHold = 0.45
+  const guided = tutorial && map.id === 'temple'
+  const hold = guided ? 1.8 : 0.45
   const sweep = map.entries.length === 3 ? 1.95 : map.entries.length === 2 ? 1.55 : 0
-  const departure = gateHold + sweep + (sweep ? 0.15 : 0)
+  const departure = hold + sweep + (sweep ? 0.15 : 0)
   const travel = Math.hypot((seed.x - last.x) / aspect, seed.z - last.z) / distance
   const arrival = departure + MathUtils.clamp(0.85 + travel, 1.4, 4.48 - departure)
-  const settle = arrival + 0.38
+  const settle = arrival + (guided ? hold : 0.38)
   const duration = settle + 1.1
 
   function pan(from: Point, to: Point, weight: number) {
     return { x: MathUtils.lerp(from.x, to.x, weight), z: MathUtils.lerp(from.z, to.z, weight) }
   }
 
+  function cue(seconds: number) {
+    if (!guided) {
+      return
+    }
+    if (seconds < departure) {
+      return 'shrine'
+    }
+    return seconds >= arrival && seconds < settle ? 'gate' : 'pan'
+  }
+
   function at(seconds: number) {
     if (sweep && seconds < departure) {
-      const progress = MathUtils.smoothstep(seconds, gateHold, gateHold + sweep)
+      const progress = MathUtils.smoothstep(seconds, hold, hold + sweep)
       if (map.entries.length === 3) {
         // Ease past the central gate instead of racing through it at peak speed.
         return pan(first, last, progress + 0.085 * Math.sin(2 * Math.PI * progress))
@@ -43,11 +54,12 @@ export function reefIntro(aspect: number, fov: number, map = currentReef) {
       return pan(first, last, progress)
     }
     if (seconds < arrival) {
-      return pan(last, seed, MathUtils.smoothstep(seconds, departure, arrival))
+      const progress = MathUtils.smoothstep(seconds, departure, arrival)
+      return guided ? pan(seed, first, progress) : pan(last, seed, progress)
     }
-    return pan(seed, target, MathUtils.smoothstep(seconds, settle, duration))
+    return pan(guided ? first : seed, target, MathUtils.smoothstep(seconds, settle, duration))
   }
-  return { distance, tilt, at, duration, settle }
+  return { distance, tilt, at, duration, settle, guided, cue }
 }
 
 // Fit the near corners too, where the perspective view is narrowest.

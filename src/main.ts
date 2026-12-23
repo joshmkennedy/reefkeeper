@@ -1,3 +1,4 @@
+import { tutorialStep } from './tutorial.ts'
 import { showFeedback } from './feedbackPanel.ts'
 import { escapeSummary, showEscapes } from './escapePanel.ts'
 import { reportError } from './errors.ts'
@@ -13,6 +14,7 @@ import { Expedition } from './expedition.ts'
 import { waveBounty } from './rewards.ts'
 import { crossingSlow } from './rooted.ts'
 import {
+  tutorial, beginTutorial, advanceTutorial,
   arriving, practice, blocked, changingReef, checkpoint, discoverOffers, getLineage, notice,
   purchaseCatalyst, savedExpedition, verifyCurrent, saveArrival, onSaveReplaced, prepareScene, setPractice,
 } from './session.ts'
@@ -34,6 +36,7 @@ import { initHud } from './hud.ts'
 import { openers, speciesIds, type Opener } from './species.ts'
 import './ornaments.css'
 import './landscape.css'
+import './tutorial.css'
 
 const canvas = document.querySelector('canvas')!
 // The water pass resolves multisampling before the full-screen composite.
@@ -284,6 +287,13 @@ function redraw() {
     return
   }
   hud.draw(game, selected, kind, speed, sound, modal, info, reserveId, aimingTide, dying)
+
+  const step = !tutorial || modal || info || drag?.moving ? undefined
+    : nav.touring ? nav.tourCue : tutorialStep(expedition, tutorial, selected, kind)
+  const focus = step === 'shrine' ? game.map.seed : step === 'gate' ? game.map.entries[0]
+    : step === 'inspect' ? game.turrets[0] : undefined
+  hud.guide(step, expedition.colony.roster[0], focus && project(focus, 0.8, camera))
+
   if ((modal && !shopOpen) || landscape.waiting || (practice && (expedition.result || expedition.evolution))) {
     panels.close()
   } else {
@@ -527,12 +537,13 @@ function finishNewExpedition(starter: Opener) {
   openBoard()
   if (!practice) {
     expedition.chooseOpener(starter)
+    beginTutorial(expedition)
   }
   historyLog.begin(expedition, 'new', practice ? [] : getLineage().catalysts, practice ? undefined : openers)
   active = true
   speed = 1
   modal = ''
-  nav.arrive()
+  nav.arrive(!!tutorial)
   checkpoint(expedition, openers)
   redraw()
 }
@@ -799,6 +810,8 @@ function action(id: string, starter?: Opener) {
       modal = 'pause'
       deselect()
       checkpoint(expedition)
+    } else if (id === 'skip-tutorial') {
+      advanceTutorial(expedition, 'skip')
     } else if (id === 'help' || id === 'scout' || id === 'collection') {
       modal = id
       deselect()
@@ -845,7 +858,11 @@ function action(id: string, starter?: Opener) {
       deselect()
     } else if (id === 'start') {
       if (!game.turrets.length) {
-        hud.message('Plant a turret before starting the wave')
+        if (tutorial) {
+          info = undefined
+        } else {
+          hud.message('Plant a turret before starting the wave')
+        }
       } else {
         deselect()
         if (expedition.start()) {
@@ -1083,6 +1100,9 @@ canvas.addEventListener('pointerup', (e) => {
   info = undefined
   selected = selected === id ? -1 : id
   if (selected >= 0) {
+    if (tutorial && game.phase === 'build') {
+      advanceTutorial(expedition, 'inspect')
+    }
     chime(392)
   }
   redraw()

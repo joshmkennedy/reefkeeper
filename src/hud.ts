@@ -1,3 +1,4 @@
+import { firstWaveGuide } from './tutorial.ts'
 import { escapeButton } from './escapePanel.ts'
 import {
   areaModifier,
@@ -568,7 +569,7 @@ function tideControl(game: Game, turret: Turret, aiming: boolean) {
 }
 
 export function initHud(photos: Record<string, string>, map: Reef, getExpedition: () => Expedition) {
-  const hud = document.querySelector('#hud')!
+  const hud = document.querySelector<HTMLElement>('#hud')!
   hud.innerHTML = `
   <div id="overview" aria-hidden="true" hidden>
     <svg width="100%" height="100%" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -623,7 +624,6 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   <section id="deck">
    <div id="tip" role="status"></div>
    <div id="intel" hidden></div>
-   <div class="tutorial" hidden><b>Plant a turret</b><span> · </span>Drag or ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} a card</div>
    <div id="preparation" hidden>
      <div class="stock"><div class="turrets" role="group" aria-label="Restore or deploy turrets"></div></div>
      <button class="more-stock" aria-label="More turrets" hidden>${icon('surge')}</button>
@@ -647,6 +647,8 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   <div id="drop" role="status" hidden></div>
   <button id="back" data-action="back">Back to expedition</button>
   <div id="damage"></div>
+  <div class="tutorial" role="status" hidden></div>
+  <button data-action="skip-tutorial" hidden>Skip tutorial ${icon('cross')}</button>
   <dialog aria-labelledby="dialogTitle"></dialog>`
   const el = (s: string) => hud.querySelector<HTMLElement>(s)!
   const chartToggle = el('[data-chart]')
@@ -681,7 +683,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
   const totalLabel = el('.count small')
   const lifetime = new AbortController()
   const drawPreparation = preparation(el('#preparation'), photos, lifetime.signal)
-  const tutorial = el('.tutorial')
+  const guide = firstWaveGuide(hud, lifetime.signal)
   const progress = el('.surge')
   const progressFill = el('.surge i')
   const wavePips = el('#pips')
@@ -1013,11 +1015,6 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
       }
     }
 
-    const instruct = !modal && expedition.index === 0 && game.wave === 1 && !game.turrets.length && !info && !kind && !active
-    if (tutorial.hidden === instruct) {
-      tutorial.hidden = !instruct
-    }
-
     const turret = selected < 0 ? undefined : game.turrets.find((t) => t.id === selected)
     if (turret !== inspector?.turret) {
       choices.hidden = !!turret
@@ -1136,6 +1133,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
 
   function dispose() {
     hud.classList.remove('exploring')
+    delete hud.dataset.guide
     pearlPulse?.cancel()
     lifetime.abort()
     inspectorSize.disconnect()
@@ -1143,5 +1141,5 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
     dialog.close()
   }
 
-  return { draw, message, placement, hidePreview, rejectPlacement, dialog, previewUpgrade, finishWave, dispose }
+  return { draw, guide, message, placement, hidePreview, rejectPlacement, dialog, previewUpgrade, finishWave, dispose }
 }

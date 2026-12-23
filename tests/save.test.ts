@@ -1035,10 +1035,7 @@ test('pending blessings survive a save, apply once and expire at the reef bounda
   assert.deepEqual(next.game.blessings, [])
 })
 
-test('an evolution saves the new reef in place even with the previous checkpoint in flight', async t => {
-  tab(t)
-  const store = await openSave(true)
-  const run = new Expedition({ saved: firstEvolution() })
+async function browserSession(t: TestContext) {
   const url = 'https://example.org/'
   const page = {
     location: new URL(url),
@@ -1052,6 +1049,72 @@ test('an evolution saves the new reef in place even with the previous checkpoint
   })
   const session = await import('../src/session.ts')
   await session.prepareScene()
+  return session
+}
+
+test('only the first committed expedition can resume the tutorial, including before the first planting', async t => {
+  tab(t)
+  history.state.defended = 0
+  await openSave(true)
+  const session = await browserSession(t)
+  const first = new Expedition()
+  assert.equal(session.tutorial, undefined)
+  session.beginTutorial(first)
+  assert.equal(await session.saveArrival(first), true)
+  await session.prepareScene()
+  assert.deepEqual(session.tutorial, { expeditionId: first.id, inspected: false })
+
+  assert.ok(first.game.plant({ x: -4, z: -1 }, 'coral'))
+  session.advanceTutorial(first, 'inspect')
+  assert.equal(await session.saveArrival(first), true)
+  await session.prepareScene()
+  assert.deepEqual(session.tutorial, { expeditionId: first.id, inspected: true })
+
+  session.advanceTutorial(first, 'skip')
+  assert.equal(await session.saveArrival(first), true)
+  await session.prepareScene()
+  assert.equal(session.tutorial, undefined)
+  assert.equal(session.savedExpedition()?.game.towers.length, 1)
+  session.beginTutorial(new Expedition())
+  assert.equal(session.tutorial, undefined)
+})
+
+test('a restart during the first write cannot claim the guide twice', async t => {
+  tab(t)
+  history.state.defended = 0
+  await openSave(true)
+  const session = await browserSession(t)
+  const first = new Expedition()
+  session.beginTutorial(first)
+  assert.ok(session.tutorial)
+  session.checkpoint(first)
+  const restart = new Expedition()
+  session.beginTutorial(restart)
+  assert.equal(session.tutorial, undefined)
+  assert.equal(await session.saveArrival(restart), true)
+  await session.prepareScene()
+  assert.equal(session.tutorial, undefined)
+  assert.equal(session.savedExpedition()?.id, restart.id)
+})
+
+test('old victories and existing saves without guide progress never start a tutorial', async t => {
+  tab(t)
+  const save = await openSave(true)
+  const session = await browserSession(t)
+  session.beginTutorial(new Expedition())
+  assert.equal(session.tutorial, undefined)
+  await save.write(new Expedition().snapshot())
+  await session.prepareScene()
+  assert.equal(session.tutorial, undefined)
+  session.beginTutorial(new Expedition())
+  assert.equal(session.tutorial, undefined)
+})
+
+test('an evolution saves the new reef in place even with the previous checkpoint in flight', async t => {
+  tab(t)
+  const store = await openSave(true)
+  const run = new Expedition({ saved: firstEvolution() })
+  const session = await browserSession(t)
   session.checkpoint(run)
   const offer = run.evolution!.offers[0]
   const blocked = { x: -8, z: -5 }
@@ -1060,7 +1123,7 @@ test('an evolution saves the new reef in place even with the previous checkpoint
   assert.ok(session.changingReef)
   assert.ok(await arrival)
   assert.equal(session.changingReef, false)
-  assert.equal(location.href, url)
+  assert.equal(location.href, 'https://example.org/')
   assert.deepEqual(session.savedExpedition(), run.snapshot())
   assert.equal(run.game.map.id, 'kelp')
   assert.equal(run.game.placementError(blocked, 'coral'), 'Move off the rocks')

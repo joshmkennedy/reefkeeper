@@ -15,11 +15,13 @@ import { rooted, rosterLimit, type Species } from './species.ts'
 import { clamRegrowth, crossingDuration } from './rooted.ts'
 import { blessingChoices, blessingsBefore, offersBlessingAfter, shellReward } from './rewards.ts'
 
+export type Tutorial = { expeditionId: string, inspected: boolean }
+
 type Save = {
   schema: 2
   rulesVersion: 1
   revision: number
-  profile: { legacyDefended: number, lineage: Lineage }
+  profile: { legacyDefended: number, lineage: Lineage, tutorial?: Tutorial }
   active: ExpeditionSnapshot | null
   lastResult: ExpeditionResult | null
 }
@@ -32,7 +34,7 @@ type LegacySave = Omit<Save, 'schema' | 'profile'> & {
 export type ExpeditionSave = {
   readonly current: Save
   readonly temporary: boolean
-  checkpoint(expedition: Expedition, lineage: Lineage): Promise<void>
+  checkpoint(expedition: Expedition, lineage: Lineage, tutorial?: Tutorial): Promise<void>
   write(active: ExpeditionSnapshot | null, lastResult?: ExpeditionResult | null, lineage?: Lineage): Promise<void>
   unlock(id: string): Promise<boolean>
   check(): Promise<void>
@@ -183,7 +185,7 @@ export async function openSave(temporary = false): Promise<ExpeditionSave> {
     return task
   }
 
-  function commit(checkpoint: Pick<Save, 'active' | 'lastResult'> & { lineage?: Lineage }) {
+  function commit(checkpoint: Pick<Save, 'active' | 'lastResult'> & { lineage?: Lineage, tutorial?: Tutorial }) {
     return enqueue(stored => {
       if (stored.active && stored.active.id === checkpoint.active?.id) {
         usable(stored.active.colony.roster[0] === checkpoint.active.colony.roster[0])
@@ -194,6 +196,11 @@ export async function openSave(temporary = false): Promise<ExpeditionSave> {
       usable(validLineage(next) && includesProgress(next, previous) &&
         next.catalysts.length === previous.catalysts.length && previous.catalysts.every(id => next.catalysts.includes(id)))
       const profile = { ...stored.profile, lineage: earned(next, checkpoint) }
+      if (checkpoint.tutorial && checkpoint.active?.id === checkpoint.tutorial.expeditionId) {
+        profile.tutorial = checkpoint.tutorial
+      } else {
+        delete profile.tutorial
+      }
       return { ...stored, active: checkpoint.active, lastResult: checkpoint.lastResult, profile }
     })
   }
@@ -203,11 +210,11 @@ export async function openSave(temporary = false): Promise<ExpeditionSave> {
       return current
     },
     temporary: !db,
-    async checkpoint(expedition, lineage) {
+    async checkpoint(expedition, lineage, tutorial) {
       // snapshot() already detached every battle and colony object. Capture the
       // remaining state now, before the writer waits behind earlier commands.
       const active = expedition.snapshot()
-      await commit({ active, ...structuredClone({ lastResult: expedition.result, lineage }) })
+      await commit({ active, ...structuredClone({ lastResult: expedition.result, lineage, tutorial }) })
     },
     async write(active, lastResult = null, lineage) {
       // A caller supplying its own snapshot may keep mutating it after write().

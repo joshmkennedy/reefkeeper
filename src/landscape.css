@@ -76,7 +76,7 @@
     .wave .primary span { display: none }
   }
 
-  /* Leave a stable space for the planting hint, then the collection. */
+  /* Leave space for the collection beside the cards. */
   #hud #deck {
     left: var(--gap);
     bottom: var(--bottom);
@@ -96,24 +96,6 @@
   #hud .card strong { font-size: 15px; gap: 5px; margin-top: 2px }
   #hud .specimen > .tool { width: 40px; height: 40px; bottom: -1px; right: 0 }
   #hud .specimen > .tool svg { width: 24px; height: 24px }
-  #hud .tutorial {
-    left: min(70cqw + 20px, 622px);
-    right: 0;
-    bottom: 0;
-    transform: none;
-    width: auto;
-    height: 66px;
-    display: grid;
-    align-content: center;
-    gap: 3px;
-    padding: 5px;
-    font-size: 13px;
-    text-align: center;
-    background: linear-gradient(90deg,transparent,#001726cc 20% 80%,transparent);
-    border: none;
-  }
-  #hud .tutorial b { display: block; font-size: clamp(13px,2cqw,17px) }
-  .tutorial span { display: none }
   #hud #tip, #hud #intel { left: 50% }
   #hud #intel { max-height: calc(100dvh - var(--bottom) - 160px); overflow-y: auto; touch-action: pan-y }
   #hud [data-action="collection"] { gap: 3px; padding: 5px; bottom: calc(var(--bottom) + 8px) }
@@ -135,7 +117,6 @@
   @container (width < 660px) {
     #hud .specimen .portrait { width: 25%; margin-left: 3% }
     #hud .card { gap: 2% }
-    #hud .tutorial { font-size: 12px; padding: 0 }
     #hud .card .copy b { font-size: 11.5px }
     #hud .card strong { font-size: 14px }
   }

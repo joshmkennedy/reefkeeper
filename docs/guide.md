@@ -15,7 +15,9 @@ npm run dev
 
 Open the local URL printed by Vite. Choose **New expedition**, then pick Arc Coral, Drum Kelp or Glass Urchin to open the Reef Map. **Defend reef** locks in that species for all five reefs and enters Sunken Temple. Your first expedition starts with 60 pearls, 10 seed health and an empty board.
 
-The camera starts at half zoom, sweeps past the gates and seed, then settles over the center. Click, scroll or press a key to take control immediately. Reduced motion skips the tour. Drag a card onto the seabed, or select it and click to plant. Inspect a turret to upgrade, sell or change its target. Sales close when the final wave of each reef starts. Hover over **Upgrade** or focus it with the keyboard to preview its new reach. Start each wave when ready.
+On the first expedition in a fresh browser save, the camera shows the seed, then the gate where enemies enter. Short prompts guide you through planting, inspecting a turret and starting wave one. Upgrading is optional. **Skip tutorial** dismisses the guide permanently for that save. If you leave mid-tutorial, **Continue** resumes it. Practice and later expeditions skip it.
+
+The camera starts at half zoom and settles over the center after the tour. Click, scroll or press a key to take control immediately. Reduced motion skips the tour. Drag a card onto the seabed, or select it and click to plant. Inspect a turret to upgrade, sell or change its target. Sales close when the final wave of each reef starts. Hover over **Upgrade** or focus it with the keyboard to preview its new reach. Start each wave when ready.
 
 ### Review a playtest
 

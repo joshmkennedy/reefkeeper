@@ -1,4 +1,4 @@
-import { openSave, StaleSaveError, type ExpeditionSave } from './save.ts'
+import { openSave, StaleSaveError, type ExpeditionSave, type Tutorial } from './save.ts'
 import { emptyLineage, advanceLineage, discover, type Lineage } from './lineage.ts'
 import type { Expedition } from './expedition.ts'
 import { expeditionRoute } from './expeditionTypes.ts'
@@ -6,6 +6,24 @@ import { expeditionRoute } from './expeditionTypes.ts'
 // Read the durable record before building the first reef.
 let saves: ExpeditionSave
 let lineage: Lineage
+let firstExpedition = false
+export let tutorial: Tutorial | undefined
+
+// Claim the first visit on Defend reef, before the first checkpoint. A
+// restart can happen while that checkpoint is still waiting on storage.
+export function beginTutorial(expedition: Expedition) {
+  tutorial = firstExpedition && !practice ? { expeditionId: expedition.id, inspected: false } : undefined
+  firstExpedition = false
+}
+
+export function advanceTutorial(expedition: Expedition, action: 'inspect' | 'skip') {
+  if (!tutorial || tutorial.expeditionId !== expedition.id || (action === 'inspect' && tutorial.inspected)) {
+    return
+  }
+  tutorial = action === 'skip' ? undefined : { ...tutorial, inspected: true }
+  checkpoint(expedition)
+}
+
 export let practice = expeditionRoute.find(id => new URLSearchParams(location.search).get('practice') === id)
 export let arriving = false
 export let blocked = false
@@ -52,6 +70,8 @@ export function notice(title: string, message: string, choices: string[]) {
 
 export async function prepareScene() {
   if (practice) {
+    tutorial = undefined
+    firstExpedition = false
     lineage = emptyLineage()
     arriving = true
     return
@@ -73,6 +93,9 @@ export async function prepareScene() {
   }
   lineage = saves.current.profile.lineage
   const active = savedExpedition()
+  const { revision, profile, lastResult } = saves.current
+  firstExpedition = revision === 0 && !profile.legacyDefended && !active && !lastResult
+  tutorial = active && profile.tutorial?.expeditionId === active.id ? profile.tutorial : undefined
   const url = new URL(location.href)
   url.searchParams.delete('level')
   url.hash = ''
@@ -126,7 +149,7 @@ async function flush() {
     const expedition = pending
     pending = undefined
     try {
-      await saves.checkpoint(expedition, lineage)
+      await saves.checkpoint(expedition, lineage, tutorial)
       blocked = false
     } catch (error) {
       blocked = true
@@ -141,6 +164,10 @@ async function flush() {
 export function checkpoint(expedition: Expedition, seen?: readonly string[]) {
   if (practice || changingReef || blocked) {
     return
+  }
+  const { game } = expedition
+  if (expedition.index !== 0 || game.wave !== 1 || (game.phase !== 'build' && game.phase !== 'wave') || expedition.result) {
+    tutorial = undefined
   }
   if (seen) {
     lineage = discover(lineage, seen)
