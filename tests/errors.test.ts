@@ -6,7 +6,7 @@ import { installErrorReporting, reportError } from '../src/errors.ts'
 import worker from '../worker/index.ts'
 
 const build = 'abcdef1.0123456789'
-const origin = 'https://game.invalid'
+const origin = 'http://localhost:8787'
 const asset = origin + '/assets/main-hA_34Xtt.js'
 const report = { build, source: 'placement', code: 'TypeError', bundle: 'main', line: 12, col: 345 }
 

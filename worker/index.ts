@@ -1,6 +1,6 @@
 import type { D1Database, RateLimit } from '@cloudflare/workers-types'
 import { validError } from '../src/errorSchema.ts'
-import { maxBytes, validBatch } from '../src/remoteSchema.ts'
+import { maxBytes, stagingOrigin, validBatch } from '../src/remoteSchema.ts'
 
 type Env = {
   ERROR_REPORTING_ENABLED?: string
@@ -20,9 +20,15 @@ function empty(status: number, headers = {}) {
   return new Response(null, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
 }
 
+function campaignEnabled(env: Env, url: URL) {
+  // Preview URLs can share the deployed Worker's database bindings.
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  return (url.origin === stagingOrigin || local) && enabled(env.PLAYTEST_TELEMETRY_ENABLED)
+}
+
 async function collect(request: Request, env: Env, url: URL) {
   const errors = url.pathname === '/api/errors'
-  if (!enabled(errors ? env.ERROR_REPORTING_ENABLED : env.PLAYTEST_TELEMETRY_ENABLED)) {
+  if (!(errors ? enabled(env.ERROR_REPORTING_ENABLED) : campaignEnabled(env, url))) {
     return empty(410)
   }
   if (url.search || request.headers.get('Sec-Fetch-Site') === 'cross-site' ||
@@ -104,7 +110,7 @@ export default {
       }
       // Each collector advertises its own marker only on game documents.
       const markers = []
-      if (enabled(env.PLAYTEST_TELEMETRY_ENABLED)) {
+      if (campaignEnabled(env, url)) {
         markers.push(`reef-remote;desc="${env.RELEASE.id}"`)
       }
       if (enabled(env.ERROR_REPORTING_ENABLED)) {

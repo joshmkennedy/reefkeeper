@@ -1,6 +1,7 @@
 import { installErrorReporting } from './errors.ts'
 import { recorder } from './recordPlay.ts'
 import { remoteDelivery } from './remoteDelivery.ts'
+import { stagingOrigin } from './remoteSchema.ts'
 import { practice } from './session.ts'
 
 export const build = document.querySelector<HTMLMetaElement>('meta[name=reef-build]')?.content ?? 'local'
@@ -44,7 +45,7 @@ export function sharingControl() {
   label.append(input, 'Share expedition choices and results with the developer. Kept for 30 days.')
 
   function update() {
-    label.hidden = !available
+    label.hidden = !available || location.origin === stagingOrigin
     input.checked = sharing()
   }
   input.onchange = () => {

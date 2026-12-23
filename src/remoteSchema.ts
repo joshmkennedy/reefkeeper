@@ -9,6 +9,7 @@ import { buildPattern } from './build.ts'
 import { cancellations, rejectionCodes } from './placement.ts'
 
 export { buildPattern }
+export const stagingOrigin = 'https://reefkeeper.space-monkeys.workers.dev'
 export const maxBytes = 32768
 export const runPattern = /^\d{1,10}(-\d{1,10}){3}$/
 export type RemoteBatch = Batch & { schema: 1; build: string; combatVersion: CombatVersion }

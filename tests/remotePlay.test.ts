@@ -11,7 +11,7 @@ import { openers } from '../src/species.ts'
 import worker, { enabled } from '../worker/index.ts'
 
 const build = '0766aca.0123456789'
-const origin = 'https://reef.invalid'
+const origin = 'https://reefkeeper.space-monkeys.workers.dev'
 
 function capture() {
   const batches: RemoteBatch[] = []
@@ -142,6 +142,16 @@ test('Worker gates stale clients before reading a body, bounds writes, deduplica
   }
   const get = (path: string) => worker.fetch(new Request(origin + path, { headers: { 'X-Reefkeeper': 'release' } }), env)
   assert.equal((await get('/')).headers.get('Server-Timing'), 'reef-remote;desc="release", reef-errors;desc="release"')
+  for (const other of ['https://branch-reefkeeper.space-monkeys.workers.dev', 'https://game.invalid']) {
+    const page = await worker.fetch(new Request(other), env)
+    assert.equal(page.headers.get('Server-Timing'), 'reef-errors;desc="release"')
+    for (const path of ['/api/playtests/status', '/api/playtests']) {
+      const request = new Request(other + path, {
+        method: path.endsWith('status') ? 'GET' : 'POST', headers: { 'X-Reefkeeper': 'release' },
+      })
+      assert.equal((await worker.fetch(request, env)).status, 410)
+    }
+  }
   for (const path of ['/?check', '/?practice=kelp', '/?history']) {
     assert.equal((await get(path)).headers.has('Server-Timing'), false)
   }

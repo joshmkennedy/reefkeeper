@@ -9,7 +9,7 @@
 1. Freeze one desktop production build for the group. Record its served build ID, combat version, browser and viewport. Follow the [isolated preview instructions](tooling.md#get-a-working-browser-build). Use a fresh browser profile per participant. Preserve existing saves and never clear a player's Lineage.
 2. Start with no Catalysts, normal expedition randomness and no prescribed opener. Keep the same profile across retries. Record unlocks if the player buys any later. Separate first attempts from returning play.
 3. Leave time for planning and a voluntary retry. Reserve about 75 minutes as a scheduling estimate. A player may stop sooner or resume later. Record a time limit or interruption explicitly.
-4. Explain what will be recorded and get permission before collecting play data. Use a participant code. A local Vite preview automatically journals play on the host. Profiles isolate saves but share the host journal. For a notes-only session use a static build without the collector. On the Cloudflare site, [campaign sharing](remote-playtests.md) defaults on. Uncheck it on the title screen before play for a notes-only session. Keep raw records private and agree on retention and deletion.
+4. Explain what will be recorded and get permission before collecting play data. Use a participant code. A local Vite preview automatically journals play on the host. Profiles isolate saves but share the host journal. For a notes-only session use a static build without the collector. The personal staging site has [campaign sharing](remote-playtests.md) enabled without a menu control. Keep raw records private and agree on retention and deletion.
 
 ## Read aloud before play
 

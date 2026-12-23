@@ -1,6 +1,6 @@
 # Private campaign history
 
-Production keeps [error counts](errors.md) only. These instructions apply to environments where campaign sharing is enabled. The [local Vite journal](playtesting.md) remains the richer source for replay. Neither system reads the other's records. The Worker exposes no history reader. The commands below print private data to your terminal. Keep transcripts, exports, tokens and identifiers out of issues, chat, CI and the repository.
+The personal staging site collects campaign summaries separately from [error counts](errors.md). These instructions apply to environments where campaign sharing is enabled. The [local Vite journal](playtesting.md) remains the richer source for replay. Neither system reads the other's records. The Worker exposes no history reader. The commands below print private data to your terminal. Keep transcripts, exports, tokens and identifiers out of issues, chat, CI and the repository.
 
 ## Find the right version first
 
@@ -31,7 +31,7 @@ The report reuses [reef accounting](../tools/reefReport.ts), [wave and offer ana
 
 ## What leaves the browser
 
-The title and Settings show a checked sharing control on an enabled campaign page. Uncheck it before launching or continuing to opt out for this browser origin. The preference persists locally. It stops the recorder and cancels queued work across open tabs. It cannot recall requests already received. Re-enabling starts on the next campaign entry. No account, player name, address, browser fingerprint, free text, raw controls, full save, local replay, swimmer frames or voluntary Feedback draft is part of the protocol. Board coordinates are game positions. [Placement outcomes](playtesting.md#placement-outcomes) distinguish clicks and drags. A failed attempt contains only its species, method, capture recovery flag and an allowlisted reason alongside the normal event context. The game uses its random per-expedition ID across saves, never a cross-run player ID.
+Personal staging records campaigns without a menu control. An existing off preference is still honored. Local Wrangler retains its sharing control on the title screen and in Settings. Disabling sharing stops queued work and cannot recall requests already received. No account, player name, address, browser fingerprint, free text, raw controls, full save, local replay, swimmer frames or voluntary Feedback draft is part of the protocol. Board coordinates are game positions. [Placement outcomes](playtesting.md#placement-outcomes) distinguish clicks and drags. A failed attempt contains only its species, method, capture recovery flag and an allowlisted reason alongside the normal event context. The game uses its random per-expedition ID across saves, never a cross-run player ID.
 
 Plain static hosts, local Vite, practice and `?check` pages do not upload remote history. Browsers without the navigation timing marker, a secure UUID generator or readable preference storage skip it too. Local checks use a separate D1 database and browser origin. Keep automated sessions off the live URL.
 
