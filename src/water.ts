@@ -3,7 +3,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { bounds, sceneryBounds } from './layout.ts'
 import type { Turret } from './game.ts'
 import type { HazeRange } from './cameraBounds.ts'
-import { noiseGLSL } from './textures.ts'
+import { noiseGLSL, sunlightGLSL } from './textures.ts'
 import { turretLight } from './turretLight.ts'
 
 // Sample in linear space. Only the brightest pigments feed the bloom pyramid.
@@ -87,6 +87,18 @@ export function water(
       uniform vec3 hazeRange;
       uniform float clock;
       ${noiseGLSL(0.1031)}
+      ${sunlightGLSL}
+      // Look through the water above the reef. Project onto a horizontal
+      // layer so light stays in the water when a swimmer crosses beneath it.
+      vec3 waterLight(vec3 world){
+        vec3 camera=cameraWorld[3].xyz;
+        vec3 ray=world-camera;
+        float layer=min(camera.y*.65,hazeRange.y*.31);
+        vec2 p=camera.xz+ray.xz*(camera.y-layer)/max(.01,-ray.y);
+        float light=sunlight(p,clock)*(.45+.55*vUv.y);
+        vec3 deep=vec3(.0015,.014,.045);
+        return deep+vec3(.004,.046,.076)*light+vec3(.009,.045,.043)*light*light;
+      }
       // All inputs are single-level textures. Explicit LOD keeps sampling
       // independent of derivatives where the sky borders solid geometry.
       vec3 litReef(vec3 world, vec3 normal, float distanceToEye){
@@ -105,20 +117,27 @@ export function water(
         // Limit isolated bright pixels on moving silhouettes. A continuous
         // luminous edge still has a bright neighbor and retains its color.
         bool bright=max(c.r,max(c.g,c.b))>.05;
-        if(bright || scatter>.01){
+        float rim=0.;
+        if(bright || scatter>.01 || swimmer*haze>.01){
           // Widen and rotate the same four samples to soften the light
           // between branches without another blur pass.
           vec2 d=1./vec2(textureSize(source,0));
-          vec2 h=d*vec2(1.+scatter*.28,scatter*.64);
-          vec2 v=d*vec2(-scatter*.64,1.+scatter*.28);
-          vec3 left=textureLod(source,vUv-h,0.).rgb;
-          vec3 right=textureLod(source,vUv+h,0.).rgb;
-          vec3 up=textureLod(source,vUv+v,0.).rgb;
-          vec3 down=textureLod(source,vUv-v,0.).rgb;
-          c=min(c,max(max(left,right),max(up,down))+.04);
-          vec3 average=(left+right+up+down)*.25;
-          float softness=bright ? haze*.58+scatter*.20 : scatter*.78;
-          c=mix(c,min(average,c+.12+.22*scatter),softness);
+          float spread=haze*(.79-.22*swimmer)-scatter*.15;
+          vec2 h=d*vec2(1.+spread*.44,spread);
+          vec2 v=d*vec2(-spread,1.+spread*.44);
+          vec4 left=textureLod(source,vUv-h,0.);
+          vec4 right=textureLod(source,vUv+h,0.);
+          vec4 up=textureLod(source,vUv+v,0.);
+          vec4 down=textureLod(source,vUv-v,0.);
+          c=min(c,max(max(left,right),max(up,down)).rgb+.04);
+          vec4 average=(left+right+up+down)*.25;
+          float softness=bright ? haze*.84-scatter*.03 : max(scatter,swimmer*haze)*.78;
+          c=mix(c,min(average.rgb,c+.12+.22*scatter),softness);
+          // Use the neighboring body coverage to soften fins and catch
+          // blue light on silhouettes, including overlapping schools.
+          float coverage=1.-min(average.a,1.);
+          rim=swimmer*(1.-coverage);
+          swimmer=mix(swimmer,coverage,haze*.77);
         }
         vec3 bloom=${near}*textureLod(blur0,vUv,0.).rgb+${small}*textureLod(blur1,vUv,0.).rgb+
           ${medium}*textureLod(blur2,vUv,0.).rgb+${large}*textureLod(blur3,vUv,0.).rgb+${far}*textureLod(blur4,vUv,0.).rgb;
@@ -130,17 +149,23 @@ export function water(
         if(haze>0.){
           // Keep the cloudy patches anchored to the reef while panning.
           float mist=reefNoise(world.xz*.073+clock*vec2(.012,.006));
-          vec3 water=vec3(.002,.037,.077)*(.46+.76*mist+.24*vUv.y);
+          vec3 water=waterLight(world);
           // Let the light of planted colonies, attacks and currents carry
           // farther than the creatures swimming underneath them.
           float glow=smoothstep(.32,.96,max(c.r,max(c.g,c.b)));
           float trail=smoothstep(.18,.40,min(c.g,c.b)-c.r);
-          float density=haze*(.77+.20*mist-.35*max(glow,trail)*(1.-swimmer));
+          // Red light fades first. Preserve the color of planted colonies
+          // and the shrine while submerged plate corals recede into blue.
+          float lamp=max(pool,smoothstep(.04,.24,min(bloom.r,bloom.g)));
+          float depth=haze*(1.-lamp);
+          c*=1.-depth*vec3(.59,.055,.14);
+          float density=haze*(.67+.23*mist-(.08+.23*lamp)*max(glow,trail)*(1.-swimmer));
           // Trade some direct light for a faint halo in the water. Cap it
           // so a bright volley cannot wash out neighboring turrets.
           c=mix(c,water,mix(density,1.,.36*scatter));
-          c+=scatter*.12*min(bloom,vec3(.35));
-          c=mix(c,water*.28,swimmer*smoothstep(.34,.98,haze)*.86);
+          c+=scatter*(.18*min(bloom,vec3(.35))+.045*spill);
+          vec3 shape=water*.32+vec3(.001,.013,.022)+rim*vec3(.005,.046,.07);
+          c=mix(c,shape,swimmer*smoothstep(.34,.98,haze)*.84);
         }
         return c;
       }
@@ -242,5 +267,13 @@ export function water(
     }
   }
 
-  return { resize, render, setBounds, compile }
+  function releaseTargets() {
+    frame.dispose()
+    for (const layer of levels) {
+      layer.dispose()
+    }
+    lights.texture.dispose()
+  }
+
+  return { resize, render, setBounds, compile, releaseTargets }
 }

@@ -345,6 +345,19 @@ dd {
 .hp.turret.critical i {
   background: #ff974c;
 }
+.hp.submerged {
+  background: #05223380;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 5px;
+}
+.hp.submerged i {
+  border-radius: 5px;
+}
+.hp.turret.submerged {
+  background: #0c475980;
+  box-shadow: 0 0 6px #53dcd93d;
+}
 .hp-status.disabled::after,
 .hp-status.boosted::after {
   position: absolute;

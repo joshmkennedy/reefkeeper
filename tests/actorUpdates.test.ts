@@ -163,6 +163,31 @@ test('each swimmer toggles a single paired wake and stationary bars skip positio
   assert.deepEqual(bars.map(bar => bar.writes.length), [2, 2])
 })
 
+test('panning hides turrets only for the gameplay camera and preserves current health', t => {
+  const { scene, camera, render, bars, game } = swimmerScene(t)
+  render(game, 0, 0, -1, false)
+  const turret = game.turrets[0]
+  const root = scene.children.find(node => node instanceof Group && node.position.x === turret.x && node.position.z === turret.z)
+  assert.ok(root?.visible)
+  camera.position.x += 100
+  camera.updateMatrixWorld()
+  render(game, 1, 1, -1, false)
+  assert.ok(!root.visible && bars[0].hidden)
+
+  // Victory uses a separate camera while navigation stays at the last pan.
+  game.phase = 'won'
+  render(game, 1.5, 1, -1, false)
+  assert.ok(root.visible)
+
+  game.phase = 'wave'
+  turret.hp = turret.maxHp / 2
+  camera.position.x -= 100
+  camera.updateMatrixWorld()
+  render(game, 2, 2, -1, false)
+  assert.ok(root.visible && !bars[0].hidden)
+  assert.equal(bars[0].children[0].writes.at(-1), 'scaleX(0.5)')
+})
+
 test('depth fades swimmer health, status and wake together while turret health stays legible', t => {
   const haze = { near: 40, far: 60, strength: 1 }
   const { camera, scene, render, game, bars } = swimmerScene(t, false, undefined, haze)
@@ -188,7 +213,9 @@ test('depth fades swimmer health, status and wake together while turret health s
 
   draw(65)
   assert.ok(track.hidden && status.hidden)
-  assert.ok(!turret.hidden && turret.style.opacity === undefined)
+  assert.ok(!turret.hidden)
+  assert.equal(turret.style.opacity, '0.5')
+  assert.ok(turret.classes.has('submerged'))
   scene.traverseVisible(object => {
     if (object instanceof Mesh) {
       visible.delete(object)
@@ -201,12 +228,14 @@ test('depth fades swimmer health, status and wake together while turret health s
   haze.strength = 0.1
   draw(65)
   assert.ok(wake.visible && !track.hidden && !status.hidden)
-  assert.equal(track.style.opacity, '1')
+  assert.equal(track.style.opacity, '0.9375')
+  assert.ok(track.classes.has('submerged'))
 
   haze.strength = 1
   enemy.hp = enemy.maxHp / 2
   draw(35)
   assert.ok(wake.visible && !track.hidden && !status.hidden)
+  assert.ok(!turret.classes.has('submerged') && !track.classes.has('submerged'))
   assert.equal(track.style.opacity, '1')
   assert.equal(status.style.opacity, '1')
   assert.equal(track.children[0].writes.at(-1), 'scaleX(0.5)')

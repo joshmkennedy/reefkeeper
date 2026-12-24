@@ -24,8 +24,8 @@ function ease(t: number, a: number, b: number) {
 
 const ramp = (t: number) => Math.max(0, Math.min(t, 1))
 type Rig = {
-  pose: (time: number, last?: Strike, next?: Strike, angle?: number) => T.Vector3
-  tips: T.Vector3[]
+  update: (time: number, last?: Strike, next?: Strike, angle?: number) => void
+  tip: (index: number) => T.Vector3
   driven: boolean
   solitude?: (active: boolean) => void
 }
@@ -52,9 +52,25 @@ export function opener(form: Form, stage: Stage, tint: Tint = 'sapphire') {
   const tips = [muzzle, new T.Vector3(), new T.Vector3()]
   const pole = new T.Vector3()
   const leaders = [1, 3, 5]
+  let sampled = 0
+
+  // Combat needs a branch tip only when an effect is attached. Several
+  // sparks can share the same sample until the next change of pose.
+  function tip(index: number) {
+    const point = tips[index]
+    if (form === 'staghorn' && !(sampled & (1 << index))) {
+      const fan = parts[leaders[index]]
+      const [bottom, top] = fan.geometry.userData.bud
+      fan.getVertexPosition(bottom, point)
+      fan.getVertexPosition(top, pole)
+      point.lerp(pole, 0.5).multiplyScalar(size)
+      sampled |= 1 << index
+    }
+    return point
+  }
 
   // The study uses local +X. On the reef the angle follows the swimmer.
-  function pose(time: number, last?: Strike, next?: Strike, angle = 0) {
+  function update(time: number, last?: Strike, next?: Strike, angle = 0) {
     const age = last ? time - last.at : Infinity
     const lead = next ? next.at - time : Infinity
     const idle = time * 2.25 + root.position.x
@@ -81,14 +97,8 @@ export function opener(form: Form, stage: Stage, tint: Tint = 'sapphire') {
       }
       leaders[0] = Math.abs(x) >= Math.abs(z) ? (x > 0 ? 1 : 2) : (z > 0 ? 5 : 4)
       leaders[2] = leaders[0] === 5 ? 4 : 5
-      for (let i = 0; i < leaders.length; i++) {
-        const fan = parts[leaders[i]]
-        const [bottom, top] = fan.geometry.userData.bud
-        fan.getVertexPosition(bottom, tips[i])
-        fan.getVertexPosition(top, pole)
-        tips[i].lerp(pole, 0.5).multiplyScalar(size)
-      }
-      return muzzle
+      sampled = 0
+      return
     } else if (form === 'drum') {
       actor.rotation.y = -angle
       const hit = 1 - smooth(age, 0.01, 0.137)
@@ -119,9 +129,19 @@ export function opener(form: Form, stage: Stage, tint: Tint = 'sapphire') {
       muzzle.set(1.09, 0.89, 0)
     }
     muzzle.multiplyScalar(size).applyQuaternion(form === 'drum' ? actor.quaternion : parts[1].quaternion)
+  }
+
+  // The standalone model viewer reads the full tips array after posing.
+  function pose(time: number, last?: Strike, next?: Strike, angle = 0) {
+    update(time, last, next, angle)
+    if (form === 'staghorn') {
+      for (let i = 0; i < leaders.length; i++) {
+        tip(i)
+      }
+    }
     return muzzle
   }
-  const rig: Rig = { pose, tips, driven: false }
+  const rig: Rig = { update, tip, driven: false }
   pose(0)
   if (form === 'comet') {
     const ordinary = parts.map(part => part.material as T.Material)
@@ -146,7 +166,7 @@ export function opener(form: Form, stage: Stage, tint: Tint = 'sapphire') {
     // Portraits, placement ghosts and the title garden have no combat clock.
     if (!rig.driven) {
       glowTime.value = time
-      pose(time)
+      update(time)
     }
   }
   return { root, pose, tips, animate }

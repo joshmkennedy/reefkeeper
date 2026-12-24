@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { noiseGLSL, radialTexture } from './textures.ts'
+import { noiseGLSL, radialTexture, sunlightGLSL } from './textures.ts'
 import { floorDrop, currentReef, sceneryBounds, type Reef } from './layout.ts'
 
 // Keep the channels easy to read against each reef's mineral deposits.
@@ -234,10 +234,13 @@ function atmosphere(scene: T.Scene, bounds: Reef['bounds']) {
   // Grow the cloud more slowly than reef area as distant motes fade from view.
   const areaScale = (width * depth) / (64 * 42)
   const count = Math.round(6700 * areaScale ** 0.7)
-  const positions = new Float32Array(count * 3)
+  // A sparse layer of marine snow floats higher than the seabed dust.
+  // Keep both in one draw, with real parallax during pans and dives.
+  const high = Math.round(1100 * areaScale ** 0.7)
+  const positions = new Float32Array((count + high) * 3)
   for (let i = 0; i < positions.length; i += 3) {
     positions[i] = (Math.random() - 0.5) * width
-    positions[i + 1] = Math.random() * 8
+    positions[i + 1] = i < count * 3 ? Math.random() * 8 : 8 + Math.random() * 24
     positions[i + 2] = (Math.random() - 0.5) * depth
   }
   const dust = new T.BufferGeometry()
@@ -251,12 +254,18 @@ function atmosphere(scene: T.Scene, bounds: Reef['bounds']) {
       blending: T.AdditiveBlending,
       vertexShader: `
       uniform float elapsed;
+      ${noiseGLSL(0.1031)}
+      ${sunlightGLSL}
       varying float light;
       void main(){
         vec3 p = position;
-        float grain = fract(position.z);
+        float seed = fract(position.z);
         float phase = position.x*.52 + position.z*.31;
-        p.y = mod(p.y + elapsed * (.075 + .15 * fract(position.x)), 8.);
+        bool snow = p.y >= 8.;
+        float span = snow ? 24. : 8.;
+        float base = snow ? 8. : 0.;
+        float drift = (.075 + .15 * fract(position.x)) * (snow ? -1.6 : 1.);
+        p.y = base + mod(p.y - base + elapsed * drift, span);
         // Suspended grains drift with the surge at different depths.
         p.x += .8*sin(elapsed*.32+phase)+.27*sin(p.y+elapsed*.54+p.z);
         p.z += .39*cos(elapsed*.39+p.y*.62+phase);
@@ -264,13 +273,20 @@ function atmosphere(scene: T.Scene, bounds: Reef['bounds']) {
         // A mote drifting through the camera used to grow to hundreds of pixels
         // before clipping out of view. Fade it well before the near plane.
         float depth = max(.1, -mv.z);
-        float size = (46. + grain*83.) / depth;
-        gl_PointSize = clamp(size, 3., 9.);
+        float size = (snow ? 170. + seed*200. : 46. + seed*83.) / depth;
+        gl_PointSize = clamp(size, 3., snow ? 13. : 9.);
         float visibility = smoothstep(2., 7., depth) * smoothstep(.45, 2.7, size);
         float shimmer = .24+.075*sin(phase+p.y+elapsed*.79);
-        light = shimmer * sin(p.y*.3927) * visibility;
+        light = shimmer * sin((p.y-base)*3.14159/span) * visibility;
+        if(snow && (cameraPosition.y <= 13. || depth <= 3.)){
+          light = 0.;
+        } else if(snow && light > 0.){
+          float gleam = .22 + 1.5*sunlight(p.xz,elapsed);
+          light *= (.3+seed*1.85)*gleam*smoothstep(13.,34.,cameraPosition.y);
+          light *= smoothstep(3.,16.,depth);
+        }
         // A zero-alpha mote would still rasterize at least a 3-by-3 square.
-        gl_Position = visibility == 0. ? vec4(0.,0.,2.,1.) : projectionMatrix * mv;
+        gl_Position = light <= 0. ? vec4(0.,0.,2.,1.) : projectionMatrix * mv;
       }`,
       fragmentShader: `varying float light;
       void main(){

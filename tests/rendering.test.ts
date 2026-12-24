@@ -75,6 +75,13 @@ test('water handles a missing sample list and a collapsed viewport while retaini
 
     assert.equal(targets[0].samples, samples)
     assert.ok(targets.every((target) => target.width > 0 && target.height > 0))
+
+    const released = new Set<T.WebGLRenderTarget>()
+    for (const target of targets) {
+      target.addEventListener('dispose', () => released.add(target))
+    }
+    pass.releaseTargets()
+    assert.equal(released.size, targets.length)
   }
 })
 
@@ -132,6 +139,30 @@ test('water compile binds its frame target and restores the previous target sync
   assert.equal(active, previous)
 })
 
+test('context loss releases instance buffers without detaching the reef or losing its poses', async () => {
+  const { releaseGraphics } = await import('../src/scenery.ts')
+  const scene = new T.Scene()
+  const geometry = new T.BoxGeometry()
+  const material = new T.MeshLambertMaterial()
+  const mesh = new T.InstancedMesh(geometry, material, 1)
+  const pose = new T.Matrix4().makeTranslation(3, 2, 1)
+  mesh.setMatrixAt(0, pose)
+  scene.add(mesh, new T.Mesh(geometry, material))
+
+  const released: string[] = []
+  geometry.addEventListener('dispose', () => released.push('geometry'))
+  material.addEventListener('dispose', () => released.push('material'))
+  mesh.addEventListener('dispose', () => released.push('instances'))
+  releaseGraphics(scene.children)
+
+  assert.deepEqual(released.sort(), ['geometry', 'instances', 'material'])
+  assert.equal(scene.children.length, 2)
+  assert.equal(mesh.parent, scene)
+  const restored = new T.Matrix4()
+  mesh.getMatrixAt(0, restored)
+  assert.deepEqual(restored, pose)
+})
+
 test('scenery replacement releases reef resources and keeps shared actors alive', async t => {
   const { createScenery } = await import('../src/scenery.ts')
   const { battleMap } = await import('../src/layout.ts')
@@ -150,6 +181,12 @@ test('scenery replacement releases reef resources and keeps shared actors alive'
   for (const id of ['temple', 'mirror'] as const) {
     const map = battleMap(id)
     const reef = createScenery(scene, map)
+    assert.equal(!!reef.polyp, id === 'temple')
+    const sparks = scene.children.find(child => child instanceof T.Points && child.geometry.attributes.position.count === 42)
+    assert.ok(sparks instanceof T.Points && sparks.frustumCulled)
+    assert.ok(sparks.geometry.boundingSphere!.containsPoint(new T.Vector3(1.06, 3.73, 0)))
+    const positions = sparks.geometry.attributes.position as T.BufferAttribute
+    const version = positions.version
     const light = scene.children.find(child => child instanceof T.PointLight)
     assert.ok(light)
     assert.equal(light.position.x, map.seed.x)
@@ -161,6 +198,7 @@ test('scenery replacement releases reef resources and keeps shared actors alive'
     const after = new T.Group()
     scene.add(after)
     reef.update(0.1, 20, 0)
+    assert.equal(positions.version, version)
     reef.dispose()
     assert.deepEqual(scene.children, [shared, after])
     scene.remove(after)

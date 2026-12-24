@@ -29,9 +29,9 @@ import { titleCamera, titleGarden } from './menu/backdrop.ts'
 import * as T from 'three'
 import { navigation } from './navigation.ts'
 import { battleMap, type Point, type Reef } from './layout.ts'
-import { createScenery } from './scenery.ts'
+import { createScenery, releaseGraphics } from './scenery.ts'
 import { sceneryPreparer } from './sceneryPrep.ts'
-import { swimmerWarmup } from './swimmerWarmup.ts'
+import { swimmerWarmup, type SwimmerWarmupScope } from './swimmerWarmup.ts'
 import { cast, portraitReady, portraits, project } from './actors.ts'
 import { species, type Target, type Species } from './game.ts'
 import { initHud } from './hud.ts'
@@ -54,6 +54,7 @@ renderer.shadowMap.type = T.PCFShadowMap
 renderer.shadowMap.autoUpdate = false
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(35, 1, 0.1, 170)
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 // Keep one prospective seed through the picker, map preview and Defend.
 let nextSeed = crypto.getRandomValues(new Uint32Array(1))[0]
@@ -224,10 +225,10 @@ document.body.append(graphicsNotice)
 canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault()
   contextLost = true
-  cancelWarmup()
-  warmupEpoch++
-  compiling = false
+  resetWarmup()
   swimmers.reset()
+  releaseGraphics(scene.children)
+  composite.releaseTargets()
   deselect()
   if (!modal && game.phase === 'wave') {
     modal = 'pause'
@@ -240,8 +241,6 @@ canvas.addEventListener('webglcontextrestored', () => {
   // Three restores the context and its internal caches first. Re-bake the
   // static shadow map and resume on a fresh clock without advancing the wave.
   contextLost = false
-  compiledGameplay = false
-  swimmers.reset()
   renderer.shadowMap.needsUpdate = true
   resize()
   graphicsNotice.hidePopover()
@@ -268,32 +267,25 @@ onSaveReplaced(returnToTitle)
 // can also arrive on a planted board or paused wave and should open directly.
 const freshReef = game.phase === 'build' && game.wave === 1 && !game.turrets.length
 let awaitingEntry = !practice && (!!expedition.shop || (expedition.index > 0 && freshReef))
-if (arriving && awaitingEntry) {
-  menu.show(sound)
-  menu.showMap(true)
-  requestAnimationFrame(() => {
-    void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
-    scheduleWarmup()
-  })
-} else if (arriving) {
+if (arriving && !awaitingEntry) {
   void landscape.enter(true)
   modal = game.phase === 'wave' ? 'pause' : ''
   if (freshReef) {
     nav.arrive()
   }
   redraw()
-  if (game.phase === 'build') {
-    requestAnimationFrame(() => {
-      scheduleWarmup()
-    })
-  }
 } else {
   menu.show(sound)
-  requestAnimationFrame(() => {
-    void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
-    scheduleWarmup()
-  })
+  if (arriving) {
+    menu.showMap(true)
+  }
 }
+requestAnimationFrame(() => {
+  if (modal === 'menu') {
+    void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
+  }
+  scheduleWarmup()
+})
 
 function deselect(cancel: Cancellation = 'state') {
   if (drag?.moving) {
@@ -350,13 +342,21 @@ function plant(event: PointerEvent, k: Species, method: PlacementMethod, recover
   wakeCamera()
 }
 
-let compiledGameplay = false
+function coldMaterials() {
+  return { scene: false, polyp: false, busy: false }
+}
+
+let materials = coldMaterials()
 let bakedShadow = true
-let compiling = false
 let warmupTimer = 0
 let interactionRetry = 0
-let warmupEpoch = 0
 let launching = false
+
+function resetWarmup() {
+  cancelWarmup()
+  materials = coldMaterials()
+  bakedShadow = false
+}
 
 function cancelWarmup() {
   swimmers.cancel()
@@ -375,37 +375,28 @@ function cancelWarmup() {
   warmupTimer = 0
 }
 
+function canPrepareSchool() {
+  return game.phase === 'build' && !expedition.result && !expedition.evolution && !transition.finishing
+}
+
 function canWarm() {
   if (document.hidden || contextLost || blocked || changingReef || report.dialog.open) {
     return false
   }
 
-  if (modal === 'menu') {
+  if (modal === 'menu' || (modal === 'pause' && game.phase === 'wave' && needsPolypWarmup())) {
     return true
   }
 
-  return game.phase === 'build' && !expedition.result && !expedition.evolution && !transition.finishing
-}
-
-function swimmerWarmupScope(): 'upcoming' | 'reef' | undefined {
-  if (scenery.map !== game.map || game.phase !== 'build' || expedition.result || expedition.evolution || transition.finishing) {
-    return undefined
-  }
-
-  if (modal === 'menu' && !menu.onMap) {
-    return 'upcoming'
-  }
-
-  return 'reef'
+  return canPrepareSchool()
 }
 
 function isInteracting() {
   return modal !== 'menu' && (!!drag?.moving || nav.panning() || frames.active)
 }
 
-function warmNextSwimmer() {
-  const scope = swimmerWarmupScope()
-  if (!scope) {
+function warmNextSwimmer(scope: SwimmerWarmupScope) {
+  if (scenery.map !== game.map || !canPrepareSchool()) {
     return false
   }
 
@@ -432,14 +423,39 @@ function nextPortraitToWarm() {
   return undefined
 }
 
+function needsPolypWarmup() {
+  return !!scenery.polyp && !materials.polyp && !reducedMotion.matches
+}
+
+// Menu compilation includes the hidden polyp. Direct practice, restored
+// boards and fast reef changes can reach play before that idle job runs.
+async function warmMaterials(target: 'scene' | 'polyp') {
+  // Record attempts on this reef only. A failed scene compile still allows
+  // one targeted attempt when play begins.
+  const current = materials
+  current.busy = true
+  current[target] = true
+  try {
+    await composite.compile(target === 'scene' ? scene : scenery.polyp)
+    current.polyp = true
+  } catch {
+    // Fall back to on-demand compilation, without retrying every idle frame.
+  } finally {
+    current.busy = false
+    if (current === materials) {
+      scheduleWarmup(48)
+    }
+  }
+}
+
 function scheduleWarmup(delay = 60) {
-  if (warmupTimer || interactionRetry || compiling || swimmers.busy || !canWarm()) {
+  if (warmupTimer || interactionRetry || materials.busy || swimmers.busy || !canWarm()) {
     return
   }
 
   const run = () => {
     warmupTimer = 0
-    if (launching || compiling || swimmers.busy || !canWarm()) {
+    if (launching || materials.busy || swimmers.busy || !canWarm()) {
       return
     }
 
@@ -456,25 +472,9 @@ function scheduleWarmup(delay = 60) {
       void warmAtlas(scenery.map, expedition.route.length < expeditionRoute.length)
     }
 
-    if (!compiledGameplay && modal === 'menu') {
-      const epoch = ++warmupEpoch
-      compiledGameplay = true
-      compiling = true
+    if (!materials.scene && modal === 'menu') {
       actors(game, time, combatTime, -1, menu.markers)
-      try {
-        void composite.compile()
-          .catch(() => {})
-          .finally(() => {
-            if (epoch === warmupEpoch) {
-              compiling = false
-            }
-            scheduleWarmup(48)
-          })
-      } catch {
-        if (epoch === warmupEpoch) {
-          compiling = false
-        }
-      }
+      void warmMaterials('scene')
       return
     }
 
@@ -491,13 +491,17 @@ function scheduleWarmup(delay = 60) {
     }
 
     if (modal !== 'menu') {
-      // Portrait readback and PNG encoding can block input on the board.
-      // Only precompile the swimmers here. Leave extra photos to the menu.
-      warmNextSwimmer()
+      // Prioritize the next school, then the visitor, then later schools.
+      // Never wait for a compile on the input or wave-start path.
+      if (!needsPolypWarmup()) {
+        warmNextSwimmer('reef')
+      } else if (!warmNextSwimmer('upcoming')) {
+        void warmMaterials('polyp')
+      }
       return
     }
 
-    if (menu.onMap && warmNextSwimmer()) {
+    if (menu.onMap && warmNextSwimmer('reef')) {
       return
     }
 
@@ -509,7 +513,7 @@ function scheduleWarmup(delay = 60) {
     }
 
     if (!menu.onMap) {
-      warmNextSwimmer()
+      warmNextSwimmer('upcoming')
     }
   }
 
@@ -528,9 +532,7 @@ function switchScenery(map: Reef) {
     return
   }
 
-  cancelWarmup()
-  warmupEpoch++
-  compiling = false
+  resetWarmup()
 
   const data = preparer.take(map)
 
@@ -549,8 +551,6 @@ function switchScenery(map: Reef) {
   hud = initHud(photos, map, () => expedition)
   nav = navigation(canvas, camera, map, wakeCamera)
   renderer.shadowMap.needsUpdate = true
-  compiledGameplay = false
-  bakedShadow = false
   if (innerWidth && innerHeight && !contextLost) {
     backdrop.resize(innerWidth, innerHeight)
     victory.resize(innerWidth, innerHeight)
@@ -1024,6 +1024,9 @@ function action(id: string, starter?: Opener) {
   }
   redraw()
   wakeCamera()
+  if (modal === 'pause') {
+    scheduleWarmup()
+  }
   if (wasExploring !== (modal === 'explore')) {
     nav.resize()
   }
@@ -1495,6 +1498,7 @@ renderer.setAnimationLoop((ms) => {
   scenery.update(
     time, distance,
     game.phase === 'won' ? 1 : Math.min(1, (game.wave - 1) * 0.16 + game.turrets.length * 0.06),
+    reducedMotion.matches || nav.touring || expedition.result || game.phase === 'won' ? undefined : camera,
   )
   const point = kind && cursor ? nav.unproject(cursor.x, cursor.y) : undefined
   const aim = aimingTide && cursor ? nav.unproject(cursor.x, cursor.y) : undefined

@@ -27,6 +27,7 @@ function collectBuffers(prepared: PreparedScenery) {
     add(tile.normal)
     add(tile.color)
     add(tile.current)
+    add(tile.flex)
     add(tile.colony)
   }
   add(prepared.garden.contacts.index)

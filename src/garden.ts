@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { rockFootprints } from './rockFootprints.ts'
 import { gardenClearance } from './gardenClearance.ts'
 import { floorDrop, landmarkFor, currentReef, type Point, type Reef as ReefMap } from './layout.ts'
+import { gardenLife, type GardenSite } from './gardenLife.ts'
 import { seeded32 } from './random.ts'
 
 const { cos, sin, PI } = Math
@@ -9,14 +10,32 @@ const tau = 2 * PI
 const { Color, Vector3 } = THREE
 type V = THREE.Vector3
 type Ring = number[]
+const flexRange = 0.25
 
 /** One indexed mesh per tile. Each new colony grows about its own root. */
 class Reef {
   private positions: number[] = []
   private colors: number[] = []
   private currents: number[] = []
+  private bends: number[] = []
   private roots?: number[]
   private indices: number[] = []
+
+  readonly sites: GardenSite[] = []
+
+  get vertexCount() {
+    return this.positions.length / 3
+  }
+
+  // Record spans without extra random draws. The generator also lays out
+  // the collision footprints.
+  site(kind: GardenSite['kind'], p: V, size: number, first = this.vertexCount, angle = 0) {
+    if (size < 0.6 && kind !== 'sponge' && kind !== 'vent') {
+      return
+    }
+    const { x, y, z } = p
+    this.sites.push({ kind, x, y, z, size, angle, first, count: this.vertexCount - first, germination: this.germination })
+  }
 
   root = new Vector3()
   germination = -1
@@ -37,6 +56,15 @@ class Reef {
     return index
   }
 
+  // A second pose for soft parts. Keep the build list sparse, then pack
+  // displacement and phase into four signed bytes for the vertex shader.
+  flex(index: number, angle: number, reach: number, lift: number, phase: number) {
+    const travel = THREE.MathUtils.clamp(reach / flexRange, -1, 1)
+    const vertical = THREE.MathUtils.clamp(lift / flexRange, -1, 1)
+    this.bends.push(index, cos(angle) * travel, vertical, sin(angle) * travel, (phase % tau) / tau)
+    return index
+  }
+
   join(a: Ring, b: Ring, close = true) {
     for (let i = 0; i < a.length - (close ? 0 : 1); i++) {
       const j = (i + 1) % a.length
@@ -54,6 +82,13 @@ class Reef {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
     geo.setAttribute('current', new THREE.Float32BufferAttribute(this.currents, 2))
+    if (this.bends.length) {
+      const flex = new THREE.BufferAttribute(new Int8Array(this.vertexCount * 4), 4, true)
+      for (let i = 0; i < this.bends.length; i += 5) {
+        flex.setXYZW(this.bends[i], this.bends[i + 1], this.bends[i + 2], this.bends[i + 3], this.bends[i + 4])
+      }
+      geo.setAttribute('flex', flex)
+    }
     if (this.roots) {
       geo.setAttribute('colony', new THREE.Float32BufferAttribute(this.roots, 4))
     }
@@ -256,6 +291,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
 
   // Broad leaves fold along their veins and twist into the flow at the tip.
   function leaves(p: V, size: number, count: number) {
+    const first = reef.vertexCount
     if (reef.germination < 0 && p.y < 0.08 && size > 0.7) {
       contacts?.add(p, size * 0.42)
     }
@@ -292,6 +328,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
         last = blade
       }
     }
+    reef.site('fronds', p, size, first)
   }
 
   // A curved branch in the local plane of the sea fan, with a round luminous bud.
@@ -307,6 +344,15 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
   ) {
     const tilt = Math.atan2(reach, length)
     const steps = soft ? 5 : 3
+    // Tendrils cup toward the centre in succession. The tip follows the
+    // stalk, including the little cap that closes the last ring.
+    const curl = (index: number, t: number) => {
+      if (!soft || t === 0) {
+        return index
+      }
+      const phase = p.x * 1.2 + p.z * 0.7 + angle - t * 1.6
+      return reef.flex(index, angle, -0.105 * length * t ** 3, 0.033 * length * t * t, phase)
+    }
     let last: Ring = []
     for (let i = 0; i <= steps; i++) {
       const t = i / steps
@@ -315,22 +361,24 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
       const tint = base.clone().lerp(tip, t ** 3)
       const edge = ring(5, (a) => {
         const v = offset(spine, angle, cos(tilt) * radius * cos(a), -sin(tilt) * radius * cos(a))
-        return reef.vertex(
+        const index = reef.vertex(
           offset(v, angle + PI / 2, radius * sin(a)),
           tint,
           soft ? t * t * length * 0.14 : 0,
           0.22 + (soft ? 1.58 : 1.42) * t ** 3,
         )
+        return curl(index, t)
       })
       reef.join(last, edge)
       last = edge
     }
 
     const end = offset(p, angle, reach, length + width * 0.5)
-    reef.cap(last, reef.vertex(end, tip, soft ? length * 0.14 : 0, 1.75))
+    reef.cap(last, curl(reef.vertex(end, tip, soft ? length * 0.14 : 0, 1.75), 1))
   }
 
   function coral(p: V, size: number) {
+    const first = reef.vertexCount
     const shade = new Color(0x930c39)
     const salmon = new Color(0xff1833).lerp(new Color(0xff591f), random())
     const tip = new Color(salmon.g < 0.118 ? 0xff6a48 : 0xff9824)
@@ -355,9 +403,11 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
         }
       }
     }
+    reef.site('coral', p, size, first)
   }
 
   function anemone(p: V, size: number) {
+    const first = reef.vertexCount
     const base = new Color(0x4f1ecf)
     const tip = random() > 0.5 ? new Color(0xff2caf) : new Color(0x28e9f1)
     for (let i = 0; i < 15; i++) {
@@ -375,6 +425,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
         true,
       )
     }
+    reef.site('anemone', p, size, first)
   }
 
   function sponges(p: V, size: number) {
@@ -385,6 +436,9 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
       const axis = 2.4 * i
       const h = size * (1 - 0.09 * i)
       const r = size * random(0.11, 0.17)
+      if (i === 0 && size >= 0.8) {
+        reef.site('sponge', offset(p, axis, 0, h), r)
+      }
       const tilt = i === 0 ? 0 : random(0.2, 0.36) * size
       const start = offset(p, axis, tilt * 0.58)
       let last: Ring = []
@@ -450,12 +504,21 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
 
   function star(p: V, r: number) {
     const angle = random(0, tau)
-    const edge = ring(10, (a, i) =>
-      reef.vertex(offset(p, angle + a, i % 2 ? 0.37 * r : r), new Color(0xa1351f), 0, 0.28),
-    )
-    const ridge = ring(10, (a, i) =>
-      reef.vertex(offset(p, angle + a, i % 2 ? 0.22 * r : r * 0.84, 0.14 * r), new Color(0xe58548), 0, 0.42),
-    )
+    // Lift the tip of each arm off the sand, keeping the disc planted.
+    const arm = (index: number, a: number, i: number, amount: number) => {
+      if (i % 2) {
+        return index
+      }
+      return reef.flex(index, angle + a, -0.09 * r * amount, 0.25 * r * amount, angle + a)
+    }
+    const edge = ring(10, (a, i) => {
+      const point = offset(p, angle + a, i % 2 ? 0.37 * r : r)
+      return arm(reef.vertex(point, new Color(0xa1351f), 0, 0.28), a, i, 1)
+    })
+    const ridge = ring(10, (a, i) => {
+      const point = offset(p, angle + a, i % 2 ? 0.22 * r : r * 0.84, 0.14 * r)
+      return arm(reef.vertex(point, new Color(0xe58548), 0, 0.42), a, i, 0.76)
+    })
     reef.join(edge, ridge)
     reef.cap(ridge, reef.vertex(p.clone().setY(p.y + r * 0.32), new Color(0xf5b790), 0, 0.55))
   }
@@ -463,6 +526,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
   // Gorgonian fans spread across the current. Each vein forks into a
   // finer pair, with the whole fan flexing from one shared holdfast.
   function fan(p: V, size: number) {
+    const first = reef.vertexCount
     const azimuth = random(-0.82, 0.82)
     const root = new Color(0x810570)
     const mauve = new Color(0xf33979).lerp(new Color(0xff3960), random(0.05, 0.46))
@@ -488,11 +552,13 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
     }
     vein(p, -0.44, 5)
     vein(p, 0.49, 5)
+    reef.site('fan', p, size, first)
   }
 
   // Long stipes with staggered, rippling blades. Their motion is proportional
   // to height, keeping all the blade bases attached as the stem sways.
   function kelp(p: V, height: number) {
+    const first = reef.vertexCount
     const angle = random(-0.64, 0.64)
     const color = new Color(0x078969).lerp(new Color(0x25a17f), random())
     const end = new Color(0x2ef9bc)
@@ -531,6 +597,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
         edge = blade
       }
     }
+    reef.site('fronds', p, height, first)
   }
 
   const root = new Color(palette.root)
@@ -563,7 +630,10 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
         const color = root.clone().lerp(tint, t).lerp(rim, light ** 4)
         const edge = ring(7, (a) => {
           const v = offset(center, a, width * radius, width * light * 0.18 * cos(a * 3 + angle))
-          return reef.vertex(v, color, h * t * t * 0.044, light * 1.17)
+          const index = reef.vertex(v, color, h * t * t * 0.044, light * 1.17)
+          // The siphon narrows as the belly fills, then relaxes.
+          const squeeze = t >= 0.9 ? -0.34 : 0.1
+          return reef.flex(index, a, width * radius * squeeze * t, -0.04 * h * t ** 3, angle)
         })
         reef.join(previous, edge)
         previous = edge
@@ -612,6 +682,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
 
   // Giant kelp has a rippled margin either side of a pale midrib.
   function ribbons(p: V, size: number) {
+    const first = reef.vertexCount
     const phase = random(0, tau)
     for (let i = 0; i < 7; i++) {
       const angle = phase + 2.4 * i
@@ -635,16 +706,20 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
               0.34,
             )
           }
-          return reef.vertex(edge, tint, t * t * h * 0.1, 0.13 * t)
+          // Roll opposite edges about the midrib as a ripple travels up the blade.
+          const index = reef.vertex(edge, tint, t * t * h * 0.1, 0.13 * t)
+          return reef.flex(index, angle, side * w * 0.23, side * w * 0.43, angle - t * 7)
         })
         reef.join(last, blade, false)
         last = blade
       }
     }
+    reef.site('fronds', p, size, first)
   }
 
   // Thin overlapping whorls of foliose coral curl upward at the growing edge.
   function rose(p: V, size: number) {
+    const first = reef.vertexCount
     const phase = random(0, tau)
     for (let i = 0; i < 5; i++) {
       const radius = size * (0.59 - i * 0.095)
@@ -665,10 +740,12 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
         last = edge
       }
     }
+    reef.site('rose', p, size, first)
   }
 
   // Paired fluted valves share a hinge. Their folded lips frame the blue mantle.
   function clam(p: V, size: number) {
+    const first = reef.vertexCount
     const axis = random(-0.84, 0.84)
     let previous: Ring = []
     for (const t of [0, 0.45, 0.89, 1, 0.75, 0.4]) {
@@ -690,10 +767,12 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
       previous = edge
     }
     reef.cap(previous, reef.vertex(offset(p, axis, 0, 0.13 * size), root))
+    reef.site('clam', p, size, first, axis)
   }
 
   // Opposite rows of polyps open along a sea pen's flexing spine.
   function seaPens(p: V, size: number) {
+    const first = reef.vertexCount
     const angle = random(-0.72, 0.72)
     for (const side of [-1, 0, 1]) {
       const height = size * (side === 0 ? 1.17 : random(0.61, 0.9))
@@ -719,6 +798,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
         }
       }
     }
+    reef.site('pen', p, size, first, angle)
   }
 
   // Different patches favor different organisms. Reef ridges nearer the
@@ -789,6 +869,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
   // Broad blades grow up through the lower fronds and roll over together in
   // the current. The central vein folds each blade into two rippling planes.
   function canopy(p: V, r: number, h: number, phase: number) {
+    const first = reef.vertexCount
     const holdfast = new Color(0x073246)
     const green = new Color(0x23a86a)
     const gold = new Color(0xd4eb68)
@@ -817,6 +898,7 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
         last = blade
       }
     }
+    reef.site('fronds', p, h, first)
   }
 
   // Hexagonal basalt steps around the main chimney. A narrow hot seam
@@ -832,6 +914,9 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
       const height = h * (0.62 + 0.32 * sin(phase + 4 * i))
       const width = r * (0.2 + 0.042 * sin(3 * i + phase))
       const hot = height > 0.66 * h
+      if (hot) {
+        reef.site('vent', offset(base, angle, 0, height), width)
+      }
       const course = (rise: number, size: number, tint: THREE.Color, glow = 0) =>
         ring(6, (a) => reef.vertex(offset(base, a + phase, size * width, rise), tint, 0, glow))
       const foot = course(-0.85 * r, 1, basalt)
@@ -1058,7 +1143,8 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
       const root = offset(base, a, r * width * 0.36, r * h * 0.4)
       const tip = offset(base, a, r * width, r * h)
       const foot = ring(3, (angle) => reef.vertex(offset(root, angle, r * 0.15), spine))
-      reef.cap(foot, reef.vertex(tip, spineTip, 0, 0.22))
+      const end = reef.vertex(tip, spineTip, 0, 0.22)
+      reef.cap(foot, reef.flex(end, a + PI / 2, 0.15 * r, 0, p.x + p.z + a * 2))
     }
   }
 
@@ -1115,7 +1201,12 @@ function populate(map: ReefMap, contacts: Contacts | null, rocks: ReturnType<typ
     drift(offset(base, angle, 1.8), angle + 0.6 * side, 0.68)
   }
 
-  return Array.from(tiles.values(), (batch) => batch.geometry())
+  return Array.from(tiles.values(), batch => {
+    const geometry = batch.geometry()
+    geometry.computeBoundingSphere()
+    geometry.boundingSphere!.radius += temple ? 0.65 : 0.8
+    return { geometry, sites: batch.sites }
+  })
 }
 
 let sharedMinerals: THREE.DataTexture | undefined
@@ -1175,11 +1266,13 @@ function limestone() {
 }
 
 export type GardenTileData = {
+  sites: GardenSite[]
   index: Uint16Array | Uint32Array
   position: Float32Array
   normal: Float32Array
   color: Float32Array
   current: Float32Array
+  flex?: Int8Array
   colony?: Float32Array
   sphereCenter: [number, number, number]
   sphereRadius: number
@@ -1198,18 +1291,18 @@ export type GardenData = {
 export function buildGardenData(map = currentReef): GardenData {
   const contacts = new Contacts(map.bounds)
   const rocks = rockFootprints()
-  const pad = map.id === 'temple' ? 0.65 : 0.8
-  const tiles = populate(map, contacts, rocks).map((geometry) => {
-    geometry.computeBoundingSphere()
+  const tiles = populate(map, contacts, rocks).map(({ geometry, sites }) => {
     const sphere = geometry.boundingSphere!
     const tile: GardenTileData = {
+      sites,
       index: geometry.getIndex()!.array as Uint16Array | Uint32Array,
       position: geometry.getAttribute('position').array as Float32Array,
       normal: geometry.getAttribute('normal').array as Float32Array,
       color: geometry.getAttribute('color').array as Float32Array,
       current: geometry.getAttribute('current').array as Float32Array,
+      flex: geometry.getAttribute('flex')?.array as Int8Array | undefined,
       sphereCenter: [sphere.center.x, sphere.center.y, sphere.center.z],
-      sphereRadius: sphere.radius + pad,
+      sphereRadius: sphere.radius,
     }
     const colony = geometry.getAttribute('colony')
     if (colony) {
@@ -1232,6 +1325,7 @@ export function buildGardenData(map = currentReef): GardenData {
 export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: GardenData) {
   const time = { value: 0 }
   const growth = { value: 0 }
+  const flex = { value: 0 }
   const minerals = limestone()
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
   material.onBeforeCompile = (shader) => {
@@ -1245,11 +1339,14 @@ export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: G
     `
     shader.uniforms.reefTime = time
     shader.uniforms.reefGrowth = growth
+    shader.uniforms.reefFlex = flex
     shader.uniforms.minerals = { value: minerals }
     shader.vertexShader =
       `
       uniform float reefTime;
+      uniform float reefFlex;
       attribute vec2 current;
+      attribute vec4 flex;
       #ifdef REEF_GROWTH
         uniform float reefGrowth;
         attribute vec4 colony;
@@ -1267,6 +1364,11 @@ export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: G
       #endif
       float flow = reefTime * 1.09 + position.x * 0.67 + position.z * .85;
       transformed.xz += age * current.x * vec2(sin(flow) + .22 * sin(2.1 * flow), .54 * cos(flow * .73));
+      if (reefFlex > 0. && dot(flex.xyz, flex.xyz) > 0.) {
+        float phase = flex.w * 6.2831853;
+        float bend = .5 + .33 * sin(.86 * reefTime + phase) + .17 * sin(1.53 * reefTime + 2. * phase);
+        transformed += flex.xyz * (age * reefFlex * bend);
+      }
       reefPosition = position;
       glow = current.y * (0.97 + 0.16 * sin(flow));
     `,
@@ -1321,6 +1423,11 @@ export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: G
   const growing = material.clone()
   growing.onBeforeCompile = material.onBeforeCompile
   growing.defines = { ...material.defines, REEF_GROWTH: 1 }
+  // Three binds a constant for missing attributes. Rigid tiles need neither
+  // an all-zero buffer nor another pair of shader variants.
+  for (const variant of [material, growing]) {
+    Object.assign(variant, { defaultAttributeValues: { flex: [0, 0, 0, 0] } })
+  }
 
   // The sun's static shadow map is baked on startup. Exclude future growth.
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
@@ -1332,9 +1439,23 @@ export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: G
         'vec3 transformed = colony.w < 0. ? position : colony.xyz;',
       )
   }
-  let rocks: ReturnType<typeof rockFootprints>
+  const life = gardenLife(scene, map.id)
+  const rocks = rockFootprints(prebuilt?.rockRims)
+
+  function addTile(geometry: THREE.BufferGeometry, sites: GardenSite[]) {
+    life.register(geometry, sites)
+    const grows = geometry.hasAttribute('colony')
+    const garden = new THREE.Mesh(geometry, grows ? growing : material)
+    garden.name = 'Living reef'
+    garden.receiveShadow = true
+    garden.castShadow = true
+    if (grows) {
+      garden.customDepthMaterial = depth
+    }
+    scene.add(garden)
+  }
+
   if (prebuilt) {
-    rocks = rockFootprints(prebuilt.rockRims)
     for (const tile of prebuilt.tiles) {
       const geometry = new THREE.BufferGeometry()
       geometry.setIndex(new THREE.BufferAttribute(tile.index, 1))
@@ -1342,6 +1463,9 @@ export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: G
       geometry.setAttribute('normal', new THREE.BufferAttribute(tile.normal, 3))
       geometry.setAttribute('color', new THREE.BufferAttribute(tile.color, 3))
       geometry.setAttribute('current', new THREE.BufferAttribute(tile.current, 2))
+      if (tile.flex) {
+        geometry.setAttribute('flex', new THREE.BufferAttribute(tile.flex, 4, true))
+      }
       if (tile.colony) {
         geometry.setAttribute('colony', new THREE.BufferAttribute(tile.colony, 4))
       }
@@ -1349,15 +1473,7 @@ export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: G
         new THREE.Vector3(...tile.sphereCenter),
         tile.sphereRadius,
       )
-      const grows = !!tile.colony
-      const garden = new THREE.Mesh(geometry, grows ? growing : material)
-      garden.name = 'Living reef'
-      garden.receiveShadow = true
-      garden.castShadow = true
-      if (grows) {
-        garden.customDepthMaterial = depth
-      }
-      scene.add(garden)
+      addTile(geometry, tile.sites)
     }
 
     const contactGeo = new THREE.BufferGeometry()
@@ -1376,27 +1492,21 @@ export function createGarden(scene: THREE.Scene, map = currentReef, prebuilt?: G
     )
   } else {
     const contacts = new Contacts(map.bounds)
-    rocks = rockFootprints()
-    for (const geometry of populate(map, contacts, rocks)) {
-      const grows = geometry.hasAttribute('colony')
-      const garden = new THREE.Mesh(geometry, grows ? growing : material)
-      garden.name = 'Living reef'
-      garden.receiveShadow = true
-      garden.castShadow = true
-      if (grows) {
-        garden.customDepthMaterial = depth
-      }
-      geometry.computeBoundingSphere()
-      geometry.boundingSphere!.radius += map.id === 'temple' ? 0.65 : 0.8
-      scene.add(garden)
+    for (const { geometry, sites } of populate(map, contacts, rocks)) {
+      addTile(geometry, sites)
     }
     scene.add(contacts.mesh())
   }
 
-  function update(timeSeconds: number, progress: number) {
+  let firstFrame = true
+  function update(timeSeconds: number, progress: number, camera?: THREE.PerspectiveCamera) {
     const dt = Math.max(0, timeSeconds - time.value)
     time.value = timeSeconds
     growth.value = THREE.MathUtils.damp(growth.value, progress, 2.3, dt)
+    flex.value = camera ? flexRange : 0
+    // The shader clock spans the whole expedition. A new reef starts quiet.
+    life.update(firstFrame ? 0 : dt, growth.value, camera)
+    firstFrame = false
   }
-  return { update, onRock: rocks.contains, dispose: () => {} }
+  return { update, onRock: rocks.contains, polyp: life.polyp }
 }

@@ -754,19 +754,27 @@ export function createTemple(scene: THREE.Scene, currentReef = defaultReef, preb
     }),
   )
   sparks.position.set(data.shrine.x, data.shrine.y, data.shrine.z)
-  sparks.frustumCulled = false
+  // Keep the stock point size, gradient and fog. Only the spiral moves,
+  // so the seed clock can drive it without streaming 42 positions per frame.
+  sparks.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2.095, 0), 2.2)
+  sparks.material.onBeforeCompile = shader => {
+    shader.uniforms.seedTime = gate.material.uniforms.time
+    shader.vertexShader = 'uniform float seedTime;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `
+        float i = float(gl_VertexID);
+        float t = fract(i * .618 + seedTime * .2);
+        float angle = seedTime * .85 + i * 3.72;
+        float r = .67 + .39 * sin(i * 5.9 + 3. * t);
+        vec3 transformed = vec3(r * cos(angle), t * 3.27 + .46, r * sin(angle));
+      `,
+    )
+  }
   scene.add(sparks)
 
   return (time: number) => {
     gate.material.uniforms.time.value = time
     organism.position.y = 2.04 + 0.109 * Math.sin(time * 1.74)
     halo.material.opacity = 0.87 + 0.13 * Math.sin(time * 2.5)
-    for (let i = 0; i < positions.count; i++) {
-      const t = (i * 0.618 + time * 0.2) % 1
-      const angle = time * 0.85 + i * 3.72
-      const r = 0.67 + 0.39 * Math.sin(i * 5.9 + 3 * t)
-      positions.setXYZ(i, r * Math.cos(angle), t * 3.27 + 0.46, r * Math.sin(angle))
-    }
-    positions.needsUpdate = true
   }
 }

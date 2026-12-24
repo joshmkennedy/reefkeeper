@@ -62,6 +62,40 @@ test('coral flexes toward the target and leaves the base and opposite branches s
   assert.ok(motion.tip(tips[0], delta).x < -3)
 })
 
+test('Coral samples only requested buds, once per pose, including offscreen effects', t => {
+  const a = planted('coral')
+  const reference = planted('coral')
+  const buds = a.root.children[0].children.slice(1) as Mesh[]
+  const calls = buds.map(mesh => t.mock.method(mesh, 'getVertexPosition'))
+  const reads = () => calls.reduce((n, call) => n + call.mock.callCount(), 0)
+  a.motion.update(1)
+  a.motion.update(2)
+  assert.equal(reads(), 0)
+
+  a.root.visible = false
+  const weights = [...a.mesh.morphTargetInfluences!]
+  a.motion.update(3)
+  reference.motion.update(3)
+  assert.deepEqual(a.mesh.morphTargetInfluences, weights)
+  const tip = reference.motion.tip(0, new Vector3())
+  assert.deepEqual(a.motion.tip(0, new Vector3()), tip)
+  assert.deepEqual(a.motion.tip(0, new Vector3()), tip)
+  assert.equal(reads(), 2)
+
+  for (const turret of [a, reference]) {
+    turret.motion.fire(4, { x: -7, z: 1 }, true)
+    turret.motion.update(4.02)
+  }
+  for (const i of [0, 1, 2]) {
+    assert.deepEqual(a.motion.tip(i, new Vector3()), reference.motion.tip(i, new Vector3()))
+  }
+  assert.equal(reads(), 8)
+  a.root.visible = true
+  a.motion.update(5.5)
+  reference.motion.update(5.5)
+  assert.deepEqual(a.mesh.morphTargetInfluences, reference.mesh.morphTargetInfluences)
+})
+
 test('opener attacks aim through every quadrant without turning the reef underneath', () => {
   for (const kind of ['coral', 'drum', 'urchin'] as const) {
     const { root, motion } = planted(kind, 3)

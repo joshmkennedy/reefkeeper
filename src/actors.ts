@@ -436,6 +436,9 @@ function healthBar(kind: Enemy['variant'] | 'turret', getLayer: () => Element) {
     }
 
     if (opacity !== lastOpacity) {
+      if ((opacity < 1) !== (lastOpacity < 1)) {
+        bar.classList.toggle('submerged', opacity < 1)
+      }
       bar.style.opacity = String(opacity)
       lastOpacity = opacity
     }
@@ -712,6 +715,8 @@ export function cast(scene: T.Object3D, camera: T.Camera, getHaze?: () => HazeRa
   const view = { projection: new T.Matrix4(), width: 0, height: 0 }
   const frustum = new T.Frustum()
   const swimmerSphere = new T.Sphere()
+  // Include the base, growth overshoot and fully extended attacking crown.
+  const turretSphere = new T.Sphere(new T.Vector3(), 3.5)
   let barsLayer: Element | null = null
   let lastX = NaN,
     lastZ = NaN,
@@ -897,6 +902,9 @@ export function cast(scene: T.Object3D, camera: T.Camera, getHaze?: () => HazeRa
         scene.add(actor.root)
         turrets.set(t.id, actor)
       }
+      turretSphere.center.set(t.x, 1, t.z)
+      // Victory renders through the shrine camera, independent of the last pan.
+      actor.root.visible = game.phase === 'won' || frustum.intersectsSphere(turretSphere)
       // Reuse the base lights for potential links. The travelling sparks
       // still show actual contributions, which require an attack.
       actor.crest.visible = !!t.exposed || selected === t.id ||
@@ -909,25 +917,37 @@ export function cast(scene: T.Object3D, camera: T.Camera, getHaze?: () => HazeRa
         openerRigs.get(actor.root)?.solitude?.(isolated && !crowdedByGhost)
       }
       const f = Math.min(1, (time - actor.born) * 2.8)
-      actor.root.scale.setScalar(0.06 + 0.94 * (1 - (1 - f) ** 3) + Math.sin(f * Math.PI) * 0.13)
-      actor.animate(time)
+      if (f < 1 || actor.root.scale.x !== 1) {
+        actor.root.scale.setScalar(0.06 + 0.94 * (1 - (1 - f) ** 3) + Math.sin(f * Math.PI) * 0.13)
+      }
+      // Even a hidden recruit can be the source of a visible attack.
+      if (actor.root.visible || game.phase === 'wave') {
+        actor.animate(time)
+      }
       if (t.charge && f < 1) {
         // On a restored board the crown can already hold charge before its first shot.
         actor.root.updateMatrixWorld()
       }
       const disabled = game.disabled(t)
+      // Damaged turrets remain findable through the haze, but their bars
+      // should recede with the colony when the camera pulls away.
+      const depth = -(eye[2] * t.x + eye[10] * t.z + eye[14])
+      const mist = haze ? haze.strength * T.MathUtils.smoothstep(depth, haze.near, haze.far) : 0
       actor.bar.update(
         t,
         0,
         view,
         t.hp / t.maxHp,
         disabled ? 'disabled' : undefined,
+        0,
+        1 - Math.round(8 * mist) / 16,
       )
     }
     for (const [id, actor] of turrets) {
       if (!present.has(id)) {
         if (actor.turret.hp === 0) {
           actor.bar.remove()
+          actor.root.visible = true
           sinking.push({ root: actor.root, start: combatTime, size: actor.root.scale.x })
         } else {
           remove(actor)
@@ -991,7 +1011,7 @@ export function cast(scene: T.Object3D, camera: T.Camera, getHaze?: () => HazeRa
       // orbiting. Quantize the fade to avoid style writes on every swim step.
       const depth = -(eye[2] * e.x + eye[6] * rise + eye[10] * e.z + eye[14])
       const mist = haze ? haze.strength * T.MathUtils.smoothstep(depth, haze.near, haze.far) : 0
-      const opacity = Math.round(16 * (1 - T.MathUtils.smoothstep(mist, 0.36, 0.78))) / 16
+      const opacity = Math.round(16 * (1 - T.MathUtils.smoothstep(mist, 0, 0.58))) / 16
       if (inView) {
         actor.shade.position.y = (0.09 - rise) / actor.scale
         actor.marker.visible = showMarkers && mist < 0.64

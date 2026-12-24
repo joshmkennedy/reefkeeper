@@ -214,11 +214,13 @@ function approaching(game: Game, turret: Turret, horizon: number, aim: { lead: n
   let target
   for (const swimmer of game.enemies) {
     const x = swimmer.x - turret.x, z = swimmer.z - turret.z
-    const distance = Math.hypot(x, z)
-    const gap = distance - range
-    if (gap <= 0 || gap >= earliest * swimmer.speed) {
+    const distanceSquared = x * x + z * z
+    const farthest = range + earliest * swimmer.speed
+    if (distanceSquared <= range * range || distanceSquared >= farthest * farthest) {
       continue
     }
+    const distance = Math.sqrt(distanceSquared)
+    const gap = distance - range
     const closing = -swimmer.speed * (x * sin(swimmer.heading) + z * cos(swimmer.heading)) / distance
     if (closing > 0 && gap < closing * earliest) {
       earliest = gap / closing
@@ -240,12 +242,14 @@ function openerMotion(kind: Opener, root: T.Group) {
   const aim = { lead: 0 }
   let angle = 0
   let previous = -Infinity
+  let deferredIdle = false
 
   function bearing(to: Location) {
     return Math.atan2(to.z - root.position.z, to.x - root.position.x)
   }
 
   function fire(time: number, to: Location, charged = false) {
+    deferredIdle = false
     angle = bearing(to)
     if (last.at !== time) {
       last.beat = (last.beat + 1) % 6
@@ -279,11 +283,21 @@ function openerMotion(kind: Opener, root: T.Group) {
       }
     }
     previous = time
-    rig.pose(time, last, windup, angle)
+    // Track aim and releases even outside the view. A quiet crown only
+    // needs its actual pose if an effect reaches across the screen edge.
+    deferredIdle = !root.visible && !windup && time - last.at > 1
+    if (deferredIdle) {
+      return
+    }
+    rig.update(time, last, windup, angle)
   }
 
   function tip(index: number, out: T.Vector3) {
-    return root.localToWorld(out.copy(rig.tips[index]))
+    if (deferredIdle) {
+      rig.update(previous, last, undefined, angle)
+      deferredIdle = false
+    }
+    return root.localToWorld(out.copy(rig.tip(index)))
   }
 
   return { fire, update, tip, chargeTips }
