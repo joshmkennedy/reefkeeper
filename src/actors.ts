@@ -1014,7 +1014,7 @@ export function cast(scene: T.Object3D, camera: T.Camera, getHaze?: () => HazeRa
       const opacity = Math.round(16 * (1 - T.MathUtils.smoothstep(mist, 0, 0.58))) / 16
       if (inView) {
         actor.shade.position.y = (0.09 - rise) / actor.scale
-        actor.marker.visible = showMarkers && mist < 0.64
+        actor.marker.visible = showMarkers
         actor.root.rotation.y = e.heading
         actor.animate(time)
       }

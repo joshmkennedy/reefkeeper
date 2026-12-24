@@ -1,6 +1,6 @@
 import { currentCombatVersion, preparationRefundPercent, type CombatVersion, type ShopCurrency } from './expeditionTypes.ts'
 import { repeatUpgradeFee, rosterLimit, species, type Species } from './species.ts'
-import { mutationSavings } from './mutations.ts'
+import { mutationInfo, mutationSavings } from './mutations.ts'
 import { crossingDuration, crossingSlow } from './rooted.ts'
 import { relicArt } from './relics.ts'
 import { waveCountFor } from './encounters.ts'
@@ -108,8 +108,24 @@ const art: Record<string, Parameters<typeof relicArt>[0]> = {
   pearlFeast: 'pearlFeast', soloBloom: 'soloBloom', mirrorFan: 'mirrorFan',
 }
 
-export function offerArt(id: string, prefix: string) {
-  return relicArt(art[id] ?? 'harvest', prefix, true)
+export function mutationPortraits(id: string, photos: Record<string, string>) {
+  const mutation = mutationInfo(id)
+  if (!mutation?.kind) {
+    return ''
+  }
+
+  // The owning species isn't always first in the prerequisite list.
+  const kinds = [mutation.kind, ...mutation.requires.filter(kind => kind !== mutation.kind)]
+  const portraits = kinds.map(kind =>
+    `<img src="${photos[kind]}" alt="${species[kind].name}" title="${species[kind].name}" draggable="false">`
+  ).join('')
+  return `<span class="mutation-portraits">${portraits}</span>`
+}
+
+export function offerArt(id: string, prefix: string, photos?: Record<string, string>) {
+  const emblem = relicArt(art[id] ?? 'harvest', prefix, true)
+  const portraits = photos && mutationPortraits(id, photos)
+  return portraits ? `<span class="mutation-art">${emblem}${portraits}</span>` : emblem
 }
 
 type GuideOptions = {

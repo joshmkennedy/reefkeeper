@@ -90,7 +90,7 @@ Enemy health follows a fixed curve independent of the cards offered or chosen. W
 
 On entry the camera sweeps from the gate or gates to the seed, then centers at half zoom. A click, keypress or scroll interrupts it. Reduced motion skips the tour. A resumed battle opens paused. During preparation **M** fits the whole reef, **R** restores the centered view and the numbered gate buttons on Mirror and Crown match the route forecast.
 
-Water haze softens distant terrain and turns swimmers into silhouettes. Their wakes, health and status markers fade with distance. Pan or zoom closer to see details. Turret lights, attacks, the minimap and placement messages still guide you from farther out. Distance affects only what you see. Turret targeting and damage stay the same.
+Pulling back brings the seed into view. If you pan while zoomed out, the camera keeps your chosen view until you zoom back in. Water stays clear through the opening zoom. A light haze softens distant terrain as you pull back. Swimmers, enabled wakes, health bars and status markers stay visible even in the full reef overview. Distance affects only what you see. Turret targeting and damage stay the same.
 
 | Feature | Playable behavior |
 | --- | --- |

@@ -89,8 +89,28 @@ async function setup(t: TestContext) {
   })
   const key = (type: string, key: string, ctrlKey = false) =>
     window.dispatchEvent(Object.assign(new Event(type), { key, ctrlKey }))
+  const pointer = (
+    target: EventTarget,
+    type: string,
+    x: number,
+    y: number,
+    extra: Record<string, unknown> = {},
+  ) => {
+    target.dispatchEvent(Object.assign(new Event(type), {
+      clientX: x,
+      clientY: y,
+      pageX: x,
+      pageY: y,
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
+      ...extra,
+    }))
+  }
+
   return {
-    nav, camera, canvas, map, document, state, key, overview, seed, routes, focusRoute,
+    nav, camera, canvas, map, document, state, key, pointer, overview, seed, routes, focusRoute,
     game: new Game(),
     interacts: () => interacts,
   }
@@ -181,18 +201,18 @@ test('haze clears just inside mid-range and returns smoothly at full pullback', 
   assert.equal(nav.haze.strength, 0)
   nav.zoom(1.46)
   const mid = nav.haze.strength
-  assert.ok(mid > 0 && mid < 0.2)
+  assert.ok(mid > 0 && mid < 0.04)
   nav.zoom(0.94)
   assert.equal(nav.haze.strength, 0)
 
   nav.zoom(1.16)
-  assert.ok(nav.haze.strength > mid && nav.haze.strength < 1)
+  assert.ok(nav.haze.strength > mid && nav.haze.strength < 0.2)
   nav.zoom(100)
-  assert.equal(nav.haze.strength, 1)
+  assert.equal(nav.haze.strength, 0.2)
   nav.move(0, -1)
-  assert.equal(nav.haze.strength, 1)
+  assert.equal(nav.haze.strength, 0.2)
   nav.reset(true)
-  assert.equal(nav.haze.strength, 1)
+  assert.equal(nav.haze.strength, 0.2)
 })
 
 test('pulling back from a gate shows the seed and still permits manual pan and zoom', async t => {
@@ -225,12 +245,43 @@ test('pulling back from a gate shows the seed and still permits manual pan and z
   }
   visible()
   nav.move(0, -100)
+  const panned = camera.position.clone()
   wheelOut()
+  nav.zoom(1.35)
+  assert.ok(camera.position.distanceTo(panned) < 1e-5)
+
+  nav.zoom(0.5)
+  nav.zoom(100)
   visible()
   state.deckTop = 420
   nav.resize()
   nav.update(0, game)
   visible()
+})
+
+test('dragging near full pullback keeps the chosen view through stray scroll and further zoom', async t => {
+  const { nav, camera, canvas, document, pointer, game } = await setup(t)
+  for (const pointerType of ['mouse', 'touch']) {
+    nav.reset()
+    nav.zoom(100)
+    nav.zoom(0.96)
+    const start = camera.position.z
+    pointer(canvas, 'pointerdown', 480, 310, { pointerType })
+    pointer(document, 'pointermove', 480, 420, { pointerType })
+    canvas.dispatchEvent(Object.assign(new Event('wheel'), { clientX: 480, clientY: 310, deltaY: 2 }))
+    pointer(document, 'pointerup', 480, 420, { pointerType })
+    if (pointerType === 'mouse') {
+      canvas.dispatchEvent(Object.assign(new Event('wheel'), { clientX: 480, clientY: 310, deltaY: 2 }))
+    }
+    nav.update(1 / 60, game)
+    assert.ok(camera.position.z < start - 2)
+
+    const panned = nav.unproject(480, 310)!
+    canvas.dispatchEvent(Object.assign(new Event('wheel'), { clientX: 480, clientY: 310, deltaY: 2 }))
+    nav.update(1 / 60, game)
+    nav.zoom(1.1)
+    assert.ok(Math.abs(nav.unproject(480, 310)!.z - panned.z) < 1e-5)
+  }
 })
 
 test('a fresh arrival tours once and reduced motion goes straight to the resting view', async t => {
@@ -336,27 +387,7 @@ test('replacing the reef detaches the previous camera and follows the new map', 
 })
 
 test('camera pan, touch, wheel, minimap and HUD controls notify interaction without waking idle frames', async t => {
-  const { nav, camera, canvas, map, document, key, game, interacts } = await setup(t)
-  const pointer = (
-    target: EventTarget,
-    type: string,
-    x: number,
-    y: number,
-    extra: Record<string, unknown> = {},
-  ) => {
-    target.dispatchEvent(Object.assign(new Event(type), {
-      clientX: x,
-      clientY: y,
-      pageX: x,
-      pageY: y,
-      pointerId: 1,
-      pointerType: 'mouse',
-      button: 0,
-      buttons: type === 'pointerup' ? 0 : 1,
-      ...extra,
-    }))
-  }
-
+  const { nav, camera, canvas, map, document, key, pointer, game, interacts } = await setup(t)
   assert.equal(interacts(), 0)
   for (let i = 0; i < 30; i++) {
     nav.update(1 / 60, game)

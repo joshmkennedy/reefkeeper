@@ -7,6 +7,7 @@ import {
   closestDistance,
   framedOverview,
   hazeRange,
+  hazeStrength,
   openingPose,
   overheadTilt,
   overviewPose,
@@ -19,7 +20,7 @@ const aspects = [390 / 844, 1, 1204 / 763, 16 / 9, 21 / 9]
 const floor = new Plane(new Vector3(0, 1, 0), 0)
 const signs = [-1, 1]
 
-test('water stays clear near the camera and reaches full haze on pullback across reefs and viewports', () => {
+test('water stays clear up close and caps haze at one fifth on pullback across reefs and viewports', () => {
   for (const reef of reefMaps) {
     for (const aspect of aspects) {
       const { distance, tilt } = openingPose(aspect, fov, reef)
@@ -27,7 +28,10 @@ test('water stays clear near the camera and reaches full haze on pullback across
       const limits = cameraBounds(aspect, fov, tilt, 0, sceneryBounds(reef.bounds))
       assert.ok(near > closestDistance && near < distance)
       assert.ok(distance < far && far <= limits.maxDistance)
-      assert.ok(framedOverview(aspect, fov, 0.15, 0.26, reef).distance >= far)
+      const overview = framedOverview(aspect, fov, 0.15, 0.26, reef)
+      assert.ok(overview.distance >= far)
+      assert.equal(hazeStrength(distance, distance, far), 0)
+      assert.equal(hazeStrength(overview.distance, distance, far), 0.2)
     }
   }
   const narrow = hazeRange(closestDistance)

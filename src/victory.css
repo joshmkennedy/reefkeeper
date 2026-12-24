@@ -100,9 +100,6 @@
     max-height: none;
     margin: 0;
     padding: 42vh 0 2vh;
-    background-image: url('./menu/plankton.svg');
-    animation: bubbles 80s linear infinite;
-    background-position: center;
   }
   #expedition-panel[data-view="won"]::backdrop {
     backdrop-filter: none;

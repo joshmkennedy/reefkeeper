@@ -188,8 +188,8 @@ test('panning hides turrets only for the gameplay camera and preserves current h
   assert.equal(bars[0].children[0].writes.at(-1), 'scaleX(0.5)')
 })
 
-test('depth fades swimmer health, status and wake together while turret health stays legible', t => {
-  const haze = { near: 40, far: 60, strength: 1 }
+test('health, status and wakes stay visible at maximum haze', t => {
+  const haze = { near: 40, far: 60, strength: 0.2 }
   const { camera, scene, render, game, bars } = swimmerScene(t, false, undefined, haze)
   const enemy = game.enemies[0]
   enemy.slow = 1
@@ -201,37 +201,25 @@ test('depth fades swimmer health, status and wake together while turret health s
 
   draw(35)
   const [turret, track, status] = bars
-  const visible = new Set<Mesh>()
+  let wake: Mesh | undefined
   scene.traverseVisible(object => {
-    if (object instanceof Mesh) {
-      visible.add(object)
+    if (object instanceof Mesh && object.geometry.index?.count === 2 * 48 * 6) {
+      wake = object
     }
   })
+  assert.ok(wake)
+
   draw(50)
-  assert.ok(Number(track.style.opacity) > 0 && Number(track.style.opacity) < 1)
+  assert.equal(track.style.opacity, '0.9375')
   assert.equal(track.style.opacity, status.style.opacity)
 
   draw(65)
-  assert.ok(track.hidden && status.hidden)
-  assert.ok(!turret.hidden)
-  assert.equal(turret.style.opacity, '0.5')
-  assert.ok(turret.classes.has('submerged'))
-  scene.traverseVisible(object => {
-    if (object instanceof Mesh) {
-      visible.delete(object)
-    }
-  })
-  assert.equal(visible.size, 1)
-  const [wake] = visible
-  assert.equal(wake.geometry.index!.count, 2 * 48 * 6)
+  assert.ok(wake.visible && !track.hidden && !status.hidden && !turret.hidden)
+  assert.equal(track.style.opacity, '0.75')
+  assert.equal(status.style.opacity, track.style.opacity)
+  assert.equal(turret.style.opacity, '0.875')
+  assert.ok(turret.classes.has('submerged') && track.classes.has('submerged'))
 
-  haze.strength = 0.1
-  draw(65)
-  assert.ok(wake.visible && !track.hidden && !status.hidden)
-  assert.equal(track.style.opacity, '0.9375')
-  assert.ok(track.classes.has('submerged'))
-
-  haze.strength = 1
   enemy.hp = enemy.maxHp / 2
   draw(35)
   assert.ok(wake.visible && !track.hidden && !status.hidden)

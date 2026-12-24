@@ -17,7 +17,7 @@ export function hazeRange(openingDistance: number): HazeRange {
 // one zoom step closer. Some tall layouts reach the seed framing sooner.
 export function hazeStrength(distance: number, openingDistance: number, pullback: number) {
   const clear = Math.min(1.4 * openingDistance, 0.88 * pullback)
-  return MathUtils.smoothstep(distance, clear, pullback)
+  return 0.2 * MathUtils.smoothstep(distance, clear, pullback)
 }
 
 // Keep the same scale from the first gate to the resting view. The available

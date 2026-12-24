@@ -71,7 +71,6 @@ export function navigation(
   let overview: ReturnType<typeof framedOverview> | undefined
   let intro: ReturnType<typeof reefIntro> | undefined
   let elapsed = 0
-  let wheelOut = false
   const wavePanel = document.querySelector<HTMLElement>('#hud .wave')!
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
 
@@ -82,7 +81,6 @@ export function navigation(
     if (intro?.guided && event && document.querySelector('#rotate[open]')) {
       return
     }
-    wheelOut = false
     if (intro) {
       intro = undefined
       wavePanel.classList.remove('touring')
@@ -110,16 +108,16 @@ export function navigation(
   const onControlStart = () => interact()
   const onControlChange = () => {
     if (!syncing) {
+      // A drag and a trailing wheel event can land in the same frame.
+      // Record the pan before zoom-to-cursor moves the target again.
+      if (controls.target.distanceToSquared(boundedTarget) > 1e-12 && Math.abs(distanceDelta()) < 1e-5) {
+        markPan()
+      }
       interact()
     }
   }
   controls.addEventListener('start', onControlStart)
   controls.addEventListener('change', onControlChange)
-
-  canvas.addEventListener('wheel', event => {
-    wheelOut = event.deltaY > 0
-    interact()
-  }, { passive: true, signal })
 
   // Read the current controls only when framing a wide view. The forecast
   // may have one, two or three rows, and the inspector replaces the deck.
@@ -144,10 +142,23 @@ export function navigation(
   // both off, idle frames need no extra orbit integration or bounds pass.
   const boundedPosition = new T.Vector3()
   const boundedTarget = new T.Vector3()
-  let atPullback = false
+  let pullbackMode: 'free' | 'seed' | 'panned' = 'free'
   let openingDistance = openingPose(camera.aspect, camera.fov, currentReef).distance
   let haze = hazeRange(openingDistance)
   let hudSpace: ReturnType<typeof insets> | undefined
+
+  function distanceDelta() {
+    return controls.getDistance() - boundedPosition.distanceTo(boundedTarget)
+  }
+
+  // A wide pan overrides seed framing until the player zooms back
+  // inside the range where the camera starts easing toward the seed.
+  const easeFraction = 0.65
+  function markPan() {
+    if (!overview && controls.getDistance() > controls.maxDistance * easeFraction) {
+      pullbackMode = 'panned'
+    }
+  }
   function center(p: Point, pullingBack = false) {
     const tilt = controls.getPolarAngle()
     const yaw = controls.getAzimuthalAngle()
@@ -164,7 +175,6 @@ export function navigation(
     }
     controls.maxDistance = overview ? distance : Math.max(controls.minDistance, limits.maxDistance)
     let d = Math.min(distance, controls.maxDistance)
-    const target = overview?.target ?? limits.constrain(p, d)
     // Use the same zoom limit on the way back in, even where the HUD
     // constrains the seed view before the camera reaches the map edge.
     const northUp = !overview && Math.abs(yaw) < 1e-5
@@ -173,20 +183,26 @@ export function navigation(
     }
     const wide = northUp && hudSpace ? limits.seedView(seed, hudSpace.top, hudSpace.bottom) : undefined
 
-    // Ease into the seed framing only on zoom-out. A deliberate pan at the
-    // same distance still lets the player inspect any gate or route.
     if (pullingBack && wide) {
-      d = atPullback ? wide.distance : Math.min(d, wide.distance)
-      atPullback = d >= wide.distance - 1e-5
-      const weight = T.MathUtils.smoothstep(d, wide.distance * 0.65, wide.distance)
+      d = pullbackMode === 'seed' ? wide.distance : Math.min(d, wide.distance)
+    }
+    if (wide && d <= wide.distance) {
+      controls.maxDistance = wide.distance
+    }
+
+    const target = overview?.target ?? limits.constrain(p, d)
+    const easeStart = controls.maxDistance * easeFraction
+    if (pullingBack && wide && pullbackMode !== 'panned') {
+      const weight = T.MathUtils.smoothstep(d, easeStart, wide.distance)
       target.x = T.MathUtils.lerp(target.x, wide.target.x, weight)
       target.z = T.MathUtils.lerp(target.z, wide.target.z, weight)
-    } else {
-      atPullback = false
+      pullbackMode = d >= wide.distance - 1e-5 ? 'seed' : 'free'
+    } else if (pullbackMode !== 'panned' || d <= easeStart) {
+      pullbackMode = 'free'
     }
 
     const pullback = Math.min(haze.far, wide?.distance ?? limits.maxDistance)
-    haze.strength = overview ? 1 : hazeStrength(d, openingDistance, pullback)
+    haze.strength = hazeStrength(d, openingDistance, pullback)
     camera.position.sub(controls.target).setLength(d)
     controls.target.set(target.x, 0, target.z)
     camera.position.add(controls.target)
@@ -200,6 +216,7 @@ export function navigation(
     }
     interrupt()
     const a = controls.getAzimuthalAngle()
+    markPan()
     center({
       x: controls.target.x + dx * Math.cos(a) + dz * Math.sin(a),
       z: controls.target.z + dz * Math.cos(a) - dx * Math.sin(a),
@@ -215,6 +232,7 @@ export function navigation(
     interact()
   }
   function frame(p: Point, distance: number, tilt: number, yaw = 0) {
+    pullbackMode = 'free'
     controls.maxDistance = Infinity
     controls.target.set(p.x, 0, p.z)
     camera.position.setFromSphericalCoords(distance, tilt, yaw).add(controls.target)
@@ -293,7 +311,7 @@ export function navigation(
       elapsed = progress * intro.duration
       frame(intro.at(elapsed), intro.distance, intro.tilt)
     } else {
-      center(controls.target, atPullback)
+      center(controls.target, pullbackMode === 'seed')
     }
   }
   function seek(e: PointerEvent) {
@@ -320,6 +338,7 @@ export function navigation(
       const { distance, tilt } = openingPose(camera.aspect, camera.fov, currentReef)
       frame(p, distance, tilt)
     } else {
+      markPan()
       center(p)
     }
 
@@ -351,7 +370,7 @@ export function navigation(
   if (window.ResizeObserver) {
     observer = new ResizeObserver(() => {
       hudSpace = undefined
-      if (atPullback || overview) {
+      if (pullbackMode === 'seed' || overview) {
         resize()
         interact()
       }
@@ -401,13 +420,12 @@ export function navigation(
         interrupt()
       }
     }
-    // A wheel pull after a manual pan can reframe the seed even if the
-    // camera is already at its distance limit.
-    if (changed || (wheelOut && !atPullback && !overview)) {
+    // OrbitControls ignores wheel input during a drag and at the zoom limit.
+    // Only a real increase in distance should pull the camera toward the seed.
+    if (changed) {
       syncControls()
-      center(controls.target, wheelOut || controls.getDistance() > boundedPosition.distanceTo(boundedTarget) + 1e-5)
+      center(controls.target, distanceDelta() > 1e-5)
     }
-    wheelOut = false
     if (pan) {
       const step = controls.getDistance() * 0.63 * dt
       move(

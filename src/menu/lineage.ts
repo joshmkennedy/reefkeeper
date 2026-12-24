@@ -30,7 +30,7 @@ function entry(id: EntryId, step: Milestone | undefined, photos: Record<string, 
   }
 
   const kind = mutation?.kind ?? (id as Species)
-  const art = mutation ? offerArt(id, 'lineage-' + id) : `<img alt="" src="${photos[kind]}">`
+  const art = mutation ? offerArt(id, 'lineage-' + id, photos) : `<img alt="" src="${photos[kind]}">`
   const progress = milestones.map((stage, index) =>
     `<i data-reached="${index <= milestones.indexOf(step)}" title="${stage}"></i>`,
   ).join('')

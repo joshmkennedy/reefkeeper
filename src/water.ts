@@ -117,7 +117,6 @@ export function water(
         // Limit isolated bright pixels on moving silhouettes. A continuous
         // luminous edge still has a bright neighbor and retains its color.
         bool bright=max(c.r,max(c.g,c.b))>.05;
-        float rim=0.;
         if(bright || scatter>.01 || swimmer*haze>.01){
           // Widen and rotate the same four samples to soften the light
           // between branches without another blur pass.
@@ -133,10 +132,8 @@ export function water(
           vec4 average=(left+right+up+down)*.25;
           float softness=bright ? haze*.84-scatter*.03 : max(scatter,swimmer*haze)*.78;
           c=mix(c,min(average.rgb,c+.12+.22*scatter),softness);
-          // Use the neighboring body coverage to soften fins and catch
-          // blue light on silhouettes, including overlapping schools.
+          // Use neighboring body coverage to soften the edges of fins.
           float coverage=1.-min(average.a,1.);
-          rim=swimmer*(1.-coverage);
           swimmer=mix(swimmer,coverage,haze*.77);
         }
         vec3 bloom=${near}*textureLod(blur0,vUv,0.).rgb+${small}*textureLod(blur1,vUv,0.).rgb+
@@ -164,8 +161,6 @@ export function water(
           // so a bright volley cannot wash out neighboring turrets.
           c=mix(c,water,mix(density,1.,.36*scatter));
           c+=scatter*(.18*min(bloom,vec3(.35))+.045*spill);
-          vec3 shape=water*.32+vec3(.001,.013,.022)+rim*vec3(.005,.046,.07);
-          c=mix(c,shape,swimmer*smoothstep(.34,.98,haze)*.84);
         }
         return c;
       }

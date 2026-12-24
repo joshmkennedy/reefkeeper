@@ -95,15 +95,6 @@
     radial-gradient(ellipse at var(--sea-center, 50%) 50%, #0022390d 40%, #00122766 92%);
   pointer-events: none;
 }
-.waters::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: .55;
-  background: url('./plankton.svg');
-  pointer-events: none;
-  animation: plankton-drift 19s ease-in-out infinite alternate;
-}
 .ink, .passages {
   position: absolute;
   inset: 0;
@@ -132,9 +123,6 @@
 @keyframes ink-current {
   from { transform: scale(1.04) }
   to { transform: translate(3%, -4%) scale(1.15) }
-}
-@keyframes plankton-drift {
-  to { transform: translate(20px,-30px); opacity: .25 }
 }
 .tracing mask path {
   stroke-dasharray: 1;

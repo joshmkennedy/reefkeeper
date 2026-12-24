@@ -51,8 +51,7 @@ body:has(#expedition-panel[open]) #hud { visibility: hidden }
   box-shadow: none;
 }
 #expedition-panel[data-view="shop"]::backdrop {
-  background: url('./menu/plankton.svg'),
-    radial-gradient(ellipse at 50% 0, #05455188, #001321cb 63%),
+  background: radial-gradient(ellipse at 50% 0, #05455188, #001321cb 63%),
     linear-gradient(#031d30a6, #02172f66), #031d30 url('./menu/lagoon.webp') center / cover;
   backdrop-filter: none;
 }

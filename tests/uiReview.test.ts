@@ -1,7 +1,26 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Expedition } from '../src/expedition.ts'
+import { mutations } from '../src/mutations.ts'
+import { species, speciesIds } from '../src/species.ts'
+import { mutationPortraits, offerArt } from '../src/ui.ts'
 import { reviewSnapshot } from '../tools/ui-review.ts'
+
+test('mutation cards and compact emblems identify every required species, owner first', () => {
+  const photos = Object.fromEntries(speciesIds.map(kind => [kind, kind + '.png']))
+  for (const [id, card] of Object.entries(mutations)) {
+    const portraits = mutationPortraits(id, photos)
+    const names = Array.from(portraits.matchAll(/alt="([^"]+)"/g), match => match[1])
+    assert.equal(names[0], species[card.kind].name, id)
+    assert.deepEqual(names.sort(), card.requires.map(kind => species[kind].name).sort(), id)
+    assert.ok(offerArt(id, 'collection', photos).includes(portraits), id)
+  }
+
+  for (const id of ['haste', 'reed', 'pearls']) {
+    assert.equal(mutationPortraits(id, photos), '')
+    assert.equal(offerArt(id, 'shop', photos), offerArt(id, 'shop'))
+  }
+})
 
 test('shop comparisons leave the refresh and purchase to the player', () => {
   const first = new Expedition({ saved: reviewSnapshot('first shop') })

@@ -216,10 +216,10 @@ function abilities(colony: Colony, game: Game) {
   ]
 }
 
-function collectionDetails(colony: Colony, game: Game) {
+function collectionDetails(colony: Colony, game: Game, photos: Record<string, string>) {
   const entries = abilities(colony, game).map(({ id, name, description, scope }) =>
     `<div class="earned" data-type="${colony.supports.includes(id) ? 'support' : 'mutation'}">
-      <span class="relic">${offerArt(id, 'earned-' + id)}</span>
+      <span class="relic">${offerArt(id, 'earned-' + id, photos)}</span>
       <div><small>${scope}</small><b>${name}</b><p>${description.replace('next wave', 'this wave')}</p></div>
     </div>`
   )
@@ -1086,7 +1086,7 @@ export function initHud(photos: Record<string, string>, map: Reef, getExpedition
         <button data-action="explore">${icon('view')} View reef</button>
         <button data-action="menu">${menuIcon('back')} Main menu</button>`
     } else if (view === 'collection') {
-      body = collectionDetails(colony, game)
+      body = collectionDetails(colony, game, photos)
     } else if (view === 'scout') {
       body = waveDetails(game, photos, colony.roster)
     } else if (view === 'help') {

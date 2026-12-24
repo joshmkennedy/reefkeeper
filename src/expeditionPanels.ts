@@ -16,7 +16,7 @@ import { mutationInfo, mutations, type MutationId } from './mutations.ts'
 import type { Expedition } from './expedition.ts'
 import { reefReward, shellReward } from './rewards.ts'
 import type { Evolution, Offer, ExpeditionResult, Visit, ShopCurrency } from './expeditionTypes.ts'
-import { enemyNames, icon, menuIcon, offerArt } from './ui.ts'
+import { enemyNames, icon, menuIcon, mutationPortraits, offerArt } from './ui.ts'
 
 type Photos = Record<string, string>
 
@@ -129,7 +129,8 @@ function offerCard(photos: Photos, offer: Offer, slot: number, lineage: Lineage,
 
   return `<button data-expedition="${action}-${offer.id}" style="--gem:${color}"
       ${disabled ? 'disabled' : ''} ${purchase?.error ? `title="${purchase.error}"` : ''}>
-    <i class="finial"></i>${offerPicture(photos, offer, slot)}
+    <i class="finial">${mutationPortraits(offer.id, photos)}</i>
+    ${offerPicture(photos, offer, slot)}
     <span class="lifetime">${offerLabel(offer)}${bonus}</span>
     <b>${offer.name}</b>
     <small>${effectText(offer, game)}</small>
@@ -231,7 +232,7 @@ function recapTeam(result: ExpeditionResult, photos: Photos) {
     if (!mutation) {
       return ''
     }
-    return `<span role="img" aria-label="${mutation.name}" title="${mutation.name}">${offerArt(id, 'recap-' + index)}</span>`
+    return `<span role="group" aria-label="${mutation.name}" title="${mutation.name}">${offerArt(id, 'recap-' + index, photos)}</span>`
   }).join('')
 
   return `<div class="expedition-team">
